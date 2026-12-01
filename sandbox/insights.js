@@ -1,60 +1,185 @@
-import {createTrendCharts,MEMBERSHIP_VIEWS} from './insight-trends.js?v=20261025-preview-trials';
-export function createInsights(call){
- const root=document.getElementById('developer-insights');
- root.innerHTML=`<div class="insights-header"><div><h2>At a Glance</h2><p id="insights-status" role="status">Loading a current snapshot…</p></div><button class="quiet" id="insights-refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1"/></svg>Refresh Insights</button></div>
- <div class="insight-cards">
-  <article class="insight-card insight-online"><div class="insight-card-top"><span class="insight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5"/></svg></span><span class="insight-caption">Activity</span></div><h3>Online Users</h3><strong data-stat="online">—</strong><small>Active in the last 6 minutes</small><div class="insight-track" aria-hidden="true"><i data-meter="online"></i></div></article>
-  <article class="insight-card insight-active-day"><div class="insight-card-top"><span class="insight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="insight-caption">Past 24 Hours</span></div><h3>Recently Online</h3><strong data-stat="active24Hours">—</strong><small>Unique signed-in users active on the site in the last 24 hours</small><span class="insight-bottom-label">Site activity · rolling 24 hours</span></article>
-  <article class="insight-card insight-subscribers"><div class="insight-card-top"><span class="insight-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="assets/ui/subscriber-crown.svg#crown"/></svg></span><div class="portal-segments membership-tabs" role="group" aria-label="Subscription type"><button type="button" data-membership-kind="paid" aria-pressed="true">Paid</button><button type="button" data-membership-kind="trials" aria-pressed="false">Trials</button><button type="button" data-membership-kind="org" aria-pressed="false">Org</button></div></div><h3>Paid Subscribers</h3><strong data-stat="subscribers">—</strong><small>Active paid subscriptions</small><div class="insight-track" aria-hidden="true"><i data-meter="subscribers"></i></div></article>
-  <article class="insight-card insight-approvals"><div class="insight-card-top"><span class="insight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h4m0 4 2 2 4-4"/></svg></span><span class="insight-caption">Community</span></div><h3>Boards to Review</h3><strong data-stat="approvalQueue">—</strong><small>Templates awaiting approval</small><span class="insight-bottom-label">Manual review queue</span></article>
-  <article class="insight-card insight-bugs"><div class="insight-card-top"><span class="insight-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-5 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M7 8h10M7 12h6"/></svg></span><span class="insight-caption">Support</span></div><h3>Open Tickets</h3><div class="ticket-insight-counts"><div><strong data-stat="reportedTickets">—</strong><small>Reported</small></div><div><strong data-stat="inProgressTickets">—</strong><small>In Progress</small></div></div><span class="insight-bottom-label">Closed tickets excluded</span></article>
- </div>
- <div class="insight-charts" hidden>
-  <article class="insight-chart"><div><h3>Account Activity</h3><p>Activity across enabled accounts.</p></div><div class="portal-ring-content"><div class="portal-ring activity-ring" role="img"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="portal-ring-track" cx="60" cy="60" r="50"/><circle class="portal-ring-fill" cx="60" cy="60" r="50" pathLength="100"/></svg><span class="portal-ring-center"><strong>—</strong><small>online</small></span></div><div class="portal-ring-legend"><div class="activity-total"><strong data-stat="total">—</strong><span>enabled accounts</span></div><div class="chart-legend"><span class="online-legend"></span><span class="offline-legend"></span></div></div></div></article>
-  <article class="insight-chart subscription-chart"><div class="membership-chart-heading"><h3>Subscription Share</h3><div class="portal-segments membership-tabs" role="group" aria-label="Subscription type"><button type="button" data-membership-kind="paid" aria-pressed="true">Paid</button><button type="button" data-membership-kind="trials" aria-pressed="false">Trials</button><button type="button" data-membership-kind="org" aria-pressed="false">Org</button></div><p>Trials include dev-console testing subscriptions.</p></div><div class="portal-ring-content"><div class="portal-ring subscription-donut" role="img"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="portal-ring-track" cx="60" cy="60" r="50"/><circle class="portal-ring-fill" cx="60" cy="60" r="50" pathLength="100"/></svg><span class="portal-ring-center"><strong>—</strong><small>subscribed</small></span></div><div class="portal-ring-legend"><div class="activity-total"><strong data-membership-count>—</strong><span>active subscriptions</span></div><span class="subscription-legend"></span><p class="subscription-other"></p></div></div></article>
- </div>
- <section class="insight-trends" aria-label="Online users and subscriber trends"></section>`;
- const trends=createTrendCharts(root.querySelector('.insight-trends'));
- let membershipKind='paid',snapshot=null;
- function renderMembership(){
-  trends.setMembershipKind(membershipKind);
-  root.querySelectorAll('button[data-membership-kind]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.membershipKind===membershipKind)));
-  const view=MEMBERSHIP_VIEWS[membershipKind],title=view.title;
-  root.querySelector('.insight-subscribers h3').textContent=title;
-  root.querySelector('.insight-subscribers>small').textContent=view.description;
-  root.querySelector('.subscription-chart>div>p').textContent=view.detail;
-  root.querySelector('.subscription-chart').dataset.membershipKind=membershipKind;
-  if(!snapshot)return;
-  const count=snapshot[view.key],known=Number.isFinite(count);
-  const total=Math.max(snapshot.total,known?count:0,1),percent=known?count/total*100:0;
-  root.querySelector('[data-stat=subscribers]').textContent=known?count.toLocaleString():'—';
-  root.querySelector('[data-meter=subscribers]').style.width=percent+'%';
-  const donut=root.querySelector('.subscription-donut');donut.querySelector('.portal-ring-fill').style.strokeDasharray=percent+' 100';donut.querySelector('strong').textContent=known?Math.round(percent)+'%':'—';donut.querySelector('small').textContent=view.noun;
-  donut.setAttribute('aria-label',known?`${count} ${title.toLowerCase()} out of ${snapshot.total} enabled accounts`:'Separate subscription counts are unavailable');
-  root.querySelector('[data-membership-count]').textContent=known?count.toLocaleString():'—';
-  root.querySelector('.subscription-chart .activity-total span').textContent=view.description;
-  root.querySelector('.subscription-legend').textContent=known?`${count.toLocaleString()} ${view.noun} subscribers`:'Deploy the updated backend for separate counts.';
-  root.querySelector('.subscription-other').textContent=known?`${Math.max(0,snapshot.total-count).toLocaleString()} other accounts`:'';
- }
- root.addEventListener('click',event=>{const button=event.target.closest('button[data-membership-kind]');if(!button)return;membershipKind=button.dataset.membershipKind;renderMembership();});
- const status=root.querySelector('#insights-status'),refresh=root.querySelector('button');let loaded=false,busy=false,generation=0;
- async function load(force=false){if(busy||loaded&&!force)return;loaded=true;busy=true;refresh.disabled=true;root.setAttribute('aria-busy','true');status.textContent='Loading a current snapshot…';const attempt=generation;
-  try{const {data}=await call('getDeveloperInsights',{});if(attempt!==generation)return;
-   snapshot=data;trends.update(data);
-   for(const key of ['online','subscribers','total','approvalQueue','reportedTickets','inProgressTickets'])root.querySelector(`[data-stat=${key}]`).textContent=Number(data[key]||0).toLocaleString();
-   root.querySelector('[data-stat=active24Hours]').textContent=Number.isFinite(data.active24Hours)?data.active24Hours.toLocaleString():'—';
-   const total=Math.max(data.total,data.online,data.subscribers,1),online=data.online/total*100,subscribers=data.subscribers/total*100;
-   root.querySelector('[data-meter=online]').style.width=online+'%';root.querySelector('[data-meter=subscribers]').style.width=subscribers+'%';
-   root.classList.remove('insights-updated');void root.offsetWidth;root.classList.add('insights-updated');
-   const activity=root.querySelector('.activity-ring');activity.querySelector('strong').textContent=Math.round(online)+'%';activity.querySelector('.portal-ring-fill').style.strokeDasharray=online+' 100';activity.setAttribute('aria-label',`${data.online} online out of ${data.total} enabled accounts`);
-   root.querySelector('.online-legend').textContent=`${Number(data.online).toLocaleString()} online`;root.querySelector('.offline-legend').textContent=`${Math.max(0,data.total-data.online).toLocaleString()} not recently active`;
-   const donut=root.querySelector('.subscription-donut');donut.querySelector('.portal-ring-fill').style.strokeDasharray=subscribers+' 100';donut.querySelector('strong').textContent=Math.round(subscribers)+'%';donut.setAttribute('aria-label',`${data.subscribers} active subscriptions out of ${data.total} enabled accounts`);
-   root.querySelector('[data-membership-count]').textContent=Number(data.subscribers).toLocaleString();root.querySelector('.subscription-legend').textContent=`${Number(data.subscribers).toLocaleString()} subscribed`;root.querySelector('.subscription-other').textContent=`${Math.max(0,data.total-data.subscribers).toLocaleString()} other accounts`;root.querySelector('.insight-charts').hidden=false;
-   renderMembership();
-   status.textContent='Updated '+new Date(data.asOf).toLocaleTimeString()+'. Refresh manually for new data.';
-  }catch(error){if(attempt===generation)status.textContent='Insights could not load. '+(error.message||'Try Refresh Insights.');}
-  finally{if(attempt===generation){busy=false;refresh.disabled=false;root.setAttribute('aria-busy','false');}}
- }
- refresh.onclick=()=>load(true);
- return {load,reset(){snapshot=null;membershipKind='paid';trends.reset();renderMembership();generation++;loaded=busy=false;refresh.disabled=false;root.setAttribute('aria-busy','false');root.classList.remove('insights-updated');root.querySelectorAll('[data-meter]').forEach(el=>el.style.width='0%');root.querySelectorAll('[data-stat]').forEach(el=>el.textContent='—');root.querySelector('.insight-charts').hidden=true;status.textContent='Sign in to view insights.';}};
+import {createRankings} from './overview-rankings.js?v=20261119-ranking-dialogs';
+import { node, count, snapshotSeries, dailySeries, drawChart } from './overview-chart.js?v=20261119-insights2';
+
+const artwork = {
+  boards: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h4v8H7zm8 0h2m-2 4h2"/>',
+  ticket: '<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4Z"/><path d="M15 8v2m0 4v2"/>',
+  accounts: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6m1 4a5 5 0 0 1 3 5"/>',
+  online: '<path d="M2 12h5l3-7 4 14 3-7h5"/>',
+  day: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 5-4"/>',
+  paid: '<path d="m3 6 5 5 4-7 4 7 5-5-2 13H5Z"/>',
+  trial: '<path d="M6 3h12M6 21h12M7 3v3c0 3 3 5 5 6-2 1-5 3-5 6v3m10-18v3c0 3-3 5-5 6 2 1 5 3 5 6v3"/>',
+  org: '<path d="M3 21h18M5 21V4h9v17m0-12h5v12M8 8h3m-3 4h3m-3 4h3"/>',
+};
+const icon = key => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${artwork[key]}</svg>`;
+const subscriptions = {
+  paid: ['Paid', 'paidSubscribers', 'Personal paid subscriptions'],
+  trial: ['Trials', 'trialSubscribers', 'Active personal billing trials'],
+  org: ['Organization Seats', 'orgSubscribers', 'Members receiving premium through their organization']
+};
+const ranges = [['1','24 Hours'], ['7','7 Days'], ['30','30 Days']];
+const styles = [['line','Line'], ['bar','Bars']];
+const defaults = { mode:'online', activityDays:'7', subscriptionDays:'30', activityStyle:'line', subscriptionStyle:'line', type:'paid' };
+
+function controls(label, options, key, selection) {
+  const group = node('div', 'overview-segments');
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', label);
+  for (const [value, title] of options) {
+    const button = node('button', '', title);
+    button.type = 'button';
+    button.dataset.control = key;
+    button.dataset.value = value;
+    button.setAttribute('aria-pressed', String(selection === value));
+    group.append(button);
+  }
+  return group;
+}
+
+export function createInsights(call) {
+  const root = document.getElementById('developer-insights');
+  root.innerHTML = `
+    <div class="overview-heading">
+      <p id="insights-status" role="status"></p>
+    </div>
+    <div class="overview-dashboard">
+    <div class="overview-left"><div class="overview-metrics" role="group" aria-label="Overview Metrics">
+      <button type="button" class="overview-metric overview-shortcut" data-accent="online" data-destination="users">
+        <span class="overview-metric-label"><i class="overview-symbol">${icon('online')}</i>Active Users</span>
+        <span class="overview-ticket-counts">
+          <span><strong data-stat="online">—</strong><span>Online Now<small>Last 15 minutes</small></span></span>
+          <span><strong data-stat="active24Hours">—</strong>Last 24 Hours</span>
+        </span>
+      </button>
+      <button type="button" class="overview-metric overview-shortcut" data-accent="boards" data-destination="templates">
+        <span class="overview-metric-label"><i class="overview-symbol">${icon('boards')}</i>Boards to Review</span>
+        <strong data-stat="approvalQueue">—</strong>
+        <span class="overview-detail">Templates awaiting approval</span>
+      </button>
+      <button type="button" class="overview-metric overview-shortcut" data-accent="ticket" data-destination="bugs">
+        <span class="overview-metric-label"><i class="overview-symbol">${icon('ticket')}</i>Open Tickets</span>
+        <span class="overview-ticket-counts">
+          <span><strong data-stat="reportedTickets">—</strong>Reported</span>
+          <span><strong data-stat="inProgressTickets">—</strong>In Progress</span>
+        </span>
+        <span class="overview-detail">Closed tickets excluded</span>
+      </button>
+      <button type="button" class="overview-metric overview-shortcut" data-accent="accounts" data-destination="users">
+        <span class="overview-metric-label"><i class="overview-symbol">${icon('accounts')}</i>Total Accounts</span>
+        <strong data-stat="total">—</strong><span class="overview-detail">Enabled accounts</span>
+      </button>
+    </div>
+    <section class="overview-panel overview-rankings" aria-label="Usage Rankings"></section></div>
+    <div class="overview-charts">
+      <article class="overview-panel overview-activity" aria-label="User Activity"></article>
+      <article class="overview-panel overview-memberships" aria-label="Subscriptions"></article>
+    </div></div>`;
+  for (const button of root.querySelectorAll('[data-destination]')) {
+    button.onclick = () => document.querySelector(`.portal-sidebar [data-portal-view="${button.dataset.destination}"]`)?.click();
+  }
+  const status = root.querySelector('#insights-status');
+  const refresh = document.getElementById('insights-refresh');
+  const rankings = createRankings(root.querySelector('.overview-rankings'),async () => {
+    const {data} = await call('getDeveloperInsights',{view:'topActiveUsers'});
+    if (!Array.isArray(data?.active)) throw new Error('Ranking unavailable');
+    return data.active;
+  });
+  const activity = root.querySelector('.overview-activity');
+  const members = root.querySelector('.overview-memberships');
+  let snapshot = null, busy = false, generation = 0, failed = false;
+  let state = {...defaults};
+
+  function draw(panel, series, style, label) {
+    const plot = node('div','overview-plot');
+    panel.append(plot);
+    drawChart(plot, {series, style, label, loaded:!!snapshot, failed});
+    panel.append(node('p','overview-chart-note',series.note));
+  }
+  function renderCharts() {
+    const data = snapshot || {asOf:Date.now()};
+    const daily = state.mode === 'daily';
+    activity.replaceChildren(node('h2','','User Activity'));
+    activity.dataset.accent = 'online';
+    activity.append(controls('Activity Metric', [['online','Online Now'],['daily','Daily Users']], 'mode',state.mode));
+    const description = daily ? 'Unique signed-in users each day' : 'Users online at each recorded snapshot';
+    activity.append(node('p','overview-context',description));
+    const activityTools = node('div','overview-chart-controls');
+    activityTools.append(controls('Activity Time Range',daily ? ranges.slice(1) : ranges,'activityDays',state.activityDays),
+      controls('Activity Chart Style',styles,'activityStyle',state.activityStyle));
+    activity.append(activityTools);
+    const days = Number(state.activityDays);
+    draw(activity,daily ? dailySeries(data,days) : snapshotSeries(data,'online',days),state.activityStyle,daily ? 'Daily Users' : 'Online Users');
+
+    members.replaceChildren(node('h2','','Subscriptions'));
+    const billing = snapshot?.subscriptionStatsVersion === 2 ? snapshot : null;
+    const types = node('div','overview-types');
+    types.setAttribute('role','group');
+    types.setAttribute('aria-label','Subscription History');
+    for (const [type,[title,key]] of Object.entries(subscriptions)) {
+      const b = node('button','overview-type');
+      b.type = 'button';
+      Object.assign(b.dataset,{control:'type',value:type,accent:type});
+      b.setAttribute('aria-pressed',String(type === state.type));
+      b.innerHTML = `${icon(type)}<span>${title}</span><strong>${count(billing?.[key])}</strong>`;
+      types.append(b);
+    }
+    const [title,key,detail] = subscriptions[state.type];
+    members.dataset.accent = state.type;
+    const tools = node('div','overview-chart-controls');
+    tools.append(controls('Subscription Time Range',ranges,'subscriptionDays',state.subscriptionDays),
+      controls('Subscription Chart Style',styles,'subscriptionStyle',state.subscriptionStyle));
+    members.append(types,node('p','overview-context',snapshot && !billing ? 'Updated subscription statistics are pending.' : detail),tools);
+    draw(members,snapshotSeries(billing || {asOf:data.asOf},key,Number(state.subscriptionDays)),state.subscriptionStyle,title);
+  }
+  function render() {
+    for (const stat of root.querySelectorAll('[data-stat]')) stat.textContent = count(snapshot?.[stat.dataset.stat]);
+    rankings.render(snapshot?.rankings,failed,snapshot !== null);
+    renderCharts();
+  }
+  root.addEventListener('click', event => {
+    const button = event.target.closest('button[data-control]');
+    if (!button) return;
+    const {control,value} = button.dataset;
+    state[control] = value;
+    if (state.mode === 'daily' && state.activityDays === '1') state.activityDays = '7';
+    renderCharts();
+    root.querySelector(`[data-control="${control}"][data-value="${value}"]`)?.focus({preventScroll:true});
+  });
+  let plotWidth = 0;
+  new ResizeObserver(() => {
+    const width = activity.clientWidth;
+    if (width && width !== plotWidth) {
+      plotWidth = width;
+      for (const plot of root.querySelectorAll('.overview-plot')) plot.dispatchEvent(new Event('plotresize'));
+    }
+  }).observe(activity);
+  async function load(force=false) {
+    if (busy || (snapshot && !force)) return;
+    busy = true;
+    refresh.disabled = true;
+    root.setAttribute('aria-busy','true');
+    status.textContent = 'Refreshing snapshot…';
+    const attempt = generation;
+    try {
+      const {data} = await call('getDeveloperInsights',{});
+      if (attempt !== generation) return;
+      snapshot = {...data,asOf:Number.isFinite(data.asOf) ? data.asOf : Date.now()};
+      failed = false;
+      render();
+      status.textContent = 'Updated ' + new Date(snapshot.asOf).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    } catch (error) {
+      if (attempt !== generation) return;
+      failed = true;
+      status.textContent = (snapshot ? 'Showing the previous snapshot. ' : '') + 'Could not refresh. ' + (error.message || 'Please try again.');
+      if (!snapshot) render();
+    } finally {
+      if (attempt === generation) {busy=false; refresh.disabled=false; root.setAttribute('aria-busy','false');}
+    }
+  }
+  refresh.onclick = () => load(true);
+  render();
+  return {load,reset(){
+    generation++; snapshot=null; busy=false; failed=false; state={...defaults}; refresh.disabled=false;
+    root.setAttribute('aria-busy','false'); status.textContent='Sign in to view insights.'; render();
+  }};
 }

@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="tiles/rich-text/styles.css?v=20261103-news">
 <link rel="stylesheet" href="tiles/shared/formatting-toolbar.css?v=20261020-controls-followup">
 <link rel="stylesheet" href="sandbox/news.css?v=20261103-news-captions">
+<link rel="stylesheet" href="sandbox/overview.css?v=20261119-ranking-footers">
 </head>
 <body class="developer-portal">
   <main id="portal-access-screen">
@@ -56,25 +57,31 @@
       <header class="portal-topbar"><div class="portal-breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong id="portal-current-view">Overview</strong></div><div class="portal-topbar-actions"><time id="portal-clock" class="portal-clock"><span class="portal-clock-date"></span><span class="portal-clock-time"></span></time><button id="portal-signout" class="quiet" hidden>Sign Out</button></div></header>
 
       <section id="portal-home" hidden aria-labelledby="portal-heading">
-        <div class="portal-welcome"><p class="eyebrow">YOUR WORKSPACE</p><h1 id="portal-heading">Developer Overview</h1><p>A place to test, review, and manage TeacherTiles.</p></div>
-        <a id="enter-board-sandbox" class="board-card board-banner" href="board.html">
-          <svg class="board-banner-icon" viewBox="0 0 56 56" aria-hidden="true"><rect x="5" y="7" width="29" height="29" rx="7" fill="#e6efff" stroke="#a6bee5"/><circle cx="19.5" cy="21.5" r="8" fill="#80a6df"/><path d="M19.5 13.5v8h8" fill="#e6efff"/><rect x="30" y="24" width="21" height="25" rx="5" fill="#fff0c9" stroke="#ddc994"/><path d="M35 32h11M35 37h11M35 42h7" stroke="#b9a671" stroke-width="2" stroke-linecap="round"/></svg>
-          <div><h2>Board Sandbox</h2><p>Test tiles and try new features.</p></div>
-          <span class="enter-label">Enter Board Sandbox <span aria-hidden="true">→</span></span>
-        </a>
-        <div class="account-strip"><span class="verified-icon" aria-hidden="true">✓</span><div><strong id="portal-name"></strong><span id="portal-email"></span></div><span id="portal-role" class="role-chip"></span></div>
-        <section id="developer-insights" aria-label="User insights"></section>
-        <p class="portal-footnote">Insights are a saved snapshot. Use Refresh Insights to get the latest counts.</p>
+        <header class="overview-masthead">
+          <div class="overview-identity">
+            <h1 id="portal-heading">Developer Overview</h1>
+            <div class="overview-byline">
+              <strong id="portal-name"></strong>
+              <span id="portal-role" class="role-chip"></span>
+              <span id="portal-email"></span>
+            </div>
+          </div>
+          <div class="overview-actions">
+            <a id="enter-board-sandbox" class="overview-board-link" href="board.html"><svg width="30" height="30" viewBox="0 0 56 56" aria-hidden="true"><rect x="5" y="7" width="29" height="29" rx="7" fill="#e6efff" stroke="#a6bee5"/><circle cx="19.5" cy="21.5" r="8" fill="#80a6df"/><path d="M19.5 13.5v8h8" fill="#e6efff"/><rect x="30" y="24" width="21" height="25" rx="5" fill="#fff0c9" stroke="#ddc994"/><path d="M35 32h11M35 37h11M35 42h7" stroke="#b9a671" stroke-width="2" stroke-linecap="round"/></svg><span>Enter Board Sandbox</span></a>
+            <button type="button" class="overview-refresh" id="insights-refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v6h-6M4 20v-6h6M5 9a7.5 7.5 0 0 1 13-4l2 5M4 14l2 5a7.5 7.5 0 0 0 13-4"/></svg>Refresh Insights</button>
+          </div>
+        </header>
+        <section id="developer-insights" aria-label="Developer Analytics"></section>
       </section>
       <section id="portal-users" hidden aria-labelledby="users-heading">
         <div class="users-panel-head"><h1 id="users-heading">Users</h1><div class="users-search"><label for="users-search" class="visually-hidden">Find a user</label><input id="users-search" type="search" placeholder="Search email, nickname, name, or user ID" maxlength="180" autocomplete="off"><button id="users-search-submit" class="quiet" type="button">Search</button><button id="users-refresh" class="quiet" type="button" title="Refresh cached users and activity">Refresh</button></div></div>
-        <div class="users-toolbar"><div class="users-sort"><select id="users-sort" hidden aria-label="Sort users"><option value="default">Default Order</option><option value="latest-online">Latest Online</option><option value="newest">Newest Users</option></select></div><div class="user-filters"><label class="beta-toggle" title="Active within the last 6 minutes"><span>Show All Online</span><input id="users-online-filter" type="checkbox" role="switch"><i aria-hidden="true"></i></label><label class="beta-toggle" title="Active subscriptions, excluding dev previews"><span>Show Subscribers</span><input id="users-subscriber-filter" type="checkbox" role="switch"><i aria-hidden="true"></i></label></div><button id="users-selection-toggle" class="quiet" type="button" aria-pressed="false">Select Users</button><p id="users-status" role="status" aria-live="polite"></p></div>
+        <div class="users-toolbar"><div class="users-sort"><select id="users-sort" hidden aria-label="Sort users"><option value="default">Default Order</option><option value="latest-online">Latest Online</option><option value="newest">Newest Users</option></select></div><div class="user-filters"><label class="beta-toggle" title="Active within the last 15 minutes"><span>Show All Online</span><input id="users-online-filter" type="checkbox" role="switch"><i aria-hidden="true"></i></label><label class="beta-toggle" title="Active subscriptions, excluding dev previews"><span>Show Subscribers</span><input id="users-subscriber-filter" type="checkbox" role="switch"><i aria-hidden="true"></i></label></div><button id="users-selection-toggle" class="quiet" type="button" aria-pressed="false">Select Users</button><p id="users-status" role="status" aria-live="polite"></p></div>
         <section id="bulk-patch-tool" class="bulk-patch-tool" aria-label="Bulk patch awards"></section>
         <div id="users-list"></div><button id="users-more" class="quiet" hidden>Load More Users</button>
       </section>
     </main>
   </div>
-  <script type="module" src="sandbox/portal.js?v=20261103-news-captions"></script>
+  <script type="module" src="sandbox/portal.js?v=20261119-ranking-dialogs"></script>
 </body>
 </html>
 

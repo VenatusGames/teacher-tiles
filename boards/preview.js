@@ -1,3 +1,7 @@
+import '../tiles/advent-calendar/index.js?v=2';
+import '../tiles/christmas-timer/art.js?v=christmas-skins-4';
+import '../tiles/christmas-timer/index.js?v=christmas-skins-4';
+import '../tiles/hanukkah/index.js?v=20261126';
 import '../tiles/racer/visuals.js?v=20261028-fanned-standees';
 import '../tiles/ruler/visuals.js?v=20261026-ruler-skins';
 import {renderFlashcardPreview} from './flashcard-preview.js?v=20261026';
@@ -15,6 +19,7 @@ import '../tiles/interactive-timers/garden-rocket.js';
 import {renderTimerPreview} from './timer-preview.js?v=20261021-thanksgiving';
 import '../tiles/visual-directions/index.js?v=20261016-directions-fit';
 const EDITABLE_TILE_HEADINGS={
+  livepolls:'.wordcloud-heading',moodcheckin:'.wordcloud-heading',respond:'.wordcloud-heading',wordcloud:'.wordcloud-heading',
   thankfulturkey:'.thanksgiving-heading',
   wordoftheday:'.widget-title',
   quoteoftheday:'.widget-title',
@@ -23,12 +28,13 @@ const EDITABLE_TILE_HEADINGS={
   meditation:'.meditation-title',rainbowbreath:'.meditation-title',
   noise:'.nm-heading',
   squishy:'.squishy-heading',
+  adventcalendar:'.advent-heading',dreidel:'.hanukkah-heading',menorah:'.hanukkah-heading',
   coinflip:'.coinflip-heading',
   spreadsheet:'.sheet-heading',
   sentenceexpansion:'.sentence-heading',
   reminders:'.reminders-heading',
   glitterjar:'.glitter-jar-heading',
-  tenssticks:'.tens-heading',
+  tenssticks:'.tens-heading',counters:'.counter-title',
   lavalamp:'.lava-heading',
   pumpkincarving:'.halloween-heading',pumpkinpatch:'.halloween-heading',
   piano:'.widget-title',
@@ -460,13 +466,20 @@ function applyPreviewState(module, state) {
   renderFlashcardPreview(module,state);
   if(state.type==='ruler')window.TeacherTilesRulerVisuals.preview(module,state.special||{});
   if(state.type==='popsiclesticks'&&state.dataset?.tileSkin==='popsicle-gumball')window.TeacherTilesGumball.preview(module,state.special||{});
+  if(state.type==='counters')renderCounterPreview(module,state.special);
   if(state.type==='tenssticks'){window.TeacherTilesTensSticks.render(module,state.special||{});const area=module.querySelector('.tens-workspace');const w=Number(state.transform?.width)||700,h=Number(state.transform?.height)||460;area.style.transform=`translate(-50%,-50%) scale(${Math.min((w-34)/640,(h-143)/340)})`;}
   if(state.type==='tensblock')module.querySelector('.tens-block-art').innerHTML=window.TeacherTilesTensSticks.art(Number(state.dataset?.blockValue)||1);
   if(state.type==='lavalamp'){window.TeacherTilesLavaLamp.render(module,state.special||{});module.querySelector('.lava-heading').classList.toggle('tile-heading-hidden',state.dataset?.tileHeadingHidden!=='false');}
   if(state.type==='countdown'){window.TeacherTilesCountdown.render(module,state.special||{});module.querySelector('.countdown-heading')?.classList.toggle('tile-heading-hidden',state.dataset?.tileHeadingHidden!=='false');}
+  if(state.type==='adventcalendar')TeacherTilesAdvent.preview(module,state.special);
+  if(state.type==='christmastimer')TeacherTilesChristmasTimer.preview(module);
+  if(state.type==='christmastree')window.TeacherTilesChristmasTree?.preview(module,state.special);
+  if(state.type==='santaslist')window.TeacherTilesSantasList?.preview(module,state.special);
+  if(state.type==='christmascarols')window.TeacherTilesChristmasCarols?.preview(module,state.special);
+  if(window.TeacherTilesHanukkah?.types.has(state.type))window.TeacherTilesHanukkah.preview(module,state);
   if(window.TeacherTilesThanksgiving?.types.has(state.type))window.TeacherTilesThanksgiving.preview(module,state,new URL('../',import.meta.url));
   if(window.TeacherTilesHalloween?.types.has(state.type))window.TeacherTilesHalloween.preview(module,state,new URL('../',import.meta.url));
-  if (state.type === 'timer' || state.type === 'interactive' || state.type === 'halloweentimer' || state.type === 'thanksgivingtimer') {
+  if (state.type === 'timer' || state.type === 'interactive' || state.type === 'halloweentimer' || state.type === 'thanksgivingtimer' || state.type === 'christmastimer') {
     module.querySelectorAll('input[type="number"],input[type="time"]').forEach(n=>n.value='');
     renderTimerPreview(module,state);
   }
@@ -476,6 +489,7 @@ function applyPreviewState(module, state) {
     module.querySelector('.progress-bar-remaining').textContent='00:00';
     module.querySelector('.progress-bar-end-label').textContent='';
   }
+  if(['wordcloud','respond','livepolls','moodcheckin'].includes(state.type))module.querySelector('.wordcloud-heading')?.classList.toggle('tile-heading-hidden',state.dataset?.tileHeadingHidden!=='false');
   if(state.type==='pumpkincarving')module.querySelector('.halloween-heading')?.classList.toggle('tile-heading-hidden',state.dataset?.tileHeadingHidden!=='false');
   const headingSelector=EDITABLE_TILE_HEADINGS[state.type];
   const heading=headingSelector?module.querySelector(headingSelector):null;
@@ -639,6 +653,9 @@ function applyPreviewState(module, state) {
     }
   }
 
+  if(window.TeacherTilesChoice?.isChoice(state.type)){const config=TeacherTilesChoice.definition(state.type,special);module.querySelector('.wordcloud-prompt').value=config.prompt;TeacherTilesChoice.results(module.querySelector('.wordcloud-stage'),config,[],state.type);}
+  if(state.type==='respond'&&special)module.querySelector('.wordcloud-prompt').value=String(special.prompt||'');
+  if(state.type==='wordcloud'&&special){const stage=module.querySelector('.wordcloud-stage');if(stage&&window.TeacherTilesWordCloud){window.TeacherTilesWordCloud.render(stage,special.words);module.querySelector('.wordcloud-empty').hidden=!!special.words?.length;module.querySelector('.wordcloud-prompt').value=String(special.prompt||'');}}
   if (state.type === "presentation" && special?.previewSrc && /^data:image\/(webp|png|jpeg);base64,/.test(special.previewSrc) && special.previewSrc.length<=40000) {
     const stage=module.querySelector('.presentation-tile-stage'),empty=module.querySelector('.presentation-tile-empty');
     if(stage){const image=document.createElement('img');image.src=special.previewSrc;image.alt='Presentation preview';image.className='presentation-tile-cover';stage.append(image);stage.hidden=false;if(empty)empty.hidden=true;}

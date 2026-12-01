@@ -1,7 +1,7 @@
 import {createDailyActivityChart} from './daily-activity-chart.js?v=20261012';
 export const MEMBERSHIP_VIEWS={
  paid:{key:'paidSubscribers',title:'Paid Subscribers',label:'Paid',noun:'paid',description:'Active paid subscriptions',detail:'Personal paid plans · active dev-console previews excluded.'},
- trials:{key:'trialSubscribers',title:'Trial Subscribers',label:'Trials',noun:'trial',description:'Trials, free permanent access, and dev testing',detail:'Trials, dev-console previews, and free overrides · organization-only access excluded.'},
+ trials:{key:'trialSubscribers',title:'Trial Subscribers',label:'Trials',noun:'trial',description:'Active personal billing trials',detail:'Trials, dev-console previews, and free overrides · organization-only access excluded.'},
  org:{key:'orgSubscribers',title:'Organization Subscribers',label:'Org',noun:'organization',description:'Premium provided through organization seats',detail:'Unique seated members without a personal plan or active dev-console preview.'}
 };
 const NS = 'http://www.w3.org/2000/svg';
@@ -24,7 +24,7 @@ export function createTrendCharts(root) {
   grid.replaceChildren();
   root.querySelector('.trend-footnote').textContent=onlineMode==='daily'?'Daily totals come from site activity, independent of portal visits. Days before tracking began are unavailable; today is still accumulating. Membership charts use saved snapshots.':'Snapshots are recorded on refresh, at most once every 15 minutes. Gaps mean no recorded observation, not zero users.';
   const start=asOf-days*86400000,inRange=points.filter(p=>p.at>=start&&p.at<=asOf);
-  for(const [key,title,description] of [['online','Online Users','Active in the last 6 minutes at each snapshot'],[MEMBERSHIP_VIEWS[membershipKind].key,MEMBERSHIP_VIEWS[membershipKind].title,MEMBERSHIP_VIEWS[membershipKind].detail]]) {
+  for(const [key,title,description] of [['online','Online Users','Users online at each recorded snapshot'],[MEMBERSHIP_VIEWS[membershipKind].key,MEMBERSHIP_VIEWS[membershipKind].title,MEMBERSHIP_VIEWS[membershipKind].detail]]) {
    if(key==='online'&&onlineMode==='daily'){grid.append(createDailyActivityChart({rows:dailyRows,days,style,loaded,tabs:activityTabs()}));continue;}
    const visible=inRange.filter(p=>Number.isFinite(p[key]));
    const card=node('article','trend-card trend-'+key);
