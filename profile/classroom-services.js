@@ -1,3 +1,7 @@
+const CLASS_CONNECT_PIN_EMOJIS=['😀','😊','😎','🤓','🥳','🦉','🐸','🦊','🐱','🐶','🐼','🐙','🦋','🌻','🌈','⭐','🚀','⚽','🎨','🎵','📚','🍀','🐢','🦖','🍎'];
+function normalizeClassStudentPin(pin){return Array.isArray(pin)&&pin.length===3&&pin.every(n=>Number.isInteger(n)&&n>=0&&n<25)?[...pin]:null;}
+function randomClassStudentPin(){const result=[];while(result.length<3){const n=crypto.getRandomValues(new Uint32Array(1))[0];if(n<4294967275)result.push(n%25);}return result;}
+function ensureClassStudentPins(c){if(!c.requireStudentPin)return;c.studentProfiles ||= {};for(const name of c.students){const key=starChartStudentKey(name),profile=c.studentProfiles[key] ||= {id:key,avatarVersion:'',emoji:'',image:''};if(!normalizeClassStudentPin(profile.pin))profile.pin=randomClassStudentPin();}}
 const CLASS_GRADE_LEVELS=Object.freeze(['Pre-K','K','1','2','3','4','5','6','7','8','9','10','11','12','Higher-Ed']);
 function normalizeClassGradeLevel(value){return CLASS_GRADE_LEVELS.includes(String(value))?String(value):'';}
 function defaultClassPbisEnabled(gradeLevel){return gradeLevel!=='Higher-Ed'&&!(Number(gradeLevel)>=7);}
@@ -135,10 +139,13 @@ function readClassRosters(){
         logoImage:normalizeProfileImage(item.logoImage),
         gradeLevel:normalizeClassGradeLevel(item.gradeLevel),
         students,
-        pbisEnabled:typeof item.pbisEnabled==='boolean'?item.pbisEnabled:defaultClassPbisEnabled(normalizeClassGradeLevel(item.gradeLevel)),
+        pbisEnabled:TeacherTilesClassGrades.allowsPbis(item.gradeLevel)&&(typeof item.pbisEnabled==='boolean'?item.pbisEnabled:defaultClassPbisEnabled(normalizeClassGradeLevel(item.gradeLevel))),
         showAddStudent:item.showAddStudent!==false,
+        requireStudentPin:item.requireStudentPin===true,
+        studentBoards:item.studentBoards===true,
+        allowStudentEmojiEditing:item.allowStudentEmojiEditing===true,
         pbisStats:normalizeClassPbisPreferences(item.pbisStats),
-        studentProfiles:normalizeStudentProfiles(item.studentProfiles,students),
+        studentProfiles:normalizeStudentProfiles(item.studentProfiles,students,String(item.id||`class-${index+1}`)),
         seatingChart:normalizeSeatingChart(item.seatingChart,students),
         starChart:normalizeStarChartProgress(item.starChart,students),
         classMeter:normalizeClassMeterProgress(item.classMeter),
@@ -210,6 +217,10 @@ function schedulePbisCloudSave(){
 }
 
 function writeClassRosters(classes){
+  for(const roster of classes){
+    if(!TeacherTilesClassGrades.allowsPbis(roster.gradeLevel))roster.pbisEnabled=false;
+    ensureClassStudentPins(roster);
+  }
   cancelPendingPbisCloudSave();
   markPbisLocalDirty(classes);
   localStorage.setItem(classRostersStorageKey(),JSON.stringify(classes));
@@ -220,7 +231,7 @@ function writeClassRosters(classes){
 function writeClassStarChart(classId,value){
   const classes=readClassRosters();
   const roster=classes.find(item=>item.id===classId);
-  if(!roster)return null;
+  if(!roster||!TeacherTilesClassGrades.allowsPbis(roster.gradeLevel))return null;
   roster.starChart=normalizeStarChartProgress(value,roster.students);
   markPbisLocalDirty(classes);
   localStorage.setItem(classRostersStorageKey(),JSON.stringify(classes));
@@ -232,7 +243,7 @@ function writeClassStarChart(classId,value){
 function writeClassMeter(classId,value){
   const classes=readClassRosters();
   const roster=classes.find(item=>item.id===classId);
-  if(!roster)return null;
+  if(!roster||!TeacherTilesClassGrades.allowsPbis(roster.gradeLevel))return null;
   roster.classMeter=normalizeClassMeterProgress(value);
   markPbisLocalDirty(classes);
   localStorage.setItem(classRostersStorageKey(),JSON.stringify(classes));
@@ -244,7 +255,7 @@ function writeClassMeter(classId,value){
 function writeClassCollection(classId,value){
   const classes=readClassRosters();
   const roster=classes.find(item=>item.id===classId);
-  if(!roster)return null;
+  if(!roster||!TeacherTilesClassGrades.allowsPbis(roster.gradeLevel))return null;
   roster.collectionJar=normalizeCollectionProgress(value);
   markPbisLocalDirty(classes);
   localStorage.setItem(classRostersStorageKey(),JSON.stringify(classes));
@@ -256,7 +267,7 @@ function writeClassCollection(classId,value){
 function writeClassPunchcards(classId,value){
   const classes=readClassRosters();
   const roster=classes.find(item=>item.id===classId);
-  if(!roster)return null;
+  if(!roster||!TeacherTilesClassGrades.allowsPbis(roster.gradeLevel))return null;
   roster.punchcards=normalizePunchcardProgress(value,roster.students);
   markPbisLocalDirty(classes);
   localStorage.setItem(classRostersStorageKey(),JSON.stringify(classes));
@@ -267,7 +278,7 @@ function writeClassPunchcards(classId,value){
 
 function writeClassGrowth(classId,kind,value){
   if(!['eggHatching','flowerPots'].includes(kind))return null;
-  const classes=readClassRosters(),roster=classes.find(item=>item.id===classId);if(!roster)return null;
+  const classes=readClassRosters(),roster=classes.find(item=>item.id===classId);if(!roster||!TeacherTilesClassGrades.allowsPbis(roster.gradeLevel))return null;
   roster[kind]=normalizePunchcardProgress(value,roster.students);
   markPbisLocalDirty(classes);localStorage.setItem(classRostersStorageKey(),JSON.stringify(classes));
   window.dispatchEvent(new CustomEvent('teachertiles:classeschange',{detail:{classes}}));schedulePbisCloudSave();return roster[kind];
@@ -276,13 +287,17 @@ function writeClassGrowth(classId,kind,value){
 function writeClassRacer(classId,value){
   const classes=readClassRosters();
   const roster=classes.find(item=>item.id===classId);
-  if(!roster)return null;
+  if(!roster||!TeacherTilesClassGrades.allowsPbis(roster.gradeLevel))return null;
   roster.racer=normalizeRacerProgress(value,roster.students);
   markPbisLocalDirty(classes);
   localStorage.setItem(classRostersStorageKey(),JSON.stringify(classes));
   window.dispatchEvent(new CustomEvent('teachertiles:racerchange',{detail:{classId,progress:roster.racer}}));
   schedulePbisCloudSave();
   return roster.racer;
+}
+
+function readPbisClassRosters(){
+  return readClassRosters().filter(roster=>TeacherTilesClassGrades.allowsPbis(roster.gradeLevel));
 }
 
 function classRosterId(){
@@ -295,7 +310,9 @@ function attachClassRosterLoader(anchor,onLoad){
   row.className='tile-class-loader class-roster-picker';
   const module=anchor.closest('.module');
   const pbisTypes=['starchart','classmeter','collections','prizeboard','pbisconsole','punchcards','racer','egghatching','flowerpots'];
-  if(module&&pbisTypes.includes(module.dataset.type)){
+  const isPbisTile=pbisTypes.includes(module?.dataset.type);
+  const rosters=isPbisTile?readPbisClassRosters:readClassRosters;
+  if(isPbisTile){
     module.classList.add('pbis-tile');
     if(!module.classList.contains('growth-module'))movePbisClassActionsToFooter(module);
   }
@@ -316,14 +333,14 @@ function attachClassRosterLoader(anchor,onLoad){
   load.textContent='Load Class';
   const refresh=()=>{
     const current=select.value;
-    const classes=readClassRosters();
-    select.replaceChildren(new Option(classes.length?'Choose a class…':'No saved classes',''));
+    const classes=rosters();
+    select.replaceChildren(new Option(classes.length?'Choose a class…':isPbisTile?'No eligible classes':'No saved classes',''));
     classes.forEach(item=>select.add(new Option(`${item.name} (${item.students.length})`,item.id)));
     if(classes.some(item=>item.id===current))select.value=current;
     load.disabled=!select.value;
   };
   load.addEventListener('click',()=>{
-    const roster=readClassRosters().find(item=>item.id===select.value);
+    const roster=rosters().find(item=>item.id===select.value);
     if(roster)onLoad([...roster.students],roster);
   });
   select.addEventListener('change',()=>load.disabled=!select.value);
@@ -428,12 +445,13 @@ const STUDENT_PROFILE_IMAGE_MAX_LENGTH=48000;
 function normalizeProfileImage(image){
   return typeof image==='string'&&image.length<=STUDENT_PROFILE_IMAGE_MAX_LENGTH&&/^data:image\/(?:webp|png|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(image)?image:'';
 }
-function normalizeStudentProfiles(value,students){
+function normalizeStudentProfiles(value,students,classId=''){
   const source=value&&typeof value==='object'?value:{};
   return Object.fromEntries(students.map(name=>{
     const key=starChartStudentKey(name),profile=source[key]||{};
     const image=normalizeProfileImage(profile.image);
-    return [key,{emoji:profile.emoji?normalizeClassLogo(profile.emoji):'',image}];
+    const normalized={pin:normalizeClassStudentPin(profile.pin),id:typeof profile.id==='string'&&profile.id.length<=100?profile.id:key,avatarVersion:typeof profile.avatarVersion==='string'&&profile.avatarVersion.length<=64?profile.avatarVersion:'',emoji:profile.emoji?normalizeClassLogo(profile.emoji):'',image};
+    return [key,window.TeacherTilesClassConnect?.resolveProfile?.(classId,normalized) || normalized];
   }));
 }
 // Student names remain compatible with board tiles; carry every reward map along when renamed.

@@ -197,6 +197,8 @@ explosionSfxPrototype.preload='none';
 const slimeSfxPrototype=new Audio('assets/ui/tile-effect-slime.mp3');slimeSfxPrototype.preload='none';
 const moneyConfettiSfxPrototype=new Audio('assets/ui/tile-effect-money-confetti.mp3');moneyConfettiSfxPrototype.preload='none';
 const leavesSfxPrototype=new Audio('assets/ui/tile-effect-windy-leaves.wav');leavesSfxPrototype.preload='none';
+const christmasLightsSfxPrototype=new Audio('assets/ui/tile-effect-christmas-lights.wav');christmasLightsSfxPrototype.preload='none';
+const frostSfxPrototype=new Audio('assets/ui/tile-effect-frost.wav');frostSfxPrototype.preload='none';
 const rainSfxPrototype=new Audio('assets/ui/tile-effect-rain.mp3');rainSfxPrototype.preload='none';
 const smokeSfxPrototype=new Audio('assets/ui/tile-effect-smoke.mp3');smokeSfxPrototype.preload='none';
 const lightningSfxPrototype=new Audio('assets/ui/tile-effect-lightning.mp3');
@@ -786,7 +788,7 @@ menu.addEventListener('click',event=>{
   (next||menuDrawerFilters.find(button=>button.dataset.categoryDrawerFilter==='favorites'))?.focus({preventScroll:true});
 });
 
-const menuHolidays=['Christmas','Hannukah','Halloween',"Valentine’s Day","St. Patrick’s Day",'Thanksgiving'];
+const menuHolidays=['Christmas','Hanukkah','Halloween',"Valentine’s Day","St. Patrick’s Day",'Thanksgiving'];
 let menuAllExpanded=true,menuHolidaysExpanded=true;
 
 
@@ -902,9 +904,14 @@ window.addEventListener('resize',()=>{if(menu.classList.contains('has-category-d
 window.addEventListener('teachertiles:languagechange',()=>requestAnimationFrame(applyMenuView));
 
 
-menu.addEventListener('click',e=>{const b=e.target.closest('[data-module]');if(!b||b.disabled||b.dataset.comingSoon==='true')return;createModule(b.dataset.module,spawn.x,spawn.y);closeMenu()});
+menu.addEventListener('click',e=>{const b=e.target.closest('[data-module]');if(!b||b.disabled||b.dataset.comingSoon==='true')return;const tile=createModule(b.dataset.module,spawn.x,spawn.y);
+  if(tile && !window.ClassConnectPolicy) window.dispatchEvent(new CustomEvent('teachertiles:placed-from-menu',{detail:b.dataset.module}));
+  closeMenu()});
 
 const TILE_SKIN_CATALOG=Object.freeze([
+  Object.freeze({id:'santaslist-frosted',productId:'tile-skin-santaslist-frosted',tileType:'santaslist',tileLabel:"Santa's List",name:'Frosted List',description:'An icy blue scroll with snowflakes and elegant winter lettering.',tags:'christmas holiday santa list frosted snowflakes',released:90,preview:'tiles/santas-list/assets/frosted-preview.png?v=20261127-wide-list'}),
+  Object.freeze({"id": "christmastimer-snowman", "productId": "tile-skin-christmastimer-snowman", "tileType": "christmastimer", "tileLabel": "Christmas Timer", "name": "Snowman", "description": "Six cheerful snowman faces with cozy hats and frosty details.", "tags": "christmas holiday timer snowman", "released": 88, "preview": "tiles/christmas-timer/assets/snowman-preview.svg?v=4"}),
+  Object.freeze({"id": "christmastimer-cookies", "productId": "tile-skin-christmastimer-cookies", "tileType": "christmastimer", "tileLabel": "Christmas Timer", "name": "Christmas Cookies", "description": "Six iced Christmas cookies, including a gingerbread friend.", "tags": "christmas holiday timer christmas cookies", "released": 89, "preview": "tiles/christmas-timer/assets/cookies-preview.svg?v=4"}),
   Object.freeze({"id":"ruler-clear","productId":"tile-skin-ruler-clear","tileType":"ruler","tileLabel":"Ruler","name":"No Background","description":"The classic ruler floats directly on your board without a tile background.","tags":"ruler measurement No Background","released":85,"preview":"tiles/ruler/assets/clear-preview.svg"}),
   Object.freeze({"id":"ruler-metal","productId":"tile-skin-ruler-metal","tileType":"ruler","tileLabel":"Ruler","name":"Brushed Metal","description":"A silver ruler with brushed metal texture and crisp dark measurement marks.","tags":"ruler measurement Brushed Metal","released":86,"preview":"tiles/ruler/assets/metal-preview.svg"}),
   Object.freeze({"id":"ruler-rainbow","productId":"tile-skin-ruler-rainbow","tileType":"ruler","tileLabel":"Ruler","name":"Rainbow Acrylic","description":"A pastel rainbow ruler with a glossy acrylic finish and clear measurement marks.","tags":"ruler measurement Rainbow Acrylic","released":87,"preview":"tiles/ruler/assets/rainbow-preview.svg"}),
@@ -1119,18 +1126,18 @@ applyAppCursor(localStorage.getItem(ACTIVE_CURSOR_KEY)||'default',{persist:false
 
 
 const TILE_AUDIO_SETTING_TYPES=new Set([
-  'thanksgivingtimer','cookafeast','timer','halloweentimer','interactive','classmeter','racer','punchcards','collections','money','shapemanipulatives','spinner',
+  'christmastimer','thanksgivingtimer','cookafeast','timer','halloweentimer','interactive','classmeter','racer','punchcards','collections','money','shapemanipulatives','spinner',
   'flyswat','quietcritters','trickortreat','pumpkinpatch','robothfw','chime','transitionbell','meditation','rainbowbreath','squishy'
 ]);
 const TILE_AUDIO_TITLES=Object.freeze({
   pumpkinpatch:'Pumpkin Patch',trickortreat:'Trick or Treat',
-  thanksgivingtimer:'Thanksgiving Timers',cookafeast:'Cook-A-Feast',halloweentimer:'Halloween Timer',squishy:'Squishy',timer:'Visual Timer',interactive:'Interactive Timers',classmeter:'Class Meter',racer:'Racer',punchcards:'Punchcards',
+  christmastimer:'Christmas Timers',thanksgivingtimer:'Thanksgiving Timers',cookafeast:'Cook-A-Feast',halloweentimer:'Halloween Timer',squishy:'Squishy',timer:'Visual Timer',interactive:'Interactive Timers',classmeter:'Class Meter',racer:'Racer',punchcards:'Punchcards',
   collections:'Collections',money:'Money',shapemanipulatives:'Shape Manipulatives',spinner:'Spinner',flyswat:'Fly Swat',
   rainbowbreath:'Rainbow Breath',meditation:'Meditation',quietcritters:'Quiet Critters',robothfw:'Robot HFW',chime:'Chime',transitionbell:'Transition Bell'
 });
 const TILE_AUDIO_HOSTS=Object.freeze({
   pumpkinpatch:'.halloween-toolbar',trickortreat:'.trick-controls',
-  thanksgivingtimer:'.timer-customization',cookafeast:'.progress-bar-customization',halloweentimer:'.timer-customization',timer:'.timer-customization',interactive:'.interactive-customization',racer:'.racer-customization',punchcards:'.punchcard-customization',
+  christmastimer:'.timer-customization',thanksgivingtimer:'.timer-customization',cookafeast:'.progress-bar-customization',halloweentimer:'.timer-customization',timer:'.timer-customization',interactive:'.interactive-customization',racer:'.racer-customization',punchcards:'.punchcard-customization',
   money:'.money-customization',shapemanipulatives:'.shape-manipulatives-customization',spinner:'.spinner-customization',
   rainbowbreath:'.meditation-controls',meditation:'.meditation-controls',robothfw:'.robothfw-customization',chime:'.chime-controls',transitionbell:'.transition-bell-controls'
 });
@@ -1139,6 +1146,8 @@ const TILE_AUDIO_HOSTS=Object.freeze({
 function setupModuleByType(m,type){
   setupCommon(m);
   if(type==='presentation')window.TeacherTilesPresentationTile.setup(m);
+  if(window.TeacherTilesChoice.isChoice(type))TeacherTilesChoice.setup(m);
+  if(type==='wordcloud'||type==='respond')window.TeacherTilesWordCloud.setup(m);
   if(type==='dice')window.TeacherTilesDice.setup(m);
   if(type==='flyswat')window.TeacherTilesFlySwat.setup(m);
   if(type==='seatingchart')window.TeacherTilesSeating.setup(m);
@@ -1172,9 +1181,10 @@ function setupModuleByType(m,type){
   if(type==='link')window.TeacherTilesLink.setup(m);
   if(m.classList.contains('classroom-widget')||['dice','seatingchart','fishtank','sleepymonster','quietcritters','butterflygarden','backgroundremover','boombox'].includes(type))setupClassroomTileControls(m);
   if(type==='sticky')setupSticky(m);
-  if(type==='timer'||type==='halloweentimer'||type==='thanksgivingtimer')setupTimer(m);
+  if(type==='timer'||type==='halloweentimer'||type==='thanksgivingtimer'||type==='christmastimer')setupTimer(m);
   if(type==='pumpkincarving')window.TeacherTilesPumpkinCarving.setup(m);
   if(type==='pumpkinpatch')window.TeacherTilesPumpkinPatch.setup(m);
+  if(type==='adventcalendar')window.TeacherTilesAdvent.setup(m);
   if(type==='trickortreat')window.TeacherTilesTrickOrTreat.setup(m);
   if(type==='interactive')setupHourglass(m);
   if(type==='clock')setupClock(m);
@@ -1198,9 +1208,11 @@ function setupModuleByType(m,type){
   if(type==='noise')window.TeacherTilesNoiseMeter.setup(m);
   if(type==='classroomjobs')window.TeacherTilesClassroomJobs.setup(m);
   if(type==='countdown')window.TeacherTilesCountdown.setup(m);
+  if(type==='counters')setupCounters(m);
   if(type==='tenssticks')window.TeacherTilesTensSticks.setup(m);
   if(type==='tensblock')window.TeacherTilesTensSticks.setupBlock(m);
   if(type==='lavalamp')window.TeacherTilesLavaLamp.setup(m);
+  if(window.TeacherTilesHanukkah.types.has(type))TeacherTilesHanukkah.setup(m);
   if(type==='coinflip')window.TeacherTilesCoinFlip.setup(m);
   if(type==='squishy')window.TeacherTilesSquishy.setup(m);
   if(type==='starchart')setupStarChart(m);
@@ -1221,6 +1233,9 @@ function setupModuleByType(m,type){
   if(type==='ambiencevideo')setupAmbienceVideo(m);
   if(type==='windowshare')setupWindowShare(m);
   if(type==='boombox')window.TeacherTilesSoundscapes.setup(m);
+  if(type==='christmastree')window.TeacherTilesChristmasTree.setup(m);
+  if(type==='santaslist')window.TeacherTilesSantasList.setup(m);
+  if(type==='christmascarols')window.TeacherTilesChristmasCarols.setup(m);
   if(type==='spinner')setupSpinner(m);
   if(type==='hangman')setupHangman(m);
   if(type==='wordypuzzle')setupWordyPuzzle(m);
@@ -1352,6 +1367,7 @@ const LUNCH_COUNT_ICONS=[
 
 
 const EDITABLE_TILE_HEADINGS={
+  livepolls:'.wordcloud-heading',moodcheckin:'.wordcloud-heading',respond:'.wordcloud-heading',wordcloud:'.wordcloud-heading',
   thankfulturkey:'.thanksgiving-heading',
   wordoftheday:'.widget-title',
   quoteoftheday:'.widget-title',
@@ -1361,9 +1377,10 @@ const EDITABLE_TILE_HEADINGS={
   noise:'.nm-heading',
   squishy:'.squishy-heading',
   countdown:'.countdown-heading',
-  tenssticks:'.tens-heading',
+  tenssticks:'.tens-heading',counters:'.counter-title',
   lavalamp:'.lava-heading',
   pumpkincarving:'.halloween-heading',pumpkinpatch:'.halloween-heading',trickortreat:'.halloween-heading',
+  adventcalendar:'.advent-heading',dreidel:'.hanukkah-heading',menorah:'.hanukkah-heading',
   coinflip:'.coinflip-heading',
   spreadsheet:'.sheet-heading',
   sentenceexpansion:'.sentence-heading',
@@ -1422,6 +1439,7 @@ const EDITABLE_TILE_HEADINGS={
 };
 
 const TILE_HEADING_VISIBILITY_SELECTORS={
+  livepolls:'.wordcloud-heading',moodcheckin:'.wordcloud-heading',respond:'.wordcloud-heading',wordcloud:'.wordcloud-heading',
   cookafeast:'.progress-bar-title',
   ...EDITABLE_TILE_HEADINGS,
   essentialquestion:'.widget-title',
