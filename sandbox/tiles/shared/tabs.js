@@ -6,6 +6,8 @@
   const schedule=()=>{if(strips.size&&!frame)frame=requestAnimationFrame(position)};
   const sizes=new ResizeObserver(schedule);
   new MutationObserver(records=>{if(records.some(r=>strips.has(r.target)||r.target===document.getElementById('workspace')))schedule()}).observe(document.getElementById('workspace'),{attributes:true,attributeFilter:['style','class'],subtree:true});
+  // The idle shield can leave :hover active without a pointer boundary event.
+  new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class']});
   for(const event of ['pointerover','pointerout','focusin','focusout','fullscreenchange'])document.addEventListener(event,schedule,{passive:true});
   window.addEventListener('resize',schedule);
 
@@ -42,7 +44,7 @@
     return next;
   }
   function switchTo(m,index){
-    if(!m.isConnected||document.fullscreenElement===m)return;
+    if(window.ClassConnectPolicy?.student||!m.isConnected||document.fullscreenElement===m)return;
     const before=serializeBoardModule(m),items=pages(before);
     if(index<0||index>=items.length||index===before.tabs?.active)return;
     const keyboardFocus=strips.get(m)?.contains(document.activeElement);
@@ -50,7 +52,7 @@
     if(keyboardFocus)strips.get(next)?.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});
   }
   function add(m){
-    if(m.dataset.type==='sticker')return;
+    if(window.ClassConnectPolicy?.student||m.dataset.type==='sticker')return;
     if(document.fullscreenElement===m)return;
     window.TeacherTilesEditHistory?.flush();
     const before=serializeBoardModule(m),items=pages(before);
@@ -62,6 +64,7 @@
     replace(m,compose(before,items,items.length-1));
   }
   function merge(target,source){
+    if(window.ClassConnectPolicy?.student)return;
     if(target?.dataset.type==='sticker'||source?.dataset.type==='sticker')return false;
     if(!target?.isConnected||!source?.isConnected||target===source||document.fullscreenElement?.classList?.contains('module'))return false;
     window.TeacherTilesEditHistory?.flush();
@@ -77,6 +80,7 @@
     return true;
   }
   function remove(m,index){
+    if(window.ClassConnectPolicy?.student)return;
     const before=serializeBoardModule(m),items=pages(before);
     if(items.length<2)return;
     items.splice(index,1);
@@ -92,8 +96,10 @@
     for(const [m,strip] of strips){
       if(!m.isConnected){release(m);continue;}
       const tileFullscreen=document.fullscreenElement===m;
+      const idle=document.body.classList.contains('is-board-idle')||m.classList.contains('is-idle-unhovered');
       const stripHot=strip.matches(':hover')||strip.matches(':has(:focus-visible)');
-      strip.classList.toggle('is-expanded',tileFullscreen?stripHot:m.matches(':hover')||stripHot);
+      strip.classList.toggle('is-idle-unhovered',idle);
+      strip.classList.toggle('is-expanded',!idle&&(tileFullscreen?stripHot:m.matches(':hover')||stripHot));
       strip.classList.toggle('is-tile-fullscreen-strip',tileFullscreen);
       const parent=tileFullscreen?m:workspace;
       if(strip.parentElement!==parent)parent.append(strip);
@@ -145,7 +151,7 @@
     workspace.append(strip);strips.set(m,strip);sizes.observe(m);schedule();
   }
   function restore(m,state){
-    if(m.dataset.type==='sticker')return;
+    if(window.ClassConnectPolicy?.student||m.dataset.type==='sticker')return;
     if(!state||!Array.isArray(state.items)||state.items.length<2)return;
     // Inactive pages stay as snapshots: they cannot play audio or run timers.
     const style=getComputedStyle(m);
@@ -157,14 +163,14 @@
     m._cleanup=()=>{release(m);cleanup?.();};
   }
   function setup(m){
-    if(m.dataset.type==='sticker')return;
+    if(window.ClassConnectPolicy?.student||m.dataset.type==='sticker')return;
     if(m.querySelector(':scope>.module-tab-add'))return;
     const button=document.createElement('button');button.type='button';button.className='module-tab-add';button.title='Add a tab · Drop another tile here to combine';button.setAttribute('aria-label','Add tile tab');
     button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5V3H3v13h2M7 7h6l2 2h6v12H7Z"/><path d="M14 12v6m-3-3h6"/></svg>';
     button.addEventListener('pointerdown',event=>event.stopPropagation());button.addEventListener('click',event=>{event.stopPropagation();add(m);});m.append(button);
   }
   function dropTarget(source,x,y){
-    if(source.dataset.type==='sticker')return null;
+    if(window.ClassConnectPolicy?.student||source.dataset.type==='sticker')return null;
     let target=null;
     for(const m of workspace.querySelectorAll('.module')){
       if(m===source||isTilePinned(m)||isTileLocked(m))continue;
