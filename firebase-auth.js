@@ -1,3 +1,4 @@
+import {createClassConnectClient} from './class-connect/client.js?v=20261103-student-pins';
 // Carry the deployed entry-point version through to this imported module.
 const announcementModuleUrl=new URL('./support/announcements.js',import.meta.url);
 announcementModuleUrl.search=new URL(import.meta.url).search||'?v=20261022-live';
@@ -8,10 +9,10 @@ import {createTicketNotifications} from './support/notifications.js';
 import {boardCosmetics,cosmeticAccessDialog,openCosmeticShop} from './boards/access.js?v=20261026-ruler-skins';
 import {setupNickname} from './profile/nickname.js?v=20260926-edit';
 import {setupBugReports} from './support/tickets.js?v=20260926-preview-titles';
-import {previewThemeClass,layoutBoardPreviewObjects,createMiniObject,createBoardPreview} from './boards/preview.js?v=20261103-times-chart';
+import {previewThemeClass,layoutBoardPreviewObjects,createMiniObject,createBoardPreview} from './boards/preview.js?v=20261119-respond';
 import {createTemplateLibrary} from './templates/ui.js?v=20261021-thanksgiving-polish';
-import {syncAwardedPatches} from './profile/awards.js?v=20261020-product-polish';
-import {startSiteActivity} from './account/site-activity.js';
+import {syncAwardedPatches} from './profile/awards.js?v=20261105-patch-names';
+import {startSiteActivity} from './account/site-activity.js?v=20261119-rankings';
 import { firebaseConfig } from './firebase-config.js';
 
 
@@ -208,6 +209,8 @@ const shopAccountState = {
   ready: false,
   loading: false,
   signedIn: false,
+  patchAwards: {},
+  patchCatalog: {},
   coinBalance: 0,
   ownedProductIds: [],
   subscriptionActive: false,
@@ -536,13 +539,16 @@ function dispatchEncryptedClassesLoaded(classes) {
 
 async function saveEncryptedClasses(classes) {
   if (!currentUser || !db || !firestoreSdk || !crypto?.subtle) throw new Error("Encrypted class storage is unavailable");
+  const savingUid = currentUser.uid;
   await requestAutomaticClassKey();
-  const key = await getClassEncryptionKey(currentUser.uid);
+  const key = await getClassEncryptionKey(savingUid);
+  if (currentUser?.uid !== savingUid) throw new Error("Account changed while saving classes");
   if (!key) throw new Error("The class encryption key is not available");
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const plaintext = new TextEncoder().encode(JSON.stringify(Array.isArray(classes) ? classes : []));
   const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext);
   const payload = {
+    classConnectRevision: crypto.randomUUID(),
     version: classSyncMode === "ready" ? 4 : 1,
     algorithm: "AES-GCM-256",
     keyProtection: classSyncMode === "ready" ? "FIRESTORE_PRIVATE_VAULT" : "LEGACY_BROWSER_KEY",
@@ -550,7 +556,12 @@ async function saveEncryptedClasses(classes) {
     ciphertext: bytesToBase64(new Uint8Array(ciphertext)),
     updatedAt: firestoreSdk.serverTimestamp()
   };
-  await firestoreSdk.setDoc(classesDocument(currentUser.uid), payload, { merge: true });
+  if (currentUser?.uid !== savingUid) throw new Error("Account changed while saving classes");
+  await firestoreSdk.setDoc(classesDocument(savingUid), payload, { merge: true });
+  if (currentUser?.uid !== savingUid) return;
+  // Share roster changes only after the private class save succeeds. PBIS stays encrypted.
+  await window.TeacherTilesClassConnect?.sync(classes, savingUid, payload.classConnectRevision).catch(() => {});
+  if (currentUser?.uid !== savingUid) return;
   classSyncDocumentExists = true;
   classSyncHasCiphertext = true;
   markClassCloudLoadedForSession(currentUser.uid);
@@ -559,7 +570,9 @@ async function saveEncryptedClasses(classes) {
 
 async function loadEncryptedClasses() {
   if (!currentUser || !db || !firestoreSdk || !crypto?.subtle) return [];
-  const snapshot = await firestoreSdk.getDoc(classesDocument(currentUser.uid));
+  const loadingUid = currentUser.uid;
+  const snapshot = await firestoreSdk.getDoc(classesDocument(loadingUid));
+  if (currentUser?.uid !== loadingUid) return [];
   classSyncDocumentExists = snapshot.exists();
   const value = snapshot.exists() ? (snapshot.data() || {}) : {};
   classSyncHasCiphertext = Boolean(value.ciphertext && value.iv);
@@ -581,6 +594,11 @@ async function loadEncryptedClasses() {
   const key = await importClassEncryptionKey(raw, ["decrypt"]);
   try {
     const classes = await decryptClassesValue(value, key);
+    if (currentUser?.uid !== loadingUid) return [];
+    // Recover a roster update interrupted by closing the browser after the private save.
+    if (value.classConnectRevision) {
+      Promise.resolve().then(() => window.TeacherTilesClassConnect?.sync(classes, loadingUid, value.classConnectRevision)).catch(() => {});
+    }
     markClassCloudLoadedForSession(currentUser.uid);
     dispatchEncryptedClassesLoaded(classes);
     refreshClassSyncUi();
@@ -737,8 +755,11 @@ function publishShopAccount(patch = {}) {
     profileCoinCard.classList.toggle("is-extra-wide-balance", formattedCoinBalance.length > 13);
     profileCoinCard.setAttribute("aria-label", `Open the coin shop. Balance: ${formattedCoinBalance} coins.`);
   }
-  if(!shopAccountState.signedIn)shopAccountState.patchAwards={};
-  syncAwardedPatches(currentUser,shopAccountState.patchAwards);
+  if (!shopAccountState.signedIn) {
+    shopAccountState.patchAwards = {};
+    shopAccountState.patchCatalog = {};
+  }
+  syncAwardedPatches(currentUser, shopAccountState.patchAwards, shopAccountState.patchCatalog);
   syncSubscriberMarks(shopAccountState);
   window.dispatchEvent(new CustomEvent("teachertiles:accountchange", {
     detail: {
@@ -748,6 +769,7 @@ function publishShopAccount(patch = {}) {
       signedIn: shopAccountState.signedIn,
       coinBalance: shopAccountState.coinBalance,
       ownedProductIds: [...shopAccountState.ownedProductIds],
+      patchCatalog: { ...shopAccountState.patchCatalog },
       subscriptionActive: Boolean(shopAccountState.subscriptionActive),
       subscriptionOverride: Boolean(shopAccountState.subscriptionOverride),
       districtPremium: Boolean(shopAccountState.districtPremium)
@@ -783,6 +805,7 @@ async function refreshShopAccount() {
         coinBalance: account.coinBalance,
         ownedProductIds: account.ownedProductIds,
         patchAwards: account.patchAwards || {},
+        patchCatalog: account.patchCatalog || {},
         subscriptionActive: Boolean(account.subscriptionActive),
         subscriptionOverride: Boolean(account.subscriptionOverride),
         districtPremium: Boolean(account.districtPremium)
@@ -791,7 +814,7 @@ async function refreshShopAccount() {
     }
     return account;
   } catch (error) {
-    if (currentUser?.uid === uid) publishShopAccount({ ready: true, loading: false, signedIn: true });
+    if (currentUser?.uid === uid) publishShopAccount({ ready: true, loading: false, signedIn: true, patchCatalog: {} });
     throw error;
   }
 }
@@ -3844,7 +3867,7 @@ async function initializeBoardsForUser(user) {
 async function renderUser(user) {
   const isInitialAuthResolution = !authReady;
   const previousUser = currentUser;
-  if(currentUser?.uid!==user?.uid){lockedCosmeticBoard=null;shopAccessCheckedAt=0;shopAccessRequest=null;Object.assign(shopAccountState,{ready:false,ownedProductIds:[],subscriptionActive:false,subscriptionOverride:false,districtPremium:false});document.getElementById('workspace').inert=false;document.querySelectorAll('.board-access-dialog').forEach(d=>d.close());}
+  if(currentUser?.uid!==user?.uid){lockedCosmeticBoard=null;shopAccessCheckedAt=0;shopAccessRequest=null;Object.assign(shopAccountState,{ready:false,patchAwards:{},patchCatalog:{},ownedProductIds:[],subscriptionActive:false,subscriptionOverride:false,districtPremium:false});document.getElementById('workspace').inert=false;document.querySelectorAll('.board-access-dialog').forEach(d=>d.close());}
   window.TeacherTilesCollectionPreferences?.setUser(user?.uid||'',firestoreSdk,db);
   subscriberCoinNotice.reset(user?.uid||"");
   currentUser = user || null;window.TeacherTilesProfileFrames?.setUser(user?.uid||'',firestoreSdk,db);if(!user)window.TeacherTilesTheme?.hideBoard();
@@ -3894,7 +3917,7 @@ async function renderUser(user) {
     const name = user.displayName?.trim() || "Teacher";
     const photo = user.photoURL || fallbackAvatarData(name);
     shopAccountState.patchAwards={};
-    syncAwardedPatches(user,{});
+    syncAwardedPatches(user, {}, shopAccountState.patchCatalog);
     syncProfileBadgeCount();
     profileDisplayName.textContent = name;
     profileEmail.textContent = user.email || "Google account";
@@ -4435,6 +4458,8 @@ window.TeacherTilesLessonPlannerCloud = Object.freeze({
   save: saveLessonPlannerCloud
 });
 
+window.TeacherTilesClassConnect = createClassConnectClient({call:callShopFunction,getUid:()=>currentUser?.uid || ''});
+
 window.TeacherTilesEncryptedClasses = {
   save: saveEncryptedClasses,
   load: loadEncryptedClasses,
@@ -4453,6 +4478,7 @@ window.TeacherTilesAccount = {
       signedIn: shopAccountState.signedIn,
       coinBalance: shopAccountState.coinBalance,
       ownedProductIds: [...shopAccountState.ownedProductIds],
+      patchCatalog: { ...shopAccountState.patchCatalog },
       subscriptionActive: Boolean(shopAccountState.subscriptionActive),
       subscriptionOverride: Boolean(shopAccountState.subscriptionOverride),
       districtPremium: Boolean(shopAccountState.districtPremium)

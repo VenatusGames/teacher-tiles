@@ -30,7 +30,7 @@ function markSubscriptionAccess(element,product){
   const crown=document.createElement('span');crown.className='subscription-access-crown';crown.title=window.TeacherTilesAccount?.state?.districtPremium?'Unlocked via Organization Seat':'Unlocked via subscription';crown.setAttribute('aria-label',crown.title);crown.tabIndex=0;crown.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg>';element.append(crown);
 }
 
-function tileSkinIsOwned(skin){return Boolean(skin&&(skin.free===true||cosmeticIsAccessible(skin.productId)))}
+function tileSkinIsOwned(skin){if(window.ClassConnectPolicy)return Boolean(skin&&(skin.free===true||ClassConnectPolicy.skinOwned?.(skin)||ClassConnectPolicy.student&&ClassConnectPolicy.hydrating));return Boolean(skin&&(skin.free===true||cosmeticIsAccessible(skin.productId)))}
 
 function cursorById(id){return CURSOR_CATALOG.find(cursor=>cursor.id===id)||CURSOR_CATALOG[0]}
 
@@ -83,8 +83,11 @@ function restoreTileEdit(m,snapshot){
   m._activeTileSounds?.clear();
   const sibling=m.nextSibling;m._deactivate?.();m.remove();
   let next;
+  const sessionPolicy=window.ClassConnectPolicy,wasReplacing=sessionPolicy?.replacing;
+  if(sessionPolicy)sessionPolicy.replacing=true;
   try{next=withBoardChangesSuspended(()=>restoreTeacherTilesBoardObject(snapshot));}
   catch(error){console.error('Could not restore tile edit',error);}
+  finally{if(sessionPolicy)sessionPolicy.replacing=wasReplacing;}
   if(!next){if(sibling?.parentNode===workspace)workspace.insertBefore(m,sibling);else workspace.append(m);m._reactivate?.();if(snapshot.timer)m._boardTimerSetState?.(snapshot.timer);return m;}
   if(sibling?.parentNode===workspace)workspace.insertBefore(next,sibling);
   for(const action of [...undoStack,...redoStack]){
@@ -96,6 +99,7 @@ function restoreTileEdit(m,snapshot){
 }
 
 function applyTileSkinToModule(m,id,{record=true}={}){
+  if(window.ClassConnectPolicy?.student)return m;
   const type=m.dataset.type,skin=id?tileSkinById(id):null;
   if(!m.isConnected||(id&&(!skin||!tileSkinSupportsType(skin,type)||!tileSkinIsOwned(skin))))return m;
   const before=m.dataset.tileSkin||'';if(before===id)return m;

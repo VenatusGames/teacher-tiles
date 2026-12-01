@@ -1,6 +1,11 @@
 function createModule(type,x,y,{record=true,boardState=null,tileSkin=''}={}){
+  if(window.ClassConnectPolicy&&!ClassConnectPolicy.canCreate(type))return null;
   if(!boardState&&window.TeacherTilesHalloween?.types.has(type)&&!TeacherTilesHalloween.hasAccess()){TeacherTilesHalloween.requestAccess();return null;}
   if(!boardState&&window.TeacherTilesThanksgiving?.types.has(type)&&!TeacherTilesHalloween.hasAccess()){TeacherTilesHalloween.requestAccess('Thanksgiving');return null;}
+  if(!boardState&&window.TeacherTilesHanukkah?.types.has(type)&&!TeacherTilesHalloween.hasAccess()){TeacherTilesHalloween.requestAccess('Hanukkah');return null;}
+  if(!boardState&&['christmastimer','adventcalendar','christmascarols','christmastree','santaslist'].includes(type)&&!TeacherTilesHalloween.hasAccess()){TeacherTilesHalloween.requestAccess('Christmas');return null;}
+  const connectTile=TeacherTilesConnectAccess.types.has(type);
+  if(connectTile&&!boardState&&!TeacherTilesConnectAccess.requireAccess())return null;
   const t=document.getElementById(`${type}-template`);
   if(!t)return null;
   const m=t.content.firstElementChild.cloneNode(true);
@@ -26,8 +31,12 @@ function createModule(type,x,y,{record=true,boardState=null,tileSkin=''}={}){
   if(boardState)applyBoardPostSetupState(m,boardState);
   if(window.TeacherTilesHalloween?.types.has(type))TeacherTilesHalloween.guard(m);
   if(window.TeacherTilesThanksgiving?.types.has(type))TeacherTilesHalloween.guard(m,'Thanksgiving');
+  if(window.TeacherTilesHanukkah?.types.has(type))TeacherTilesHalloween.guard(m,'Hanukkah');
+  if(['christmastimer','adventcalendar','christmascarols','christmastree','santaslist'].includes(type))TeacherTilesHalloween.guard(m,'Christmas');
+  if(connectTile&&!window.ClassConnectPolicy)TeacherTilesHalloween.guard(m,'ClassConnect',TeacherTilesConnectAccess.allowed,TeacherTilesConnectAccess.request);
   delete m._isBoardRestore;
   if(record)recordHistory({type:'add',elements:[m]});
+  if(!boardState&&['respond','wordcloud','livepolls','moodcheckin'].includes(type))window.TeacherTilesBoardSessions?.tileReady?.(m);
   return m;
 }
 
@@ -311,6 +320,8 @@ function layoutTileOptionControls(m){
   if(!m?.isConnected)return;
   const del=m.querySelector(':scope>.module-delete'),pin=m.querySelector(':scope>.module-pin');
   if(!del||!pin)return;
+
+  if(window.ClassConnectPolicy?.student){clearTileOptionObstructionShift(m);return;}
 
   // The universal corner cluster is always authoritative. Other tile controls move around it.
   if(document.fullscreenElement===m){

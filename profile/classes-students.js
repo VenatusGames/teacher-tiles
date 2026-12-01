@@ -52,7 +52,7 @@ function setupClassesStudents(){
   const statsFor=(c,whole=false)=>c.pbisEnabled===false?[]:PBIS_STUDENT_STAT_DEFINITIONS.filter(s=>c.pbisStats?.[s.id]!==false&&(!s.wholeClassOnly||whole)&&(!s.studentOnly||!whole));
   const statValue=(s,c,name)=>{if(!name)return s.wholeClassValue?.(c)||0;const key=starChartStudentKey(name),map={eggPoints:c.eggHatching?.studentPoints,flowerPoints:c.flowerPots?.studentPoints,stars:c.starChart?.studentStars,punchcardPoints:c.punchcards?.studentPoints,raceWins:c.racer?.studentWins};return normalizeStarChartCount(map[s.id]?.[key]);};
   function addCard(label,action){const b=button(label,action,'cs-add-card','plus');b.setAttribute('aria-label',label);return b;}
-  function openClass(id){endDeletion();activeClass=id;search.value='';render();content.scrollTop=0;title.focus({preventScroll:true});}
+  function openClass(id){endDeletion();activeClass=id;search.value='';render();content.scrollTop=0;title.focus({preventScroll:true});if(id&&TeacherTilesConnectAccess.allowed())window.TeacherTilesClassConnect?.refreshAvatars?.(id).catch(()=>{});}
   title.tabIndex=-1;
   function render(){
     cancelHold();const c=current();profileBack.hidden=Boolean(c);if(activeClass&&!c)activeClass='';editRoster.hidden=!c;editRoster.setAttribute('aria-pressed',String(editMode||Boolean(revealedStudent)));editRoster.lastElementChild.textContent=editMode||revealedStudent?'Done':'Edit';classHeader.replaceChildren();classHeader.hidden=!c;grid.replaceChildren();
@@ -62,8 +62,8 @@ function setupClassesStudents(){
       const info=el('div','cs-class-info'),copy=el('div');copy.append(el('h2','',c.name),el('p','',`${c.students.length} ${c.students.length===1?'student':'students'}`));const edit=button('',e=>{if(e.detail>0)editor.addEventListener('close',()=>{if(document.activeElement===edit)edit.blur();},{once:true});editClass(c.id);},'cs-class-info-edit profile-panel__close','edit');edit.setAttribute('aria-label','Edit Class');edit.title='Edit Class';info.append(avatar(c),copy,edit);
       const rewards=button('PBIS',()=>showDetail(null),'cs-button cs-class-pbis','pbis');rewards.setAttribute('aria-label','View whole-class PBIS rewards');rewards.hidden=c.pbisEnabled===false;
       const modules=el('div','cs-class-modules');
-      for(const [label,symbol] of [['Assessment','assessment'],['ClassConnect','connect']]){const b=button(label,null,'cs-button cs-class-coming-soon',symbol);b.disabled=true;b.append(el('small','','Coming soon'));modules.append(b);}
-      modules.append(rewards);
+      const assessment=button('Assessment',null,'cs-button cs-class-coming-soon','assessment');assessment.disabled=true;assessment.append(el('small','','Coming soon'));modules.append(assessment,button('ClassConnect',()=>window.TeacherTilesClassConnectUI.open(c.id),'cs-button cs-class-connect','connect'));modules.lastElementChild.dataset.connectPerk='';
+      if(TeacherTilesClassGrades.allowsPbis(c.gradeLevel))modules.append(rewards);
       const configure=button('',showSettings,'cs-button cs-class-settings','settings');configure.setAttribute('aria-label','Class Settings');configure.title='Class Settings';classHeader.append(back,info,modules,configure);
       const names=c.students.filter(n=>n.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase()));
       for(const [index,name] of names.entries()){
@@ -100,7 +100,7 @@ function setupClassesStudents(){
   }
   function removeStudent(classId,name){
     const c=current();if(!c||c.id!==classId||!c.students.includes(name))return;
-    if(!confirm(`Remove ${name} from ${c.name}? Their profile and individual PBIS progress will be deleted.`))return;
+    if(!confirm(`Remove ${name} from ${c.name}? ${TeacherTilesClassGrades.allowsPbis(c.gradeLevel)?'Their profile and individual PBIS progress will be deleted.':'Their profile will be deleted.'}`))return;
     const result=updateClass(target=>{
       if(target.id!==classId)throw new Error('The selected class changed. Reopen this student.');
       const key=starChartStudentKey(name);target.students=target.students.filter(n=>n!==name);delete target.studentProfiles[key];
@@ -125,10 +125,10 @@ function setupClassesStudents(){
     const form=el('form','cs-form'),name=field('Class name',c?.name||'',50),preview=el('div','cs-form-preview');let emoji=c?.logo||'👥',image=c?.logoImage||'';
     const gradeField=el('label','cs-field'),grade=el('select');grade.setAttribute('aria-label','Class grade level');gradeField.append(el('span','','Grade Level'),grade);
     const unset=el('option','','Not set');unset.value='';grade.append(unset);for(const value of CLASS_GRADE_LEVELS){const option=el('option','',value);option.value=value;grade.append(option);}grade.value=c?.gradeLevel||'';
-    const gradeHint=el('small','cs-muted');gradeHint.hidden=Boolean(c);const updateGradeHint=()=>{gradeHint.textContent=defaultClassPbisEnabled(grade.value)?'PBIS starts on. You can change it in Class Settings.':'PBIS starts off for grade 7 and above. You can turn it on in Class Settings.';};grade.addEventListener('change',updateGradeHint);updateGradeHint();gradeField.append(gradeHint);
+    const gradeHint=el('small','cs-muted');gradeHint.hidden=Boolean(c);const updateGradeHint=()=>{gradeHint.hidden=Boolean(c)||!TeacherTilesClassGrades.allowsPbis(grade.value);gradeHint.textContent=defaultClassPbisEnabled(grade.value)?'PBIS starts on. You can change it in Class Settings.':'PBIS starts off for grades 7 and 8. You can turn it on in Class Settings.';};grade.addEventListener('change',updateGradeHint);updateGradeHint();gradeField.append(gradeHint);
     const paint=()=>{preview.replaceChildren();if(image){const img=el('img');img.src=image;img.alt='Class image preview';preview.append(img);}else preview.textContent=emoji;};paint();
     const error=el('p','cs-error');error.setAttribute('role','alert');const actions=el('div','cs-form-actions'),save=button(c?'Save Changes':'Create Class',null,'cs-button cs-primary');save.type='submit';actions.append(button('Cancel',()=>editor.close()),save);
-    if(c)actions.prepend(button('Delete Class',()=>{if(!confirm(`Delete ${c.name}, its roster, and all saved PBIS history?`))return;const result=commit(classes=>{const i=classes.findIndex(t=>t.id===c.id);if(i>=0)classes.splice(i,1);});if(result!==true){error.textContent=result;return;}editor.close();if(detail.open)detail.close();if(settings.open)settings.close();openClass('');notify('Class deleted');},'cs-button cs-danger'));
+    if(c)actions.prepend(button('Delete Class',()=>{if(!confirm(TeacherTilesClassGrades.allowsPbis(c.gradeLevel)?`Delete ${c.name}, its roster, and all saved PBIS history?`:`Delete ${c.name} and its roster?`))return;const result=commit(classes=>{const i=classes.findIndex(t=>t.id===c.id);if(i>=0)classes.splice(i,1);});if(result!==true){error.textContent=result;return;}editor.close();if(detail.open)detail.close();if(settings.open)settings.close();openClass('');notify('Class deleted');},'cs-button cs-danger'));
     const picker=emojiPicker(image?'':emoji,value=>{photoTask++;emoji=value||'👥';image='';file.value='';save.disabled=false;error.textContent='';paint();}),file=el('input');file.type='file';file.accept='image/png,image/jpeg,image/webp,image/gif';file.hidden=true;file.setAttribute('aria-label','Upload class image');
     const photoActions=el('div','cs-photo-actions');photoActions.append(button('Upload Image',()=>file.click()),button('Use Emoji',()=>{photoTask++;image='';file.value='';save.disabled=false;error.textContent='';paint();picker.querySelectorAll('[data-emoji]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.emoji===emoji)));}),file);
     form.append(preview,name.holder,gradeField,picker,photoActions,el('small','cs-muted','Images are cropped to a square and resized automatically.'),error,actions);editor.append(form);
@@ -164,12 +164,24 @@ function setupClassesStudents(){
     form.onsubmit=e=>{e.preventDefault();if(save.disabled)return;const clean=name.input.value.trim().replace(/\s+/g,' ');if(!clean){error.textContent='Enter a first name or nickname.';return;}
       const result=updateClass(target=>{if(target.id!==classId)throw new Error('The selected class changed. Reopen this student.');if(target.students.some(n=>n!==oldName&&n.toLocaleLowerCase()===clean.toLocaleLowerCase()))throw new Error('A student with that name already exists in this class.');if(!oldName&&target.students.length>=300)throw new Error('This class already has 300 students.');
         if(oldName){if(!target.students.includes(oldName))throw new Error('This student is no longer in the class.');renameClassStudent(target,oldName,clean);}else target.students.push(clean);
-        target.studentProfiles[starChartStudentKey(clean)]={emoji,image};});
+        const previous=target.studentProfiles[starChartStudentKey(clean)] || {};
+        target.studentProfiles[starChartStudentKey(clean)]={pin:normalizeClassStudentPin(previous.pin),id:previous.id || crypto.randomUUID(),avatarVersion:emoji!==original.emoji||image!==original.image?crypto.randomUUID():(previous.avatarVersion || ''),emoji,image};});
       if(result!==true){error.textContent=result;return;}if(activeStudent?.name===oldName){activeStudent.name=clean;renderDetail();}editor.close();render();notify(oldName?'Student updated':'Student added');};
     editor.showModal();name.input.focus();
   }
-  function toggle(label,checked,action,description=''){
-    const row=el('label','cs-toggle'),copy=el('span');copy.append(el('strong','',label));if(description)copy.append(el('small','',description));const input=el('input');input.type='checkbox';input.checked=checked;input.setAttribute('role','switch');input.setAttribute('aria-label',label);input.onchange=()=>action(input.checked,input);const track=el('i');track.setAttribute('aria-hidden','true');row.append(copy,input,track);return row;
+  function editStudentPin(name){
+    if(!TeacherTilesConnectAccess.requireAccess())return;
+    const c=current();if(!c?.requireStudentPin)return;
+    let pin=normalizeClassStudentPin(c.studentProfiles[starChartStudentKey(name)]?.pin)||randomClassStudentPin(),slot=0;
+    modalHeader(editor,'Student Emoji PIN');const body=el('div','cs-form'),slots=el('div','cs-pin-slots'),board=el('div','cs-pin-board'),error=el('p','cs-error');error.setAttribute('role','alert');
+    const save=button('Save PIN',()=>{if(!TeacherTilesConnectAccess.requireAccess())return;const result=updateClass(target=>{if(target.id!==c.id||!target.requireStudentPin||!target.students.includes(name))throw new Error('Reopen this student to change their PIN.');target.studentProfiles[starChartStudentKey(name)].pin=[...pin];});if(result!==true){error.textContent=result;return;}editor.close();renderDetail();},'cs-button cs-primary');
+    function paint(){slots.replaceChildren();for(let i=0;i<3;i++){const b=button(pin[i]===undefined?'—':CLASS_CONNECT_PIN_EMOJIS[pin[i]],()=>{slot=i;paint();},'cs-pin-slot');b.setAttribute('aria-label',`PIN position ${i+1}`);b.setAttribute('aria-pressed',String(slot===i));slots.append(b);}save.disabled=!normalizeClassStudentPin(pin);}
+    for(const [i,emoji]of CLASS_CONNECT_PIN_EMOJIS.entries()){const b=button(emoji,()=>{pin[slot]=i;slot=(slot+1)%3;paint();},'cs-pin-choice');b.setAttribute('aria-label',`Select ${emoji}`);board.append(b);}
+    const actions=el('div','cs-form-actions');actions.append(button('Random PIN',()=>{pin=randomClassStudentPin();slot=0;paint();}),button('Cancel',()=>editor.close()),save);
+    body.append(el('strong','',name),el('p','cs-muted','Choose three emojis in order. Click a position to change that part of the PIN.'),slots,board,error,actions);editor.append(body);paint();editor.showModal();
+  }
+  function toggle(label,checked,action,description='',connectPerk=false){
+    const row=el('label','cs-toggle'),copy=el('span');copy.append(el('strong','',label));if(description)copy.append(el('small','',description));const input=el('input');input.type='checkbox';input.checked=checked;input.setAttribute('role','switch');input.setAttribute('aria-label',label);input.onchange=()=>action(input.checked,input);const track=el('i');track.setAttribute('aria-hidden','true');if(connectPerk)row.dataset.connectPerk='';row.append(copy,input,track);return row;
   }
   function showSettings(){
     const c=current();if(!c)return;modalHeader(settings,'Class Settings');
@@ -177,10 +189,12 @@ function setupClassesStudents(){
     error.setAttribute('role','alert');statOptions.setAttribute('aria-label','PBIS reward types');disclosure.open=true;disclosure.hidden=!c.pbisEnabled;
     const summary=el('summary','','Reward Types');disclosure.append(summary,statOptions);
     body.append(toggle('Show Add Student',c.showAddStudent!==false,(enabled,input)=>{const result=updateClass(target=>target.showAddStudent=enabled);if(result!==true){input.checked=!enabled;error.textContent=result;}},'Show the + outline at the end of the student list.'));
+    body.append(toggle('Allow Student Emoji Editing',c.allowStudentEmojiEditing,(enabled,input)=>{const result=updateClass(target=>target.allowStudentEmojiEditing=enabled);if(result!==true){input.checked=!enabled;error.textContent=result;}},'Let students choose their profile emoji in ClassConnect. Turn on Student Emoji PINs below to protect student selection.',true));
+    body.append(toggle('Student Emoji PINs',c.requireStudentPin,(enabled,input)=>{const result=updateClass(target=>{target.requireStudentPin=enabled;ensureClassStudentPins(target);});if(result!==true){input.checked=!enabled;error.textContent=result;}renderDetail();},'Require three emojis to open a student profile in ClassConnect. Random PINs are assigned automatically; view or change each PIN in the student’s card.',true));
     pbisGroup.append(toggle('Enable PBIS',c.pbisEnabled,(enabled,input)=>{const result=updateClass(target=>target.pbisEnabled=enabled);if(result!==true){input.checked=!enabled;error.textContent=result;return;}disclosure.hidden=!enabled;renderDetail();},'Show class and student reward totals. Turning this off keeps their saved progress.'),disclosure);
     for(const stat of PBIS_STUDENT_STAT_DEFINITIONS)statOptions.append(toggle(stat.label,c.pbisStats[stat.id]!==false,(enabled,input)=>{const result=updateClass(target=>target.pbisStats[stat.id]=enabled);if(result!==true){input.checked=!enabled;error.textContent=result;}renderDetail();},stat.wholeClassOnly?(stat.wholeClassDescription||stat.description):stat.description));
     const actions=el('div','cs-settings-actions');actions.append(button('Edit Class Name & Logo',()=>{settings.close();editClass(c.id);},'cs-button','edit'));
-    body.append(pbisGroup,error,actions);settings.append(body);settings.showModal();
+    if(TeacherTilesClassGrades.allowsPbis(c.gradeLevel))body.append(pbisGroup);body.append(error,actions);settings.append(body);settings.showModal();
   }
   function rewardIcon(stat){
     const modules={eggPoints:'egghatching',flowerPoints:'flowerpots',stars:'starchart',punchcardPoints:'punchcards',raceWins:'racer',meterWins:'classmeter',jarsFilled:'collections'};
@@ -231,14 +245,16 @@ function setupClassesStudents(){
   function renderDetail(animate=false){
     if(!detail.open||!activeStudent)return;
     const c=current(),name=activeStudent.name;
-    if(!c||(name&&!c.students.includes(name))){detail.close();return;}
+    if(!c||(name&&!c.students.includes(name))||(!name&&!TeacherTilesClassGrades.allowsPbis(c.gradeLevel))){detail.close();return;}
     const focusKey=detail.contains(document.activeElement)?document.activeElement.dataset.detailFocus:null;
     const scroll=detail.scrollTop;
     modalHeader(detail,name?'Student Profile':'Whole-Class Rewards');
     const layout=el('div','cs-profile-layout'),hero=el('aside','cs-detail-hero');
     hero.append(avatar(c,name,true),el('h3','',name||c.name),el('p','cs-muted',name?c.name:'Whole class'));
     if(name){const edit=button('Edit Student',()=>editStudent(name),'cs-button cs-detail-edit','edit');edit.dataset.detailFocus='edit';hero.append(edit);}
+    if(name&&c.requireStudentPin&&TeacherTilesConnectAccess.allowed()){const pin=c.studentProfiles[starChartStudentKey(name)]?.pin;hero.append(el('small','cs-muted','Student Emoji PIN'),el('div','cs-current-pin',pin?pin.map(n=>CLASS_CONNECT_PIN_EMOJIS[n]).join(' '):'Not set'),button('Change PIN',()=>editStudentPin(name),'cs-button'));}
     const body=el('section','cs-profile-body'+(animate?' is-entering':''));
+    if(activeStudent.view==='pbis'&&!TeacherTilesClassGrades.allowsPbis(c.gradeLevel))activeStudent.view='home';
     const view=activeStudent.view||'home';
     function navigate(next){activeStudent.view=next;renderDetail(true);detail.querySelector('.cs-profile-title')?.focus({preventScroll:true});}
     const title=el('h3','cs-profile-title',view==='pbis'?'PBIS Rewards':view==='extras'?'Extras':'Student Profile');title.tabIndex=-1;
@@ -251,7 +267,8 @@ function setupClassesStudents(){
     }
     if(view==='home'){
       const sections=el('div','cs-profile-sections');
-      sections.append(sectionButton('PBIS','pbis',c.pbisEnabled?()=>navigate('pbis'):null,c.pbisEnabled?'View rewards':'Off in Class Settings'),sectionButton('Assessments','assessment',null,'Coming soon'),sectionButton('ClassConnect','connect',null,'Coming soon'),sectionButton('Extras','extras',()=>navigate('extras')));
+      if(TeacherTilesClassGrades.allowsPbis(c.gradeLevel))sections.append(sectionButton('PBIS','pbis',c.pbisEnabled?()=>navigate('pbis'):null,c.pbisEnabled?'View rewards':'Off in Class Settings'));
+      sections.append(sectionButton('Assessments','assessment',null,'Coming soon'),sectionButton('ClassConnect','connect',null,'Coming soon'),sectionButton('Extras','extras',()=>navigate('extras')));
       body.append(sections);
     }else if(view==='extras'){
       const sections=el('div','cs-profile-sections');sections.append(sectionButton('Student Pets','pet',null,'Coming soon'),sectionButton('Profile Borders','borders',null,'Coming soon'),sectionButton('Podium Effects','podium',null,'Coming soon'));body.append(sections);
@@ -277,6 +294,8 @@ function setupClassesStudents(){
   search.addEventListener('input',render);
   opener.addEventListener('click',()=>{document.querySelector('[data-profile-close]')?.click();scope=window.TeacherTilesClassScope||'local';activeClass='';editMode=false;revealedStudent='';search.value='';render();panel.showModal();opener.setAttribute('aria-expanded','true');document.body.classList.add('classes-tool-open');});
   content.addEventListener('scroll',cancelHold,{passive:true});
+  window.addEventListener('focus',()=>{if(panel.open&&activeClass&&TeacherTilesConnectAccess.allowed())window.TeacherTilesClassConnect?.refreshAvatars?.(activeClass).catch(()=>{});});
+  window.addEventListener('teachertiles:classconnectsync',event=>{if(event.detail?.status==='avatars')refresh();});
   window.addEventListener('blur',()=>{cancelHold();if(panel.open)endDeletion();});
   panel.addEventListener('click',e=>{if((editMode||revealedStudent)&&!e.target.closest('.cs-student-remove,.cs-roster-edit'))endDeletion();});
   for(const event of ['pointerdown','pointermove','keydown','input','wheel'])panel.addEventListener(event,()=>{if(editMode||revealedStudent)armDeletionIdle();},{passive:true});

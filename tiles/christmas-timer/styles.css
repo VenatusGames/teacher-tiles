@@ -1,0 +1,33 @@
+.module.christmastimer-module{min-width:320px;min-height:470px}
+.christmastimer-module .timer-shape-toggle{display:none!important}
+.christmastimer-module .timer-shape-svg{visibility:hidden}
+.christmastimer-module .timer-stage{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px}
+.christmastimer-module .timer-stage>.timer-readout{position:relative!important;inset:auto!important;transform:none!important;margin:0!important;flex:none;min-width:0;padding:6px 18px;width:max-content;max-width:95%;border-radius:999px;z-index:2}
+.christmastimer-module .timer-stage>.timer-readout .timer-remaining{font-size:clamp(26px,10.3cqw,54px)!important;line-height:1.05}
+.christmastimer-module .timer-visual{flex:none;margin-top:calc(var(--timer-visual-size,240px)*.20);transition:width .2s cubic-bezier(.2,.8,.2,1),height .2s cubic-bezier(.2,.8,.2,1),margin-top .2s cubic-bezier(.2,.8,.2,1)}
+.ornament-timer-art{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 7px 5px #1b2c4520)}
+.christmastimer-module[data-christmas-art="ornament"] .ornament-timer-art{top:-20%;height:120%;bottom:auto}
+.ornament-timer-art svg,.ornament-mini svg{display:block;width:100%;height:100%;overflow:visible}
+.ornament-mini{display:block;width:44px;height:52.8px;margin:0 auto;flex:none}
+.ornament-mini--round{height:44px}
+.christmastimer-module:not([data-christmas-art="ornament"]) .timer-visual{margin-top:0}
+.christmastimer-module .timer-shape-color{display:grid;place-items:center;padding:5px!important}
+.christmastimer-module .timer-shape-color .ornament-mini{width:21px;height:24px;margin:0}
+.ornament-color-shelf button{min-height:86px;justify-content:center}
+
+.ornament-color-shelf .ornament-mini svg,.christmastimer-module .ornament-mini svg{width:100%;height:100%;stroke:none;stroke-width:0;fill:none}
+
+.christmastimer-module.is-running .timer-shape-svg{animation:none}
+.christmastimer-module.is-running .timer-visual{animation:timerVisualBreath 2.8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.christmastimer-module.is-running .timer-visual{animation:none}}
+
+.shop-product__preview--christmas-timer>img{display:block;width:84%;height:84%;object-fit:contain;margin:auto}
+
+.christmastimer-module[data-christmas-art="snowman"] .ornament-timer-art{inset:0;height:100%}
+.module.christmastimer-module[data-christmas-art="snowman"] .timer-visual{margin-top:0;height:calc(var(--timer-visual-size,240px)*1.30)}
+.ornament-mini--snowman{height:57.2px}
+
+.ornament-color-shelf[data-christmas-art=cookies]{width:min(320px,calc(100vw - 16px));grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ornament-color-shelf[data-christmas-art=cookies] button{aspect-ratio:1;min-width:0;min-height:0!important;padding:6px!important;gap:5px;overflow:hidden}
+.ornament-color-shelf[data-christmas-art=cookies] button>span:not(.ornament-mini){display:block;width:100%;min-width:0;min-height:2.3em;white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:11px;line-height:1.15}
+.ornament-color-shelf[data-christmas-art=cookies] .ornament-mini{width:min(44px,60%);height:auto;aspect-ratio:1}
