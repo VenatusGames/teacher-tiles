@@ -33,6 +33,11 @@
 .ornament-color-shelf[data-christmas-art=cookies] .ornament-mini{width:min(44px,60%);height:auto;aspect-ratio:1}
 
 /* Anchor the default clock to the ornament, independent of control transitions. */
-.christmastimer-module[data-christmas-art="ornament"] .timer-visual>.timer-readout{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:0;max-width:88%;box-sizing:border-box;padding:8px 12px}
+.christmastimer-module[data-christmas-art="ornament"] .timer-visual>.timer-readout{position:absolute;left:50%;top:50%;translate:-50% -50%;transform:translateZ(0);min-width:0;max-width:88%;box-sizing:border-box;padding:8px 12px}
 .christmastimer-module[data-christmas-art="ornament"] .timer-remaining{font-size:clamp(18px,calc(var(--timer-visual-size,240px)*.16),100px);min-width:0}
 .christmastimer-module .timer-stage>.timer-readout{box-sizing:border-box}
+
+/* Skin changes must never interpolate the clock from its former position. */
+.christmastimer-module .timer-readout{transition:background .2s,box-shadow .2s}
+.christmastimer-module.timer-initializing .timer-visual{transition:none!important}
+.christmastimer-module .timer-stage{overflow:hidden}

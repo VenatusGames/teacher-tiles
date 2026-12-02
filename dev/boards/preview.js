@@ -474,6 +474,7 @@ function applyPreviewState(module, state) {
   if(state.type==='adventcalendar')TeacherTilesAdvent.preview(module,state.special);
   if(state.type==='christmastimer')TeacherTilesChristmasTimer.preview(module);
   if(state.type==='christmastree')window.TeacherTilesChristmasTree?.preview(module,state.special);
+  if(state.type==='meter')window.TeacherTilesMeter?.preview(module,state.special);
   if(state.type==='santaslist')window.TeacherTilesSantasList?.preview(module,state.special);
   if(state.type==='christmascarols')window.TeacherTilesChristmasCarols?.preview(module,state.special);
   if(window.TeacherTilesHanukkah?.types.has(state.type))window.TeacherTilesHanukkah.preview(module,state);

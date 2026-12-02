@@ -15,30 +15,39 @@
       if(performance.now()<layoutUntil){scheduleFit();return;}
       const ink=tile.querySelector('.sl-ink');
       if(ink.clientWidth<20||ink.clientHeight<20)return;
-      // Fill the available paper with columns before growing vertically. Never
-      // derive a new tile width from opening or closing the roster.
       const count=Math.max(1,list.children.length);
-      const columns=Math.max(1,Math.min(Math.ceil(count/10),Math.floor(ink.clientWidth/120)||1));
-      list.style.setProperty('--sl-columns',columns);
-      const available=Math.max(40,ink.clientHeight-title.offsetHeight-8);
-      const rows=Math.ceil(count/columns);
-      const fullscreen=document.fullscreenElement===tile;
-      let font=Math.min(34,Math.max(12,(ink.clientWidth/columns-24)/7),Math.max(fullscreen?8:18,(available/rows-8)/1.3));
-      list.style.setProperty('--sl-name-font',font+'px');
-      if(fullscreen)while(list.scrollHeight>available+1&&font>8){font-=.5;list.style.setProperty('--sl-name-font',font+'px');}
-      const rosterCount=Math.max(1,roster.children.length);
-      const rosterColumns=Math.max(1,Math.min(Math.ceil(rosterCount/12),Math.floor(roster.clientWidth/78)));
-      roster.style.setProperty('--sl-roster-columns',rosterColumns);
-      let rosterFont=Math.min(15,Math.max(fullscreen?8:12,(roster.clientHeight/Math.ceil(rosterCount/rosterColumns)-14)/1.2));
-      roster.style.setProperty('--sl-roster-font',rosterFont+'px');
-      if(fullscreen)while(roster.scrollHeight>roster.clientHeight+1&&rosterFont>8){rosterFont-=.5;roster.style.setProperty('--sl-roster-font',rosterFont+'px');}
-      if(!fullscreen){
-        const rosterExtra=state.drawerOpen?Math.max(0,roster.scrollHeight-roster.clientHeight):0;
-        const required=Math.ceil(tile.offsetHeight+Math.max(rosterExtra,list.scrollHeight-available,0));
-        tile.style.minHeight=Math.max(400,required)+'px';
-        if(tile.offsetHeight<required)tile.style.height=required+'px';
+      const available=Math.max(30,ink.clientHeight-title.offsetHeight-8);
+      const textStyle=getComputedStyle(list.firstElementChild||list);
+      const measure=document.createElement('canvas').getContext('2d');
+      measure.font='500 100px '+textStyle.fontFamily;
+      const longest=Math.max(3,...state.listed.map(name=>measure.measureText(name).width/100));
+      let columns=1,font=0;
+      for(let n=1;n<=Math.min(count,8);n++){
+        const cellWidth=(ink.clientWidth-(n-1)*12)/n-22;
+        const rows=Math.ceil(count/n);
+        const size=Math.min(64,cellWidth/longest,((available-(rows-1)*2)/rows-2)/1.25);
+        if(size>font){font=size;columns=n;}
       }
+      list.style.setProperty('--sl-columns',columns);
+      list.style.setProperty('--sl-rows',Math.ceil(count/columns));
+      list.style.setProperty('--sl-name-font',font+'px');
+      while(list.scrollHeight>available+1&&font>7){font=Math.max(7,font-.5);list.style.setProperty('--sl-name-font',font+'px');}
+      const rosterCount=Math.max(1,roster.children.length);
+      const rosterColumns=Math.max(1,Math.min(Math.ceil(rosterCount/12),Math.floor(roster.clientWidth/45)));
+      roster.style.setProperty('--sl-roster-columns',rosterColumns);
+      roster.style.setProperty('--sl-roster-rows',Math.ceil(rosterCount/rosterColumns));
+      const rosterRows=Math.ceil(rosterCount/rosterColumns);
+      measure.font='650 100px '+getComputedStyle(roster).fontFamily;
+      const rosterLongest=Math.max(3,...[...roster.children].map(chip=>measure.measureText(chip.textContent).width/100));
+      const rosterCell=(roster.clientWidth-(rosterColumns-1)*2)/rosterColumns-8;
+      let rosterFont=Math.max(4,Math.min(17,rosterCell/rosterLongest,((roster.clientHeight-(rosterRows-1)*2)/rosterRows-4)/1.2));
+      roster.style.setProperty('--sl-roster-font',rosterFont+'px');
+      while(roster.scrollHeight>roster.clientHeight+1&&rosterFont>4){rosterFont=Math.max(4,rosterFont-.5);roster.style.setProperty('--sl-roster-font',rosterFont+'px');}
+      // The list scales inside the tile; growing its minimum from its previous
+      // height made every populated list permanently impossible to shrink.
+      tile.style.removeProperty('min-height');
     }
+
     function setDrawer(open){
       if(open!==tile.classList.contains('sl-drawer-open'))layoutUntil=performance.now()+280;
       cancelDrag();state.drawerOpen=open;tile.classList.toggle('sl-drawer-open',open);drawer.inert=!open;drawer.setAttribute('aria-hidden',String(!open));toggle.setAttribute('aria-expanded',String(open));scheduleFit();

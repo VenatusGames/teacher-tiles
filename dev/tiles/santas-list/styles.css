@@ -47,3 +47,20 @@
 .santas-list-module .sl-student{padding:5px 6px;font-size:var(--sl-roster-font,13px);line-height:1.2}
 
 .santas-list-module:fullscreen .sl-entry{min-height:0}
+
+/* Paper, lettering, and decorative overlays share the same moving container. */
+.santas-list-module .sl-names{grid-template-rows:repeat(var(--sl-rows,1),minmax(0,1fr));grid-auto-rows:auto;align-content:stretch}
+.santas-list-module .sl-entry{align-items:center;line-height:1.25}
+.santas-list-module .sl-entry>span{max-width:100%;font-size:inherit;line-height:inherit}
+.santas-list-module .sl-roster{grid-template-rows:repeat(var(--sl-roster-rows,1),max-content);grid-auto-rows:auto;align-content:start}
+.santas-list-module .sl-student{padding:2px 4px;display:flex;align-items:center;line-height:1.2;min-height:0}
+.santas-list-module .sl-dashboard{transition:padding-bottom .24s ease;padding-bottom:0}
+.santas-list-module:is(:hover,.is-pointer-over,.has-keyboard-focus):not(.is-idle-unhovered) .sl-dashboard{padding-bottom:30px}
+
+@media(prefers-reduced-motion:reduce){.santas-list-module .sl-dashboard,.santas-list-module .sl-ink{transition:none}}
+
+.santas-list-module .sl-names{row-gap:2px}
+.santas-list-module .sl-entry{padding-block:0}
+
+.santas-list-module .sl-roster{gap:2px}
+.santas-list-module .sl-student{padding:1px 2px}
