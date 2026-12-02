@@ -64,3 +64,9 @@
 
 .santas-list-module .sl-roster{gap:2px}
 .santas-list-module .sl-student{padding:1px 2px}
+
+/* Keep picker names readable; only the picker scrolls for a large roster. */
+.santas-list-module.sl-drawer-open .sl-students{flex-basis:42%;width:42%;max-width:340px}
+.santas-list-module .sl-roster{overflow-y:auto;overflow-x:hidden;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));grid-template-rows:none;grid-auto-rows:max-content;gap:6px;scrollbar-width:thin;overscroll-behavior:contain;padding:2px}
+.santas-list-module .sl-student{font-size:18px;line-height:1.25;min-height:38px;padding:7px 8px;overflow-wrap:anywhere}
+.santas-list-module:fullscreen .sl-student{font-size:22px;min-height:44px}

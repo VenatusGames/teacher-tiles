@@ -15,7 +15,7 @@
       const id='standalone-meter-'+(++artworkId);
       svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
       svg.classList.add('meter-art');svg.setAttribute('aria-hidden','true');svg.setAttribute('preserveAspectRatio','none');
-      svg.innerHTML=`<defs><clipPath id="${id}"><path class="meter-silhouette"/></clipPath><linearGradient id="${id}-glass" x2="1" y2="1"><stop stop-color="var(--meter-glass-top)"/><stop offset="1" stop-color="var(--meter-glass-bottom)"/></linearGradient><linearGradient id="${id}-water" x2=".5" y2="1"><stop stop-color="var(--meter-light)"/><stop offset=".42" stop-color="var(--meter-color)"/><stop offset="1" stop-color="var(--meter-deep)"/></linearGradient><pattern id="${id}-bubbles" width="150" height="160" patternUnits="userSpaceOnUse"><circle cx="22" cy="120" r="4" fill="#fff" opacity=".32"/><circle cx="88" cy="65" r="3" fill="#fff" opacity=".25"/><circle cx="120" cy="140" r="5" fill="#fff" opacity=".24"/><circle cx="54" cy="30" r="2" fill="#fff" opacity=".3"/></pattern><clipPath id="${id}-liquid-window"><rect class="meter-bubble-window"/></clipPath></defs><path class="meter-shell" fill="url(#${id}-glass)"/><g clip-path="url(#${id})"><g class="meter-water"><rect class="meter-water-level" fill="url(#${id}-water)"/><path class="meter-wave" fill="var(--meter-light)"/><path class="meter-water-shine" fill="#ffffff" opacity=".13"/><g clip-path="url(#${id}-liquid-window)"><rect class="meter-bubbles" fill="url(#${id}-bubbles)"/></g></g><path class="meter-glass-shine" fill="white" opacity=".45"/></g><path class="meter-rim" fill="none"/>`;
+      svg.innerHTML=`<defs><clipPath id="${id}"><path class="meter-silhouette"/></clipPath><linearGradient id="${id}-glass" x2="1" y2="1"><stop stop-color="var(--meter-glass-top)"/><stop offset="1" stop-color="var(--meter-glass-bottom)"/></linearGradient><linearGradient id="${id}-water" x2=".5" y2="1"><stop stop-color="var(--meter-light)"/><stop offset=".42" stop-color="var(--meter-color)"/><stop offset="1" stop-color="var(--meter-deep)"/></linearGradient><pattern id="${id}-bubbles" width="150" height="160" patternUnits="userSpaceOnUse"><circle cx="22" cy="120" r="4" fill="#fff" opacity=".32"/><circle cx="88" cy="65" r="3" fill="#fff" opacity=".25"/><circle cx="120" cy="140" r="5" fill="#fff" opacity=".24"/><circle cx="54" cy="30" r="2" fill="#fff" opacity=".3"/></pattern><clipPath id="${id}-liquid-window"><rect class="meter-bubble-window"/></clipPath></defs><path class="meter-shell" fill="url(#${id}-glass)"/><g clip-path="url(#${id})"><g class="meter-water"><rect class="meter-water-level" fill="url(#${id}-water)"/><path class="meter-wave" fill="var(--meter-light)"/><path class="meter-water-shine" fill="#ffffff" opacity=".13"/><g clip-path="url(#${id}-liquid-window)"><rect class="meter-bubbles" fill="url(#${id}-bubbles)"/></g><path class="meter-fill-line" fill="none"/></g><path class="meter-glass-shine" fill="white" opacity=".45"/></g><path class="meter-rim" fill="none"/>`;
       track.prepend(svg);
     }
     const width=track.clientWidth||300,height=track.clientHeight||360;
@@ -26,7 +26,7 @@
       path=`M${inset+r} ${inset}H${right-r}Q${right} ${inset} ${right} ${inset+r}V${bottom-r}Q${right} ${bottom} ${right-r} ${bottom}H${inset+r}Q${inset} ${bottom} ${inset} ${bottom-r}V${inset+r}Q${inset} ${inset} ${inset+r} ${inset}Z`;
       shineX=inset+width*.04;
     }else{
-      const radius=Math.min(width*.43,height*.29),stem=radius*.55,cy=bottom-radius,neck=cy-Math.sqrt(radius*radius-stem*stem);
+      const radius=Math.min(width*.43,height*.18),stem=radius*.72,cy=bottom-radius,neck=cy-Math.sqrt(radius*radius-stem*stem);
       path=`M${cx-stem} ${inset+stem}A${stem} ${stem} 0 0 1 ${cx+stem} ${inset+stem}V${neck}A${radius} ${radius} 0 1 1 ${cx-stem} ${neck}Z`;
       shineX=cx-stem+9;readoutWidth=stem*1.6;
     }
@@ -39,6 +39,7 @@
     let wave=`M-48 0`;
     for(let x=-48;x<width+48;x+=48)wave+=`q12 -6 24 0t24 0`;
     wave+=`V10H-48Z`;svg.querySelector('.meter-wave').setAttribute('d',wave);
+    svg.querySelector('.meter-fill-line').setAttribute('d',`M0 0H${width}`);
     svg.querySelector('.meter-water-shine').setAttribute('d',`M${width*.2} 12h${width*.09}v${height}h-${width*.09}Z`);
     svg.querySelector('.meter-glass-shine').setAttribute('d',`M${shineX} ${inset+26}q${width*.025} -6 ${width*.04} 0v${height*.42}q-${width*.02} 8 -${width*.04} 0Z`);
     track.style.setProperty('--meter-surface-y',top+'px');
@@ -50,6 +51,7 @@
     tile.classList.toggle('has-meter-fill',state.value>0);
     tile.style.setProperty('--meter-fill',(state.value/state.goal*100)+'%');
     tile.style.setProperty('--meter-color',state.color);
+    tile.style.setProperty('--meter-label-space',Math.max(46,format.format(state.goal).length*10+18)+'px');
     const title=tile.querySelector('.meter-title');if(document.activeElement!==title)title.value=state.title;
     tile.querySelector('.meter-value').textContent=format.format(state.value);
     tile.querySelector('.meter-total').textContent='/ '+format.format(state.goal);

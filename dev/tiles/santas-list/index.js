@@ -32,17 +32,6 @@
       list.style.setProperty('--sl-rows',Math.ceil(count/columns));
       list.style.setProperty('--sl-name-font',font+'px');
       while(list.scrollHeight>available+1&&font>7){font=Math.max(7,font-.5);list.style.setProperty('--sl-name-font',font+'px');}
-      const rosterCount=Math.max(1,roster.children.length);
-      const rosterColumns=Math.max(1,Math.min(Math.ceil(rosterCount/12),Math.floor(roster.clientWidth/45)));
-      roster.style.setProperty('--sl-roster-columns',rosterColumns);
-      roster.style.setProperty('--sl-roster-rows',Math.ceil(rosterCount/rosterColumns));
-      const rosterRows=Math.ceil(rosterCount/rosterColumns);
-      measure.font='650 100px '+getComputedStyle(roster).fontFamily;
-      const rosterLongest=Math.max(3,...[...roster.children].map(chip=>measure.measureText(chip.textContent).width/100));
-      const rosterCell=(roster.clientWidth-(rosterColumns-1)*2)/rosterColumns-8;
-      let rosterFont=Math.max(4,Math.min(17,rosterCell/rosterLongest,((roster.clientHeight-(rosterRows-1)*2)/rosterRows-4)/1.2));
-      roster.style.setProperty('--sl-roster-font',rosterFont+'px');
-      while(roster.scrollHeight>roster.clientHeight+1&&rosterFont>4){rosterFont=Math.max(4,rosterFont-.5);roster.style.setProperty('--sl-roster-font',rosterFont+'px');}
       // The list scales inside the tile; growing its minimum from its previous
       // height made every populated list permanently impossible to shrink.
       tile.style.removeProperty('min-height');
