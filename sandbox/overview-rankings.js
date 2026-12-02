@@ -13,10 +13,10 @@ export function createRankings(panel, loadTopActive) {
     return section;
   }
   const active = group('Most Active Users'), newest = group('Newest Users'), tiles = group('Most Used Tiles');
-  const activeNote = node('p','overview-context','Ranked by distinct days active since tracking began.');
+  const activeNote = node('p','overview-context','Ranked by estimated active time, highest first.');
   const activeList = node('div'), tileList = node('div');
   active.append(activeNote,activeList);
-  tiles.append(node('p','overview-context','Ranked by total signed-in Add Tile placements.'),tileList);
+  tiles.append(node('p','overview-context','Tiles on open boards, ranked by use in the last 7 days.'),tileList);
 
   function rankingDialog(section,label,title,description,onOpen) {
     const link = node('button','overview-rank-more',label);
@@ -42,7 +42,7 @@ export function createRankings(panel, loadTopActive) {
     return {link,dialog,content};
   }
   const users = rankingDialog(active,'View Top 50','Top 50 Most Active Users',activeNote.textContent,loadUsers);
-  const topTiles = rankingDialog(tiles,'View Top 20','Top 20 Most Used Tiles','Placements from the signed-in Add Tile menu since tracking began.');
+  const topTiles = rankingDialog(tiles,'View Top 20','Top 20 Most Used Tiles','Tiles on open boards, sampled every five minutes while the board is visible. Reopened boards count too.');
   const status = node('p','overview-context');
   status.setAttribute('role','status');
   const retry = node('button','overview-rank-more','Try again');
@@ -83,7 +83,7 @@ export function createRankings(panel, loadTopActive) {
       } else {
         usage.textContent = 'Recent count pending';
       }
-      usage.title = numbers.format(count)+' total placements since tracking began';
+      usage.title = numbers.format(count)+' total board check-ins since tracking began';
       card.append(usage);
       list.append(card);
     }
@@ -127,7 +127,7 @@ export function createRankings(panel, loadTopActive) {
     empty = data ? 'No activity recorded yet.' : failed || loaded ? 'Rankings unavailable.' : 'Awaiting snapshot…';
     if (!data && topTiles.dialog.open) topTiles.dialog.close();
     users.link.disabled = !data?.active?.length && !data?.activePartial;
-    activeNote.textContent = data?.activePartial ? 'Some leading accounts are no longer enabled. Showing eligible users from the first 12 ranked accounts.' : 'Ranked by distinct days active since tracking began.';
+    activeNote.textContent = data?.activePartial ? 'Some leading accounts are no longer enabled. Showing eligible users from the first 12 ranked accounts.' : 'Ranked by estimated active time, highest first.';
     userCards(activeList,data?.active?.slice(0,3),false);
     userCards(newest,data?.newest,true);
     renderTiles();

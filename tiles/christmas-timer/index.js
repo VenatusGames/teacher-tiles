@@ -73,11 +73,15 @@
     let art=visual.querySelector('.ornament-timer-art');
     if(!art){art=document.createElement('div');art.className='ornament-timer-art';art.setAttribute('aria-hidden','true');visual.append(art);}
     art.innerHTML=artwork(type,key,m.style.getPropertyValue('--timer-progress-ratio'));
+    const readout=m.querySelector('.timer-readout');
+    if(readout){
+      if(type==='ornament')visual.append(readout);
+      else m.querySelector('.timer-stage').prepend(readout);
+    }
   }
   function preview(m) {
     render(m);
-    const readout = m.querySelector('.timer-readout');
-    if (readout) m.querySelector('.timer-stage').prepend(readout);
+
   }
   window.TeacherTilesChristmasTimer = Object.freeze({colors,render,preview,icon,kind,choices,label,artwork,updateProgress});
 })();
