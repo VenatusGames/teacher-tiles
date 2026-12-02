@@ -39,3 +39,8 @@ body .module.is-tab-drop-target>.module-tab-add{opacity:1;background:#d8f6e5;out
   border-left:0;
   border-right:2px solid color-mix(in srgb,var(--tab-color) 60%,black);
 }
+
+.tile-tab-strip.is-tab-reordering .tile-tab-bookmark{transition:none;transform:translateX(0)!important}
+.tile-tab-bookmark.is-tab-reordering{opacity:.55}
+.tile-tab-bookmark.is-tab-insert-target{outline:2px solid var(--accent,#5b91d3);outline-offset:2px}
+.tile-tab{touch-action:none}

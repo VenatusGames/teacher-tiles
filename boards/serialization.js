@@ -152,6 +152,8 @@ function applyBoardPostSetupState(m,state){
     syncPinnedTileToCamera(m);
   }
   layoutTileOptionControls(m);
+  // Skin-derived geometry must follow the selected skin, not a previous snapshot.
+  if(m.dataset.type==='christmastimer'){TeacherTilesChristmasTimer.render(m);m._afterModuleResize?.();}
 }
 
 function serializeBoardModule(m){

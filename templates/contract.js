@@ -35,6 +35,7 @@
   const list=(v,max=100)=>Array.isArray(v)?v.slice(0,max):[];
   const ADVENT_EMOJIS=['🎁','⭐','❄️','🎄','🍪','🎨','📚','🎉'];
   const adapters={
+    meter:s=>({title:text(s.title||'Our Goal',100),goal:num(s.goal,.01,1000000,100),value:num(s.value,0,num(s.goal,.01,1000000,100),0),style:s.style==='square'?'square':'thermometer',color:/^#[0-9a-f]{6}$/i.test(s.color||'')?s.color:'#549de3'}),
     christmastree:s=>({mode:s.mode==='noise'?'noise':'timer',duration:num(s.duration,10,7200,300),threshold:num(s.threshold,10,95,45),sensitivity:num(s.sensitivity,50,200,100),seed:Math.floor(num(s.seed,1,2147483647,1)),elapsed:0}),
     // Shared templates must not publish the teacher's class or student names.
     santaslist:s=>({title:text(s.title||"Santa's List",80),classId:'',className:'',students:[],listed:[]}),

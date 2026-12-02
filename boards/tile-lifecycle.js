@@ -19,6 +19,7 @@ function createModule(type,x,y,{record=true,boardState=null,tileSkin=''}={}){
   }
   if(boardState)applyBoardPreSetupState(m,boardState);
   else applyNewModuleTileSkin(m,type,tileSkin);
+  if(type==='christmastimer')TeacherTilesChristmasTimer.render(m);
   workspace.appendChild(m);
   const w=m.offsetWidth,h=m.offsetHeight;
   m.style.left=`${clamp(x-w/2,0,BOARD_WIDTH-w)}px`;
