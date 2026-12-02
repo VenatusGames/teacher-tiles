@@ -1,4 +1,4 @@
-import {createRankings} from './overview-rankings.js?v=20261119-ranking-dialogs';
+import {createRankings} from './overview-rankings.js?v=20261202-layout-analytics';
 import { node, count, snapshotSeries, dailySeries, drawChart } from './overview-chart.js?v=20261119-insights2';
 
 const artwork = {
@@ -17,9 +17,10 @@ const subscriptions = {
   trial: ['Trials', 'trialSubscribers', 'Active personal billing trials'],
   org: ['Organization Seats', 'orgSubscribers', 'Members receiving premium through their organization']
 };
+const contentTypes={boards:['Boards','totalBoards'],planners:['Planners','totalPlanners'],presentations:['Presentations','totalPresentations']};
 const ranges = [['1','24 Hours'], ['7','7 Days'], ['30','30 Days']];
 const styles = [['line','Line'], ['bar','Bars']];
-const defaults = { mode:'online', activityDays:'7', subscriptionDays:'30', activityStyle:'line', subscriptionStyle:'line', type:'paid' };
+const defaults = { mode:'online', activityDays:'7', subscriptionDays:'30', activityStyle:'line', subscriptionStyle:'line', type:'paid',contentType:'boards',contentDays:'30',contentStyle:'line' };
 
 function controls(label, options, key, selection) {
   const group = node('div', 'overview-segments');
@@ -73,6 +74,7 @@ export function createInsights(call) {
     <div class="overview-charts">
       <article class="overview-panel overview-activity" aria-label="User Activity"></article>
       <article class="overview-panel overview-memberships" aria-label="Subscriptions"></article>
+      <article class="overview-panel overview-content" aria-label="Saved Content"></article>
     </div></div>`;
   for (const button of root.querySelectorAll('[data-destination]')) {
     button.onclick = () => document.querySelector(`.portal-sidebar [data-portal-view="${button.dataset.destination}"]`)?.click();
@@ -86,6 +88,7 @@ export function createInsights(call) {
   });
   const activity = root.querySelector('.overview-activity');
   const members = root.querySelector('.overview-memberships');
+  const content = root.querySelector('.overview-content');
   let snapshot = null, busy = false, generation = 0, failed = false;
   let state = {...defaults};
 
@@ -130,6 +133,29 @@ export function createInsights(call) {
       controls('Subscription Chart Style',styles,'subscriptionStyle',state.subscriptionStyle));
     members.append(types,node('p','overview-context',snapshot && !billing ? 'Updated subscription statistics are pending.' : detail),tools);
     draw(members,snapshotSeries(billing || {asOf:data.asOf},key,Number(state.subscriptionDays)),state.subscriptionStyle,title);
+
+    content.replaceChildren(node('h2','','Saved Content'));
+    content.dataset.accent='boards';
+    const contentTabs=node('div','overview-types');
+    contentTabs.setAttribute('role','group');contentTabs.setAttribute('aria-label','Content Totals');
+    for(const [value,[label,metric]] of Object.entries(contentTypes)){
+      const button=node('button','overview-type');button.type='button';
+      Object.assign(button.dataset,{control:'contentType',value,accent:'boards'});
+      button.setAttribute('aria-pressed',String(value===state.contentType));
+      button.append(node('span','',label),node('strong','',count(data[metric])));contentTabs.append(button);
+    }
+    const [contentTitle,contentKey]=contentTypes[state.contentType];
+    const contentTools=node('div','overview-chart-controls');
+    contentTools.append(controls('Content Time Range',ranges,'contentDays',state.contentDays),controls('Content Chart Style',styles,'contentStyle',state.contentStyle));
+    const sampled=data.contentAsOf?new Date(data.contentAsOf).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):null;
+    content.append(contentTabs,node('p','overview-context','Saved across the app · Totals refresh at most hourly'+(sampled?' · Counted at '+sampled:'')),contentTools);
+    const contentData={...data,history:(data.history||[]).filter(p=>Number.isFinite(p.contentAsOf)).map(p=>({...p,at:p.contentAsOf}))};
+    if(Number.isFinite(data.contentAsOf))contentData.history.push({...data,at:data.contentAsOf});
+    contentData.history=[...new Map(contentData.history.map(p=>[p.at,p])).values()];
+    const series=snapshotSeries(contentData,contentKey,Number(state.contentDays));
+    series.note='Eastern Time · History begins with the first recorded count.';
+    draw(content,series,state.contentStyle,contentTitle);
+
   }
   function render() {
     for (const stat of root.querySelectorAll('[data-stat]')) stat.textContent = count(snapshot?.[stat.dataset.stat]);

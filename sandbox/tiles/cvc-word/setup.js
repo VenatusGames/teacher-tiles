@@ -120,9 +120,9 @@ function setupCVCWord(m){
     });
   };
 
-  const showComplete=()=>{
+  const showComplete=(celebrate=true)=>{
     completed=true;
-    completion.show();
+    completion.show({celebrate});
     card.setAttribute('aria-label','Complete. Shuffle to begin the CVC set again.');
   };
 
@@ -229,7 +229,7 @@ function setupCVCWord(m){
       }
       if(state.completed){
         remainingWords=[];
-        showComplete();
+        showComplete(false);
       }
     }else{
       resetDeck({animate:false});

@@ -127,9 +127,9 @@ function setupCustomFlashcards(m){
     },430);
   };
 
-  const showComplete=()=>{
+  const showComplete=(celebrate=true)=>{
     completed=true;
-    completion.show();
+    completion.show({celebrate});
     card.setAttribute('aria-label','Complete. Shuffle to begin this flashcard set again.');
   };
 
@@ -506,7 +506,7 @@ function setupCustomFlashcards(m){
       displayCard(item,{animate:false});
       if(state.completed){
         remainingCardIds=[];
-        showComplete();
+        showComplete(false);
       }
     }else{
       resetDeck({animate:false});

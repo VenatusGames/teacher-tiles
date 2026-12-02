@@ -52,7 +52,7 @@
     const base=type==='snowman'?art.snowman(key,id+'-base'):type==='cookies'?art.cookie(key,id+'-base'):contents(ball(key));
     const path=type==='cookies'?art.paths[key]:art.circle;
     const edge=type==='ornament'?colors[key].dark:type==='snowman'?'#7d9bb3':'#94602f';
-    const top=type==='ornament'?'<g class="ornament-cap" transform="translate(0 -14) translate(50 18) scale(1.16) translate(-50 -18)">'+contents(cap())+'</g>':type==='snowman'?'<g class="snowman-hat">'+art.snowHat(key)+'</g>':'';
+    const top=type==='ornament'?'<g class="ornament-cap" transform="translate(0 -14) translate(50 18) scale(1.42) translate(-50 -18)">'+contents(cap())+'</g>':type==='snowman'?'<g class="snowman-hat">'+art.snowHat(key)+'</g>':'';
     const hideBehindHat=type==='snowman'&&['classic','surprised'].includes(key);
     const headClip=hideBehindHat?'<clipPath id="'+id+'-hat-edge"><path d="M0 21Q50 29 100 21V110H0Z"/></clipPath>':'';
     return '<svg class="christmas-art-svg" viewBox="'+(type==='ornament'?'0 -20 100 120':type==='snowman'?'0 -30 100 130':'0 0 100 100')+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><clipPath id="'+id+'-sweep"><path class="christmas-sweep" d="'+sweep(progress)+'"/></clipPath>'+headClip+'</defs><g'+(hideBehindHat?' class="snowman-visible-head" clip-path="url(#'+id+'-hat-edge)"':'')+'><g class="christmas-base" opacity=".27">'+base+'</g><g clip-path="url(#'+id+'-sweep)">'+body+'</g><path class="christmas-outline" d="'+path+'" fill="none" stroke="'+edge+'" stroke-width="1.2"/></g>'+top+'</svg>';
@@ -73,11 +73,15 @@
     let art=visual.querySelector('.ornament-timer-art');
     if(!art){art=document.createElement('div');art.className='ornament-timer-art';art.setAttribute('aria-hidden','true');visual.append(art);}
     art.innerHTML=artwork(type,key,m.style.getPropertyValue('--timer-progress-ratio'));
+    const readout=m.querySelector('.timer-readout');
+    if(readout){
+      if(type==='ornament')visual.append(readout);
+      else m.querySelector('.timer-stage').prepend(readout);
+    }
   }
   function preview(m) {
     render(m);
-    const readout = m.querySelector('.timer-readout');
-    if (readout) m.querySelector('.timer-stage').prepend(readout);
+
   }
   window.TeacherTilesChristmasTimer = Object.freeze({colors,render,preview,icon,kind,choices,label,artwork,updateProgress});
 })();
