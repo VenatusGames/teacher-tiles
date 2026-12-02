@@ -65,9 +65,9 @@ function setupNumberFlashcards(m){
     });
   };
 
-  const showComplete=()=>{
+  const showComplete=(celebrate=true)=>{
     completed=true;
-    completion.show();
+    completion.show({celebrate});
     card.setAttribute('aria-label','Complete. Shuffle to begin the number set again.');
   };
 
@@ -149,7 +149,7 @@ function setupNumberFlashcards(m){
       }
       if(state.completed){
         remaining=[];
-        showComplete();
+        showComplete(false);
       }
     }else{
       resetDeck({animate:false});

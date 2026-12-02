@@ -1,0 +1,29 @@
+.meter-module{width:380px;height:540px;min-width:300px;min-height:380px;padding:30px 18px 42px;display:flex;flex-direction:column;gap:10px;container-type:size;background:var(--module-bg,#fff);color:var(--module-text,#26384b);font-family:var(--module-font,Inter,sans-serif)}
+.meter-title{flex:none;min-width:0;width:100%;border:0;background:transparent;text-align:center;color:inherit;font:700 clamp(18px,6cqw,44px)/1.2 var(--module-font,Inter,sans-serif);padding:5px}
+.meter-stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:12px;container-type:size}
+.meter-gauge{flex:1;width:100%;min-height:0;display:flex;justify-content:center;padding:12px 0 42px}
+.meter-track{position:relative;height:100%;width:clamp(38px,15cqw,90px);border:7px solid color-mix(in srgb,var(--meter-color) 30%,var(--module-bg,#fff));border-radius:99px 99px 20px 20px;background:color-mix(in srgb,var(--meter-color) 9%,var(--module-bg,#fff));box-shadow:inset 0 2px 5px #16395612,0 3px 8px #16395612;touch-action:none;cursor:ns-resize;outline-offset:8px}
+.meter-liquid-clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.meter-liquid{position:absolute;bottom:0;left:0;right:0;height:var(--meter-fill,0%);background:linear-gradient(90deg,color-mix(in srgb,var(--meter-color) 70%,white),var(--meter-color) 50%,color-mix(in srgb,var(--meter-color) 85%,#173a6c));transition:height .32s cubic-bezier(.2,.8,.2,1)}
+.meter-bulb{position:absolute;bottom:-36px;left:50%;width:calc(100% + 34px);aspect-ratio:1;transform:translateX(-50%);border:7px solid color-mix(in srgb,var(--meter-color) 30%,var(--module-bg,#fff));border-radius:50%;background:radial-gradient(circle at 32% 26%,color-mix(in srgb,var(--meter-color) 55%,white),var(--meter-color) 64%,color-mix(in srgb,var(--meter-color) 80%,#173a6c));box-shadow:0 4px 8px #16395615;pointer-events:none}
+.meter-marks{position:absolute;inset:0;pointer-events:none}
+.meter-marks>span{position:absolute;right:calc(100% + 20px);transform:translateY(50%);font:650 clamp(12px,4cqw,24px)/1 var(--module-font,Inter,sans-serif);white-space:nowrap;opacity:.7}
+.meter-marks>span:after{content:'';position:absolute;top:50%;left:calc(100% + 7px);width:9px;border-top:2px solid currentColor;opacity:.5}
+.meter-handle{position:absolute;z-index:2;bottom:var(--meter-fill,0%);left:-12px;right:-12px;height:12px;border:2px solid var(--meter-color);background:var(--module-bg,#fff);box-shadow:0 2px 4px #173a6c20;border-radius:10px;transform:translateY(50%);transition:bottom .32s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.meter-dragging .meter-liquid,.meter-dragging .meter-handle{transition:none}
+.meter-readout{flex:none;font-variant-numeric:tabular-nums;font-size:clamp(18px,7cqw,46px);line-height:1.1}.meter-total{font-size:.52em;opacity:.6}
+.meter-module[data-meter-style=square] .meter-track{width:min(52cqw,70cqh,420px);height:min(52cqw,70cqh,420px);border-radius:20px}
+.meter-module[data-meter-style=square] .meter-bulb{display:none}.meter-module[data-meter-style=square] .meter-gauge{padding-bottom:12px;padding-left:40px;align-items:center}
+.meter-controls{flex:none;display:grid;gap:6px;max-height:0;opacity:0;overflow:hidden;pointer-events:none;transition:max-height .25s ease,opacity .2s ease}
+.meter-module:is(:hover,.is-pointer-over,.has-keyboard-focus,:has(.meter-controls :focus-visible)):not(.is-idle-unhovered) .meter-controls{max-height:100px;opacity:1;pointer-events:auto}
+.meter-quick,.meter-add-form{display:flex;gap:6px;justify-content:center;align-items:center}
+.meter-controls button,.meter-style-options button{border:1px solid var(--border,#d9dfe7);border-radius:9px;background:var(--surface-solid,#fff);box-shadow:0 2px 5px #172f4c0c;color:var(--module-text,#26384b);height:32px;padding:0 12px;font:650 14px var(--module-font,Inter,sans-serif);cursor:pointer;transition:background .15s,transform .15s}
+.meter-controls button:hover,.meter-style-options button:hover{background:var(--surface-soft,#edf2f8)}.meter-controls button:active{transform:scale(.96)}
+.meter-controls .meter-reset{width:32px;padding:6px}.meter-reset svg{width:100%;height:100%}
+.meter-amount{width:110px;min-width:0;height:32px;border:1px solid var(--border,#d9dfe7);border-radius:9px;padding:4px 9px;background:var(--surface-solid,#fff);color:inherit;font:inherit;font-size:14px}
+.meter-settings{display:grid;gap:16px;min-width:220px}.meter-settings label{display:flex;align-items:center;justify-content:space-between;gap:15px;font-size:14px;font-weight:600}.meter-settings input{max-width:105px;padding:7px;border:1px solid var(--border);border-radius:8px;background:var(--surface-solid);color:var(--text)}.meter-settings input[type=color]{height:34px;width:50px;padding:3px}.meter-style-options{display:flex;gap:6px;margin-top:8px}.meter-style-options button[aria-pressed=true]{border-color:#6e9fd4;background:#e8f2ff;color:#244d78}
+.meter-module:fullscreen{padding:40px max(30px,12vw) 50px}.meter-module:fullscreen .meter-gauge{padding-bottom:52px}.meter-module:fullscreen .meter-title{font-size:clamp(24px,4cqh,48px)}
+@media(prefers-reduced-motion:reduce){.meter-module *{transition:none!important}}
+
+.meter-module:fullscreen .meter-controls button,.meter-module:fullscreen .meter-amount{height:42px;font-size:18px}
+.meter-module:fullscreen .meter-controls .meter-reset{width:42px}

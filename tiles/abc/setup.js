@@ -95,9 +95,9 @@ function setupABC(m){
     });
   };
 
-  const showComplete=()=>{
+  const showComplete=(celebrate=true)=>{
     completed=true;
-    completion.show();
+    completion.show({celebrate});
     card.setAttribute('aria-label','Complete. Shuffle to begin the alphabet set again.');
   };
 
@@ -187,7 +187,7 @@ function setupABC(m){
       }
       if(state.completed){
         remaining=[];
-        showComplete();
+        showComplete(false);
       }
     }else{
       resetDeck({animate:false});

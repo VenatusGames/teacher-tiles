@@ -30,7 +30,7 @@ function setupTimer(m){
   const pumpkin=m.dataset.type==='halloweentimer';
   const pie=m.dataset.type==='thanksgivingtimer';
   const ornament=m.dataset.type==='christmastimer';
-  if(ornament)TeacherTilesChristmasTimer.render(m);
+  if(ornament){m.classList.add('timer-initializing');TeacherTilesChristmasTimer.render(m);}
   if(pie)TeacherTilesThanksgiving.timerArt(m);
   const ghost=pumpkin&&m.dataset.tileSkin==='halloweentimer-ghost';
   const stage=m.querySelector('.timer-stage'),visual=m.querySelector('.timer-visual'),readout=m.querySelector('.timer-readout'),controls=m.querySelector('.timer-controls'),clip=m.querySelector('.shape-clip'),clipPath=m.querySelector('.shape-clip path'),outline=m.querySelector('.shape-outline'),highlight=m.querySelector('.shape-highlight'),foreign=m.querySelector('.shape-foreign'),fill=m.querySelector('.shape-fill'),status=m.querySelector('.timer-status'),shapeSelect=m.querySelector('.timer-shape-select');
@@ -156,6 +156,8 @@ function setupTimer(m){
       stage.style.setProperty('--halloween-clock-lift',`${Math.min(24,Math.max(0,spareHeight/2))}px`);
     }
   };
+  const previousResize=m._afterModuleResize;
+  m._afterModuleResize=()=>{previousResize?.();sizeVisual()};
   const sizeObserver=new ResizeObserver(sizeVisual);
   if(stage)sizeObserver.observe(stage);
   if(readout)sizeObserver.observe(readout);
@@ -226,4 +228,6 @@ function setupTimer(m){
     sizeObserver.disconnect();previousCleanup?.();
   };
   window.TeacherTilesTimerPointer.attach(m);
+  sizeVisual();
+  if(ornament)requestAnimationFrame(()=>{if(!m.isConnected)return;sizeVisual();requestAnimationFrame(()=>m.classList.remove('timer-initializing'));});
 }
