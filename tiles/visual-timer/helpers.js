@@ -14,7 +14,12 @@ function timerUntilTarget(value,now=new Date()){
   return new Date(Math.min(...targets.map(target=>target.getTime())));
 }
 
-function launchConfetti(m){window.TeacherTilesTileEffects.launch(m.querySelector('.confetti-layer'));}
+function launchConfetti(m){
+  if(!m)return;
+  let layer=m.querySelector('.confetti-layer');
+  if(!layer){layer=document.createElement('div');layer.className='confetti-layer';layer.setAttribute('aria-hidden','true');m.append(layer);}
+  window.TeacherTilesTileEffects.launch(layer);
+}
 
 function timerSyncType(m){return m.classList.contains('interactive-module')?'interactive':'visual'}
 

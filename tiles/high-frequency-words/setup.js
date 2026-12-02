@@ -104,9 +104,9 @@ function setupHighFrequencyWords(m){
     card.setAttribute('aria-label','No high frequency words enabled.');
   };
 
-  const showComplete=()=>{
+  const showComplete=(celebrate=true)=>{
     completed=true;
-    completion.show();
+    completion.show({celebrate});
     card.setAttribute('aria-label','Complete. Shuffle to begin the high frequency word set again.');
   };
 
@@ -267,7 +267,7 @@ function setupHighFrequencyWords(m){
       }
       if(state.completed){
         remainingWords=[];
-        showComplete();
+        showComplete(false);
       }
     }else{
       resetDeck({animate:false});

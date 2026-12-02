@@ -89,6 +89,48 @@
     if(items.length===1)delete after.tabs;
     replace(m,after);
   }
+  function reorder(m,from,to){
+    if(window.ClassConnectPolicy?.student||!m.isConnected||from===to||!m._tileTabs)return;
+    window.TeacherTilesEditHistory?.flush();
+    const before=serializeBoardModule(m),state=clone(before.tabs);
+    if(from<0||to<0||from>=state.items.length||to>=state.items.length)return;
+    const active=state.items[state.active],item=state.items.splice(from,1)[0];
+    state.items.splice(to,0,item);state.active=state.items.indexOf(active);
+    m._tileTabs=state;render(m);
+    recordHistory({type:'tile-edit',entries:[{el:m,before,after:serializeBoardModule(m)}]});
+    notifyBoardChanged('tile-tab-order');
+    strips.get(m)?.querySelectorAll('.tile-tab')[to]?.focus({preventScroll:true});
+  }
+  function bindReorder(m,strip,button,row,index){
+    let drag=null,suppressClick=false;
+    button.style.touchAction='none';
+    button.addEventListener('pointerdown',event=>{
+      if(event.button!==0||window.ClassConnectPolicy?.student)return;
+      event.stopPropagation();drag={id:event.pointerId,y:event.clientY,to:index,started:false};
+      button.setPointerCapture(event.pointerId);
+    });
+    button.addEventListener('pointermove',event=>{
+      if(!drag||event.pointerId!==drag.id)return;
+      if(!drag.started&&Math.abs(event.clientY-drag.y)<5)return;
+      drag.started=true;row.classList.add('is-tab-reordering');strip.classList.add('is-tab-reordering');
+      const rows=[...strip.children];
+      let distance=Infinity;
+      rows.forEach((r,i)=>{const rect=r.getBoundingClientRect(),next=Math.abs(event.clientY-(rect.top+rect.height/2));if(next<distance){distance=next;drag.to=i;}});
+      rows.forEach((r,i)=>r.classList.toggle('is-tab-insert-target',i===drag.to));
+      const bounds=strip.getBoundingClientRect();if(event.clientY<bounds.top+18)strip.scrollTop-=10;else if(event.clientY>bounds.bottom-18)strip.scrollTop+=10;
+    });
+    const end=event=>{
+      if(!drag||event.pointerId!==drag.id)return;
+      const current=drag;drag=null;
+      try{button.releasePointerCapture(event.pointerId)}catch{}
+      row.classList.remove('is-tab-reordering');strip.classList.remove('is-tab-reordering');
+      for(const r of strip.children)r.classList.remove('is-tab-insert-target');
+      if(current.started){suppressClick=true;if(event.type==='pointerup')reorder(m,index,current.to);setTimeout(()=>suppressClick=false,0);}
+    };
+    button.addEventListener('pointerup',end);button.addEventListener('pointercancel',end);button.addEventListener('lostpointercapture',end);
+    button.addEventListener('click',event=>{if(suppressClick){event.preventDefault();event.stopImmediatePropagation();}},true);
+    button.addEventListener('keydown',event=>{if(event.altKey&&['ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();event.stopImmediatePropagation();reorder(m,index,Math.max(0,Math.min(m._tileTabs.items.length-1,index+(event.key==='ArrowDown'?1:-1))));}},true);
+  }
   function release(m){const strip=strips.get(m);if(strip)strip.remove();strips.delete(m);sizes.unobserve(m);}
   function position(){
     frame=0;
@@ -139,7 +181,8 @@
     const strip=document.createElement('div');strip.className='tile-tab-strip';strip.setAttribute('role','tablist');strip.setAttribute('aria-label','Tile tabs');strip.setAttribute('aria-orientation','vertical');
     m._tileTabs.items.forEach((item,index)=>{
       const row=document.createElement('div');row.className='tile-tab-bookmark';row.style.setProperty('--tab-color',colors[index%colors.length]);
-      const button=document.createElement('button');button.type='button';button.className='tile-tab';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(index===m._tileTabs.active));button.textContent=String(index+1);button.title=`${label(item,index)} · Right-click to rename`;button.setAttribute('aria-label',label(item,index));
+      const button=document.createElement('button');button.type='button';button.className='tile-tab';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(index===m._tileTabs.active));button.textContent=String(index+1);button.title=`${label(item,index)} · Drag to reorder · Right-click to rename`;button.setAttribute('aria-label',label(item,index));
+      bindReorder(m,strip,button,row,index);
       button.addEventListener('click',()=>switchTo(m,index));
       button.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();const current=[...workspace.querySelectorAll('.module')].find(el=>el.dataset.boardObjectId===m.dataset.boardObjectId)||m;const name=window.prompt('Tab name',label(item,index));if(name?.trim()){current._tileTabs.items[index].tabLabel=name.trim().slice(0,40);render(current);notifyBoardChanged('tile-tab-name');}});
       button.addEventListener('keydown',event=>{if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)){event.preventDefault();const n=m._tileTabs.items.length;switchTo(m,event.key==='Home'?0:event.key==='End'?n-1:(index+(event.key==='ArrowDown'?1:-1)+n)%n);}});
@@ -180,5 +223,5 @@
     workspace.querySelectorAll('.is-tab-drop-target').forEach(m=>m.classList.toggle('is-tab-drop-target',m===target));
     target?.classList.add('is-tab-drop-target');return target;
   }
-  window.TeacherTilesTabs=Object.freeze({setup,capture,restore,add,switchTo,merge,dropTarget,render});
+  window.TeacherTilesTabs=Object.freeze({setup,capture,restore,add,switchTo,merge,dropTarget,render,reorder});
 })();

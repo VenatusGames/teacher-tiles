@@ -1,4 +1,5 @@
 export const tileLabels={
+  "meter":"Meter",
   "christmastree":"Christmas Tree",
   "santaslist":"Santa’s List",
   "christmascarols":"Christmas Carols",
