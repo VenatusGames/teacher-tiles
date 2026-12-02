@@ -1,9 +1,9 @@
 (() => {
   'use strict';
   function names(value){return [...new Set((Array.isArray(value)?value:[]).filter(name=>typeof name==='string').map(name=>name.trim().slice(0,80)).filter(Boolean))].slice(0,80);}
-  function normalize(raw={}){if(!raw||typeof raw!=='object')raw={};const students=names(raw.students);return {title:String(raw.title||"Santa's List").slice(0,80),classId:String(raw.classId||'').slice(0,120),className:String(raw.className||'').slice(0,100),students,drawerOpen:raw.drawerOpen===true,closedWidth:Number.isFinite(raw.closedWidth)?Math.max(310,Math.min(3000,raw.closedWidth)):0,listed:names(raw.listed).filter(name=>students.includes(name))};}
+  function normalize(raw={}){if(!raw||typeof raw!=='object')raw={};const students=names(raw.students);return {title:String(raw.title||"Santa's List").slice(0,80),classId:String(raw.classId||'').slice(0,120),className:String(raw.className||'').slice(0,100),students,drawerOpen:raw.drawerOpen===true,listed:names(raw.listed).filter(name=>students.includes(name))};}
   function setup(tile){
-    let state=normalize(),drag=null,pickingClass=true,fitFrame=0,disposed=false;
+    let state=normalize(),drag=null,pickingClass=true,fitFrame=0,disposed=false,layoutUntil=0;
     const roster=tile.querySelector('.sl-roster'),paper=tile.querySelector('.sl-paper'),list=tile.querySelector('.sl-names'),title=tile.querySelector('.sl-title'),intro=tile.querySelector('.sl-class-import'),dashboard=tile.querySelector('.sl-dashboard'),drawer=tile.querySelector('.sl-students'),toggle=tile.querySelector('.sl-students-toggle'),status=tile.querySelector('.sl-status'),input=tile.querySelector('.sl-add-name');
     function changed(){(tile._presentationChanged||window.notifyBoardChanged)?.('santas-list');}
     function close(){pickingClass=false;render();}
@@ -12,30 +12,35 @@
     }
     function fitList(){
       if(disposed||pickingClass||!tile.isConnected)return;
-      // Measure layout pixels, independent of the board camera zoom.
-      const ink=tile.querySelector('.sl-ink'),inkStyle=getComputedStyle(ink);
-      const paperNeeded=title.offsetHeight+list.scrollHeight+parseFloat(getComputedStyle(list).marginTop)+parseFloat(inkStyle.top)+parseFloat(inkStyle.bottom)+4;
-      const chrome=tile.offsetHeight-paper.clientHeight;
-      const required=Math.ceil(paperNeeded+chrome);
-      if(document.fullscreenElement===tile){
-        const available=Math.max(80,ink.clientHeight-title.offsetHeight-12);
-        const columns=Math.max(1,Math.min(Math.floor(ink.clientWidth/135)||1,Math.ceil(list.children.length/Math.max(1,Math.floor(available/48)))));
-        const rows=Math.max(1,Math.ceil(list.children.length/columns));
-        list.style.setProperty('--sl-columns',columns);
-        list.style.setProperty('--sl-fullscreen-font',Math.min(36,Math.max(10,(available/rows-8)/1.2))+'px');
-        return;
+      if(performance.now()<layoutUntil){scheduleFit();return;}
+      const ink=tile.querySelector('.sl-ink');
+      if(ink.clientWidth<20||ink.clientHeight<20)return;
+      // Fill the available paper with columns before growing vertically. Never
+      // derive a new tile width from opening or closing the roster.
+      const count=Math.max(1,list.children.length);
+      const columns=Math.max(1,Math.min(Math.ceil(count/10),Math.floor(ink.clientWidth/120)||1));
+      list.style.setProperty('--sl-columns',columns);
+      const available=Math.max(40,ink.clientHeight-title.offsetHeight-8);
+      const rows=Math.ceil(count/columns);
+      const fullscreen=document.fullscreenElement===tile;
+      let font=Math.min(34,Math.max(12,(ink.clientWidth/columns-24)/7),Math.max(fullscreen?8:18,(available/rows-8)/1.3));
+      list.style.setProperty('--sl-name-font',font+'px');
+      if(fullscreen)while(list.scrollHeight>available+1&&font>8){font-=.5;list.style.setProperty('--sl-name-font',font+'px');}
+      const rosterCount=Math.max(1,roster.children.length);
+      const rosterColumns=Math.max(1,Math.min(Math.ceil(rosterCount/12),Math.floor(roster.clientWidth/78)));
+      roster.style.setProperty('--sl-roster-columns',rosterColumns);
+      let rosterFont=Math.min(15,Math.max(fullscreen?8:12,(roster.clientHeight/Math.ceil(rosterCount/rosterColumns)-14)/1.2));
+      roster.style.setProperty('--sl-roster-font',rosterFont+'px');
+      if(fullscreen)while(roster.scrollHeight>roster.clientHeight+1&&rosterFont>8){rosterFont-=.5;roster.style.setProperty('--sl-roster-font',rosterFont+'px');}
+      if(!fullscreen){
+        const rosterExtra=state.drawerOpen?Math.max(0,roster.scrollHeight-roster.clientHeight):0;
+        const required=Math.ceil(tile.offsetHeight+Math.max(rosterExtra,list.scrollHeight-available,0));
+        tile.style.minHeight=Math.max(400,required)+'px';
+        if(tile.offsetHeight<required)tile.style.height=required+'px';
       }
-      list.style.removeProperty('--sl-columns');list.style.removeProperty('--sl-fullscreen-font');
-      tile.style.minHeight=Math.max(400,required)+'px';
-      if(tile.offsetHeight<required)tile.style.height=required+'px';
     }
     function setDrawer(open){
-      const wasOpen=tile.classList.contains('sl-drawer-open');
-      if(open!==wasOpen&&document.fullscreenElement!==tile){
-        const width=tile.offsetWidth||parseFloat(getComputedStyle(tile).width)||430;
-        if(open){state.closedWidth=state.closedWidth||width;tile.style.width=(state.closedWidth+224)+'px'}
-        else{state.closedWidth=Math.max(310,width-224);tile.style.width=state.closedWidth+'px'}
-      }
+      if(open!==tile.classList.contains('sl-drawer-open'))layoutUntil=performance.now()+280;
       cancelDrag();state.drawerOpen=open;tile.classList.toggle('sl-drawer-open',open);drawer.inert=!open;drawer.setAttribute('aria-hidden',String(!open));toggle.setAttribute('aria-expanded',String(open));scheduleFit();
     }
     function cancelDrag(){if(!drag)return;drag.ghost?.remove();try{drag.chip.releasePointerCapture(drag.id)}catch{}drag=null;tile.classList.remove('sl-dragging');paper.classList.remove('sl-drop-target');}
@@ -91,7 +96,7 @@
     function syncClass(){if(!state.classId)return;const found=readClassRosters().find(roster=>String(roster.id)===state.classId);if(!found)return;cancelDrag();state.className=found.name;state.students=names(found.students);state.listed=state.listed.filter(name=>state.students.includes(name));render();changed();}
     window.addEventListener('teachertiles:classeschange',syncClass);
     for(const element of [roster,list])element.addEventListener('wheel',event=>event.stopPropagation(),{passive:true});
-    tile._boardGetState=()=>normalize({...state,closedWidth:document.fullscreenElement===tile?state.closedWidth:Math.max(310,tile.offsetWidth-(state.drawerOpen?224:0))});
+    tile._boardGetState=()=>normalize(state);
     tile._boardSetState=value=>{cancelDrag();state=normalize(value);pickingClass=!state.classId&&!state.students.length;render();};
     const sizing=new ResizeObserver(scheduleFit);sizing.observe(paper);sizing.observe(list);sizing.observe(title);
     document.fonts?.ready.then(scheduleFit);

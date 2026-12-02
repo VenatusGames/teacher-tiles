@@ -1,4 +1,4 @@
-.module.santas-list-module{width:430px;height:620px;min-width:310px;min-height:400px;display:flex;flex-direction:column;padding:30px 17px 42px;container-type:size;background:var(--module-bg,#fff);color:var(--module-text,#263d34);font-family:var(--module-font,Inter,system-ui,sans-serif)}
+.module.santas-list-module{width:680px;height:680px;min-width:310px;min-height:400px;display:flex;flex-direction:column;padding:30px 17px 42px;container-type:size;background:var(--module-bg,#fff);color:var(--module-text,#263d34);font-family:var(--module-font,Inter,system-ui,sans-serif)}
 .sl-layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,0fr) minmax(0,1.8fr);gap:0;transition:grid-template-columns .24s ease,gap .24s ease}.sl-students{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0;overflow:hidden;padding:12px 0;opacity:0;visibility:hidden;transition:opacity .18s,visibility .24s}.sl-class-name{font-size:clamp(12px,2.6cqw,18px);overflow-wrap:anywhere}.sl-roster{overflow:auto;min-height:0;flex:1;display:flex;flex-direction:column;gap:7px;scrollbar-width:thin;overscroll-behavior:contain}.sl-student{border:1px solid color-mix(in srgb,currentColor 12%,transparent);background:color-mix(in srgb,var(--module-bg,#fff) 92%,#d4e5db);border-radius:10px;padding:10px 12px;font-size:clamp(12px,2.7cqw,20px);font-weight:650;cursor:grab;touch-action:none;overflow-wrap:anywhere;transition:background .15s,transform .15s}.sl-student:hover{background:#dfeee4;transform:translateY(-1px)}.sl-student:focus-visible{outline:2px solid #60a5fa;outline-offset:-2px}
 .sl-add-form{display:flex;gap:5px;flex:none}.sl-add-name{min-width:0;flex:1;width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface-solid);color:var(--text);height:32px;padding:5px 7px;font:inherit;font-size:12px}.sl-add-form button{width:30px;padding:0;font-size:19px}
 .sl-paper{position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:0;margin:2px 0 4px;padding:0;background:none;border:0;border-radius:0;box-shadow:none;color:var(--module-text,#584128);transition:filter .18s}
@@ -24,7 +24,7 @@
 .santas-list-module .sl-layout{position:relative;display:flex;gap:0}
 .santas-list-module .sl-paper{flex:1;min-width:0}
 .santas-list-module .sl-students{position:relative;z-index:1;flex:0 0 0;width:0;padding:14px 0;border:0;border-radius:14px;background:var(--surface-solid,#fff);box-shadow:none;transition:flex-basis .24s ease,padding .24s ease,opacity .2s,visibility .24s}
-.santas-list-module.sl-drawer-open .sl-students{flex-basis:210px;width:210px;padding:14px;margin-right:14px;border:1px solid var(--border)}
+.santas-list-module.sl-drawer-open .sl-students{flex-basis:26%;width:26%;padding:10px;margin-right:10px;border:1px solid var(--border)}
 .santas-list-module.sl-dragging .sl-students{opacity:.8}
 .sl-names{flex:none;overflow:visible}
 .sl-entry{flex:none}
@@ -38,5 +38,12 @@
 /* Keep a readable scroll silhouette even on a widescreen display. */
 .santas-list-module .sl-paper{max-width:700px;margin-inline:auto;width:100%;container-type:inline-size}
 
-.santas-list-module:fullscreen .sl-names{display:grid;grid-template-columns:repeat(var(--sl-columns,1),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);flex:1;gap:4px 12px}
-.santas-list-module:fullscreen .sl-entry{min-height:0;padding:3px 0;font-size:var(--sl-fullscreen-font,28px)!important;line-height:1.2;break-inside:avoid}
+.santas-list-module .sl-names{display:grid;grid-template-columns:repeat(var(--sl-columns,1),minmax(0,1fr));grid-auto-rows:max-content;align-content:start;flex:1;gap:4px 12px;overflow:visible}
+.santas-list-module .sl-entry{min-height:0;padding:3px 0;font-size:var(--sl-name-font,28px)!important;line-height:1.25;break-inside:avoid;padding-right:18px}
+.santas-list-module .sl-remove{position:absolute;right:-3px;width:20px;height:20px;font-size:17px}
+.santas-list-module .sl-paper{max-width:none}
+/* The source roster also fits without hiding classmates below a scroll bar. */
+.santas-list-module .sl-roster{overflow:visible;display:grid;grid-template-columns:repeat(var(--sl-roster-columns,1),minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:4px}
+.santas-list-module .sl-student{padding:5px 6px;font-size:var(--sl-roster-font,13px);line-height:1.2}
+
+.santas-list-module:fullscreen .sl-entry{min-height:0}

@@ -49,7 +49,7 @@ function setupTimer(m){
     clipPath.setAttribute('d',d);
     outline.setAttribute('d',d);
     highlight?.setAttribute('d',d);
-    if(readout){if(pumpkin||pie||ornament)stage.prepend(readout);else if(readout.parentElement!==visual)visual.appendChild(readout);}
+    if(readout){if(pumpkin||pie||(ornament&&TeacherTilesChristmasTimer.kind(m)!=='ornament'))stage.prepend(readout);else if(readout.parentElement!==visual)visual.appendChild(readout);}
     requestAnimationFrame(sizeVisual);
     if(animate&&visual?.animate)visual.animate([
       {transform:'scale(1) rotate(0deg)'},
@@ -144,7 +144,9 @@ function setupTimer(m){
     const holiday=pumpkin||pie||ornament;
     const artHeight=ornament?(TeacherTilesChristmasTimer.kind(m)==='ornament'?1.20:TeacherTilesChristmasTimer.kind(m)==='snowman'?1.30:1):pie?1:ghost?.93:.94;
     const gap=ornament?20:pie?18:10;
-    const shortest=Math.min(stageWidth,Math.max(0,holiday?(stageHeight-(readout?.offsetHeight||70)-gap)/artHeight:stageHeight));
+    const externalClock=readout?.parentElement===stage;
+    const clockSpace=externalClock?(readout.offsetHeight+gap):0;
+    const shortest=Math.min(stageWidth,Math.max(0,(stageHeight-clockSpace)/(holiday?artHeight:1)));
     const breathingRoom=holiday?0:Math.max(10,Math.min(28,shortest*.055));
     const size=Math.max(0,shortest-(breathingRoom*2));
     visual.style.setProperty('--timer-visual-size',`${size}px`);
@@ -156,6 +158,8 @@ function setupTimer(m){
   };
   const sizeObserver=new ResizeObserver(sizeVisual);
   if(stage)sizeObserver.observe(stage);
+  if(readout)sizeObserver.observe(readout);
+  document.fonts?.ready.then(()=>{if(m.isConnected)sizeVisual()});
   requestAnimationFrame(sizeVisual);
 
   let settingsHideTimer=0;
