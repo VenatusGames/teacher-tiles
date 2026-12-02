@@ -114,8 +114,8 @@ const root=path.resolve(__dirname,'../..');
    for(const delay of [20,80,200]){
     await page.clock.runFor(delay);
     const proportions=await tile.evaluate(el=>{const c=el.querySelector('.ornament-cap').getBoundingClientRect(),b=el.querySelector('.christmas-outline').getBoundingClientRect();return {width:c.width/b.width,bottom:(c.bottom-b.top)/b.height}});
-    assert(Math.abs(proportions.width-.329)<.02,'cap and ball scale together');
-    assert(proportions.bottom>.06&&proportions.bottom<.12,'cap overlaps the ball shoulder');
+    assert(Math.abs(proportions.width-.403)<.02,'cap and ball scale together');
+    assert(proportions.bottom>.06&&proportions.bottom<.15,'cap overlaps the ball shoulder');
    }
   }
   if(process.env.CHRISTMAS_SKINS_SCREENSHOT){

@@ -1,14 +1,16 @@
 // One lightweight activity update per account per five minutes, shared across tabs.
 export function startSiteActivity(getUser,call) {
   let pending=false;
-  const queue = 'indexedDB' in window ? import('./tile-placement-queue.js').catch(()=>null) : Promise.resolve(null);
-  const placed = event => {
-    const uid = getUser()?.uid, id = event.detail;
-    if (uid && typeof id === 'string') void queue.then(store => store?.addPlacement(uid,id)).catch(()=>{});
-  };
-  window.addEventListener('teachertiles:placed-from-menu',placed);
+  const queue = 'indexedDB' in window ? import('./tile-usage-queue.js?v=20261202-board-usage').catch(()=>null) : Promise.resolve(null);
   const tick=async()=>{
     const user=getUser();if(!user||document.hidden||pending)return;
+    const store=await queue;
+    // Restored boards count too. Ignore student sessions, previews, and hidden boards.
+    const workspace=document.getElementById('workspace');
+    if(!window.ClassConnectPolicy&&workspace?.getClientRects().length&&getComputedStyle(workspace).visibility!=='hidden'){
+      const types=[...workspace.querySelectorAll(':scope > .module[data-type]')].map(tile=>tile.dataset.type);
+      try{await store?.sampleBoard(user.uid,types)}catch{}
+    }
     const key='teacherTilesActivity:'+user.uid;
     const send=async()=>{
       let last=0;try{last=Number(localStorage.getItem(key)||0)}catch{}
@@ -16,7 +18,6 @@ export function startSiteActivity(getUser,call) {
       // Reserve the interval before sending, including failures, to avoid retry storms.
       try{localStorage.setItem(key,String(Date.now()))}catch{}
       let batch;
-      const store = await queue;
       try { batch = await store?.pendingPlacements(user.uid); } catch {}
       try {
         const result = await call('recordSiteActivity',batch ? {placements:batch} : {});
@@ -30,5 +31,5 @@ export function startSiteActivity(getUser,call) {
   document.addEventListener('visibilitychange',tick);
   window.addEventListener('teachertiles:authchange',tick);
   void tick();
-  return ()=>{window.removeEventListener('teachertiles:placed-from-menu',placed);clearInterval(timer);document.removeEventListener('visibilitychange',tick);window.removeEventListener('teachertiles:authchange',tick);};
+  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick);window.removeEventListener('teachertiles:authchange',tick);};
 }
