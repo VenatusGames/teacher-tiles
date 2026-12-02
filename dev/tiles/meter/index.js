@@ -5,7 +5,7 @@
   function normalize(raw={}){
     if(!raw||typeof raw!=='object')raw={};
     const goal=Number.isFinite(Number(raw.goal))&&Number(raw.goal)>0?clamp(Number(raw.goal),.01,1000000):100;
-    return {title:String(raw.title||'Our Goal').slice(0,100),goal,value:clamp(Number(raw.value)||0,0,goal),style:raw.style==='square'?'square':'thermometer',color:/^#[0-9a-f]{6}$/i.test(raw.color||'')?raw.color:'#549de3'};
+    return {title:String(raw.title||'Our Goal').slice(0,100),showGoalTitle:raw.showGoalTitle!==false,goal,value:clamp(Number(raw.value)||0,0,goal),style:raw.style==='square'?'square':'thermometer',color:/^#[0-9a-f]{6}$/i.test(raw.color||'')?raw.color:'#549de3'};
   }
   let artworkId=0;
   function artwork(tile,state){
@@ -52,7 +52,7 @@
     tile.style.setProperty('--meter-fill',(state.value/state.goal*100)+'%');
     tile.style.setProperty('--meter-color',state.color);
     tile.style.setProperty('--meter-label-space',Math.max(46,format.format(state.goal).length*10+18)+'px');
-    const title=tile.querySelector('.meter-title');if(document.activeElement!==title)title.value=state.title;
+    const title=tile.querySelector('.meter-title');title.hidden=!state.showGoalTitle;if(document.activeElement!==title)title.value=state.title;
     tile.querySelector('.meter-value').textContent=format.format(state.value);
     tile.querySelector('.meter-total').textContent='/ '+format.format(state.goal);
     const track=tile.querySelector('.meter-track');
@@ -117,9 +117,10 @@
     });
     TeacherTilesSettings.ensure(tile);
     const settings=document.createElement('div');settings.className='meter-settings';
-    settings.innerHTML='<label>Goal<input class="meter-goal-input" type="number" min="0.01" max="1000000" step="any" aria-label="Meter Goal"></label>';
+    settings.innerHTML='<label>Goal<input class="meter-goal-input" type="number" min="0.01" max="1000000" step="any" aria-label="Meter Goal"></label><div class="tile-settings-switch-row"><span>Show Goal Title</span><button type="button" class="tile-settings-switch meter-title-toggle" role="switch" aria-label="Show Goal Title"><i aria-hidden="true"></i></button></div>';
     tile.querySelector('.tile-settings-panel').append(settings);
-    const goal=settings.querySelector('.meter-goal-input');
+    const goal=settings.querySelector('.meter-goal-input'),titleToggle=settings.querySelector('.meter-title-toggle');
+    titleToggle.onclick=()=>{state.showGoalTitle=!state.showGoalTitle;sync();changed();};
     const colorButton=tile.querySelector('.meter-color-toggle'),shapeButton=tile.querySelector('.meter-shape-toggle');
     const drawer=document.createElement('div');drawer.className='meter-drawer';drawer.setAttribute('popover','manual');drawer.setAttribute('role','group');tile.append(drawer);
     const shapeIcons={thermometer:'<path d="M9 14.5V5a3 3 0 0 1 6 0v9.5a5 5 0 1 1-6 0Z"/><path d="M12 7v11"/>',square:'<rect x="3" y="2" width="18" height="20" rx="4"/><path d="M3 13q3-3 6 0t6 0t6 0"/>'};
@@ -138,7 +139,7 @@
       drawerFrame=requestAnimationFrame(positionDrawer);
     }
     function sync(){
-      render(tile,state);goal.value=state.goal;shapeButton.innerHTML=icon(state.style);
+      render(tile,state);goal.value=state.goal;titleToggle.setAttribute('aria-checked',String(state.showGoalTitle));shapeButton.innerHTML=icon(state.style);
       colorButton.style.setProperty('--meter-swatch',state.color);
       drawer.querySelectorAll('[data-meter-style]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.meterStyle===state.style)));
       drawer.querySelectorAll('[data-meter-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.meterColor===state.color)));

@@ -26,7 +26,10 @@
 .meter-controls :is(.meter-reset,.meter-color-toggle,.meter-shape-toggle){width:32px;flex:none;padding:6px;display:grid;place-items:center}
 .meter-controls svg{width:100%;height:100%}.meter-color-dot{width:18px;height:18px;border-radius:50%;background:var(--meter-swatch);box-shadow:inset 0 0 0 1px #0002}
 .meter-amount{width:90px;min-width:0;height:32px;border:1px solid var(--border,#d9dfe7);border-radius:9px;padding:4px 9px;background:var(--surface-solid,#fff);color:inherit;font:inherit;font-size:14px}
-.meter-settings{display:grid;gap:16px;min-width:220px}.meter-settings label{display:flex;align-items:center;justify-content:space-between;gap:15px;font-size:14px;font-weight:600}.meter-settings input{max-width:105px;padding:7px;border:1px solid var(--border);border-radius:8px;background:var(--surface-solid);color:var(--text)}
+.meter-module .tile-settings-floating{overflow:visible!important}
+.meter-title[hidden]{display:none}
+.meter-settings{display:grid;gap:16px;min-width:0}
+.meter-settings .tile-settings-switch-row{font-size:14px;font-weight:600}.meter-settings label{display:flex;align-items:center;justify-content:space-between;gap:15px;font-size:14px;font-weight:600}.meter-settings input{width:95px;min-width:0;flex:0 1 95px;max-width:105px;padding:7px;border:1px solid var(--border);border-radius:8px;background:var(--surface-solid);color:var(--text)}
 .meter-drawer{position:fixed;inset:auto;margin:0;padding:10px;max-width:calc(100vw - 16px);border:1px solid var(--border,#d9dfe7);border-radius:15px;background:var(--surface-solid,#fff);color:var(--text,#26384b);box-shadow:0 14px 40px #172f4c26;z-index:2147483646;font-family:Inter,sans-serif}
 .meter-drawer:popover-open{display:grid;gap:8px;animation:meterDrawerIn .16s ease-out}
 .meter-drawer[data-kind=shape]{grid-template-columns:repeat(2,104px)}
