@@ -68,8 +68,8 @@
 <link rel="stylesheet" href="tiles/soundscapes/styles.css?v=20261127-selector">
 <link rel="stylesheet" href="tiles/christmas-carols/styles.css?v=3">
 <link rel="stylesheet" href="tiles/christmas-tree/styles.css?v=20261126-winter">
-<link rel="stylesheet" href="tiles/meter/styles.css?v=20261202-meter-glass">
-<link rel="stylesheet" href="tiles/santas-list/styles.css?v=20261202-meter-layout">
+<link rel="stylesheet" href="tiles/meter/styles.css?v=20261202-readability-effects">
+<link rel="stylesheet" href="tiles/santas-list/styles.css?v=20261202-readability-effects">
 <link rel="stylesheet" href="tiles/shared/halloween-themes.css?v=20261014-refined-20261014">
 <link rel="stylesheet" href="tiles/shared/motion-themes.css?v=20261127-winter-crystal">
 <link rel="stylesheet" href="tiles/shared/animated-themes.css?v=20261029-glass-rain">
@@ -4671,7 +4671,7 @@
 <div class="holiday-tile-actions"><button class="ct-start" type="button">Start</button><button class="ct-reset" type="button" aria-label="Reset Tree" title="Reset Tree"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 1 1 0 6M4 4v5h5"/></svg></button></div><div class="customization-bar"><button class="custom-icon tile-bg" type="button" title="Change background color" aria-label="Change background color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" title="Change font" aria-label="Change font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" title="Change text color" aria-label="Change text color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
 <template id="meter-template"><section class="module classroom-widget meter-module" data-type="meter" data-bg="white" data-text="dark" data-font="inter" data-meter-style="thermometer"><button class="module-delete" aria-label="Delete Meter">×</button><div class="module-drag-handle"></div>
 <input class="meter-title" value="Our Goal" maxlength="100" aria-label="Goal Title" spellcheck="false">
-<div class="meter-stage"><div class="meter-gauge"><div class="meter-track" role="slider" tabindex="0" aria-label="Our Goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="vertical"><div class="meter-marks" aria-hidden="true"></div><div class="meter-handle" aria-hidden="true"></div><div class="meter-readout" aria-live="polite"><strong class="meter-value">0</strong><span class="meter-total"> / 100</span></div></div></div></div>
+<div class="meter-stage"><div class="meter-gauge"><div class="meter-track" role="slider" tabindex="0" aria-label="Our Goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="vertical"><div class="meter-marks" aria-hidden="true"></div><div class="meter-readout" aria-live="polite"><strong class="meter-value">0</strong><span class="meter-total"> / 100</span></div></div></div></div>
 <div class="meter-controls"><div class="meter-quick"><button type="button" data-meter-add="1">+1</button><button type="button" data-meter-add="5">+5</button><button type="button" data-meter-add="10">+10</button><button type="button" class="meter-reset" title="Reset Meter" aria-label="Reset Meter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9a8 8 0 1 1 0 6M4 4v5h5"/></svg></button></div><form class="meter-add-form"><input class="meter-amount" type="number" step="any" value="1" aria-label="Amount to Add"><button type="submit">Add</button><button type="button" class="meter-color-toggle" title="Fill Color" aria-label="Fill Color" aria-expanded="false"><span class="meter-color-dot"></span></button><button type="button" class="meter-shape-toggle" title="Meter Shape" aria-label="Meter Shape" aria-expanded="false"></button></form></div>
 <div class="customization-bar"><button type="button" class="custom-icon tile-bg" aria-label="Change Background Color"><span class="icon-palette"></span></button><button type="button" class="custom-icon tile-font" aria-label="Change Font"><span class="icon-font">Aa</span></button><button type="button" class="custom-icon tile-text" aria-label="Change Text Color"><span class="icon-text-color">A</span></button></div>
 <div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
@@ -4856,8 +4856,8 @@
 <script src="tiles/christmas-carols/tracks.js?v=1"></script>
 <script src="tiles/christmas-carols/index.js?v=3"></script>
 <script src="tiles/christmas-tree/index.js?v=20261126-winter"></script>
-<script src="tiles/meter/index.js?v=20261202-meter-glass"></script>
-<script src="tiles/santas-list/index.js?v=20261202-meter-layout"></script>
+<script src="tiles/meter/index.js?v=20261202-readability-effects"></script>
+<script src="tiles/santas-list/index.js?v=20261202-readability-effects"></script>
 <script src="tiles/shared/flame-renderer.js?v=20261005"></script>
 <script src="tiles/shared/forest-motion.js?v=20261014-20261005-sway"></script>
 <script src="tiles/shared/living-scenes.js?v=20261005-sway"></script>
@@ -4982,7 +4982,7 @@
 <script src="shop/cosmetic-services.js?v=20261112-controlled-inputs"></script>
 <script src="tiles/shared/control-services.js?v=20261028-pbis-hill-actions"></script>
 <script src="boards/tile-lifecycle.js?v=20261202-meter-layout"></script>
-<script src="tiles/visual-timer/helpers.js?v=20261020-effect-sounds"></script>
+<script src="tiles/visual-timer/helpers.js?v=20261202-readability-effects"></script>
 <script src="tiles/prize-board/helpers.js?v=20260930-tile-refactor"></script>
 <script src="tiles/shared/media-helpers.js?v=20260930-tile-refactor"></script>
 <script src="tiles/shared/heading-services.js?v=20260930-tile-refactor"></script>

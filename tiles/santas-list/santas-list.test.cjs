@@ -10,7 +10,9 @@ const {chromium}=require('C:/Users/Jack/.cache/codex-runtimes/codex-primary-runt
  await page.locator('.santas-list-module').evaluate(el=>el.requestFullscreen());await page.waitForTimeout(400);assert(await page.evaluate(()=>{const ink=santa.querySelector('.sl-ink').getBoundingClientRect();return [...santa.querySelectorAll('.sl-entry')].every(e=>e.getBoundingClientRect().bottom<=ink.bottom+1)}),'all names fit in tile fullscreen');await page.evaluate(()=>document.exitFullscreen());await page.waitForTimeout(150);
  for(const skin of ['', 'santaslist-frosted']){
   await page.evaluate(skin=>{santa.dataset.tileSkin=skin;santa.style.width='680px';santa._boardSetState({students:Array.from({length:80},(_,i)=>'Student '+i),listed:[],drawerOpen:true});},skin);await page.waitForTimeout(600);
-  assert(await page.evaluate(()=>{const r=santa.querySelector('.sl-roster'),b=r.getBoundingClientRect();return r.scrollHeight<=r.clientHeight+1&&[...r.children].every(e=>e.getBoundingClientRect().bottom<=b.bottom+1)}),'all 80 roster names fit without scrolling');
+  assert(await page.evaluate(()=>[...santa.querySelectorAll('.sl-student')].every(e=>parseFloat(getComputedStyle(e).fontSize)>=18)),'picker names never shrink below a readable size');
+  await page.locator('.sl-student').last().scrollIntoViewIfNeeded();
+  assert(await page.locator('.sl-student').last().isVisible(),'last student remains reachable in a large roster');
   const before=await page.evaluate(()=>({width:santa.offsetWidth,height:santa.offsetHeight,paper:santa.querySelector('.sl-paper').clientWidth}));
   await page.evaluate(()=>santa.querySelector('.sl-drawer-close').click());await page.waitForTimeout(400);
   const after=await page.evaluate(()=>({width:santa.offsetWidth,height:santa.offsetHeight,paper:santa.querySelector('.sl-paper').clientWidth}));assert.equal(after.width,before.width);assert.equal(after.height,before.height);assert(after.paper>before.paper);

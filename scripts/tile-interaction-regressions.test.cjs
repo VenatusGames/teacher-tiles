@@ -4,10 +4,13 @@ const {chromium}=require('C:/Users/Jack/.cache/codex-runtimes/codex-primary-runt
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(process.cwd(),decodeURIComponent(u.pathname==='/'?'index.html':u.pathname));return u.hostname==='tiles.test'&&fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.abort()});
  await page.goto('https://tiles.test/',{waitUntil:'domcontentloaded'});await page.waitForTimeout(900);
- await page.evaluate(()=>{document.getElementById('profile-modal').hidden=true;document.querySelector('#teachertiles-intro')?.remove();window.TeacherTilesAccount={state:{ready:true,subscriptionActive:true}};boardCamera.x=0;boardCamera.y=0;boardCamera.scale=1;applyBoardCamera();window.effects=[];window.launchConfetti=m=>effects.push(m.dataset.type);window.playUiSfx=()=>{};});
+ await page.evaluate(()=>{document.getElementById('profile-modal').hidden=true;document.querySelector('#teachertiles-intro')?.remove();window.TeacherTilesAccount={state:{ready:true,subscriptionActive:true}};boardCamera.x=0;boardCamera.y=0;boardCamera.scale=1;applyBoardCamera();window.effects=[];const launch=window.launchConfetti;window.launchConfetti=m=>{effects.push(m.dataset.type);launch(m);};window.playUiSfx=()=>{};});
  for(const [type,button] of [['abc','.flashcard-forward'],['numberflashcards','.flashcard-forward'],['cvcword','.flashcard-forward'],['highfrequency','.flashcard-forward'],['customflashcards','.flashcard-forward']]){
   await page.evaluate(({type,button})=>{window.t=createModule(type,200,150,{record:false});let state=t._boardGetState();if(type==='customflashcards')state={sets:[{id:'set',name:'Test',cards:[{id:'card',text:'Hello'}]}],activeSetId:'set',currentCardId:'card'};state={...state,remaining:[],remainingWords:[],remainingCardIds:[],completed:false};delete state.cardNavigation;t._boardSetState(state);t.querySelector(button).click();}, {type,button});
   assert.equal(await page.evaluate(()=>effects.at(-1)),type,'set completion celebrates '+type);
+  await page.waitForTimeout(450);
+  assert(await page.evaluate(()=>{const c=t.querySelector('.confetti-layer canvas');return c&&c.width>0&&c.height>0&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((n,i)=>i%4===3&&n>0);}),type+' draws visible effect pixels');
+  if(type==='abc')await page.locator('.abc-module').screenshot({path:process.env.TEMP+'/flashcard-visible-effect.png'});
   const count=await page.evaluate(()=>effects.length);
   await page.evaluate(button=>{t.querySelector(button).click();t._boardSetState(t._boardGetState());},button);
   assert.equal(await page.evaluate(()=>effects.length),count,'repeated clicks and restored completed decks do not celebrate again');
