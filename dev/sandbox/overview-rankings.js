@@ -13,9 +13,33 @@ export function createRankings(panel, loadTopActive) {
     return section;
   }
   const active = group('Most Active Users'), newest = group('Newest Users'), tiles = group('Most Used Tiles');
-  const activeNote = node('p','overview-context','Ranked by estimated active time, highest first.');
+  const descriptions = {
+    total:'Ranked by total estimated active time, highest first.',
+    regular:'Balances total active time and active days, favoring people who have used the app recently.'
+  };
+  let sort = 'total';
+  const sortControls = [];
+  function sorting() {
+    const group = node('div','overview-segments overview-rank-sort');
+    group.setAttribute('role','group');
+    group.setAttribute('aria-label','Most Active Users Sort');
+    for (const [value,label] of [['total','Total Activity'],['regular','Regular Activity']]) {
+      const button = node('button','',label);
+      button.type = 'button'; button.dataset.sort = value;
+      button.setAttribute('aria-pressed',String(sort === value));
+      button.onclick = () => {
+        sort = value;
+        renderActive();
+        if (sort === 'regular' || users.dialog.open) void loadUsers();
+      };
+      group.append(button);
+    }
+    sortControls.push(group);
+    return group;
+  }
+  const activeNote = node('p','overview-context',descriptions.total);
   const activeList = node('div'), tileList = node('div');
-  active.append(activeNote,activeList);
+  active.append(sorting(),activeNote,activeList);
   tiles.append(node('p','overview-context','Tiles on open boards, ranked by use in the last 7 days.'),tileList);
 
   function rankingDialog(section,label,title,description,onOpen) {
@@ -36,13 +60,18 @@ export function createRankings(panel, loadTopActive) {
     close.onclick = () => dialog.close();
     heading.append(node('h2','',title),close);
     const content = node('div');
-    dialog.append(heading,node('p','overview-context',description),content);
+    const note = node('p','overview-context',description);
+    dialog.append(heading,note,content);
     panel.append(dialog);
     link.onclick = () => { dialog.showModal(); onOpen?.(); };
-    return {link,dialog,content};
+    return {link,dialog,content,note};
   }
   const users = rankingDialog(active,'View Top 50','Top 50 Most Active Users',activeNote.textContent,loadUsers);
   const topTiles = rankingDialog(tiles,'View Top 20','Top 20 Most Used Tiles','Tiles on open boards, sampled every five minutes while the board is visible. Reopened boards count too.');
+  users.note.before(sorting());
+  const scope = node('p','overview-context overview-ranking-scope');
+  scope.textContent = 'Regular Activity compares the 50 leaders in total activity with the 50 most recently active accounts. It uses existing check-ins, not a daily streak or a full history of recent hours.';
+  users.content.before(scope);
   const status = node('p','overview-context');
   status.setAttribute('role','status');
   const retry = node('button','overview-rank-more','Try again');
@@ -50,23 +79,43 @@ export function createRankings(panel, loadTopActive) {
   retry.onclick = loadUsers;
   const userResults = node('div','overview-ranked-users');
   users.content.append(status,retry,userResults);
-  let tilesById, fetching, current, empty, pending;
+  let tilesById, fetching, current, empty;
+  const cached = new Map(), pending = new Map(), failures = new Set();
+  const activeRetry = node('button','overview-rank-more','Try Again');
+  activeRetry.type = 'button';activeRetry.hidden = true;activeRetry.onclick = loadUsers;active.append(activeRetry);
+  function renderActive() {
+    for (const group of sortControls) for (const button of group.children) button.setAttribute('aria-pressed',String(button.dataset.sort === sort));
+    activeNote.textContent = descriptions[sort];
+    if (sort === 'total' && current?.activePartial) activeNote.textContent += ' Some leading accounts are no longer enabled.';
+    users.note.textContent = descriptions[sort];scope.hidden = sort !== 'regular';
+    const rows = cached.get(sort);
+    const loading = pending.has(sort), failed = failures.has(sort);
+    status.textContent = loading ? 'Loading Most Active Users…' : failed ? 'Could not load this ranking.' : '';
+    retry.hidden = !failed;activeRetry.hidden = !failed;
+    activeList.replaceChildren();
+    if (sort === 'regular' && !rows) {
+      activeList.replaceChildren(node('p','overview-context',failed ? 'Could not load this ranking.' : current ? 'Loading Most Active Users…' : empty));
+    } else userCards(activeList,(rows || current?.active || []).slice(0,3),false);
+    userResults.replaceChildren();
+    if (rows) userCards(userResults,rows,false);
+  }
   async function loadUsers() {
-    if (pending || userResults.childElementCount) return;
-    retry.hidden = true;
-    status.textContent = 'Loading most active users…';
-    const request = pending = loadTopActive();
+    const requestedSort = sort;
+    if (pending.has(requestedSort) || cached.has(requestedSort)) return;
+    failures.delete(requestedSort);
+    const request = Promise.resolve().then(() => loadTopActive(requestedSort));
+    pending.set(requestedSort,request);renderActive();
     try {
       const rows = await request;
-      if (pending !== request) return;
-      status.textContent = '';
-      userCards(userResults,rows,false);
+      if (pending.get(requestedSort) !== request) return;
+      cached.set(requestedSort,rows);
     } catch {
-      if (pending !== request) return;
-      status.textContent = 'Could not load the ranking.';
-      retry.hidden = false;
+      if (pending.get(requestedSort) !== request) return;
+      failures.add(requestedSort);
     } finally {
-      if (pending === request) pending = null;
+      if (pending.get(requestedSort) === request) {
+        pending.delete(requestedSort);renderActive();
+      }
     }
   }
   function tileCards(group, rows) {
@@ -120,15 +169,15 @@ export function createRankings(panel, loadTopActive) {
   return {render(data,failed,loaded) {
     if (current !== data) {
       if (users.dialog.open) users.dialog.close();
-      pending = null;
+      pending.clear();cached.clear();failures.clear();
       userResults.replaceChildren();
     }
     current = data;
     empty = data ? 'No activity recorded yet.' : failed || loaded ? 'Rankings unavailable.' : 'Awaiting snapshot…';
     if (!data && topTiles.dialog.open) topTiles.dialog.close();
-    users.link.disabled = !data?.active?.length && !data?.activePartial;
-    activeNote.textContent = data?.activePartial ? 'Some leading accounts are no longer enabled. Showing eligible users from the first 12 ranked accounts.' : 'Ranked by estimated active time, highest first.';
-    userCards(activeList,data?.active?.slice(0,3),false);
+    users.link.disabled = !data;
+    renderActive();
+    if (data && sort === 'regular') void loadUsers();
     userCards(newest,data?.newest,true);
     renderTiles();
     if (data?.tiles?.length && !tilesById && !fetching) {
