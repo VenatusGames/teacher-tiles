@@ -1,4 +1,4 @@
-import {createRankings} from './overview-rankings.js?v=20261202-layout-analytics';
+import {createRankings} from './overview-rankings.js?v=20261202-activity-sort';
 import { node, count, snapshotSeries, dailySeries, drawChart } from './overview-chart.js?v=20261119-insights2';
 
 const artwork = {
@@ -81,8 +81,9 @@ export function createInsights(call) {
   }
   const status = root.querySelector('#insights-status');
   const refresh = document.getElementById('insights-refresh');
-  const rankings = createRankings(root.querySelector('.overview-rankings'),async () => {
-    const {data} = await call('getDeveloperInsights',{view:'topActiveUsers'});
+  const rankings = createRankings(root.querySelector('.overview-rankings'),async sort => {
+    const {data} = await call('getDeveloperInsights',{view:'topActiveUsers',sort});
+    if (sort === 'regular' && data?.sort !== 'regular') throw new Error('Regular Activity requires the updated Functions build');
     if (!Array.isArray(data?.active)) throw new Error('Ranking unavailable');
     return data.active;
   });
