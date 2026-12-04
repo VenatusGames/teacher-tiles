@@ -40,7 +40,8 @@ export function createRankings(panel, loadTopActive) {
   const activeNote = node('p','overview-context',descriptions.total);
   const activeList = node('div'), tileList = node('div');
   active.append(sorting(),activeNote,activeList);
-  tiles.append(node('p','overview-context','Tiles on open boards, ranked by use in the last 7 days.'),tileList);
+  const tileNote = node('p','overview-context');
+  tiles.append(tileNote,tileList);
 
   function rankingDialog(section,label,title,description,onOpen) {
     const link = node('button','overview-rank-more',label);
@@ -127,12 +128,15 @@ export function createRankings(panel, loadTopActive) {
       const card = node('li','overview-tile-card');
       card.append(tileIcon(tile?.icon,tile?.iconText || name.charAt(0)),node('strong','',name));
       const usage = node('span','overview-tile-usage');
-      if (Number.isFinite(recentCount)) {
-        usage.textContent = numbers.format(recentCount)+(recentCount===1?' use':' uses')+' in last 7 days';
+      if (current?.tileMetric === 'user-days' && Number.isFinite(recentCount)) {
+        usage.textContent = numbers.format(recentCount)+(recentCount===1?' user-day':' user-days')+' in last 7 days';
+        usage.title = 'One signed-in account using this tile type on one day = one user-day. Copies, check-ins and reopened boards do not add more that day.';
+      } else if (Number.isFinite(recentCount)) {
+        usage.textContent = numbers.format(recentCount)+' board observations in last 7 days';
+        usage.title = 'Legacy five-minute observations, not unique users or separate uses. Updated tracking requires the new Functions build.';
       } else {
-        usage.textContent = 'Recent count pending';
+        usage.textContent = 'Usage data pending';
       }
-      usage.title = numbers.format(count)+' total board check-ins since tracking began';
       card.append(usage);
       list.append(card);
     }
@@ -162,6 +166,10 @@ export function createRankings(panel, loadTopActive) {
   }
   function renderTiles() {
     const rows = current?.tiles || [];
+    const userDays = current?.tileMetric === 'user-days';
+    tileNote.textContent = userDays ? 'Active user-days in the last 7 days. Each account counts once per tile per day.' : 'Legacy board observations; repeated check-ins are included.';
+    topTiles.note.textContent = tileNote.textContent + (userDays ? ' Uses Eastern calendar days, including today. Measures visible-board presence, not clicks. Updates are batched hourly.' : ' These numbers do not represent unique users.');
+    if (userDays) topTiles.note.textContent += ' Legacy observation counts are excluded.';
     tileCards(tileList,rows.slice(0,5));
     tileCards(topTiles.content,rows.slice(0,20));
     topTiles.link.disabled = !rows.length;
