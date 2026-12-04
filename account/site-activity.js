@@ -1,14 +1,16 @@
 // One lightweight activity update per account per five minutes, shared across tabs.
 export function startSiteActivity(getUser,call) {
   let pending=false;
-  const queue = 'indexedDB' in window ? import('./tile-usage-queue.js?v=20261202-board-usage').catch(()=>null) : Promise.resolve(null);
+  const queue = 'indexedDB' in window ? import('./tile-usage-queue.js?v=20261203-user-days').catch(()=>null) : Promise.resolve(null);
   const tick=async()=>{
     const user=getUser();if(!user||document.hidden||pending)return;
     const store=await queue;
     // Restored boards count too. Ignore student sessions, previews, and hidden boards.
     const workspace=document.getElementById('workspace');
     if(!window.ClassConnectPolicy&&workspace?.getClientRects().length&&getComputedStyle(workspace).visibility!=='hidden'){
-      const types=[...workspace.querySelectorAll(':scope > .module[data-type]')].map(tile=>tile.dataset.type);
+      const types=[...workspace.querySelectorAll(':scope > .module[data-type]')]
+        .filter(tile=>!tile.hidden&&!tile.querySelector('.halloween-locked:not([hidden])')&&tile.getClientRects().length&&getComputedStyle(tile).visibility!=='hidden')
+        .map(tile=>tile.dataset.type);
       try{await store?.sampleBoard(user.uid,types)}catch{}
     }
     const key='teacherTilesActivity:'+user.uid;
