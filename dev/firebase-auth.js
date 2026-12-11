@@ -720,6 +720,10 @@ function syncProfileBadgeCount() {
 function syncSubscriberMarks(state = shopAccountState) {
   const active = Boolean(state?.signedIn && (state?.subscriptionActive || window.TeacherTilesAccount?.state.subscriptionActive));
   const entitled = Boolean(active || state?.subscriptionOverride || window.TeacherTilesAccount?.state.subscriptionOverride);
+  const plan = document.getElementById("profile-manage-subscription");
+  const premium = entitled || Boolean(state?.districtPremium);
+  plan.classList.toggle("is-premium", premium);
+  document.getElementById("profile-plan-name").textContent = premium ? "Premium" : "Basic";
   profileDisplayName?.classList.toggle("subscriber-name-shine",entitled);
   document.getElementById("profile-nickname")?.classList.toggle("subscriber-name-shine",entitled);
   if (launchSubscriberCrown) launchSubscriberCrown.hidden = !entitled;
@@ -1990,7 +1994,8 @@ function openProfile() {
   modal.hidden = false;
   modal.setAttribute("aria-hidden", "false");
   toggle.setAttribute("aria-expanded", "true");
-  requestAnimationFrame(() => modal.querySelector(".profile-panel__close")?.focus());
+  modal.querySelector(".profile-panel__body").scrollTop = 0;
+  requestAnimationFrame(() => modal.querySelector(".profile-panel__close[data-profile-close]")?.focus({preventScroll: true}));
 }
 
 function closeProfile() {
@@ -3930,7 +3935,7 @@ async function renderUser(user) {
     launchAvatar.src = photo;
     launchAvatar.hidden = false;
     toggle.classList.add("is-signed-in");
-    toggle.setAttribute("aria-label", `Open ${name}'s profile`);
+    toggle.setAttribute("aria-label", "Open Profile & Tools");
     boardsToggle?.setAttribute("aria-label", "Open boards");
 
     const sessionKey = sessionClassEncryptionKeyBytes(user.uid);
@@ -3981,7 +3986,7 @@ async function renderUser(user) {
     launchAvatar.removeAttribute("src");
     launchAvatar.hidden = true;
     toggle.classList.remove("is-signed-in");
-    toggle.setAttribute("aria-label", "Open profile");
+    toggle.setAttribute("aria-label", "Open Profile & Tools");
     profileAvatar.removeAttribute("src");
     closeOtherSurfaces();
     closeNotificationMenu();
@@ -4303,6 +4308,10 @@ classSyncRetry?.addEventListener("click", async () => {
   }
 });
 
+document.getElementById("profile-open-shop").addEventListener("click", () => {
+  closeProfile();
+  window.TeacherTilesShop.open();
+});
 modal.querySelectorAll("[data-profile-close]").forEach(button => button.addEventListener("click", closeProfile));
 signInButton.addEventListener("click", handleSignIn);
 signOutButton.addEventListener("click", handleSignOut);
@@ -4334,7 +4343,7 @@ boardsLibraryTab?.addEventListener("click", () => setBoardsMenu("boards"));
 boardTemplatesTab?.addEventListener("click", () => setBoardsMenu("templates"));
 
 document.addEventListener("keydown", event => {
-  if (event.key !== "Escape") return;
+  if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
 
   if (!organizationPanel?.hidden) {
     event.preventDefault();

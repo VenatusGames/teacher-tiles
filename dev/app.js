@@ -303,7 +303,7 @@ const formatCountdown=s=>{s=Math.max(0,Math.ceil(s));const m=Math.floor(s/60),ss
 
 const APP_TRANSLATIONS={
   en:{
-    'top.menu':'Menu','top.settings':'Settings','top.help':'Help','top.news':'News','top.fullscreen':'Fullscreen','top.profile':'Profile','top.themes':'Themes','top.stickers':'Stickers','top.shop':'Shop','top.boards':'Boards',
+    'top.menu':'Menu','top.settings':'Settings','top.help':'Help','top.news':'News','top.fullscreen':'Fullscreen','top.profile':'Profile & Tools','top.themes':'Themes','top.stickers':'Stickers','top.shop':'Shop','top.boards':'Boards',
     'warning.signin':'Sign-in to save your board & more!','hint.addTile':'Right-click anywhere to add a tile',
     'boards.title':'Boards','boards.back':'Back to Board','boards.loading':'Loading boards…',
     'context.addTile':'Add Tile','context.all':'TILES','context.search':'Search tiles...','context.none':'No tiles found','context.try':'Try another search.',
@@ -339,7 +339,7 @@ const APP_TRANSLATIONS={
     'boards.new':'New Board','boards.delete':'Delete board','boards.create':'Create new blank board'
   },
   es:{
-    'top.menu':'Menú','top.settings':'Ajustes','top.help':'Ayuda','top.news':'Noticias','top.fullscreen':'Pantalla completa','top.profile':'Perfil','top.themes':'Temas','top.stickers':'Pegatinas','top.shop':'Tienda','top.boards':'Tableros',
+    'top.menu':'Menú','top.settings':'Ajustes','top.help':'Ayuda','top.news':'Noticias','top.fullscreen':'Pantalla completa','top.profile':'Perfil y herramientas','top.themes':'Temas','top.stickers':'Pegatinas','top.shop':'Tienda','top.boards':'Tableros',
     'warning.signin':'¡Inicia sesión para guardar tu tablero y mucho más!','hint.addTile':'Haz clic derecho en cualquier lugar para añadir un tile',
     'boards.title':'Tableros','boards.back':'Volver al tablero','boards.loading':'Cargando tableros…',
     'context.addTile':'Añadir tile','context.all':'TILES','context.search':'Buscar tiles...','context.none':'No se encontraron tiles','context.try':'Prueba otra búsqueda.',
@@ -1766,8 +1766,8 @@ if(document.readyState==='loading'){
 (() => {
   const topRightTray = document.querySelector('.workspace-controls');
   const bottomLeftTray = document.querySelector('.workspace-upcoming-controls');
-  const topLeftButton = document.getElementById('boards-toggle');
-  if (!topRightTray || !bottomLeftTray || !topLeftButton) return;
+  const topLeftButtons = [...document.querySelectorAll('#profile-toggle, #boards-toggle')];
+  if (!topRightTray || !bottomLeftTray || !topLeftButtons.length) return;
 
   const FULL_X = 250;
   const FULL_Y = 175;
@@ -1793,7 +1793,8 @@ if(document.readyState==='loading'){
 
     setState(topRightTray, topRightFull || topRightTray.matches(':hover') || hasKeyboardFocus(topRightTray), topRightNear);
     setState(bottomLeftTray, bottomLeftFull || bottomLeftTray.matches(':hover') || hasKeyboardFocus(bottomLeftTray), bottomLeftNear);
-    setState(topLeftButton, topLeftFull || topLeftButton.matches(':hover') || (lastUiInteractionWasKeyboard && topLeftButton.matches(':focus-visible')), topLeftNear);
+    const revealLeft = topLeftFull || topLeftButtons.some(button => button.matches(':hover') || hasKeyboardFocus(button));
+    topLeftButtons.forEach(button => setState(button, revealLeft, topLeftNear));
   };
 
   document.addEventListener('pointermove', event => {
@@ -1819,15 +1820,15 @@ if(document.readyState==='loading'){
     pointerY = -1;
     setState(topRightTray, false, false);
     setState(bottomLeftTray, false, false);
-    setState(topLeftButton, false, false);
+    topLeftButtons.forEach(button => setState(button, false, false));
   });
 
   topRightTray.addEventListener('pointerenter', () => setState(topRightTray, true, true));
   bottomLeftTray.addEventListener('pointerenter', () => setState(bottomLeftTray, true, true));
-  topLeftButton.addEventListener('pointerenter', () => setState(topLeftButton, true, true));
+  topLeftButtons.forEach(button => button.addEventListener('pointerenter', update));
   topRightTray.addEventListener('pointerleave', () => requestAnimationFrame(update));
   bottomLeftTray.addEventListener('pointerleave', () => requestAnimationFrame(update));
-  topLeftButton.addEventListener('pointerleave', () => requestAnimationFrame(update));
+  topLeftButtons.forEach(button => button.addEventListener('pointerleave', () => requestAnimationFrame(update)));
 })();
 
 (() => {
