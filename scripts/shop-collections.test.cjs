@@ -3,7 +3,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 (async()=>{const browser=await chromium.launch({channel:'msedge',headless:true,args:['--unsafely-treat-insecure-origin-as-secure=http://tiles.test']});try{
 const page=await browser.newPage({viewport:{width:1500,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.addInitScript(()=>{localStorage.setItem('teacherTilesSandboxCoinsEnabled','true');window.Audio=class extends EventTarget{constructor(src){super();Object.assign(this,{src,paused:true,volume:1,currentTime:0,duration:20})}play(){this.paused=false;return Promise.resolve()}pause(){this.paused=true}load(){}removeAttribute(){}cloneNode(){return new Audio(this.src)}};window.notices=[];window.Notification=class{static permission='granted';constructor(title,options){notices.push({title,...options})}}});
-await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(process.cwd(),decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));if(u.pathname==='/firebase-auth.js')return r.fulfill({contentType:'text/javascript',body:'export {}'});return u.hostname==='tiles.test'&&fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.abort()});
+await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(process.cwd(),decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));if(u.pathname.includes('shopManagement'))return r.fulfill({json:{revision:1,products:{},bundles:{},sales:{},banners:{hidden:[],removed:[],custom:[]},serverTime:Date.now()}});if(u.pathname==='/firebase-auth.js')return r.fulfill({contentType:'text/javascript',body:'export {}'});return u.hostname==='tiles.test'&&fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.abort()});
 await page.goto('http://tiles.test/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.TeacherTilesShop);
 
 await page.evaluate(()=>{
@@ -37,6 +37,30 @@ async function checkShop(){
   await page.locator('[data-shop-page=themes]').waitFor();
   await page.locator('.shop-brand').click();
   await page.locator('.shop-promotions').waitFor();
+  const [banner,collections,plan]=await Promise.all(['.shop-banner','.shop-discovery','.shop-membership-grid'].map(s=>page.locator(s).boundingBox()));
+  assert(banner.y+banner.height<=collections.y+1);
+  if(page.viewportSize().width>1040){
+    assert(plan.x>=collections.x+collections.width);
+    assert(Math.abs(collections.y-plan.y)<1);
+    assert(Math.abs(banner.width-(plan.x+plan.width-collections.x))<2);
+  }else{
+    assert(plan.y>=collections.y+collections.height);
+  }
+  assert.equal(await page.locator('.shop-promo').count(),7);
+  const premiumArt=page.locator('.shop-promo--premium .shop-promo-art > *');
+  assert(await premiumArt.evaluateAll(items=>items.length>0&&items.every(el=>el.getAttribute('src')==='assets/shop/coin.png')));
+  for(const dot of await page.locator('[data-shop-banner-dot]').all()){
+    await dot.click();
+    const slide=page.locator('.shop-banner__slide.is-active');
+    await slide.locator('.shop-promo-copy b').waitFor();
+    assert(await slide.evaluate(async el=>{
+      await Promise.all([...el.querySelectorAll('img')].map(img=>img.decode()));
+      const bounds=el.getBoundingClientRect();
+      const cta=el.querySelector('.shop-promo-copy b').getBoundingClientRect();
+      const dots=document.querySelector('.shop-banner__dots').getBoundingClientRect();
+      return cta.bottom<=bounds.bottom && (cta.bottom<=dots.top||cta.right<=dots.left);
+    }),await slide.getAttribute('data-banner-id'));
+  }
 }
 await checkShop();
 

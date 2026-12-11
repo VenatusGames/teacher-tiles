@@ -24,7 +24,7 @@ function setupTeacherTilesShop(){
   const landing=document.createElement('div');landing.className='shop-landing';
   const promotions=document.createElement('div');promotions.className='shop-promotions';
   const discovery=document.createElement('div');discovery.className='shop-discovery';
-  promotions.append(shopHome.querySelector('.shop-banner'),shopHome.querySelector('.shop-membership-grid'));
+  promotions.append(shopHome.querySelector('.shop-banner'));
   discovery.append(shopHome.querySelector('.shop-home-heading'),shopHome.querySelector('[data-shop-browser]'),shopHome.querySelector('.shop-category-grid'));
   const explore=document.createElement('button');explore.type='button';explore.className='shop-explore-packs';explore.innerHTML='Featured Library <span aria-hidden="true">↓</span>';
   explore.addEventListener('click',()=>shopHome.querySelector('.shop-featured-library')?.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'start'}));
@@ -32,7 +32,7 @@ function setupTeacherTilesShop(){
   const resultCount = document.createElement('output');
   heading.append(resultCount, explore);
   discovery.querySelector('.shop-category-grid').after(shopHome.querySelector('.impact-invite'));
-  landing.append(promotions,discovery);
+  landing.append(promotions,discovery,shopHome.querySelector('.shop-membership-grid'));
   shopHome.prepend(landing);
   const content = modal.querySelector('.shop-content');
   const navigation = document.createElement('nav');
@@ -79,6 +79,11 @@ function setupTeacherTilesShop(){
   };
   shade.onclick=()=>setDrawer(false,true);
   const redeemTrigger=document.createElement('button');redeemTrigger.type='button';redeemTrigger.className='shop-redeem-trigger';redeemTrigger.textContent='Redeem Code';redeemTrigger.setAttribute('aria-haspopup','dialog');redeemTrigger.setAttribute('aria-expanded','false');
+  const planLink = document.createElement('button');
+  planLink.type='button';
+  planLink.innerHTML=icon('M2 6l5 4 5-7 5 7 5-4-2 11H4zM5 21h14')+'Premium';
+  planLink.onclick=()=>window.TeacherTilesShop.openMembership();
+  navigation.append(planLink);
   header.querySelector('.shop-header__actions').prepend(redeemTrigger);
   const redeemDialog=document.createElement('dialog');redeemDialog.className='shop-redeem-dialog';redeemDialog.setAttribute('aria-labelledby','shop-redeem-title');
   const redeemDismiss=document.createElement('button');redeemDismiss.type='button';redeemDismiss.className='shop-redeem-dismiss';redeemDismiss.setAttribute('aria-label','Close code redemption');redeemDismiss.textContent='×';
@@ -495,7 +500,7 @@ function setupTeacherTilesShop(){
   function stopBannerTimer(){if(bannerTimer){clearInterval(bannerTimer);bannerTimer=0}}
   function startBannerTimer(){
     stopBannerTimer();
-    if(reduceMotion||modal.hidden||redeemDialog.open||coinMenu&&!coinMenu.hidden)return;
+    if(banners.length<2||reduceMotion||modal.hidden||redeemDialog.open||coinMenu&&!coinMenu.hidden)return;
     bannerTimer=setInterval(()=>{if(!modal.querySelector('.shop-banner')?.contains(document.activeElement))showBanner(bannerIndex+1,false)},7500);
   }
   function openCoins(){
@@ -520,7 +525,8 @@ function setupTeacherTilesShop(){
   const managedReady=import('./managed-shop.js?v=20261021-autumn-finish').then(({setupManagedShop})=>{managedShop=setupManagedShop({modal,products,catalogProducts,bindProduct,openProduct,getPage:()=>activePage,sync:()=>{syncShop();refreshShopBrowsers.forEach(render=>{if(render.pageName===activePage)render()})},replaceBanners:slides=>{
     stopBannerTimer();const track=modal.querySelector('.shop-banner__track'),dotParent=dots[0]?.parentElement;
     track.replaceChildren(...slides);banners=slides;dots=[];if(dotParent)dotParent.replaceChildren();
-    slides.forEach((slide,i)=>{const button=slide.querySelector('[data-shop-banner-target]');if(button)button.onclick=()=>{const target=button.dataset.shopBannerTarget;if(target==='membership')window.TeacherTilesShop.openMembership();else if(target==='halloween'||target==='thanksgiving'||target==='winter-holidays'){activeHoliday=target;homeSearch.value='';showPage('home')}else showPage(target)};if(dotParent){const dot=document.createElement('button');dot.type='button';dot.dataset.shopBannerDot=String(i);dot.setAttribute('aria-label',`Show banner ${i+1}`);dot.onclick=()=>showBanner(i);dotParent.append(dot);dots.push(dot)}});
+    slides.forEach((slide,i)=>{const button=slide.querySelector('[data-shop-banner-target]');if(button)button.onclick=()=>{const target=button.dataset.shopBannerTarget;if(target==='membership')window.TeacherTilesShop.openMembership();else if(target==='halloween'||target==='thanksgiving'||target==='winter-holidays'){activeHoliday=target;homeSearch.value='';showPage('home')}else showPage(target)};if(dotParent){const dot=document.createElement('button');dot.type='button';dot.dataset.shopBannerDot=String(i);dot.setAttribute('aria-label',button?.getAttribute('aria-label')||`Show banner ${i+1}`);dot.onclick=()=>showBanner(i);dotParent.append(dot);dots.push(dot)}});
+    if(dotParent)dotParent.hidden=slides.length<2;
     modal.querySelector('.shop-banner').hidden=!slides.length;showBanner(0);startBannerTimer();
   }});if(!modal.hidden)return managedShop.refresh()}).catch(error=>console.warn('Shop management could not initialize',error));
   function openShop(){

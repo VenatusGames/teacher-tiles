@@ -98,7 +98,8 @@
 <link rel="stylesheet" href="account/site-appearance.css?v=20261002-sidebar-restore">
 <link rel="stylesheet" href="shop/redemption.css?v=20261003-compact">
 <link rel="stylesheet" href="shop/membership.css?v=20261011-active">
-<link rel="stylesheet" href="shop/storefront.css?v=20261127-winter-banner">
+<link rel="stylesheet" href="shop/storefront.css?v=20261211-split">
+<link rel="stylesheet" href="shop/banners.css?v=20261211-split">
 <link rel="stylesheet" href="tiles/lesson-planner/skins.css?v=20261126-winter">
 <link rel="stylesheet" href="profile/subscriber-name.css?v=20261013-subscriber-names">
 <link rel="stylesheet" href="account/subscriber-coins.css?v=20261013-monthly">
@@ -161,7 +162,7 @@
 <link rel="stylesheet" href="tiles/word-cloud/styles.css?v=20261119-split">
 <link rel="stylesheet" href="tiles/respond/styles.css?v=20261119-voting"><link rel="stylesheet" href="tiles/shared/board-action.css?v=20261119-slide-controls"><link rel="stylesheet" href="account/impact.css?v=20261211-classroom">
   <link rel="stylesheet" href="profile/dashboard.css?v=20261211-plan">
-  <link rel="stylesheet" href="shop/page.css?v=20261211-plan">
+  <link rel="stylesheet" href="shop/page.css?v=20261211-split">
 </head>
 <body>
   <div id="teachertiles-intro" class="teachertiles-intro is-pending" aria-hidden="true">
@@ -1540,26 +1541,115 @@
             <div id="shop-banner-track" class="shop-banner__track">
               <article class="shop-banner__slide is-active" data-shop-banner>
                 <button class="shop-banner-link" type="button" data-shop-banner-target="halloween" aria-label="Shop Halloween Cosmetics"></button>
-                <div class="shop-halloween-art" aria-hidden="true">
-<svg class="shop-halloween-web" viewBox="0 0 220 220" fill="none"><g stroke="#ffd099" stroke-width="1.3"><path d="M0 0h220M0 0l203 84M0 0l155 155M0 0l84 203M0 0v220"/><path d="M35 0Q29.0 6.3 32.3 13.4Q24.1 15.4 24.7 24.7Q15.4 24.1 13.4 32.3Q6.3 29.0 0 35"/><path d="M70 0Q58.1 12.6 64.7 26.8Q48.3 30.8 49.5 49.5Q30.8 48.3 26.8 64.7Q12.6 58.1 0 70"/><path d="M110 0Q91.3 19.8 101.6 42.1Q75.9 48.4 77.8 77.8Q48.4 75.9 42.1 101.6Q19.8 91.3 0 110"/><path d="M155 0Q128.7 27.9 143.2 59.4Q106.9 68.2 109.6 109.6Q68.2 106.9 59.4 143.2Q27.9 128.7 0 155"/><path d="M210 0Q174.3 37.8 194.0 80.4Q144.9 92.4 148.5 148.5Q92.4 144.9 80.4 194.0Q37.8 174.3 0 210"/></g></svg><svg class="shop-halloween-web shop-halloween-web--right" viewBox="0 0 220 220" fill="none"><g stroke="#ffd099" stroke-width="1.3"><path d="M0 0h220M0 0l203 84M0 0l155 155M0 0l84 203M0 0v220"/><path d="M35 0Q29.0 6.3 32.3 13.4Q24.1 15.4 24.7 24.7Q15.4 24.1 13.4 32.3Q6.3 29.0 0 35"/><path d="M70 0Q58.1 12.6 64.7 26.8Q48.3 30.8 49.5 49.5Q30.8 48.3 26.8 64.7Q12.6 58.1 0 70"/><path d="M110 0Q91.3 19.8 101.6 42.1Q75.9 48.4 77.8 77.8Q48.4 75.9 42.1 101.6Q19.8 91.3 0 110"/><path d="M155 0Q128.7 27.9 143.2 59.4Q106.9 68.2 109.6 109.6Q68.2 106.9 59.4 143.2Q27.9 128.7 0 155"/><path d="M210 0Q174.3 37.8 194.0 80.4Q144.9 92.4 148.5 148.5Q92.4 144.9 80.4 194.0Q37.8 174.3 0 210"/></g></svg>
-                  <div class="shop-halloween-title"><strong>Halloween<br>Cosmetics</strong></div>
-                  <div class="shop-halloween-cards"><div class="shop-halloween-card shop-halloween-card--webbed"><span>Webbed</span></div><div class="shop-halloween-card shop-halloween-card--haunted"><span>Haunted House</span></div><div class="shop-halloween-card shop-halloween-card--pumpkin"><span>Pumpkin</span></div></div>
-                  <div class="shop-halloween-extras"><img src="assets/cursors/zombie-hand-normal-preview.png" alt=""><img src="assets/cursors/spider-blue-normal-preview.png" alt=""><img src="assets/cursors/cookie-ghost-normal-preview.png" alt=""><img src="assets/stickers/jack-o-lanterns/pumpkin-01.webp?v=20261015-clean-crops" alt=""><img src="assets/stickers/jack-o-lanterns/pumpkin-03.webp?v=20261015-clean-crops" alt=""></div><span class="shop-halloween-cta">Shop Halloween <span>→</span></span><img class="shop-halloween-pumpkin" src="assets/shop/halloween-pumpkin.webp" alt="" loading="lazy">
+                <div class="shop-promo shop-promo--night" aria-hidden="true">
+                  <div class="shop-promo-art">
+                    <img class="scene" src="assets/themes/haunted-house.webp" alt="">
+                    <img class="ghost" src="assets/cursors/cookie-ghost-normal-preview.png" alt="">
+                    <img class="pumpkin" src="assets/stickers/jack-o-lanterns/pumpkin-01.webp" alt="">
+                    <img class="jack" src="assets/stickers/jack-o-lanterns/pumpkin-03.webp" alt="">
+                  </div>
+                  <div class="shop-promo-copy">
+                    <strong>Halloween</strong>
+                    <span>Spooky themes, stickers and cursors</span>
+                    <b>Shop Halloween <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></b>
+                  </div>
                 </div>
               </article>
-              <article class="shop-banner__slide" data-shop-banner data-winter-banner><button class="shop-banner-link" type="button" data-shop-banner-target="winter-holidays" aria-label="Shop Christmas &amp; Hanukkah Cosmetics"><div class="shop-winter-art" aria-hidden="true"><div class="shop-winter-title"><small>CHRISTMAS &amp; HANUKKAH</small><strong>Holiday<br>Cosmetics</strong></div><div class="shop-winter-cards"><div class="shop-winter-card shop-winter-card--menorah"><span>Menorah</span></div><div class="shop-winter-card shop-winter-card--tree"><span>Outdoor Christmas Tree</span></div></div><div class="shop-winter-extras"><img src="assets/stickers/snowmen-faces/top-hat.webp" alt="" draggable="false"><img src="assets/stickers/snowmen-faces/laughing.webp" alt="" draggable="false"><img src="assets/stickers/presents/red-square.webp" alt="" draggable="false"><img src="assets/stickers/christmas-lights/blue.webp" alt="" draggable="false"><img src="assets/stickers/christmas-lights/gold.webp" alt="" draggable="false"><img src="assets/stickers/presents/blue-tall.webp" alt="" draggable="false"><img src="assets/shop/snowflake-planner.png" alt="" draggable="false"><img src="assets/shop/giftwrapped-planner.png" alt="" draggable="false"></div><span class="shop-winter-cta">Explore the Collection <span>→</span></span></div></button></article>
-<article class="shop-banner__slide" data-shop-banner><button class="shop-banner-link" type="button" data-shop-banner-target="thanksgiving" aria-label="Shop Fall &amp; Thanksgiving Cosmetics"></button><div class="shop-thanksgiving-art" aria-hidden="true"><div class="shop-thanksgiving-title"><strong>Thanksgiving<br>Cosmetics</strong></div><div class="shop-thanksgiving-cards"><div class="shop-thanksgiving-card shop-thanksgiving-card--forest"><span>Autumn Forest</span></div><div class="shop-thanksgiving-card shop-thanksgiving-card--feast"><span>Feast</span></div><div class="shop-thanksgiving-card shop-thanksgiving-card--leaves"><span>Leaves</span></div></div><img class="shop-thanksgiving-turkey" src="assets/stickers/thankful-turkeys/classic.svg" alt=""><div class="shop-thanksgiving-extras"><img src="assets/cursors/leaf-amber-normal.png?v=20261021-thanksgiving-polish2" alt=""><img src="assets/cursors/candy-corn-classic-normal.png?v=20261021-thanksgiving-polish2" alt=""><img src="assets/shop/autumn-planner.svg" alt=""><img src="assets/shop/thanksgiving-planner.svg?v=20261029-banner" alt=""><img src="assets/stickers/thanksgiving-pies/pumpkin.svg" alt=""><img src="assets/stickers/thanksgiving-pies/blueberry.svg" alt=""></div><div class="shop-thanksgiving-wind"><img src="assets/cursors/leaf-amber-normal.png?v=20261021-thanksgiving-polish2" alt="" style="--leaf:0"><img src="assets/cursors/leaf-green-normal.png?v=20261021-thanksgiving-polish2" alt="" style="--leaf:1"><img src="assets/cursors/leaf-brown-normal.png?v=20261021-thanksgiving-polish2" alt="" style="--leaf:2"><img src="assets/cursors/leaf-amber-normal.png?v=20261021-thanksgiving-polish2" alt="" style="--leaf:3"><img src="assets/cursors/leaf-green-normal.png?v=20261021-thanksgiving-polish2" alt="" style="--leaf:4"><img src="assets/cursors/leaf-brown-normal.png?v=20261021-thanksgiving-polish2" alt="" style="--leaf:5"><img src="assets/cursors/leaf-amber-normal.png?v=20261021-thanksgiving-polish2" alt="" style="--leaf:6"><img src="assets/cursors/leaf-green-normal.png?v=20261021-thanksgiving-polish2" alt="" style="--leaf:7"><img src="assets/cursors/leaf-brown-normal.png?v=20261021-thanksgiving-polish2" alt="" style="--leaf:8"></div><span class="shop-thanksgiving-cta">Shop Thanksgiving <span>→</span></span></div></article>
-              <article class="shop-banner__slide" data-shop-banner><button class="shop-banner-link" type="button" data-shop-banner-target="themes" aria-label="Shop Themes"></button>
-                <img src="assets/shop/theme-collection.svg?v=20261012-responsive" alt="Theme collection featured banner">
+              <article class="shop-banner__slide" data-shop-banner data-winter-banner>
+                <button class="shop-banner-link" type="button" data-shop-banner-target="winter-holidays" aria-label="Shop Christmas &amp; Hanukkah Cosmetics"></button>
+                <div class="shop-promo shop-promo--winter shop-winter-art" aria-hidden="true">
+                  <div class="shop-promo-art">
+                    <img class="scene" src="assets/themes/winter/outdoor-christmas-tree.webp" alt="">
+                    <img class="print" src="assets/themes/winter/menorah-window.webp" alt="">
+                    <img class="snowman" src="assets/stickers/snowmen-faces/top-hat.webp" alt="">
+                    <img class="present" src="assets/stickers/presents/red-square.webp" alt="">
+                  </div>
+                  <div class="shop-promo-copy">
+                    <strong>Holiday Collection</strong>
+                    <span>Christmas &amp; Hanukkah</span>
+                    <b>Shop the Collection <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></b>
+                  </div>
+                </div>
               </article>
-              <article class="shop-banner__slide" data-shop-banner><button class="shop-banner-link" type="button" data-shop-banner-target="stickers" aria-label="Shop Stickers"></button>
-                <img src="assets/shop/sticker-drop.svg?v=20261012-responsive" alt="Sticker packs featured banner">
+              <article class="shop-banner__slide" data-shop-banner>
+                <button class="shop-banner-link" type="button" data-shop-banner-target="thanksgiving" aria-label="Shop Fall &amp; Thanksgiving Cosmetics"></button>
+                <div class="shop-promo shop-promo--harvest" aria-hidden="true">
+                  <div class="shop-promo-art">
+                    <img class="scene" src="assets/themes/autumn-forest.webp" alt="">
+                    <img class="autumn" src="assets/shop/autumn-planner.svg" alt="">
+                    <img class="thanksgiving" src="assets/shop/thanksgiving-planner.svg" alt="">
+                    <img class="turkey" src="assets/stickers/thankful-turkeys/classic.svg" alt="">
+                    <img class="pie" src="assets/stickers/thanksgiving-pies/pumpkin.svg" alt="">
+                  </div>
+                  <div class="shop-promo-copy">
+                    <strong>Thanksgiving</strong>
+                    <span>Fall planners, themes and stickers</span>
+                    <b>Shop Fall <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></b>
+                  </div>
+                </div>
               </article>
-              <article class="shop-banner__slide" data-shop-banner><button class="shop-banner-link" type="button" data-shop-banner-target="tile-skins" aria-label="Shop Tile Skins"></button>
-                <img src="assets/shop/board-style.svg?v=20261012-responsive" alt="Customize your TeacherTiles board banner">
+              <article class="shop-banner__slide" data-shop-banner>
+                <button class="shop-banner-link" type="button" data-shop-banner-target="themes" aria-label="Shop Themes"></button>
+                <div class="shop-promo shop-promo--scenes" aria-hidden="true">
+                  <div class="shop-promo-art">
+                    <img class="scene" src="assets/themes/previews/aurora-violet.webp" alt="">
+                    <img class="print first" src="assets/themes/previews/campfire.webp" alt="">
+                    <img class="print second" src="assets/themes/previews/beach.webp" alt="">
+                  </div>
+                  <div class="shop-promo-copy">
+                    <strong>Board Themes</strong>
+                    <span>Still and animated backgrounds</span>
+                    <b>Browse Themes <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></b>
+                  </div>
+                </div>
               </article>
-              <article class="shop-banner__slide" data-shop-banner><button class="shop-banner-link" type="button" data-shop-banner-target="membership" aria-label="View TeacherTiles Subscription"></button><img src="assets/shop/subscription.svg?v=20261211-impact" alt="TeacherTiles Membership: all paid cosmetics, 20 saved boards, and 500 coins each month for $2.99 per month or $25.99 annually. June and July are free."></article>
-
+              <article class="shop-banner__slide" data-shop-banner>
+                <button class="shop-banner-link" type="button" data-shop-banner-target="stickers" aria-label="Shop Stickers"></button>
+                <div class="shop-promo shop-promo--stickers" aria-hidden="true">
+                  <div class="shop-promo-art">
+                    <img class="apple" src="assets/stickers/thumbnails/default/apple.webp" alt="">
+                    <img class="mint" src="assets/stickers/thumbnails/quiet-critters/dance-moss.webp" alt="">
+                    <img class="wink" src="assets/stickers/snowmen-faces/winking.webp" alt="">
+                    <img class="rose" src="assets/stickers/thumbnails/quiet-critters/sway-rose.webp" alt="">
+                    <img class="gift" src="assets/stickers/presents/blue-tall.webp" alt="">
+                  </div>
+                  <div class="shop-promo-copy">
+                    <strong>Sticker Packs</strong>
+                    <span>Quiet Critters, snowmen and more</span>
+                    <b>Browse Stickers <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></b>
+                  </div>
+                </div>
+              </article>
+              <article class="shop-banner__slide" data-shop-banner>
+                <button class="shop-banner-link" type="button" data-shop-banner-target="tile-skins" aria-label="Shop Tile Skins"></button>
+                <div class="shop-promo shop-promo--skins" aria-hidden="true">
+                  <div class="shop-promo-art">
+                    <span class="demo cal"><span>DEC</span>11</span>
+                    <span class="demo timer"><img src="assets/tile-skins/freestanding-visual-timer.svg" alt=""></span>
+                    <span class="demo rainbow"><img src="assets/tile-skins/rainbow-breath.svg" alt=""></span>
+                  </div>
+                  <div class="shop-promo-copy">
+                    <strong>Tile Skins</strong>
+                    <span>New looks for your favorite tiles</span>
+                    <b>Browse Skins <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></b>
+                  </div>
+                </div>
+              </article>
+              <article class="shop-banner__slide" data-shop-banner>
+                <button class="shop-banner-link" type="button" data-shop-banner-target="membership" aria-label="View TeacherTiles Subscription"></button>
+                <div class="shop-promo shop-promo--premium" aria-hidden="true">
+                  <div class="shop-promo-art">
+                    <img class="coin one" src="assets/shop/coin.png" alt="">
+                    <img class="coin two" src="assets/shop/coin.png" alt="">
+                    <img class="coin three" src="assets/shop/coin.png" alt="">
+                  </div>
+                  <div class="shop-promo-copy">
+                    <strong>TeacherTiles Premium</strong>
+                    <span>500 coins every month, all year long</span>
+                    <b>View Plans <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></b>
+                  </div>
+                </div>
+              </article>
             </div>
 
             <div class="shop-banner__dots" role="group" aria-label="Choose featured banner">
@@ -5029,7 +5119,7 @@
 <script src="shop/tile-effects.js?v=20261127-winter-crystal"></script>
 <script src="shop/extras.js?v=20261126-winter"></script>
 <script src="shop/featured-library.js?v=20261020-ui-fixes"></script>
-<script src="shop/ui.js?v=20261211-plan"></script>
+<script src="shop/ui.js?v=20261211-split"></script>
 <script src="account/site-appearance.js?v=20261002-sidebar-restore"></script>
 <script src="account/collection-preferences.js?v=20261029-theme-favorites"></script>
 <script src="tiles/shared/math-controls.js?v=20261029-shared-hover"></script>
