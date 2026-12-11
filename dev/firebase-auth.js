@@ -4,7 +4,7 @@ const announcementModuleUrl=new URL('./support/announcements.js',import.meta.url
 announcementModuleUrl.search=new URL(import.meta.url).search||'?v=20261022-live';
 const {createAnnouncementNotifications}=await import(announcementModuleUrl.href);
 import {createSubscriberCoinNotice} from './account/subscriber-coins.js?v=20261013-monthly';
-import {setupSubscriptionManagement} from './profile/subscription.js?v=20261211-classroom';
+import {setupSubscriptionManagement} from './profile/subscription.js?v=20261211-plan';
 import {createTicketNotifications} from './support/notifications.js';
 import {boardCosmetics,cosmeticAccessDialog,openCosmeticShop} from './boards/access.js?v=20261026-ruler-skins';
 import {setupNickname} from './profile/nickname.js?v=20260926-edit';

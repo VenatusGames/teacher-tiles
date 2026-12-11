@@ -23,7 +23,33 @@ export function setupSubscriptionManagement(call,getUserId,getSubscriptionAccess
   if(!trigger)return;
   const dialog=document.createElement('dialog');dialog.className='subscription-dialog';
   dialog.setAttribute('aria-labelledby','subscription-panel-title');
-  dialog.innerHTML=`<header class="subscription-dialog__header"><span class="subscription-dialog__crown" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg></span><div><small>TEACHERTILES MEMBERSHIP</small><h2 id="subscription-panel-title">Manage Subscription</h2></div><button type="button" data-close aria-label="Close subscription details">×</button></header><div class="subscription-dialog__body"><p class="subscription-feedback" role="status" aria-live="polite"></p><div class="subscription-details"></div><section class="subscription-confirm" hidden aria-labelledby="subscription-confirm-title"><h3 id="subscription-confirm-title">Cancel Subscription?</h3><p></p><div><button type="button" data-keep>Keep Subscription</button><button type="button" data-confirm class="subscription-danger">Confirm Cancellation</button></div></section></div><footer><span>Billing details are securely provided by Stripe.</span><button type="button" data-refresh>Refresh</button></footer>`;
+  dialog.innerHTML=`
+    <header class="subscription-dialog__header">
+      <h2 id="subscription-panel-title">Manage Plan</h2>
+      <button type="button" data-close aria-label="Close plan details">×</button>
+    </header>
+    <div class="subscription-dialog__body">
+      <section class="subscription-current">
+        <span>Current Plan</span>
+        <div class="profile-plan-state"><strong></strong></div>
+      </section>
+      <button type="button" class="subscription-upgrade" hidden>
+        <span><strong>Switch to Premium</strong>
+          <span>$2.99 monthly or $25.99 annually</span>
+          <span>June and July are free on both plans.</span>
+        </span>
+        <b>View Plans in Shop <span aria-hidden="true">→</span></b>
+      </button>
+      <p class="subscription-feedback" role="status" aria-live="polite"></p><div class="subscription-details"></div><section class="subscription-confirm" hidden aria-labelledby="subscription-confirm-title"><h3 id="subscription-confirm-title">Cancel Subscription?</h3><p></p><div><button type="button" data-keep>Keep Subscription</button><button type="button" data-confirm class="subscription-danger">Confirm Cancellation</button></div></section></div><footer><span>Billing details are securely provided by Stripe.</span><button type="button" data-refresh>Refresh</button></footer>`;
+  const current=dialog.querySelector('.subscription-current');
+  const upgrade=dialog.querySelector('.subscription-upgrade');
+  const crown=trigger.querySelector('.profile-plan-state svg');
+  if(crown)current.querySelector('.profile-plan-state').prepend(crown.cloneNode(true));
+  function showPlan(premium,canUpgrade=false){
+    current.classList.toggle('is-premium',premium);
+    current.querySelector('strong').textContent=premium?'Premium':'Basic';
+    upgrade.hidden=!canUpgrade;
+  }
   document.body.append(dialog);
   const feedback=dialog.querySelector('.subscription-feedback'),details=dialog.querySelector('.subscription-details'),confirm=dialog.querySelector('.subscription-confirm'),refresh=dialog.querySelector('[data-refresh]');
   let generation=0,owner='',selected=null,busy=false,resultData=null;
@@ -33,7 +59,14 @@ export function setupSubscriptionManagement(call,getUserId,getSubscriptionAccess
   const setBusy=value=>{busy=value;dialog.setAttribute('aria-busy',String(value));dialog.querySelectorAll('[data-cancel-subscription],[data-confirm],[data-keep],[data-refresh]').forEach(button=>button.disabled=value);};
   const node=(tag,className,text)=>{const element=document.createElement(tag);if(className)element.className=className;if(text!==undefined)element.textContent=text;return element;};
   const gifted=()=>{const state=window.TeacherTilesAccount?.state;return state?.subscriptionOverride===true&&!(state.districtPremium&&state.subscriptionActive);};
+  upgrade.addEventListener('click',()=>{
+    if(busy||!valid(generation)||upgrade.hidden)return;
+    dialog.close();
+    trigger.closest('#profile-modal')?.querySelector('[data-profile-close]')?.click();
+    window.TeacherTilesShop.openMembership();
+  });
   function renderGift(){
+    showPlan(true);
     resultData=null;details.replaceChildren();resetConfirmation();say('');setBusy(false);
     dialog.querySelector('footer').hidden=true;
     const card=node('section','subscription-empty subscription-gift');
@@ -45,11 +78,17 @@ export function setupSubscriptionManagement(call,getUserId,getSubscriptionAccess
     if(gifted()){renderGift();return}
     dialog.querySelector('footer').hidden=false;
     resultData=result;details.replaceChildren();resetConfirmation();
-    if(!result.subscriptions?.length){
-      const dev=window.TeacherTilesAdminAccess?.developer===true&&window.TeacherTilesSandbox?.subscriptionEnabled===true;
-      const access=result.accessWithoutBilling||getSubscriptionAccess();
-      const empty=node('section','subscription-empty');empty.append(node('h3','',dev?'Developer Subscription Access':access?'Membership Access':'No Subscription'));
-      empty.append(node('p','',access||dev?'There is no recurring Stripe subscription to cancel on this account.':'You do not currently have a TeacherTiles subscription.'));
+    const dev=window.TeacherTilesAdminAccess?.developer===true&&window.TeacherTilesSandbox?.subscriptionEnabled===true;
+    const subscriptions=result.subscriptions||[];
+    const access=dev||result.accessWithoutBilling||getSubscriptionAccess()||window.TeacherTilesAccount?.state?.districtPremium||
+      subscriptions.some(s=>['trialing','active'].includes(s.status));
+    const canUpgrade=!access&&subscriptions.every(s=>['canceled','incomplete_expired'].includes(s.status));
+    showPlan(Boolean(access),canUpgrade);
+    if(!subscriptions.length){
+      if(canUpgrade){dialog.querySelector('footer').hidden=true;return;}
+      const empty=node('section','subscription-empty');
+      empty.append(node('h3','',dev?'Developer Subscription Access':'Membership Access'),
+        node('p','','There is no recurring Stripe subscription to cancel on this account.'));
       details.append(empty);return;
     }
     for(const s of result.subscriptions){
@@ -82,6 +121,7 @@ export function setupSubscriptionManagement(call,getUserId,getSubscriptionAccess
   async function load(){
     const token=++generation;resetConfirmation();details.replaceChildren();
     if(gifted()){renderGift();return}
+    showPlan(trigger.classList.contains('is-premium')||getSubscriptionAccess());
     dialog.querySelector('footer').hidden=false;setBusy(true);say('Loading subscription details…');
     try{const result=await call('getSubscriptionDetails');if(valid(token)){render(result);say('')}}
     catch(error){if(valid(token))say(error.message||'Unable to load subscription details. Please try again.',true)}
