@@ -1,0 +1,72 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+
+(async () => {
+  const browser = await chromium.launch({channel: 'msedge', headless: true});
+  try {
+    const page = await browser.newPage({viewport: {width: 1280, height: 900}});
+    page.setDefaultTimeout(8000);
+    // Exercise the real auth UI and dialog, replacing only Firebase startup and billing.
+    const auth = fs.readFileSync('firebase-auth.js', 'utf8')
+      .replace(/^initializeFirebaseAuth\(\);/m, '')
+      .replace('setupSubscriptionManagement(callShopFunction,', 'setupSubscriptionManagement(async () => ({subscriptions: []}),');
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.hostname !== 'tiles.test') return route.abort();
+      if (url.pathname === '/firebase-auth.js') {
+        return route.fulfill({contentType: 'text/javascript', body: auth + `
+          window.showTestAccount = (subscriptionActive) => {
+            currentUser = {uid: 'fixture'};
+            document.getElementById('profile-auth-loading').hidden = true;
+            signedInState.hidden = false;
+            profileCoinCard.hidden = false;
+            profileDisplayName.textContent = 'Jordan Parker-Sanchez Williams';
+            profileEmail.textContent = 'jordan.parker-sanchez.williams@school.example.org';
+            profileAvatar.src = fallbackAvatarData(profileDisplayName.textContent);
+            publishShopAccount({signedIn: true, subscriptionActive, coinBalance: 2710});
+          };
+        `});
+      }
+      const file = path.join(process.cwd(), url.pathname === '/' ? 'index.html' : url.pathname);
+      return fs.existsSync(file) && fs.statSync(file).isFile() ? route.fulfill({path: file}) : route.abort();
+    });
+    await page.goto('https://tiles.test/', {waitUntil: 'domcontentloaded'});
+    await page.waitForFunction(() => window.showTestAccount);
+    await page.evaluate(() => {
+      document.getElementById('teachertiles-intro')?.remove();
+      window.showTestAccount(false);
+    });
+    const profile = page.locator('#profile-toggle');
+    await profile.hover();
+    assert.equal(await profile.locator('.upcoming-control__tooltip').innerText(), 'Profile & Tools');
+    const launch = await profile.boundingBox();
+    const boards = await page.locator('#boards-toggle').boundingBox();
+    assert(launch.y === boards.y && launch.x + launch.width <= boards.x);
+    await profile.click();
+    const rows = await page.locator('.profile-tools .profile-tool-button').evaluateAll(buttons => buttons.map(b => b.offsetTop));
+    assert.deepEqual(rows, [rows[0], rows[0], rows[0], rows[3], rows[3], rows[3]]);
+    assert(rows[0] < rows[3]);
+    assert.equal(await page.textContent('#profile-plan-name'), 'Basic');
+    await page.click('#profile-manage-subscription');
+    await page.waitForSelector('.subscription-dialog[open]');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.subscription-dialog', {state: 'hidden'});
+    assert(await page.isVisible('#profile-modal'));
+    await page.evaluate(() => window.showTestAccount(true));
+    assert.equal(await page.textContent('#profile-plan-name'), 'Premium');
+    for (const width of [960, 781, 620, 390, 320]) {
+      await page.setViewportSize({width, height: 800});
+      const overflow = await page.locator('.profile-panel__header,.profile-panel__body,.profile-tools,.profile-account-card,.profile-tool-button,.profile-link')
+        .evaluateAll(nodes => nodes.filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className));
+      assert.deepEqual(overflow, [], 'Profile overflow at ' + width + 'px');
+    }
+    await page.click('#profile-open-shop');
+    await page.waitForSelector('#shop-modal:not([hidden])');
+    assert(await page.isHidden('#profile-modal'));
+    console.log('PASS: profile launchers, tool grid, plan changes, dialog, responsive sizing and shop navigation');
+  } finally {
+    await browser.close();
+  }
+})();

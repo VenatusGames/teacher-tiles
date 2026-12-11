@@ -87,7 +87,7 @@
 <link rel="stylesheet" href="tiles/growth-rewards/styles.css?v=20261002-ice-cube">
   <link rel="stylesheet" href="templates/style.css?v=20261020-product-polish">
 <link rel="stylesheet" href="support/ticket-thread.css?v=20260926-ticket-actions">
-  <link rel="stylesheet" href="profile/subscription.css?v=20261011-trial-notice">
+  <link rel="stylesheet" href="profile/subscription.css?v=20261211-profile">
   <link rel="stylesheet" href="tiles/lesson-planner/styles.css?v=20261103-display-settings">
   <link rel="stylesheet" href="profile/tools.css?v=20261023-tool-navigation">
 <link rel="stylesheet" href="profile/organizations.css?v=20261028-tool-logo">
@@ -160,6 +160,7 @@
 <link rel="stylesheet" href="class-connect/boards.css?v=20261119-voting">
 <link rel="stylesheet" href="tiles/word-cloud/styles.css?v=20261119-split">
 <link rel="stylesheet" href="tiles/respond/styles.css?v=20261119-voting"><link rel="stylesheet" href="tiles/shared/board-action.css?v=20261119-slide-controls"><link rel="stylesheet" href="account/impact.css?v=20261211-impact">
+  <link rel="stylesheet" href="profile/dashboard.css?v=20261211-profile">
 </head>
 <body>
   <div id="teachertiles-intro" class="teachertiles-intro is-pending" aria-hidden="true">
@@ -177,6 +178,15 @@
   <div id="snap-disabled-indicator" class="snap-disabled-indicator" role="status" aria-live="polite" hidden>Snapping Disabled</div>
 
 
+  <button id="profile-toggle" class="workspace-control boards-launch-button profile-launch-control" type="button" aria-label="Open Profile &amp; Tools" data-feature-label="Profile &amp; Tools" aria-expanded="false">
+    <svg class="upcoming-control__icon profile-launch-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="8" r="3.25" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M5.75 18.6c.75-3.25 3.1-5.1 6.25-5.1s5.5 1.85 6.25 5.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <img id="profile-launch-avatar" class="profile-launch-avatar" alt="" hidden>
+    <span id="profile-launch-subscriber-crown" class="subscriber-crown subscriber-crown--launch" title="TeacherTiles subscriber" aria-hidden="true" hidden><svg viewBox="0 0 48 48"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg></span>
+    <span class="upcoming-control__tooltip"><strong data-i18n="top.profile">Profile &amp; Tools</strong></span>
+  </button>
   <button id="boards-toggle" class="workspace-control workspace-tooltip-control boards-launch-button" type="button" aria-label="Open boards" aria-expanded="false">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <rect x="4.25" y="5" width="15.5" height="12.5" rx="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/>
@@ -237,16 +247,7 @@
     </button>
   </div>
 
-  <div class="workspace-upcoming-controls" aria-label="Profile, customization, and shop controls">
-    <button id="profile-toggle" class="workspace-control upcoming-control profile-launch-control" type="button" aria-label="Open profile" data-feature-label="Profile" aria-expanded="false">
-      <svg class="upcoming-control__icon profile-launch-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="8" r="3.25" fill="none" stroke="currentColor" stroke-width="1.8"/>
-        <path d="M5.75 18.6c.75-3.25 3.1-5.1 6.25-5.1s5.5 1.85 6.25 5.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-      </svg>
-      <img id="profile-launch-avatar" class="profile-launch-avatar" alt="" hidden>
-      <span id="profile-launch-subscriber-crown" class="subscriber-crown subscriber-crown--launch" title="TeacherTiles subscriber" aria-hidden="true" hidden><svg viewBox="0 0 48 48"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg></span>
-      <span class="upcoming-control__tooltip"><strong data-i18n="top.profile">Profile</strong></span>
-    </button>
+  <div class="workspace-upcoming-controls" aria-label="Customization and shop controls">
     <div id="customize-launcher" class="customize-launcher">
       <div id="customize-launch-menu" class="customize-launch-menu" aria-hidden="true">
         <button id="theme-shelf-toggle" class="workspace-control upcoming-control shelf-launch-control" type="button" aria-label="Open theme shelf" data-feature-label="Themes" aria-expanded="false">
@@ -368,47 +369,68 @@
         </div>
 
         <div id="profile-signed-in" class="profile-state" hidden>
-          <div class="profile-account-card">
-            <span class="profile-avatar-wrap">
-              <img id="profile-avatar" class="profile-avatar" alt="Google profile picture">
-              <span id="profile-avatar-subscriber-crown" class="subscriber-crown subscriber-crown--profile" title="TeacherTiles subscriber" aria-hidden="true" hidden><svg viewBox="0 0 48 48"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg></span>
-            </span>
-            <div class="profile-account-copy">
-              <span class="profile-state__kicker" data-i18n="profile.signedIn">SIGNED IN</span>
-              <div class="profile-name-row"><h2 id="profile-display-name">Teacher</h2><span id="profile-nickname"></span><button id="profile-nickname-edit" type="button" aria-label="Edit nickname" title="Edit nickname">✎</button></div>
-              <p id="profile-email"></p><form id="profile-nickname-form" hidden><label>Nickname<input name="nickname" aria-label="Nickname" required minlength="3" maxlength="32" autocomplete="off"></label><button type="submit">Save</button><button type="button" data-cancel>Cancel</button><small role="status" aria-live="polite"></small></form>
-              <div class="profile-account-meta"><span class="profile-connected-badge"><i aria-hidden="true"></i> Google</span><button id="profile-manage-subscription" type="button" aria-haspopup="dialog"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg>Manage Subscription</button></div>
+          <div class="profile-overview">
+            <div class="profile-account-card">
+              <span class="profile-avatar-wrap">
+                <img id="profile-avatar" class="profile-avatar" alt="Google profile picture">
+                <span id="profile-avatar-subscriber-crown" class="subscriber-crown subscriber-crown--profile" title="TeacherTiles subscriber" aria-hidden="true" hidden><svg viewBox="0 0 48 48"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg></span>
+              </span>
+              <div class="profile-account-copy">
+                <div class="profile-name-row"><h2 id="profile-display-name">Teacher</h2><span id="profile-nickname"></span><button id="profile-nickname-edit" type="button" aria-label="Edit nickname" title="Edit nickname">✎</button></div>
+                <p id="profile-email"></p><form id="profile-nickname-form" hidden><label>Nickname<input name="nickname" aria-label="Nickname" required minlength="3" maxlength="32" autocomplete="off"></label><button type="submit">Save</button><button type="button" data-cancel>Cancel</button><small role="status" aria-live="polite"></small></form>
+                <div class="profile-account-meta"><span class="profile-connected-badge"><i aria-hidden="true"></i> Google</span><button id="profile-signout" class="profile-signout-button" type="button" data-i18n="profile.signout">Sign out</button></div>
+              </div>
             </div>
+            <button id="profile-manage-subscription" class="profile-link" type="button" aria-haspopup="dialog">
+              <span class="profile-link-label">Manage Plan<svg class="profile-link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+              <span class="profile-plan-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m2 6 5.5 4L12 3l4.5 7L22 6l-2 11H4zM5 21h14"/></svg>
+                <strong id="profile-plan-name">Basic</strong>
+              </span>
+            </button>
+            <button id="profile-open-shop" class="profile-link" type="button">
+              <span class="profile-link-label">Open Shop<svg class="profile-link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+              <span class="profile-shop-art" aria-hidden="true">
+                <svg viewBox="0 0 72 72" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <path fill="#2366cb" d="M13 23h46l6 38q1 6-6 6H13q-7 0-6-6z"/>
+                  <path fill="#fff" d="M12 20h46l5 38q1 6-6 6H13q-7 0-6-6z"/>
+                  <path d="M24 27V17a11 11 0 0 1 22 0v10" stroke="#214e9f" stroke-width="5"/>
+                  <path d="M26 44h17m-8-8v16" stroke="#4289ef" stroke-width="5"/>
+                </svg>
+                <img src="assets/shop/coin.png" alt="">
+              </span>
+            </button>
           </div>
-          <button type="button" class="impact-invite" hidden aria-haspopup="dialog"><span>Weekly Survey</span><b><img src="assets/shop/coin.png" alt="">Earn 25 Coins</b></button>
           <section class="profile-tools" aria-labelledby="profile-tools-title">
-            <div class="profile-tools__head"><h3 id="profile-tools-title">Tools</h3></div>
+            <div class="profile-tools__head"><h3 id="profile-tools-title">Tools</h3>
+              <button type="button" class="impact-invite" hidden aria-haspopup="dialog"><span>Weekly Survey</span><b><img src="assets/shop/coin.png" alt="">Earn 25 Coins</b></button>
+            </div>
             <button id="profile-organizations-button" class="profile-tool-button" type="button" aria-expanded="false" aria-controls="profile-organizations-panel">
               <span class="profile-tool-button__icon profile-tool-button__icon--organization" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V7.5L12 4v16M12 9h8v11M7.5 9.5h1M7.5 13h1M7.5 16.5h1M15.5 12.5h1M15.5 16h1M2.5 20h19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span><strong>Organizations<span class="profile-tool-beta">BETA</span></strong><small>Create and share boards, classes, tiles, and insights with your school or team. Coming soon!</small></span>
+              <span><strong>Organizations<span class="profile-tool-beta">BETA</span></strong><small>Share resources with your team</small></span>
               <i aria-hidden="true">›</i>
             </button>
             <button id="profile-classes-button" class="profile-tool-button" type="button" aria-expanded="false" aria-controls="profile-classes-panel">
               <span class="profile-tool-button__icon profile-tool-button__icon--book" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-5.1 0-8.3 2.7-8.3 6.1 0 1 .8 1.9 1.9 1.9h12.8c1 0 1.9-.8 1.9-1.9 0-3.4-3.2-6.1-8.3-6.1Z" fill="currentColor"/></svg></span>
-              <span><strong>Class View<span class="profile-tool-beta">BETA</span></strong><small>Create and manage your classes, student profiles, and more</small></span>
+              <span><strong>Class View<span class="profile-tool-beta">BETA</span></strong><small>Manage classes and student profiles</small></span>
               <i aria-hidden="true">›</i>
             </button>
             <button id="profile-lesson-planner-button" class="profile-tool-button" type="button" aria-expanded="false" aria-controls="lesson-planner-panel">
               <span class="profile-tool-button__icon profile-tool-button__icon--planner" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.75" width="15" height="18.5" rx="2.5"/><path d="M3 6h4M3 10h4M3 14h4M3 18h4M10 8h6M10 11h6"/></svg></span>
-              <span><strong>Lesson Planner<span class="profile-tool-beta">BETA</span></strong><small>Organize lessons for the day, week, or school year</small></span>
+              <span><strong>Lesson Planner<span class="profile-tool-beta">BETA</span></strong><small>Plan your days, weeks and units</small></span>
               <i aria-hidden="true">›</i>
             </button>
             <button title="Create presentation slides and slidedecks and make them interactive" id="profile-presentations-button" class="profile-tool-button" type="button">
               <span class="profile-tool-button__icon profile-tool-button__icon--presentations" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v5M8 21l4-3 4 3M8 8h8M8 12h5"/></svg></span>
-              <span><strong>Presentations<span class="profile-tool-beta">BETA</span></strong><small>Create and present slides for your classroom</small></span>
+              <span><strong>Presentations<span class="profile-tool-beta">BETA</span></strong><small>Create and present slides</small></span>
             </button>
             <button title="Create interactive or printable assessments to use physically or in-app with your students" id="profile-assessments-button" class="profile-tool-button profile-tool-button--unavailable" type="button" disabled>
               <span class="profile-tool-button__icon profile-tool-button__icon--assessments" aria-hidden="true"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="3" width="22" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><g fill="currentColor" font-family="Arial,sans-serif" font-weight="700" font-size="8.5" text-anchor="middle"><text x="9.5" y="12">A</text><text x="18.5" y="12">B</text><text x="9.5" y="21">C</text><text x="18.5" y="21">D</text></g></svg></span>
-              <span><strong>Assessments</strong><small>Create interactive or printable assessments to use physically or in-app with your students</small><span class="profile-tool-coming-soon">Coming Soon</span></span>
+              <span><strong>Assessments</strong><small>Build quizzes and assessments</small><span class="profile-tool-coming-soon">Coming Soon</span></span>
             </button>
             <button id="profile-forms-documents-button" class="profile-tool-button profile-tool-button--unavailable" type="button" disabled>
               <span class="profile-tool-button__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v5h4M8 12h7M8 16h5"/></svg></span>
-              <span><strong>Forms &amp; Documents</strong><small>Build sign-up sheets, flyers, observation forms, intervention logs, and student support documents.</small><span class="profile-tool-coming-soon">Coming Soon</span></span>
+              <span><strong>Forms &amp; Documents</strong><small title="Build sign-up sheets, flyers, observation forms, intervention logs, and student support documents.">Create forms and student documents</small><span class="profile-tool-coming-soon">Coming Soon</span></span>
             </button>
           </section>
           <section id="lesson-planner-panel" class="lesson-planner-panel" hidden aria-hidden="true" aria-label="Lesson Planner">
@@ -749,11 +771,7 @@
               </button>
             </div>
           </section>
-          <div class="profile-account-note">
-            <strong data-i18n="profile.connectedTitle">Your profile is connected.</strong>
-            <span data-i18n="profile.connectedCopy">This account will be used for your saved TeacherTiles boards and account data.</span>
-          </div>
-          <button id="profile-signout" class="profile-signout-button" type="button" data-i18n="profile.signout">Sign out</button>
+
         </div>
 
         <div id="profile-auth-status" class="profile-auth-status" aria-live="polite"></div>
@@ -5019,7 +5037,7 @@
 <script src="account/collection-preferences.js?v=20261029-theme-favorites"></script>
 <script src="tiles/shared/math-controls.js?v=20261029-shared-hover"></script>
 <script src="tiles/respond/choices.js?v=20261119-vote"></script>
-<script src="app.js?v=20261202-meter-layout"></script>
+<script src="app.js?v=20261211-profile"></script>
 <script type="module" src="tiles/shared/tile-menu-filters.js?v=20261028-menu-sizing"></script>
 <script type="module" src="tiles/shared/tile-menu-metadata.js?v=20261020-availability"></script>
 <script src="tiles/shared/cursor-effects.js?v=20260928-unified"></script>
@@ -5029,7 +5047,7 @@
 <script src="tiles/lesson-planner/tools.js?v=20261103-display-settings"></script>
 <script src="tiles/lesson-planner.js?v=20261103-display-settings"></script>
   <script src="tiles/shared/firestore-read-metrics.js?v=20260926-1"></script>
-<script type="module" src="firebase-auth.js?v=20261211-impact"></script>
+<script type="module" src="firebase-auth.js?v=20261211-profile"></script>
 <script type="module" src="profile/patches.js?v=20261105-patch-names"></script>
 
 
