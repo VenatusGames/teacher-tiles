@@ -1,0 +1,73 @@
+const eastern=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
+function currentWeek(){
+  const day=new Date(eastern.format(Date.now())+'T12:00:00Z');
+  day.setUTCDate(day.getUTCDate()-(day.getUTCDay()+6)%7);
+  return day.toISOString().slice(0,10);
+}
+
+export function setupImpactSurvey(submit){
+  const buttons=[...document.querySelectorAll('.impact-invite')];
+  if(!buttons.length)return;
+  const dialog=document.createElement('dialog');
+  dialog.className='impact-question';
+  dialog.setAttribute('aria-labelledby','impact-prompt');
+  dialog.innerHTML=`<button type="button" aria-label="Close survey" class="impact-close">×</button>
+    <small>Weekly Survey</small><h2 id="impact-prompt">How much planning time did TeacherTiles save you this week?</h2>
+    <form><div class="impact-choices"></div>
+    <label>Minutes saved <input required name="minutes" type="number" min="0" max="600" step="1" inputmode="numeric" placeholder="0–600"></label>
+    <p>Every answer earns 25 coins, including zero. The survey resets on Monday (Eastern time).</p>
+    <button type="submit">Submit &amp; Earn 25 Coins</button></form><div role="status"></div>`;
+  document.body.append(dialog);
+  const form=dialog.querySelector('form'), status=dialog.querySelector('[role=status]');
+  const input=form.elements.minutes, send=form.querySelector('[type=submit]');
+  let account={}, week, busy=false;
+  for(const n of [0,15,30,60,120]){
+    const choice=document.createElement('button');
+    choice.type='button';
+    choice.textContent=n===0?'None':n<60?n+' min':n/60+' hr';
+    choice.onclick=()=>{input.value=n;input.dispatchEvent(new Event('input'));};
+    input.addEventListener('input',()=>choice.setAttribute('aria-pressed',String(input.value===String(n))));
+    form.querySelector('.impact-choices').append(choice);
+  }
+  function render(){
+    const done=account.impactSurveyWeek===currentWeek();
+    for(const button of buttons){
+      button.hidden=!account.signedIn || !account.ready;
+      button.disabled=done || busy || account.loading;
+      button.querySelector('b').lastChild.textContent=done?'Completed · See You Monday':'Earn 25 Coins';
+    }
+  }
+  for(const button of buttons)button.onclick=()=>{
+    if(button.disabled)return;
+    week=currentWeek();
+    form.reset();input.dispatchEvent(new Event('input'));
+    form.hidden=false;status.textContent='';
+    dialog.showModal();
+  };
+  dialog.querySelector('.impact-close').onclick=()=>dialog.close();
+  dialog.addEventListener('keydown',e=>e.stopPropagation());
+  window.addEventListener('teachertiles:accountchange',({detail})=>{
+    if(account.userId!==detail.userId)dialog.close();
+    account=detail;render();
+  });
+  document.addEventListener('visibilitychange',render);
+  window.addEventListener('focus',render);
+  // A single local timer covers tabs left open across the weekly reset.
+  let visibleWeek=currentWeek();
+  setInterval(()=>{
+    if(visibleWeek!==currentWeek()){visibleWeek=currentWeek();render();}
+  },60000);
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(busy)return;
+    busy=true;send.disabled=true;render();
+    try{
+      const response=await submit(week,input.valueAsNumber);
+      if(!response)return;
+      form.hidden=true;
+      status.textContent=response.earned?'Thank you! 25 coins added to your account.':'Already completed this week. See you Monday!';
+    }catch{
+      status.textContent=week!==currentWeek()?'A new week has started. Reopen the survey.':'Unable to submit. Please try again.';
+    }finally{busy=false;send.disabled=false;render();}
+  };
+}

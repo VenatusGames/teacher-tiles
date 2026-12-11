@@ -159,7 +159,8 @@
 <link rel="stylesheet" href="tiles/lesson-planner/tools.css?v=20261103-display-settings">
 <link rel="stylesheet" href="class-connect/boards.css?v=20261119-voting">
 <link rel="stylesheet" href="tiles/word-cloud/styles.css?v=20261119-split">
-<link rel="stylesheet" href="tiles/respond/styles.css?v=20261119-voting"><link rel="stylesheet" href="tiles/shared/board-action.css?v=20261119-slide-controls"></head>
+<link rel="stylesheet" href="tiles/respond/styles.css?v=20261119-voting"><link rel="stylesheet" href="tiles/shared/board-action.css?v=20261119-slide-controls"><link rel="stylesheet" href="account/impact.css?v=20261211-impact">
+</head>
 <body>
   <div id="teachertiles-intro" class="teachertiles-intro is-pending" aria-hidden="true">
     <div class="teachertiles-intro__content">
@@ -379,6 +380,7 @@
               <div class="profile-account-meta"><span class="profile-connected-badge"><i aria-hidden="true"></i> Google</span><button id="profile-manage-subscription" type="button" aria-haspopup="dialog"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg>Manage Subscription</button></div>
             </div>
           </div>
+          <button type="button" class="impact-invite" hidden aria-haspopup="dialog"><span>Weekly Survey</span><b><img src="assets/shop/coin.png" alt="">Earn 25 Coins</b></button>
           <section class="profile-tools" aria-labelledby="profile-tools-title">
             <div class="profile-tools__head"><h3 id="profile-tools-title">Tools</h3></div>
             <button id="profile-organizations-button" class="profile-tool-button" type="button" aria-expanded="false" aria-controls="profile-organizations-panel">
@@ -719,13 +721,13 @@
                 <span id="teachertiles-patch-requirement" class="profile-badge__requirement" role="tooltip">Unlock: TeacherTiles Employee</span>
                 <span class="profile-badge__check" aria-hidden="true" hidden>✓</span>
               </button>
-              <button id="profile-subscriber-badge" class="profile-badge profile-badge--locked profile-badge--subscriber" type="button" aria-describedby="subscriber-patch-requirement" aria-label="Subscriber patch. Locked. Pay for a monthly subscription to unlock.">
+              <button id="profile-subscriber-badge" class="profile-badge profile-badge--locked profile-badge--subscriber" type="button" aria-describedby="subscriber-patch-requirement" aria-label="Subscriber patch. Locked. Pay for a subscription to unlock.">
                 <span class="profile-badge__medallion" aria-hidden="true"><span class="profile-badge__shine"></span>
                   <svg viewBox="0 0 48 48"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg>
                 </span>
                 <span class="profile-badge__copy"><strong>Subscriber</strong></span>
-                <span id="subscriber-patch-requirement" class="profile-badge__requirement" role="tooltip">Unlock: Pay for a monthly subscription</span>
-                <span id="subscriber-patch-earned" class="profile-badge__date" role="tooltip" hidden>Unlock: Pay for a monthly subscription</span>
+                <span id="subscriber-patch-requirement" class="profile-badge__requirement" role="tooltip">Unlock: Pay for a subscription</span>
+                <span id="subscriber-patch-earned" class="profile-badge__date" role="tooltip" hidden>Unlock: Pay for a subscription</span>
                 <span class="profile-badge__check" aria-hidden="true" hidden>✓</span>
               </button>
               <button class="profile-badge profile-badge--locked profile-badge--contributor" type="button" aria-describedby="contributor-patch-requirement" aria-label="Patch name unavailable.">
@@ -1537,7 +1539,7 @@
               <article class="shop-banner__slide" data-shop-banner><button class="shop-banner-link" type="button" data-shop-banner-target="tile-skins" aria-label="Shop Tile Skins"></button>
                 <img src="assets/shop/board-style.svg?v=20261012-responsive" alt="Customize your TeacherTiles board banner">
               </article>
-              <article class="shop-banner__slide" data-shop-banner><button class="shop-banner-link" type="button" data-shop-banner-target="membership" aria-label="View TeacherTiles Subscription"></button><img src="assets/shop/subscription.svg?v=20261012-responsive" alt="TeacherTiles Membership: all paid cosmetics, 20 saved boards, and 500 coins each month for $5.99 per month"></article>
+              <article class="shop-banner__slide" data-shop-banner><button class="shop-banner-link" type="button" data-shop-banner-target="membership" aria-label="View TeacherTiles Subscription"></button><img src="assets/shop/subscription.svg?v=20261211-impact" alt="TeacherTiles Membership: all paid cosmetics, 20 saved boards, and 500 coins each month for $2.99 per month or $25.99 annually. June and July are free."></article>
 
             </div>
 
@@ -1551,6 +1553,7 @@
             </div>
           </div>
 
+          <button type="button" class="impact-invite" hidden aria-haspopup="dialog"><span>Weekly Survey</span><b><img src="assets/shop/coin.png" alt="">Earn 25 Coins</b></button>
           <section class="shop-featured-library" aria-labelledby="shop-library-title" aria-roledescription="carousel">
             <header class="shop-library-heading"><div><h2 id="shop-library-title">Featured Library</h2></div><div class="shop-library-controls"><button type="button" data-library-pause aria-label="Pause featured rotation" aria-pressed="false"></button><button type="button" data-library-step="-1" aria-label="Previous featured cosmetics"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><button type="button" data-library-step="1" aria-label="Next featured cosmetics"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button></div></header>
             <div class="shop-library-filters" role="group" aria-label="Featured cosmetic categories"></div>
@@ -1575,8 +1578,12 @@
               <div class="shop-membership-card__head">
                 <span class="shop-membership-crown" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg></span>
                 <div><small>TEACHERTILES SUPPORTER</small><h3>Subscribe to TeacherTiles!</h3></div>
-                <div class="shop-membership-price"><strong>$5.99</strong><span>/ month</span></div>
+                </div>
+              <div class="shop-membership-price plan-options" role="group" aria-label="Billing frequency">
+                <button type="button" data-plan="monthly" aria-pressed="true">Monthly <strong>$2.99</strong><span>Per paid month</span></button>
+                <button type="button" data-plan="annual" aria-pressed="false">Annual <strong>$25.99</strong><span>Paid upfront yearly</span></button>
               </div>
+              <p class="free-summer"><strong>June &amp; July are FREE</strong> on both plans. Keep your access and 500 monthly coins all summer.</p>
               <ul class="shop-membership-perks">
 <li>Access <strong><u>all</u></strong> paid cosmetics &amp; features while subscribed</li>
 <li>Access <span class="holiday-badge">Holiday</span> Tiles</li>
@@ -1591,7 +1598,7 @@
 </ul>
               <div class="shop-membership-card__foot">
 
-                <button id="shop-subscribe-preview" type="button">Subscribe · $5.99/mo</button>
+                <button id="shop-subscribe-preview" type="button">Subscribe · $2.99/mo</button>
               </div>
             </article>
 
@@ -1892,7 +1899,8 @@
           <article class="shop-coin-pack"><span class="shop-coin-pile" aria-hidden="true"><i><img src="assets/shop/coin.png" alt=""></i><i><img src="assets/shop/coin.png" alt=""></i><i><img src="assets/shop/coin.png" alt=""></i><i><img src="assets/shop/coin.png" alt=""></i><i><img src="assets/shop/coin.png" alt=""></i></span><strong>2,600</strong><small>Coins</small><button type="button" data-coin-pack="coins-2600">$19.99</button></article>
           <article class="shop-coin-pack"><span class="shop-coin-pile" aria-hidden="true"><i><img src="assets/shop/coin.png" alt=""></i><i><img src="assets/shop/coin.png" alt=""></i><i><img src="assets/shop/coin.png" alt=""></i><i><img src="assets/shop/coin.png" alt=""></i><i><img src="assets/shop/coin.png" alt=""></i><i><img src="assets/shop/coin.png" alt=""></i></span><strong>7,000</strong><small>Coins</small><button type="button" data-coin-pack="coins-7000">$49.99</button></article>
         </div>
-        <section class="shop-ad-rewards" aria-labelledby="shop-ad-rewards-title">
+        <button type="button" class="impact-invite" hidden aria-haspopup="dialog"><span>Weekly Survey</span><b><img src="assets/shop/coin.png" alt="">Earn 25 Coins</b></button>
+          <section class="shop-ad-rewards" aria-labelledby="shop-ad-rewards-title">
           <div class="shop-ad-rewards__intro">
             <span class="shop-ad-rewards__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="4"/><path d="m10 8 5 3-5 3Z"/><path d="M8 21h8"/></svg></span>
             <div><span class="shop-ad-rewards__soon">Coming Soon</span><h3 id="shop-ad-rewards-title">Watch an Ad, Earn Coins</h3><p>Earn <strong>5 coins</strong> per ad, up to <strong>5 ads a day</strong>.</p></div>
@@ -4917,7 +4925,7 @@
 <script src="tiles/lunch-count/setup.js?v=20261012-calculator-choices"></script>
 <script src="tiles/polls/setup.js?v=20261012-calculator-choices"></script>
 <script src="tiles/group-maker/layout.js?v=20261013-subscriber-names"></script>
-<script src="tiles/group-maker/setup.js?v=20261006-fit"></script>
+<script src="tiles/group-maker/setup.js?v=20261211-impact"></script>
 <script src="tiles/stoplight/setup.js?v=20260930-tile-refactor"></script>
 <script src="tiles/image/setup.js?v=20260930-tile-refactor"></script>
 <script src="tiles/youtube/setup.js?v=20260930-tile-refactor"></script>
@@ -4971,7 +4979,7 @@
 <script src="tiles/minesweeper/setup.js?v=20260930-tile-refactor"></script>
 <script src="tiles/hangman/setup.js?v=20261008-modern"></script>
 <script src="tiles/spinner/carnival.js?v=20261006-carnival"></script>
-<script src="tiles/spinner/setup.js?v=20261020-effect-sounds"></script>
+<script src="tiles/spinner/setup.js?v=20261211-impact"></script>
 <script src="boards/interaction-helpers.js?v=20261112-controlled-inputs"></script>
 <script src="profile/class-grades.js"></script>
 <script src="profile/classroom-services.js?v=20261103-student-pins"></script>
@@ -4990,7 +4998,7 @@
 <script src="tiles/weather/helpers.js?v=20260930-tile-refactor"></script>
 <script src="tiles/shared/calendar-chart-services.js?v=20260930-tile-refactor"></script>
 <script src="shop/shelf-services.js?v=20261112-controlled-inputs"></script>
-<script src="tiles/shared/flashcard-services.js?v=20261202-meter-layout"></script>
+<script src="tiles/shared/flashcard-services.js?v=20261211-impact"></script>
 <script src="tiles/shared/flashcard-word-drawer.js?v=20261029"></script>
 <script src="boards/serialization.js?v=20261202-meter-layout"></script>
 <script src="changelog/ui.js?v=20261126-winter"></script>
@@ -5006,7 +5014,7 @@
 <script src="shop/tile-effects.js?v=20261127-winter-crystal"></script>
 <script src="shop/extras.js?v=20261126-winter"></script>
 <script src="shop/featured-library.js?v=20261020-ui-fixes"></script>
-<script src="shop/ui.js?v=20261126-winter"></script>
+<script src="shop/ui.js?v=20261211-impact"></script>
 <script src="account/site-appearance.js?v=20261002-sidebar-restore"></script>
 <script src="account/collection-preferences.js?v=20261029-theme-favorites"></script>
 <script src="tiles/shared/math-controls.js?v=20261029-shared-hover"></script>
@@ -5021,7 +5029,7 @@
 <script src="tiles/lesson-planner/tools.js?v=20261103-display-settings"></script>
 <script src="tiles/lesson-planner.js?v=20261103-display-settings"></script>
   <script src="tiles/shared/firestore-read-metrics.js?v=20260926-1"></script>
-<script type="module" src="firebase-auth.js?v=20261203-user-days"></script>
+<script type="module" src="firebase-auth.js?v=20261211-impact"></script>
 <script type="module" src="profile/patches.js?v=20261105-patch-names"></script>
 
 

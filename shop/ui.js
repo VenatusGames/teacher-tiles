@@ -295,9 +295,14 @@ function setupTeacherTilesShop(){
       button.disabled=isOwned||state.loading||!state.signedIn||card.classList.contains('is-purchasing');
     });
   }
+  function selectedPlan(){
+    return membershipCard?.querySelector('[data-plan][aria-pressed="true"]')?.dataset.plan || 'monthly';
+  }
   function syncMembership(){
     const state=accountState(),active=Boolean(state.subscriptionActive||state.subscriptionOverride);
     membershipCard?.classList.toggle('is-subscription-active',active);
+    const summerNotice=membershipCard?.querySelector('.free-summer');
+    if(summerNotice)summerNotice.hidden=active&&!state.subscriptionActive;
     if(membershipTitle)membershipTitle.textContent=active?(state.districtPremium?'Subscription Active (Through Organization!)':'Subscription Active!'):membershipDefaultTitle;
     for(const selector of ['.shop-membership-price','.shop-membership-card__foot']){
       const element=membershipCard?.querySelector(selector);if(element)element.hidden=active;
@@ -305,7 +310,12 @@ function setupTeacherTilesShop(){
     if(subscribePreview){
       subscribePreview.hidden=active;
       subscribePreview.disabled=active||Boolean(state.loading)||!state.ready||membershipCheckoutBusy;
-      subscribePreview.textContent=membershipCheckoutBusy?'Opening…':'Subscribe · $5.99/mo';
+      const annual=selectedPlan()==='annual';
+      const amount=annual?'$25.99/year':'$2.99/mo';
+      const month=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'numeric'}).format(Date.now());
+      const summer=month==='6'||month==='7';
+      subscribePreview.textContent=membershipCheckoutBusy?'Opening…':(summer?'Start Free · '+amount+' from Aug 1':'Subscribe · '+amount);
+      for(const choice of membershipCard.querySelectorAll('[data-plan]'))choice.disabled=membershipCheckoutBusy;
     }
   }
   function syncShop(){syncBalance();syncProducts();syncMembership()}
@@ -660,13 +670,17 @@ function setupTeacherTilesShop(){
       redeemStatus.classList.add('is-error');redeemStatus.textContent=errorMessage(error,'That code could not be redeemed.');
     }finally{if(button)button.disabled=false}
   });
+  membershipCard?.querySelectorAll('[data-plan]').forEach(choice=>choice.onclick=()=>{
+    for(const option of membershipCard.querySelectorAll('[data-plan]'))option.setAttribute('aria-pressed',String(option===choice));
+    syncMembership();
+  });
   subscribePreview?.addEventListener('click',async()=>{
     if(accountState().subscriptionActive||accountState().subscriptionOverride){syncMembership();showToast('Your subscription is already active.');return}
     if(membershipCheckoutBusy||accountState().loading||!accountState().ready)return;
     if(!window.TeacherTilesAccount?.createSubscriptionCheckout){showToast('The subscription store is still loading.');return}
     membershipCheckoutBusy=true;syncMembership();
     try{
-      const {url}=await window.TeacherTilesAccount.createSubscriptionCheckout('price_1U9w2B2H9EEY7x9T4O9EiCIv');
+      const {url}=await window.TeacherTilesAccount.createSubscriptionCheckout(selectedPlan());
       if(!accountState().subscriptionActive&&!accountState().subscriptionOverride)window.location.assign(url);
     }catch(error){
       showToast(errorMessage(error,'Subscription checkout could not be opened.'));
@@ -675,7 +689,7 @@ function setupTeacherTilesShop(){
   modal.querySelector('.shop-banner')?.addEventListener('pointerenter',stopBannerTimer);
   modal.querySelector('.shop-banner')?.addEventListener('pointerleave',startBannerTimer);
   document.addEventListener('keydown',event=>{
-    if(event.key!=='Escape'||modal.hidden)return;
+    if(event.key!=='Escape'||modal.hidden||document.querySelector('.impact-question[open]'))return;
     if(coinMenu&&!coinMenu.hidden){closeCoins();return}
     closeShop();
   });

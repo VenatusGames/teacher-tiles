@@ -4,7 +4,7 @@ const announcementModuleUrl=new URL('./support/announcements.js',import.meta.url
 announcementModuleUrl.search=new URL(import.meta.url).search||'?v=20261022-live';
 const {createAnnouncementNotifications}=await import(announcementModuleUrl.href);
 import {createSubscriberCoinNotice} from './account/subscriber-coins.js?v=20261013-monthly';
-import {setupSubscriptionManagement} from './profile/subscription.js?v=20261025-district';
+import {setupSubscriptionManagement} from './profile/subscription.js?v=20261211-impact';
 import {createTicketNotifications} from './support/notifications.js';
 import {boardCosmetics,cosmeticAccessDialog,openCosmeticShop} from './boards/access.js?v=20261026-ruler-skins';
 import {setupNickname} from './profile/nickname.js?v=20260926-edit';
@@ -12,7 +12,8 @@ import {setupBugReports} from './support/tickets.js?v=20260926-preview-titles';
 import {previewThemeClass,layoutBoardPreviewObjects,createMiniObject,createBoardPreview} from './boards/preview.js?v=20261202-meter-layout';
 import {createTemplateLibrary} from './templates/ui.js?v=20261202-meter-layout';
 import {syncAwardedPatches} from './profile/awards.js?v=20261105-patch-names';
-import {startSiteActivity} from './account/site-activity.js?v=20261203-user-days';
+import {setupImpactSurvey} from './account/impact-survey.js?v=20261211-impact';
+import {startSiteActivity} from './account/site-activity.js?v=20261211-impact';
 import { firebaseConfig } from './firebase-config.js';
 
 
@@ -728,7 +729,7 @@ function syncSubscriberMarks(state = shopAccountState) {
     profileSubscriberBadge.classList.toggle("profile-badge--locked", !active);
 
     profileSubscriberBadge.setAttribute("aria-describedby", active ? "subscriber-patch-earned" : "subscriber-patch-requirement");
-    profileSubscriberBadge.setAttribute("aria-label", active ? "Subscriber patch. Earned with an active subscription." : "Subscriber patch. Locked. Pay for a monthly subscription to unlock.");
+    profileSubscriberBadge.setAttribute("aria-label", active ? "Subscriber patch. Earned with an active subscription." : "Subscriber patch. Locked. Pay for a subscription to unlock.");
   }
   if (subscriberPatchRequirement) subscriberPatchRequirement.hidden = active;
   if (subscriberPatchEarned) subscriberPatchEarned.hidden = !active;
@@ -766,6 +767,7 @@ function publishShopAccount(patch = {}) {
       ready: shopAccountState.ready,
       loading: shopAccountState.loading,
       userId: currentUser?.uid || "",
+      impactSurveyWeek: shopAccountState.impactSurveyWeek,
       signedIn: shopAccountState.signedIn,
       coinBalance: shopAccountState.coinBalance,
       ownedProductIds: [...shopAccountState.ownedProductIds],
@@ -802,6 +804,7 @@ async function refreshShopAccount() {
         ready: true,
         loading: false,
         signedIn: true,
+        impactSurveyWeek: account.impactSurveyWeek,
         coinBalance: account.coinBalance,
         ownedProductIds: account.ownedProductIds,
         patchAwards: account.patchAwards || {},
@@ -3286,6 +3289,7 @@ async function loadBoard(boardId, { closeView = true, forceCloudCheck = false } 
 
     const result = api.load(resolved.snapshot);
     const board = boardList.find(item => item.id === boardId);
+    if (board && resolved.snapshot?.objects?.length) window.TeacherTilesImpact?.('boards',boardId,timestampValue(board.createdAt));
     if (board) updateBoardMemoryFromSnapshot(board, resolved.snapshot);
     boardList = sortBoards(boardList);
     cacheBoardListMetadata();
@@ -3867,7 +3871,7 @@ async function initializeBoardsForUser(user) {
 async function renderUser(user) {
   const isInitialAuthResolution = !authReady;
   const previousUser = currentUser;
-  if(currentUser?.uid!==user?.uid){lockedCosmeticBoard=null;shopAccessCheckedAt=0;shopAccessRequest=null;Object.assign(shopAccountState,{ready:false,patchAwards:{},patchCatalog:{},ownedProductIds:[],subscriptionActive:false,subscriptionOverride:false,districtPremium:false});document.getElementById('workspace').inert=false;document.querySelectorAll('.board-access-dialog').forEach(d=>d.close());}
+  if(currentUser?.uid!==user?.uid){lockedCosmeticBoard=null;shopAccessCheckedAt=0;shopAccessRequest=null;Object.assign(shopAccountState,{ready:false,impactSurveyWeek:null,patchAwards:{},patchCatalog:{},ownedProductIds:[],subscriptionActive:false,subscriptionOverride:false,districtPremium:false});document.getElementById('workspace').inert=false;document.querySelectorAll('.board-access-dialog').forEach(d=>d.close());}
   window.TeacherTilesCollectionPreferences?.setUser(user?.uid||'',firestoreSdk,db);
   subscriberCoinNotice.reset(user?.uid||"");
   currentUser = user || null;window.TeacherTilesProfileFrames?.setUser(user?.uid||'',firestoreSdk,db);if(!user)window.TeacherTilesTheme?.hideBoard();
@@ -4497,7 +4501,7 @@ window.TeacherTilesAccount = {
     if (!result.url) throw new Error("Stripe Checkout did not return a payment page.");
     return result;
   },
-  async createSubscriptionCheckout(priceId) {
+  async createSubscriptionCheckout(plan='monthly') {
     if (shopAccountState.subscriptionActive || window.TeacherTilesAccount?.state.subscriptionActive) {
       throw new Error("Your subscription is already active.");
     }
@@ -4505,7 +4509,8 @@ window.TeacherTilesAccount = {
     returnUrl.hash = "";
     returnUrl.searchParams.delete("tt_checkout");
     returnUrl.searchParams.set("tt_checkout_kind", "membership");
-    const result = await callShopFunction("createSubscriptionCheckoutSession", { priceId, returnUrl: returnUrl.href });
+    const result = await callShopFunction("createSubscriptionCheckoutSession", { plan, returnUrl: returnUrl.href });
+    if(result.plan!==plan)throw new Error("This billing plan is not available yet. Please try again later.");
     if (!result.url) throw new Error("Stripe Checkout did not return a payment page.");
     return result;
   },
@@ -4546,6 +4551,13 @@ initializeFirebaseAuth();
 
 const profileCall=async(name,data)=>{if(!currentUser)throw new Error('Sign in to use Support.');if(!functionsSdk||!cloudFunctions)throw new Error('The reporting service is still loading. Please try again.');return (await functionsSdk.httpsCallable(cloudFunctions,name)(data)).data;};
 const nicknameUi=setupNickname(profileCall);
+setupImpactSurvey(async (week,minutes)=>{
+  const uid=currentUser?.uid;
+  const result=await callShopFunction('submitImpactSurvey',{week,minutes});
+  if(!uid || uid!==currentUser?.uid)return;
+  publishShopAccount({impactSurveyWeek:result.week,coinBalance:result.coinBalance});
+  return result;
+});
 setupSubscriptionManagement(callShopFunction,()=>currentUser?.uid||"",()=>shopAccountState.subscriptionActive);
 const supportUi=setupBugReports(profileCall);
 ticketInbox=createTicketNotifications(profileCall,()=>currentUser?.uid,renderNotificationInbox);
