@@ -1,7 +1,13 @@
 // One lightweight activity update per account per five minutes, shared across tabs.
 export function startSiteActivity(getUser,call) {
   let pending=false;
-  const queue = 'indexedDB' in window ? import('./tile-usage-queue.js?v=20261203-user-days').catch(()=>null) : Promise.resolve(null);
+  const queue = 'indexedDB' in window ? import('./tile-usage-queue.js?v=20261211-impact').catch(()=>null) : Promise.resolve(null);
+  const track=(action,boardId,createdAt)=>{
+    const uid=getUser()?.uid;
+    if(!uid || window.ClassConnectPolicy || document.hidden)return;
+    queue.then(store=>store?.recordImpact(uid,action,boardId,createdAt)).catch(()=>{});
+  };
+  window.TeacherTilesImpact=track;
   const tick=async()=>{
     const user=getUser();if(!user||document.hidden||pending)return;
     const store=await queue;
@@ -33,5 +39,5 @@ export function startSiteActivity(getUser,call) {
   document.addEventListener('visibilitychange',tick);
   window.addEventListener('teachertiles:authchange',tick);
   void tick();
-  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick);window.removeEventListener('teachertiles:authchange',tick);};
+  return ()=>{if(window.TeacherTilesImpact===track)delete window.TeacherTilesImpact;clearInterval(timer);document.removeEventListener('visibilitychange',tick);window.removeEventListener('teachertiles:authchange',tick);};
 }

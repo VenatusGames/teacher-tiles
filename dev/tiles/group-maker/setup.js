@@ -216,6 +216,7 @@ function setupGroupMaker(m){
     const targetSize=Math.max(2,Math.min(12,Math.round(Number(sizeInput.value)||4)));
     sizeInput.value=String(targetSize);syncSize();
     renderGroups(balanceGroups(shuffleNames(names),targetSize),{animate});
+    window.TeacherTilesImpact?.('groups');
     notifyBoardChanged('groupmaker-groups');
   };
 

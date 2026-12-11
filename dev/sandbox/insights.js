@@ -1,3 +1,4 @@
+import {createImpact} from './impact.js?v=20261211-impact';
 import {createRankings} from './overview-rankings.js?v=20261203-user-days';
 import { node, count, snapshotSeries, dailySeries, drawChart } from './overview-chart.js?v=20261119-insights2';
 
@@ -183,7 +184,7 @@ export function createInsights(call) {
   async function load(force=false) {
     if (busy || (snapshot && !force)) return;
     busy = true;
-    refresh.disabled = true;
+    refresh.disabled = true;updateImpact(snapshot,true);
     root.setAttribute('aria-busy','true');
     status.textContent = 'Refreshing snapshot…';
     const attempt = generation;
@@ -200,13 +201,27 @@ export function createInsights(call) {
       status.textContent = (snapshot ? 'Showing the previous snapshot. ' : '') + 'Could not refresh. ' + (error.message || 'Please try again.');
       if (!snapshot) render();
     } finally {
-      if (attempt === generation) {busy=false; refresh.disabled=false; root.setAttribute('aria-busy','false');}
+      if (attempt === generation) {busy=false; refresh.disabled=false;updateImpact(snapshot,false,failed); root.setAttribute('aria-busy','false');}
     }
   }
+  const updateImpact=createImpact(document.getElementById('portal-impact'),async()=>{
+    const attempt=generation;
+    const before=snapshot;
+    updateImpact(snapshot,true);
+    try{
+      const {data}=await call('getDeveloperInsights',{view:'impact'});
+      if(attempt!==generation || before!==snapshot)return;
+      if(!data?.impact)throw new Error('Impact unavailable');
+      if(snapshot)snapshot.impact=data.impact;
+      updateImpact(data,false);
+    }catch{
+      if(attempt===generation && before===snapshot)updateImpact(snapshot,false,true);
+    }
+  });
   refresh.onclick = () => load(true);
   render();
   return {load,reset(){
-    generation++; snapshot=null; busy=false; failed=false; state={...defaults}; refresh.disabled=false;
+    generation++; snapshot=null; updateImpact(null,false); busy=false; failed=false; state={...defaults}; refresh.disabled=false;
     root.setAttribute('aria-busy','false'); status.textContent='Sign in to view insights.'; render();
   }};
 }

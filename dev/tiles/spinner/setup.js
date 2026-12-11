@@ -253,6 +253,7 @@ function setupSpinner(m){
 
   function showWinner(name){
     if(!m.isConnected)return;
+    window.TeacherTilesImpact?.('spins');
     winnerVisible=true;
     winner.textContent=name;
     resultName.textContent=name;

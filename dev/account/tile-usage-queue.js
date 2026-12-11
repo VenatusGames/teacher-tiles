@@ -43,12 +43,32 @@ export function sampleBoard(uid,types,now=Date.now()) {
     return {save:true};
   });
 }
+// The same IndexedDB transaction owns observations and action counts across tabs.
+export function recordImpact(uid, action, boardId, createdAt, now=Date.now()) {
+  const day=dayFormat.format(now);
+  const monday=new Date(day+'T12:00:00Z');
+  monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
+  const week=monday.toISOString().slice(0,10);
+  return update(uid,state=>{
+    if(action==='boards'){
+      if(!boardId || !createdAt || dayFormat.format(createdAt)>=day)return;
+      if(state.reuseDay!==day){state.reuseDay=day;state.reused=[];}
+      if(state.reused.includes(boardId))return;
+      state.reused.push(boardId);
+    }
+    state.impact ||= {};
+    const counts=state.impact[week] ||= {};
+    counts[action]=Math.min(5000,(counts[action]||0)+1);
+    return {save:true};
+  });
+}
 export function pendingPlacements(uid) {
   return update(uid,state => {
     if (Date.now() < (state.nextAt || 0)) return;
     if (state.flight) return {value:state.flight};
-    if (!Object.keys(state.days).length) return;
+    if (!Object.keys(state.days).length && !state.impact) return;
     state.flight = {id:crypto.randomUUID(),kind:'board-user-days',days:Object.fromEntries(Object.entries(state.days).map(([day,types])=>[day,Object.keys(types)]))};
+    if(state.impact){state.flight.impact=state.impact;delete state.impact;}
     state.days = {};
     return {save:true,value:state.flight};
   });

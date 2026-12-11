@@ -68,7 +68,7 @@ function createFlashcardCompletePopup(card,onShuffle){
     show({celebrate=true}={}){
       const fresh=popup.hidden;
       popup.hidden=false;
-      if(fresh&&celebrate){const tile=card.closest('.module');if(tile){launchConfetti(tile);playUiSfx('tile-effect',1,tile);}}
+      if(fresh&&celebrate){window.TeacherTilesImpact?.('sets');const tile=card.closest('.module');if(tile){launchConfetti(tile);playUiSfx('tile-effect',1,tile);}}
       card.classList.add('is-complete');
     },
     hide(){

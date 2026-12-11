@@ -1,0 +1,27 @@
+#portal-impact{max-width:1450px;margin:auto;padding:clamp(16px,3vw,40px)}
+#portal-impact h1{margin:0;font-size:32px;letter-spacing:-1px}
+#portal-impact h2{margin:26px 0 12px;font-size:18px}
+#portal-impact p,.impact-period span{color:#617087;font-size:13px;line-height:1.55}
+#portal-impact>p{margin-top:23px;max-width:860px}
+.impact-period{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.impact-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr))}
+.impact-grid article{display:flex;flex-direction:column;padding:20px;background:#fff;border-radius:18px;border:1px solid #e0e6ef;--accent:#326bd0}
+.impact-grid article:nth-child(2){--accent:#128377}
+.impact-grid article:nth-child(3){--accent:#8858c0}
+.impact-grid h3{display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.35;margin:0}
+.impact-grid i{display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:11px;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,white)}
+.impact-grid svg{width:22px;height:22px}
+.impact-grid strong{font-size:clamp(32px,3.5vw,46px);letter-spacing:-1px;margin:18px 0 4px;color:var(--accent);font-variant-numeric:tabular-nums}
+.impact-grid p{margin:0}
+
+#portal-impact .overview-segments{background:#e6edf6;padding:4px;border-radius:11px}
+#portal-impact .overview-segments button{border:0;border-radius:8px;color:#465775;font-weight:650}
+#portal-impact .overview-segments button[aria-pressed=true]{background:#fff;color:#2059ac;box-shadow:0 1px 3px #1825381c}
+[data-portal-theme=dark] #portal-impact :is(p,.impact-period span){color:var(--portal-muted)}
+[data-portal-theme=dark] .impact-grid article{background:var(--pt-surface);border-color:var(--portal-line);--accent:#91baff}
+[data-portal-theme=dark] .impact-grid article:nth-child(2){--accent:#65daca}
+[data-portal-theme=dark] .impact-grid article:nth-child(3){--accent:#ceacff}
+[data-portal-theme=dark] .impact-grid i{background:var(--pt-raised)}
+[data-portal-theme=dark] #portal-impact .overview-segments{background:var(--pt-soft)}
+[data-portal-theme=dark] #portal-impact .overview-segments button{color:var(--portal-muted)}
+[data-portal-theme=dark] #portal-impact .overview-segments button[aria-pressed=true]{background:var(--pt-raised);color:var(--portal-ink)}
