@@ -233,7 +233,9 @@ function setupClassesStudents(){
         if(next>9999)throw new Error('The balance cannot exceed 9999.');
         setStatValue(target,stat,name,next);
       });
-      if(result!==true){error.textContent=result;return;}editor.close();renderDetail();
+      if(result!==true){error.textContent=result;return;}
+      if(!redeem)window.TeacherTilesPbisAward?.(quantity);
+      editor.close();renderDetail();
     };
     editor.showModal();amount.input.focus();amount.input.select();
   }

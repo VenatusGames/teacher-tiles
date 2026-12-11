@@ -429,6 +429,7 @@
       const dt=last?Math.min(.08,(now-last)/1000):0;
       last=now;
       updateAudio(dt);
+      window.TeacherTilesQuietSample?.(m, mode, audio, stream, level<=threshold()-4);
       updateState(dt);
       updateMovement(dt);
       updateSprite(dt);

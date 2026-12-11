@@ -4,7 +4,7 @@ const announcementModuleUrl=new URL('./support/announcements.js',import.meta.url
 announcementModuleUrl.search=new URL(import.meta.url).search||'?v=20261022-live';
 const {createAnnouncementNotifications}=await import(announcementModuleUrl.href);
 import {createSubscriberCoinNotice} from './account/subscriber-coins.js?v=20261013-monthly';
-import {setupSubscriptionManagement} from './profile/subscription.js?v=20261211-impact';
+import {setupSubscriptionManagement} from './profile/subscription.js?v=20261211-classroom';
 import {createTicketNotifications} from './support/notifications.js';
 import {boardCosmetics,cosmeticAccessDialog,openCosmeticShop} from './boards/access.js?v=20261026-ruler-skins';
 import {setupNickname} from './profile/nickname.js?v=20260926-edit';
@@ -12,8 +12,8 @@ import {setupBugReports} from './support/tickets.js?v=20260926-preview-titles';
 import {previewThemeClass,layoutBoardPreviewObjects,createMiniObject,createBoardPreview} from './boards/preview.js?v=20261202-meter-layout';
 import {createTemplateLibrary} from './templates/ui.js?v=20261202-meter-layout';
 import {syncAwardedPatches} from './profile/awards.js?v=20261105-patch-names';
-import {setupImpactSurvey} from './account/impact-survey.js?v=20261211-impact';
-import {startSiteActivity} from './account/site-activity.js?v=20261211-impact';
+import {setupImpactSurvey} from './account/impact-survey.js?v=20261211-classroom';
+import {startSiteActivity} from './account/site-activity.js?v=20261211-classroom';
 import { firebaseConfig } from './firebase-config.js';
 
 
@@ -4560,9 +4560,9 @@ initializeFirebaseAuth();
 
 const profileCall=async(name,data)=>{if(!currentUser)throw new Error('Sign in to use Support.');if(!functionsSdk||!cloudFunctions)throw new Error('The reporting service is still loading. Please try again.');return (await functionsSdk.httpsCallable(cloudFunctions,name)(data)).data;};
 const nicknameUi=setupNickname(profileCall);
-setupImpactSurvey(async (week,minutes)=>{
+setupImpactSurvey(async (week,minutes,answers)=>{
   const uid=currentUser?.uid;
-  const result=await callShopFunction('submitImpactSurvey',{week,minutes});
+  const result=await callShopFunction('submitImpactSurvey',{week,minutes,...answers});
   if(!uid || uid!==currentUser?.uid)return;
   publishShopAccount({impactSurveyWeek:result.week,coinBalance:result.coinBalance});
   return result;

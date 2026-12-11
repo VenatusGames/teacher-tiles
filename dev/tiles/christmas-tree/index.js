@@ -101,6 +101,7 @@
       const delta=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
       if(analyser){analyser.getByteTimeDomainData(samples);let sum=0;for(const sample of samples)sum+=((sample-128)/128)**2;const raw=Math.max(0,Math.min(100,(20*Math.log10(Math.sqrt(sum/samples.length)||.00001)+60)/60*state.sensitivity));level+=(raw-level)*.2;}
       if(state.mode==='timer'||level<state.threshold)state.elapsed=Math.min(state.duration,state.elapsed+delta);
+      window.TeacherTilesQuietSample?.(tile, state.mode, context, stream, level<state.threshold);
       if(now-lastRender>=100||state.elapsed>=state.duration){update(true);lastRender=now;}
       if(state.elapsed>=state.duration){stop();launchConfetti(tile);playUiSfx('tile-effect',1,tile);playUiSfx('confetti-celebration',1,tile);changed();return;}
       frame=requestAnimationFrame(tick);

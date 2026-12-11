@@ -15,7 +15,18 @@ export function setupImpactSurvey(submit){
     <small>Weekly Survey</small><h2 id="impact-prompt">How much planning time did TeacherTiles save you this week?</h2>
     <form><div class="impact-choices"></div>
     <label>Minutes saved <input required name="minutes" type="number" min="0" max="600" step="1" inputmode="numeric" placeholder="0–600"></label>
-    <p>Every answer earns 25 coins, including zero. The survey resets on Monday (Eastern time).</p>
+    <fieldset><legend>On how many days this week did students answer, practice or create with TeacherTiles?</legend>
+      <div class="impact-options">${[0,1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="activeDays" value="${n}"><span>${n}</span></label>`).join('')}</div>
+    </fieldset>
+    <fieldset><legend>Compared with similar lessons without TeacherTiles, how engaged were students this week?</legend>
+      <div class="impact-options impact-comparison">
+        <label><input type="radio" name="engagement" value="less"><span>Less engaged</span></label>
+        <label><input type="radio" name="engagement" value="same"><span>About the same</span></label>
+        <label><input type="radio" name="engagement" value="more"><span>More engaged</span></label>
+        <label><input type="radio" name="engagement" value="unsure"><span>Can’t compare</span></label>
+      </div>
+    </fieldset>
+    <p>The last two questions are optional. All answers earn the same 25 coins, including zero. Resets Monday (Eastern time).</p>
     <button type="submit">Submit &amp; Earn 25 Coins</button></form><div role="status"></div>`;
   document.body.append(dialog);
   const form=dialog.querySelector('form'), status=dialog.querySelector('[role=status]');
@@ -62,7 +73,10 @@ export function setupImpactSurvey(submit){
     if(busy)return;
     busy=true;send.disabled=true;render();
     try{
-      const response=await submit(week,input.valueAsNumber);
+      const answers = {};
+      if (form.elements.activeDays.value) answers.activeDays = Number(form.elements.activeDays.value);
+      if (form.elements.engagement.value) answers.engagement = form.elements.engagement.value;
+      const response=await submit(week,input.valueAsNumber,answers);
       if(!response)return;
       form.hidden=true;
       status.textContent=response.earned?'Thank you! 25 coins added to your account.':'Already completed this week. See you Monday!';

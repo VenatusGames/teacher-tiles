@@ -121,6 +121,7 @@
         level+= (clamp(raw,0,100)-level)*Math.min(1,dt*9);meter.value=level;
       }
       const wasScared=environment.scared>0;
+      window.TeacherTilesQuietSample?.(m, mode, audio, stream, level<Number(threshold.value)-5);
       if(advance(environment,{mode,listening:active,level,threshold:Number(threshold.value)},dt)){
         if(!wasScared&&environment.scared>0){
           for(const fish of fishes){fish.leaving=true;fish.scaredDeparture=true;fish.replacementIndex=null;fish.meal=null;fish.dir=fish.x<.5?-1:1}

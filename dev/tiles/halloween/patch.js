@@ -53,6 +53,7 @@
    if(visible&&!document.hidden&&TeacherTilesHalloween.hasAccess()){
     if(analyser&&samples){analyser.getByteTimeDomainData(samples);let sum=0;for(const v of samples)sum+=((v-128)/128)**2;const raw=clamp((20*Math.log10(Math.sqrt(sum/samples.length)||.00001)+60)/60*100,0,100);level+=(raw-level)*Math.min(1,dt*8);meter.value=level;}
     const growing=mode.value==='ambient'||!!stream&&level<Number(threshold.value);
+    window.TeacherTilesQuietSample?.(m, mode.value, audio, stream, growing);
     if(growing&&plants.length<24){const interval=plants.length?SEED_SECONDS:FIRST_SEED_SECONDS;progress+=dt;if(progress>=interval){progress-=interval;seed();seed();notifyBoardChanged('pumpkin-growth')}}
     if(growing){let matured=false;for(const p of plants){const before=p.growth;p.growth=Math.min(1,p.growth+dt*(1-SEED_GROWTH)/GROW_SECONDS);if(before<1&&p.growth===1)matured=true}if(matured)notifyBoardChanged('pumpkin-grown')}
     if(now-paintAt>180){paintAt=now;[...layer.children].forEach((el,i)=>el.style.setProperty('--growth',String(plants[i].growth)));const text=plants.length>=24?'Your Patch Is Full':mode.value==='ambient'?(plants.length?'No mic · Pumpkins Are Growing':'No mic · A Fresh Patch · Pumpkins Will Grow Over Time'):stream?(growing?'Quiet Voices · Growing':'Too Loud · Growth Paused'):status.textContent;if(text!==status.textContent)status.textContent=text;}

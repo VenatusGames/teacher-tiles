@@ -62,12 +62,40 @@ export function recordImpact(uid, action, boardId, createdAt, now=Date.now()) {
     return {save:true};
   });
 }
+// No student, class, tile or audio information is needed to count awards or time.
+export function recordClassroom(uid, metric, count, now = Date.now()) {
+  if (!['pbis', 'quietSeconds', 'ambientSeconds', 'timerSeconds'].includes(metric) || !Number.isSafeInteger(count) || count <= 0) return;
+  const day = dayFormat.format(now);
+  return update(uid, state => {
+    state.classroomDays ||= {};
+    const bucket = state.classroomDays[day] ||= {};
+    if (metric !== 'pbis') {
+      // Shared across tabs. A simultaneous timer and microphone each get a
+      // mode observation but together contribute just one second to the total.
+      const second = Math.floor(now / 1000);
+      state.lastMeterSecond ||= {};
+      if (second <= (state.lastMeterSecond[metric] || 0)) return;
+      state.lastMeterSecond[metric] = second;
+      if (second > (state.lastMeterSecond.all || 0)) {
+        state.lastMeterSecond.all = second;
+        bucket.activitySeconds = (bucket.activitySeconds || 0) + 1;
+      }
+    }
+    bucket[metric] = (bucket[metric] || 0) + count;
+    return {save: true};
+  });
+}
+
 export function pendingPlacements(uid) {
   return update(uid,state => {
     if (Date.now() < (state.nextAt || 0)) return;
     if (state.flight) return {value:state.flight};
-    if (!Object.keys(state.days).length && !state.impact) return;
+    if (!Object.keys(state.days).length && !state.impact && !state.classroomDays) return;
     state.flight = {id:crypto.randomUUID(),kind:'board-user-days',days:Object.fromEntries(Object.entries(state.days).map(([day,types])=>[day,Object.keys(types)]))};
+    if (state.classroomDays) {
+      state.flight.classroomDays = state.classroomDays;
+      delete state.classroomDays;
+    }
     if(state.impact){state.flight.impact=state.impact;delete state.impact;}
     state.days = {};
     return {save:true,value:state.flight};

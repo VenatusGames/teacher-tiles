@@ -859,6 +859,7 @@
       const dt=lastFrameTime?Math.min(.08,now-lastFrameTime):0;
       lastFrameTime=now;
       updateAudio(dt);
+      window.TeacherTilesQuietSample?.(moduleElement, mode, audioContext, stream, level<=threshold()-4);
       updateQuietLogic(dt);
       updateCritters(now);
       if(mode==='ambient'||active||pending||critters.length)animationFrame=requestAnimationFrame(tick);
