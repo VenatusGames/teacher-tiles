@@ -159,8 +159,9 @@
 <link rel="stylesheet" href="tiles/lesson-planner/tools.css?v=20261103-display-settings">
 <link rel="stylesheet" href="class-connect/boards.css?v=20261119-voting">
 <link rel="stylesheet" href="tiles/word-cloud/styles.css?v=20261119-split">
-<link rel="stylesheet" href="tiles/respond/styles.css?v=20261119-voting"><link rel="stylesheet" href="tiles/shared/board-action.css?v=20261119-slide-controls"><link rel="stylesheet" href="account/impact.css?v=20261211-impact">
+<link rel="stylesheet" href="tiles/respond/styles.css?v=20261119-voting"><link rel="stylesheet" href="tiles/shared/board-action.css?v=20261119-slide-controls"><link rel="stylesheet" href="account/impact.css?v=20261211-classroom">
   <link rel="stylesheet" href="profile/dashboard.css?v=20261211-profile">
+  <link rel="stylesheet" href="shop/page.css?v=20261211-page">
 </head>
 <body>
   <div id="teachertiles-intro" class="teachertiles-intro is-pending" aria-hidden="true">
@@ -1514,13 +1515,13 @@
     <div class="shop-modal__backdrop" data-shop-close aria-hidden="true"></div>
     <div class="shop-panel" role="dialog" aria-modal="true" aria-labelledby="shop-title">
       <header class="shop-header">
-        <div class="shop-brand">
-          <span class="shop-brand__mark" aria-hidden="true"><img src="assets/shop/shop-logo.png" alt=""></span>
-          <div>
+        <button type="button" class="shop-brand" data-shop-open-page="home" aria-label="Shop home">
+          <span class="shop-brand__mark" aria-hidden="true"></span>
+          <span>
             <span class="shop-brand__eyebrow">TEACHERTILES</span>
             <strong id="shop-title" data-i18n="shop.title">Shop</strong>
-          </div>
-        </div>
+          </span>
+        </button>
         <div class="shop-header__actions">
           <button id="shop-coins-button" class="shop-coins-button" type="button" aria-label="Open coin purchasing menu" aria-expanded="false">
             <span class="shop-coins-button__copy">
@@ -1580,8 +1581,7 @@
             <footer><span class="shop-library-count"></span></footer>
           </section>
 <div class="shop-home-heading">
-            <div><span data-i18n="shop.kicker">MAKE IT YOURS</span><h2 data-i18n="shop.customize">Customize your board</h2></div>
-            <p data-i18n="shop.browse">Browse visual packs made for TeacherTiles.</p>
+            <h2 data-i18n="shop.customize">Collections</h2>
           </div>
 
           <div class="shop-browser-toolbar" data-shop-browser="home">
@@ -1595,25 +1595,22 @@
               <div class="shop-membership-card__glow" aria-hidden="true"></div>
               <div class="shop-membership-card__head">
                 <span class="shop-membership-crown" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg></span>
-                <div><small>TEACHERTILES SUPPORTER</small><h3>Subscribe to TeacherTiles!</h3></div>
+                <div><small>TEACHERTILES PREMIUM</small><h3>Upgrade Your Plan</h3></div>
                 </div>
               <div class="shop-membership-price plan-options" role="group" aria-label="Billing frequency">
                 <button type="button" data-plan="monthly" aria-pressed="true">Monthly <strong>$2.99</strong><span>Per paid month</span></button>
-                <button type="button" data-plan="annual" aria-pressed="false">Annual <strong>$25.99</strong><span>Paid upfront yearly</span></button>
+                <button type="button" data-plan="annual" aria-pressed="false">Annual <strong>$25.99</strong><span>Paid yearly upfront</span></button>
               </div>
-              <p class="free-summer"><strong>June &amp; July are FREE</strong> on both plans. Keep your access and 500 monthly coins all summer.</p>
+              <p class="free-summer"><strong>June &amp; July are free</strong> on both plans. Keep your access and coins all summer.</p>
               <ul class="shop-membership-perks">
-<li>Access <strong><u>all</u></strong> paid cosmetics &amp; features while subscribed</li>
-<li>Access <span class="holiday-badge">Holiday</span> Tiles</li>
-<li>ClassConnect Access</li>
-<li>Save up to <strong>20 boards</strong></li>
-<li>Create <strong>10 lesson planners</strong> <small>(2 on free accounts)</small></li>
-<li>Create <strong>unlimited presentations</strong> <small>(5 on free accounts)</small></li>
-
-<li>Subscriber Profile Patch &amp; Golden Username</li>
-<li>Support TeacherTiles and help keep the lights on</li>
-<li><span class="membership-monthly-coins"><img src="assets/shop/coin.png" alt="" aria-hidden="true"><strong>500</strong></span> coins each month. Permanently unlock your favorites!</li>
-</ul>
+                <li>All cosmetics while subscribed</li>
+                <li>ClassConnect Access</li>
+                <li>Holiday Tiles</li>
+                <li>20 boards &amp; 10 planners</li>
+                <li>Unlimited presentations</li>
+                <li>Profile patch &amp; gold username</li>
+              </ul>
+              <div class="shop-monthly-reward"><img src="assets/shop/coin.png" alt=""><span><strong>500 coins</strong> every month</span></div>
               <div class="shop-membership-card__foot">
 
                 <button id="shop-subscribe-preview" type="button">Subscribe · $2.99/mo</button>
@@ -4833,13 +4830,13 @@
   <script src="tiles/seating-chart/furniture.js?v=20261029-furniture-layout"></script>
   <script src="tiles/seating-chart/print.js?v=20261103"></script>
 <script src="tiles/seating-chart/index.js?v=20261103-print"></script>
-  <script src="tiles/fish-tank/index.js?v=20260928-space-snow"></script>
-  <script src="tiles/sleepy-monster/index.js?v=20260912-reset-1"></script>
-  <script src="tiles/quiet-critters/index.js?v=20260922-refine-3"></script>
+  <script src="tiles/fish-tank/index.js?v=20261211-classroom"></script>
+  <script src="tiles/sleepy-monster/index.js?v=20261211-classroom"></script>
+  <script src="tiles/quiet-critters/index.js?v=20261211-classroom"></script>
   <script src="tiles/chime/index.js?v=20260922-refine-3"></script>
   <script src="tiles/transition-bell/index.js?v=20260922-refine-3"></script>
   <script src="tiles/essential-question/index.js?v=20260923-essential-question-placeholder-1"></script>
-  <script src="tiles/butterfly-garden/index.js?v=20260912-reset-1"></script>
+  <script src="tiles/butterfly-garden/index.js?v=20261211-classroom"></script>
   <script src="tiles/shared/live.js?v=20260908-reviewed-2"></script>
   <script src="tiles/shared/daily.js?v=20260908-reviewed-2"></script>
   <script src="tiles/word-of-the-day/words.js?v=20260908-reviewed-2"></script>
@@ -4874,14 +4871,14 @@
 <script src="tiles/spreadsheet/index.js?v=20261020-ui-fixes"></script>
 <script src="tiles/reminders/index.js?v=20260922-refine-3"></script>
 <script src="tiles/shared/theme-picker.js?v=20261126-winter"></script>
-<script src="tiles/noise-meter/index.js?v=20260922-meter-spacing-4"></script>
+<script src="tiles/noise-meter/index.js?v=20261211-classroom"></script>
 <script src="tiles/squishy/gel-cube.js?v=20261010-squishy-audio"></script>
 <script src="tiles/squishy/index.js?v=20261010-hover-controls"></script>
 <script src="tiles/sentence-expansion/index.js?v=20261026-larger-image"></script>
 <script src="tiles/soundscapes/index.js?v=20261127-selector"></script>
 <script src="tiles/christmas-carols/tracks.js?v=1"></script>
 <script src="tiles/christmas-carols/index.js?v=3"></script>
-<script src="tiles/christmas-tree/index.js?v=20261126-winter"></script>
+<script src="tiles/christmas-tree/index.js?v=20261211-classroom"></script>
 <script src="tiles/meter/index.js?v=20261202-settings-title"></script>
 <script src="tiles/santas-list/index.js?v=20261202-readability-effects"></script>
 <script src="tiles/shared/flame-renderer.js?v=20261005"></script>
@@ -4922,7 +4919,7 @@
 <script src="tiles/halloween/shared.js?v=20261103-news-captions"></script>
 <script src="tiles/halloween/carving.js?v=20261015-halloween-v6"></script>
 <script src="tiles/halloween/trick-or-treat.js?v=20261015-trick-v2"></script>
-<script src="tiles/halloween/patch.js?v=20261015-patch-sticker"></script>
+<script src="tiles/halloween/patch.js?v=20261211-classroom"></script>
 <script src="tiles/visual-timer/setup.js?v=20261202-meter-layout"></script>
 <script src="tiles/interactive-timers/setup.js?v=20260930-tile-refactor"></script>
 <script src="tiles/shared/display-menu.js?v=20261026-display-fix"></script>
@@ -5000,9 +4997,9 @@
 <script src="tiles/spinner/setup.js?v=20261211-impact"></script>
 <script src="boards/interaction-helpers.js?v=20261112-controlled-inputs"></script>
 <script src="profile/class-grades.js"></script>
-<script src="profile/classroom-services.js?v=20261103-student-pins"></script>
+<script src="profile/classroom-services.js?v=20261211-classroom"></script>
 <script src="profile/class-connect.js?v=20261119-voting"></script>
-<script src="profile/classes-students.js?v=20261103-student-pins"></script>
+<script src="profile/classes-students.js?v=20261211-classroom"></script>
 <script src="account/interface-services.js?v=20261126-winter"></script>
 <script src="boards/navigation.js?v=20261112-controlled-inputs"></script>
 <script src="shop/cosmetic-services.js?v=20261112-controlled-inputs"></script>
@@ -5032,12 +5029,12 @@
 <script src="shop/tile-effects.js?v=20261127-winter-crystal"></script>
 <script src="shop/extras.js?v=20261126-winter"></script>
 <script src="shop/featured-library.js?v=20261020-ui-fixes"></script>
-<script src="shop/ui.js?v=20261211-impact"></script>
+<script src="shop/ui.js?v=20261211-page"></script>
 <script src="account/site-appearance.js?v=20261002-sidebar-restore"></script>
 <script src="account/collection-preferences.js?v=20261029-theme-favorites"></script>
 <script src="tiles/shared/math-controls.js?v=20261029-shared-hover"></script>
 <script src="tiles/respond/choices.js?v=20261119-vote"></script>
-<script src="app.js?v=20261211-profile"></script>
+<script src="app.js?v=20261211-storefront"></script>
 <script type="module" src="tiles/shared/tile-menu-filters.js?v=20261028-menu-sizing"></script>
 <script type="module" src="tiles/shared/tile-menu-metadata.js?v=20261020-availability"></script>
 <script src="tiles/shared/cursor-effects.js?v=20260928-unified"></script>
@@ -5047,7 +5044,7 @@
 <script src="tiles/lesson-planner/tools.js?v=20261103-display-settings"></script>
 <script src="tiles/lesson-planner.js?v=20261103-display-settings"></script>
   <script src="tiles/shared/firestore-read-metrics.js?v=20260926-1"></script>
-<script type="module" src="firebase-auth.js?v=20261211-profile"></script>
+<script type="module" src="firebase-auth.js?v=20261211-classroom"></script>
 <script type="module" src="profile/patches.js?v=20261105-patch-names"></script>
 
 

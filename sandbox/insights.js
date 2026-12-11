@@ -1,4 +1,4 @@
-import {createImpact} from './impact.js?v=20261211-impact';
+import {createImpact} from './impact.js?v=20261211-overview';
 import {createRankings} from './overview-rankings.js?v=20261203-user-days';
 import { node, count, snapshotSeries, dailySeries, drawChart } from './overview-chart.js?v=20261119-insights2';
 
@@ -38,7 +38,34 @@ function controls(label, options, key, selection) {
   return group;
 }
 
+function setupOverviewJumps() {
+  const nav = document.querySelector('.insight-jumps');
+  if (!nav) return;
+  const links = nav.querySelectorAll('[aria-controls]');
+  const impact = document.getElementById('portal-impact');
+  function sync() {
+    if (!nav.getClientRects().length) return;
+    const nearEnd = Math.ceil(window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight;
+    const inImpact = impact.getBoundingClientRect().top <= nav.getBoundingClientRect().bottom + 50 ||
+      (window.scrollY > 0 && nearEnd);
+    const active = inImpact ? impact.id : 'developer-insights';
+    for (const link of links) {
+      if (link.getAttribute('aria-controls') === active) link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    }
+  }
+  for (const link of links) link.addEventListener('click', () => {
+    const section = document.getElementById(link.getAttribute('aria-controls'));
+    section.focus({preventScroll:true});
+    section.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  });
+  window.addEventListener('scroll',sync,{passive:true});
+  window.addEventListener('resize',sync);
+  new ResizeObserver(sync).observe(nav);
+}
+
 export function createInsights(call) {
+  setupOverviewJumps();
   const root = document.getElementById('developer-insights');
   root.innerHTML = `
     <div class="overview-heading">
@@ -212,7 +239,9 @@ export function createInsights(call) {
       const {data}=await call('getDeveloperInsights',{view:'impact'});
       if(attempt!==generation || before!==snapshot)return;
       if(!data?.impact)throw new Error('Impact unavailable');
-      if(snapshot)snapshot.impact=data.impact;
+      if(snapshot)Object.assign(snapshot,{
+        impact:data.impact, classroomDays:data.classroomDays, classroomYears:data.classroomYears
+      });
       updateImpact(data,false);
     }catch{
       if(attempt===generation && before===snapshot)updateImpact(snapshot,false,true);

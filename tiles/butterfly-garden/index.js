@@ -672,6 +672,7 @@
       lastFrameTime=now;
       elapsed+=dt;
       updateAudio(dt);
+      window.TeacherTilesQuietSample?.(moduleElement, mode, audioContext, stream, level<getThreshold());
       updateButterflyNoiseBehavior(dt);
       updateGrowth(dt);
       ensureButterflyPopulation();

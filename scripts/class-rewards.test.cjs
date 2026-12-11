@@ -23,6 +23,7 @@ async function adjust(label,action,quantity){
  await page.locator('dialog[open] .cs-form button[type=submit]').click();
 }
 async function exercise(){
+ await page.evaluate(()=>{window.pointsAwarded=0;window.TeacherTilesPbisAward=n=>window.pointsAwarded+=n;});
  const labels=await page.locator('.cs-stat h4').allTextContents();
  assert.equal(await page.locator('.cs-stat-icon>svg').count(),labels.length);
  for(const label of labels){
@@ -34,6 +35,7 @@ async function exercise(){
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
   await adjust(label,'Redeem',1);assert.equal(Number(await stat.locator('.cs-stat-value').textContent()),original);
  }
+ assert.equal(await page.evaluate(()=>window.pointsAwarded),3*labels.length);
 }
 await exercise();
 assert.equal(await page.evaluate(()=>readClassRosters()[0].punchcards.studentProgress['student:alice']),4);
@@ -58,5 +60,30 @@ assert(await page.getByRole('button',{name:'Redeem Stars',exact:true}).isDisable
 await page.reload();await page.waitForFunction(()=>window.TeacherTilesPresentations);
 assert.equal(await page.evaluate(()=>readClassRosters()[0].starChart.studentStars['student:alice']),22);
 assert.equal(await page.evaluate(()=>readClassRosters()[0].starChart.wholeClassStars),0);
-assert.deepEqual(errors,[]);console.log('PASS: hover class edit, monochrome icons, all student and whole-class reward counters, add/redeem/reset, overdraft/overflow validation, latest balance, progress preservation, persistence and mobile bounds.');
+assert.deepEqual(errors,[]);const awards=await page.evaluate(()=>{
+ const events=[];
+ window.TeacherTilesPbisAward=count=>events.push(count);
+ const current=()=>readClassRosters()[0],id=current().id;
+ const stars=current().starChart;
+ stars.wholeClassStars=0;stars.studentStars['student:alice']=0;
+ writeClassStarChart(id,stars);
+ stars.wholeClassStars=2;stars.studentStars['student:alice']=5;
+ writeClassStarChart(id,stars);
+ writeClassStarChart(id,stars);
+ writeClassMeter(id,{fill:60,wins:0});
+ writeClassMeter(id,{fill:0,wins:1});
+ writeClassCollection(id,{jarsFilled:0});
+ writeClassCollection(id,{jarsFilled:2});
+ for(const kind of ['flowerPots','eggHatching']){
+   writeClassGrowth(id,kind,{studentProgress:{'student:alice':2}});
+   writeClassGrowth(id,kind,{studentPoints:{'student:alice':1}});
+ }
+ writeClassRacer(id,{});
+ writeClassRacer(id,{studentWins:{'student:alice':1}});
+ writeClassPunchcards(id,{});
+ writeClassPunchcards(id,{wholeClassPoints:1,studentPoints:{'student:alice':1}});
+ return events;
+});
+assert.deepEqual(awards,[7,1,2,1,1,1,2]);
+console.log('PASS: hover class edit, monochrome icons, all student and whole-class reward counters, add/redeem/reset, overdraft/overflow validation, latest balance, progress preservation, persistence and mobile bounds.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

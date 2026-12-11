@@ -33,3 +33,21 @@ dialog.impact-question{width:min(430px,92vw);box-sizing:border-box;padding:26px;
 
 .shop-modal .shop-promotions:has(.shop-banner[hidden]){grid-template-columns:1fr}
 .shop-modal .shop-promotions:has(.shop-banner[hidden]) .shop-membership-card{height:auto}
+
+dialog.impact-question{width:min(495px,94vw);max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+.impact-question fieldset{border:0;margin:20px 0 0;padding:0;min-width:0}
+.impact-question legend{padding:0;font-size:16px;font-weight:650;line-height:1.35;margin-bottom:10px}
+.impact-options{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.impact-options.impact-comparison{grid-template-columns:repeat(2,minmax(0,1fr))}
+.impact-options label{position:relative;cursor:pointer}
+.impact-options input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;margin:0;cursor:pointer}
+.impact-options span{display:grid;place-items:center;width:100%;padding:10px 0;border:1px solid #d8e0eb;background:#f5f8fc;border-radius:10px;font-size:14px}
+.impact-options input:checked+span{background:#dfecff;border-color:#6094eb;color:#1b509f}
+.impact-options input:focus-visible+span{outline:2px solid #387edd;outline-offset:1px}
+@media(max-width:460px){
+  dialog.impact-question{padding:20px 16px}
+  .impact-question h2{font-size:19px}
+  .impact-options{gap:4px}
+  .impact-options span{font-size:13px}
+  .impact-question .impact-choices button{padding:9px 4px}
+}

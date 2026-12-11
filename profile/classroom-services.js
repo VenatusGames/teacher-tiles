@@ -228,13 +228,30 @@ function writeClassRosters(classes){
   queueEncryptedClassSave(classes);
 }
 
+// Only compare redeemable balances at the local award boundary. Loading,
+// roster edits, in-progress fills, and cloud reconciliation never award points.
+function trackPbisAwards(before, after) {
+  let earned = 0;
+  for (const field of ['wholeClassStars', 'wholeClassPoints', 'wins', 'jarsFilled']) {
+    earned += Math.max(0, (after[field] || 0) - (before[field] || 0));
+  }
+  for (const field of ['studentStars', 'studentPoints', 'studentWins']) {
+    for (const [key, value] of Object.entries(after[field] || {})) {
+      earned += Math.max(0, value - (before[field]?.[key] || 0));
+    }
+  }
+  if (earned) window.TeacherTilesPbisAward?.(earned);
+}
+
 function writeClassStarChart(classId,value){
   const classes=readClassRosters();
   const roster=classes.find(item=>item.id===classId);
   if(!roster||!TeacherTilesClassGrades.allowsPbis(roster.gradeLevel))return null;
+  const before=roster.starChart;
   roster.starChart=normalizeStarChartProgress(value,roster.students);
   markPbisLocalDirty(classes);
   localStorage.setItem(classRostersStorageKey(),JSON.stringify(classes));
+  trackPbisAwards(before,roster.starChart);
   window.dispatchEvent(new CustomEvent('teachertiles:starchartchange',{detail:{classId,progress:roster.starChart}}));
   schedulePbisCloudSave();
   return roster.starChart;
@@ -244,9 +261,11 @@ function writeClassMeter(classId,value){
   const classes=readClassRosters();
   const roster=classes.find(item=>item.id===classId);
   if(!roster||!TeacherTilesClassGrades.allowsPbis(roster.gradeLevel))return null;
+  const before=roster.classMeter;
   roster.classMeter=normalizeClassMeterProgress(value);
   markPbisLocalDirty(classes);
   localStorage.setItem(classRostersStorageKey(),JSON.stringify(classes));
+  trackPbisAwards(before,roster.classMeter);
   window.dispatchEvent(new CustomEvent('teachertiles:classmeterchange',{detail:{classId,progress:roster.classMeter}}));
   schedulePbisCloudSave();
   return roster.classMeter;
@@ -256,9 +275,11 @@ function writeClassCollection(classId,value){
   const classes=readClassRosters();
   const roster=classes.find(item=>item.id===classId);
   if(!roster||!TeacherTilesClassGrades.allowsPbis(roster.gradeLevel))return null;
+  const before=roster.collectionJar;
   roster.collectionJar=normalizeCollectionProgress(value);
   markPbisLocalDirty(classes);
   localStorage.setItem(classRostersStorageKey(),JSON.stringify(classes));
+  trackPbisAwards(before,roster.collectionJar);
   window.dispatchEvent(new CustomEvent('teachertiles:collectionchange',{detail:{classId,progress:roster.collectionJar}}));
   schedulePbisCloudSave();
   return roster.collectionJar;
@@ -268,9 +289,11 @@ function writeClassPunchcards(classId,value){
   const classes=readClassRosters();
   const roster=classes.find(item=>item.id===classId);
   if(!roster||!TeacherTilesClassGrades.allowsPbis(roster.gradeLevel))return null;
+  const before=roster.punchcards;
   roster.punchcards=normalizePunchcardProgress(value,roster.students);
   markPbisLocalDirty(classes);
   localStorage.setItem(classRostersStorageKey(),JSON.stringify(classes));
+  trackPbisAwards(before,roster.punchcards);
   window.dispatchEvent(new CustomEvent('teachertiles:punchcardchange',{detail:{classId,progress:roster.punchcards}}));
   schedulePbisCloudSave();
   return roster.punchcards;
@@ -279,8 +302,10 @@ function writeClassPunchcards(classId,value){
 function writeClassGrowth(classId,kind,value){
   if(!['eggHatching','flowerPots'].includes(kind))return null;
   const classes=readClassRosters(),roster=classes.find(item=>item.id===classId);if(!roster||!TeacherTilesClassGrades.allowsPbis(roster.gradeLevel))return null;
+  const before=roster[kind];
   roster[kind]=normalizePunchcardProgress(value,roster.students);
   markPbisLocalDirty(classes);localStorage.setItem(classRostersStorageKey(),JSON.stringify(classes));
+  trackPbisAwards(before,roster[kind]);
   window.dispatchEvent(new CustomEvent('teachertiles:classeschange',{detail:{classes}}));schedulePbisCloudSave();return roster[kind];
 }
 
@@ -288,9 +313,11 @@ function writeClassRacer(classId,value){
   const classes=readClassRosters();
   const roster=classes.find(item=>item.id===classId);
   if(!roster||!TeacherTilesClassGrades.allowsPbis(roster.gradeLevel))return null;
+  const before=roster.racer;
   roster.racer=normalizeRacerProgress(value,roster.students);
   markPbisLocalDirty(classes);
   localStorage.setItem(classRostersStorageKey(),JSON.stringify(classes));
+  trackPbisAwards(before,roster.racer);
   window.dispatchEvent(new CustomEvent('teachertiles:racerchange',{detail:{classId,progress:roster.racer}}));
   schedulePbisCloudSave();
   return roster.racer;

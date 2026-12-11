@@ -5,6 +5,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
  try{
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   page.setDefaultTimeout(8000);
+  page.setDefaultNavigationTimeout(30000);
   await page.route('**/*',r=>{
     const u=new URL(r.request().url());
     if(u.hostname!=='tiles.test')return r.abort();
@@ -15,16 +16,44 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
   });
   await page.goto('https://tiles.test/portal',{waitUntil:'domcontentloaded'});
   await page.evaluate(async()=>{
-    const root=document.querySelector('#portal-impact');
-    document.body.replaceChildren(root);document.body.style.overflow='auto';root.hidden=false;
-    const {createImpact}=await import('/sandbox/impact.js');
-    createImpact(root,()=>{})({asOf:Date.parse('2026-12-11T17:00Z'),impact:{
-      '2026-12-07':{surveys:2,minutes:90,sets:5,completed:12,spins:4,groups:6,boards:2,participants:8,roster:10,panels:1,interactions:17},
+    document.querySelector('#portal-access-screen').hidden=true;
+    const shell=document.querySelector('.portal-shell');
+    shell.hidden=shell.inert=false;
+    document.querySelector('#portal-home').hidden=false;
+    const {createInsights}=await import('/sandbox/insights.js');
+    window.insightReads=0;
+    const insights=createInsights(async()=>{
+      window.insightReads++;
+      return {data:{asOf:Date.parse('2026-12-11T17:00Z'),classroomDays:{
+      '2026-12-11':{pbis:8,quietSeconds:120,timerSeconds:180,ambientSeconds:60,activitySeconds:300},
+      '2026-12-07':{pbis:6},'2026-12-01':{pbis:5},'2026-11-30':{pbis:2}
+    },classroomYears:{2026:{pbis:21},2025:{pbis:8}},impact:{
+      '2026-12-07':{activeDays:5,dayReports:2,more:1,less:1,unsure:2,surveys:2,minutes:90,sets:5,completed:12,spins:4,groups:6,boards:2,participants:8,roster:10,panels:1,interactions:17},
       '2026-11-30':{surveys:1,minutes:60,participants:1,roster:10}
-    }},false);
+      }}};
+    });
+    await insights.load();
   });
+  assert.equal(await page.locator('[data-portal-view=impact]').count(),0);
+  assert(await page.locator('.insight-jumps button:disabled').innerText().then(text=>/Revenue.*Coming Soon/s.test(text)));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  for(const id of ['portal-impact','developer-insights','portal-impact']){
+    const jump=page.locator('.insight-jumps [aria-controls="'+id+'"]');
+    await jump.click();
+    await page.locator('.insight-jumps [aria-controls="'+id+'"][aria-current=location]').waitFor();
+    assert(await page.evaluate(id=>document.getElementById(id).getBoundingClientRect().top>=document.querySelector('.insight-jumps').getBoundingClientRect().bottom,id));
+  }
+  assert.equal(await page.evaluate(()=>window.insightReads),1);
   const cards=page.locator('.impact-grid strong');
-  assert.deepEqual(await cards.allTextContents(),['1.5 hr','10','2','17','80%','17']);
+  assert.deepEqual(await cards.allTextContents(),['1.5 hr','10','2','17','80%','17','2.5 / 7','50%','14','2','5']);
+  const points=page.locator('[data-count="pbis"]');
+  for(const [range,expected] of [['day',8],['month',19],['year',21],['all',29],['week',14]]){
+    await page.locator('[data-range="'+range+'"]').click();
+    assert.equal(await points.textContent(),String(expected));
+  }
+  await page.getByLabel('Previous period').click();
+  assert.equal(await points.textContent(),'7');
+  await page.getByLabel('Next period').click();
   await page.screenshot({path:process.env.TEMP+'/impact-portal.png'});
   await page.locator('[data-weeks="4"]').click();assert.equal(await cards.nth(4).textContent(),'45%');
   await page.setViewportSize({width:390,height:840});
@@ -38,7 +67,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
       createSubscriptionCheckout:async plan=>{window.selected=plan;throw new Error('Mock checkout');}};
     if(!document.querySelector('.impact-question')){
       const {setupImpactSurvey}=await import('/account/impact-survey.js');
-      setupImpactSurvey(async(week,minutes)=>{
+      setupImpactSurvey(async(week,minutes,answers)=>{window.answers=answers;
         window.submitted=minutes;TeacherTilesAccount.state.impactSurveyWeek=week;
         window.dispatchEvent(new CustomEvent('teachertiles:accountchange',{detail:TeacherTilesAccount.state}));
         return {earned:25};
@@ -64,9 +93,38 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
   }));
   await page.locator('[data-shop-page="home"] .impact-invite').click();
   await page.locator('.impact-choices button').first().click();
+  await page.locator('.impact-options [name=activeDays][value="0"]').check();
+  await page.locator('.impact-options [value=less]').check();
+  assert(await page.locator('.impact-question').evaluate(el=>el.scrollWidth<=el.clientWidth));
   await page.locator('.impact-question [type=submit]').click();
+  assert.deepEqual(await page.evaluate(()=>window.answers),{activeDays:0,engagement:'less'});
   assert.equal(await page.evaluate(()=>window.submitted),0);
   assert.equal(await page.locator('.impact-invite:disabled').count(),3);
+  const classroom=await page.evaluate(async()=>{
+    const {quietTracker}=await import('/account/site-activity.js');
+    const q=await import('/account/tile-usage-queue.js');
+    const updates=[];
+    const observe=quietTracker((uid,metric,time)=>updates.push(q.recordClassroom(uid,metric,1,time)));
+    const mic={isConnected:true},secondMic={isConnected:true},ambient={isConnected:true},timer={isConnected:true};
+    const audio={state:'running'},track={enabled:true,muted:false,readyState:'live'};
+    const stream={getAudioTracks:()=>[track]};
+    const now=Date.parse('2026-12-11T14:00:00Z');
+    for(let ms=0;ms<=60000;ms+=250){
+      track.muted=ms>30000;
+      for(const tile of [mic,secondMic]) observe('teacher',tile,'microphone',audio,stream,ms<=40000,now+ms);
+      observe('teacher',ambient,'ambient',null,null,false,now+ms);
+      if(ms<=20000)observe('teacher',timer,'timer',null,null,false,now+ms);
+    }
+    await Promise.all(updates);
+    await q.recordClassroom('teacher','ambientSeconds',1,now+60000);
+    await q.recordClassroom('teacher','pbis',6,now);
+    const outgoing=await q.pendingPlacements('teacher');
+    await q.recordClassroom('teacher','pbis',3,now);
+    const retry=await q.pendingPlacements('teacher');
+    await q.finishPlacementBatch('teacher',retry.id,{placementAck:true});
+    return {same:JSON.stringify(outgoing)===JSON.stringify(retry),counts:outgoing.classroomDays['2026-12-11']};
+  });
+  assert.deepEqual(classroom,{same:true,counts:{quietSeconds:30,timerSeconds:20,ambientSeconds:60,activitySeconds:60,pbis:6}});
   const batch=await page.evaluate(async()=>{
     const q=await import('/account/tile-usage-queue.js');
     await q.recordImpact('teacher','sets');
@@ -74,6 +132,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
     await q.recordImpact('teacher','boards','old',Date.now()-86400000);
     return q.pendingPlacements('teacher');
   });
+  assert.deepEqual(batch.classroomDays['2026-12-11'],{pbis:3});
   assert.deepEqual(Object.values(batch.impact)[0],{sets:1,boards:1});
   console.log('PASS: Impact ranges, responsive pricing, checkout selector, shared survey and action batching');
  }finally{await browser.close();}
