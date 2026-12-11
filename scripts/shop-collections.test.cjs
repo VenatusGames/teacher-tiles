@@ -14,16 +14,29 @@ await page.evaluate(()=>{
 await page.locator('#shop-modal.is-open').waitFor();
 async function checkShop(){
   assert(await page.locator('.shop-panel').evaluate(el=>el.offsetWidth===innerWidth&&el.offsetHeight===innerHeight));
-  const search=page.locator('.shop-header [data-shop-search]');
+  const toggle=page.locator('.shop-drawer-toggle');
+  const drawer=page.locator('#shop-drawer');
+  if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
+  await drawer.locator('[data-shop-open-page=themes]').click();
+  await page.locator('[data-shop-page=themes]').waitFor();
+  if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
+  const search=drawer.locator('[data-shop-search]');
   await search.fill('snow');
   await page.locator('.shop-global-results .shop-product').first().waitFor();
   assert(await page.locator('.shop-promotions').isHidden());
-  await page.locator('.shop-header [data-shop-search-clear]').click();
+  if(page.viewportSize().width<1040){
+    await search.press('Enter');
+    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+    await toggle.click();
+  }
+  await drawer.locator('[data-shop-search-clear]').click();
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
   assert.equal(await page.locator('.shop-category:visible').count(),8);
   await page.locator('.shop-category--themes').click();
   await page.locator('[data-shop-page=themes]').waitFor();
   await page.locator('.shop-brand').click();
-  await search.waitFor();
+  await page.locator('.shop-promotions').waitFor();
 }
 await checkShop();
 

@@ -5,5 +5,27 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.getByRole('button',{name:'Manage Subscription',exact:true}).click();assert.match(await page.locator('.subscription-details').textContent(),/District provides/);assert.equal(await page.evaluate(()=>calls.length),0);
  await page.evaluate(()=>{TeacherTilesAccount.state.subscriptionActive=true;window.dispatchEvent(new Event('teachertiles:accountchange'));});await page.waitForFunction(()=>calls.includes('getSubscriptionDetails'));assert(!(await page.locator('footer').isHidden()));assert.doesNotMatch(await page.locator('.subscription-details').textContent(),/gifted/);
  await page.evaluate(()=>{TeacherTilesAccount.state={subscriptionOverride:true,districtPremium:false,subscriptionActive:false};window.dispatchEvent(new Event('teachertiles:accountchange'));});assert.match(await page.locator('.subscription-details').textContent(),/gifted a subscription/);
+ await page.keyboard.press('Escape');
+ await page.locator('.subscription-dialog').waitFor({state:'hidden'});
+ await page.evaluate(()=>{
+   TeacherTilesAccount.state={subscriptionActive:true};
+   const trigger=document.querySelector('#profile-manage-subscription');
+   trigger.replaceWith(trigger.cloneNode(true));
+   const sub={id:'example',status:'active',amount:299,currency:'USD',interval:'month',intervalCount:1,currentPeriodEnd:1800000000,canCancel:true};
+   setupSubscriptionManagement(async(name,args)=>{
+     if(name==='getSubscriptionDetails')return {subscriptions:[sub]};
+     calls.push([name,args]);
+     return {...sub,canCancel:false,cancellationScheduled:true,endsAt:1800000000000};
+   },()=>'me',()=>true);
+ });
+ await page.click('#profile-manage-subscription');
+ const dialog=page.locator('.subscription-dialog[open]');
+ await dialog.locator('[data-cancel-subscription]').click();
+ await dialog.locator('[data-keep]').click();
+ assert(await dialog.locator('.subscription-confirm').isHidden());
+ await dialog.locator('[data-cancel-subscription]').click();
+ await dialog.locator('[data-confirm]').click();
+ await dialog.locator('.subscription-notice').waitFor();
+ assert.deepEqual(await page.evaluate(()=>calls.at(-1)),['scheduleSubscriptionCancellation',{subscriptionId:'example',currentPeriodEnd:1800000000,confirm:true}]);
  console.log('PASS District subscription messaging, personal billing remains accessible, gifted message preserved.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

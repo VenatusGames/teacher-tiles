@@ -34,19 +34,51 @@ function setupTeacherTilesShop(){
   discovery.querySelector('.shop-category-grid').after(shopHome.querySelector('.impact-invite'));
   landing.append(promotions,discovery);
   shopHome.prepend(landing);
-  const navigation=document.createElement('nav');navigation.className='shop-navigation';navigation.setAttribute('aria-label','Shop collections');
-  navigation.innerHTML='<button type="button" data-shop-open-page="home" aria-label="Shop home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg></button>'+[['themes','Themes'],['stickers','Stickers'],['tile-skins','Tile Skins'],['cursors','Cursors']].map(([page,label])=>`<button type="button" data-shop-open-page="${page}">${label}</button>`).join('');
-  modal.querySelector('.shop-header').after(navigation);
-  const redeemTrigger=document.createElement('button');redeemTrigger.type='button';redeemTrigger.className='shop-redeem-trigger';redeemTrigger.textContent='Redeem Code';redeemTrigger.setAttribute('aria-haspopup','dialog');redeemTrigger.setAttribute('aria-expanded','false');
-  const searchTrigger=document.createElement('button');searchTrigger.type='button';searchTrigger.className='shop-search-trigger';searchTrigger.title='Search Shop';searchTrigger.setAttribute('aria-label','Search Shop');
-  searchTrigger.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>';
-  navigation.children[0].after(searchTrigger);
-  searchTrigger.addEventListener('click',()=>{activeHoliday='';showPage('home');homeSearch.focus({preventScroll:true});});
-  for(const [id,label,soon] of [['planner-skins','Planners',false],['presentations','Presentations',false],['profile-cosmetics','Profiles',false],['tile-effects','Tile Effects',false]]){
-    const button=document.createElement('button');button.type='button';button.textContent=label;
-    if(soon){button.disabled=true;button.setAttribute('aria-label',label+' — Coming Soon');const caption=document.createElement('span');caption.textContent=label;button.replaceChildren(caption);const hint=document.createElement('small');hint.textContent='Coming Soon';hint.setAttribute('aria-hidden','true');button.append(hint);}else button.dataset.shopOpenPage=id;
-    navigation.append(button);
+  const content = modal.querySelector('.shop-content');
+  const navigation = document.createElement('nav');
+  navigation.id = 'shop-drawer';
+  navigation.setAttribute('aria-label','Shop pages');
+  const icon = path => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  const links = [
+    ['home','Shop Home','M3 10 12 3l9 7M5 9v12h14V9M10 21v-8h4v8'],
+    ['themes','Themes','M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M15 8h1'],
+    ['stickers','Sticker Packs','M21 12a9 9 0 1 0-9 9c5 0 9-5 9-9Zm0 0h-5a4 4 0 0 0-4 4v5M8 9v.5M12 8v.5'],
+    ['tile-skins','Tile Skins','M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],
+    ['cursors','Cursors','M4 3l16 10-8 1-4 7z'],
+    ['planner-skins','Planner Skins','M5 3h15v18H5zM3 8h4M3 16h4M11 8h5'],
+    ['presentations','Presentations','M3 4h18v13H3zM12 17v5M8 22l4-4 4 4M10 8l5 3-5 3z'],
+    ['profile-cosmetics','Profile Cosmetics','M15.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM5 21a7 7 0 0 1 14 0'],
+    ['tile-effects','Tile Effects','M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM19 2v6M16 5h6']
+  ];
+  navigation.innerHTML = links.map(([id,title,path]) =>
+    `<button type="button" data-shop-open-page="${id}">${icon(path)}${title}</button>`).join('');
+  const drawerToggle = document.createElement('button');
+  drawerToggle.type='button';
+  drawerToggle.className='shop-drawer-toggle';
+  drawerToggle.setAttribute('aria-label','Shop menu and search');
+  drawerToggle.setAttribute('aria-controls',navigation.id);
+  drawerToggle.innerHTML=icon('M3 6h18M3 12h18M3 18h18');
+  header.prepend(drawerToggle);
+  const shade=document.createElement('div');
+  shade.className='shop-drawer-shade';
+  content.before(shade,navigation);
+  const compact=matchMedia('(max-width: 1040px)');
+  function setDrawer(open,returnFocus=false){
+    navigation.inert=!open;
+    if(open)navigation.scrollTop=0;
+    drawerToggle.setAttribute('aria-expanded',String(open));
+    modal.classList.toggle('shop-drawer-open',open);
+    content.inert=compact.matches&&open;
+    if(returnFocus)drawerToggle.focus({preventScroll:true});
   }
+  compact.addEventListener('change',()=>setDrawer(!compact.matches));
+  drawerToggle.onclick=()=>{
+    closeCoins(false);
+    setDrawer(navigation.inert);
+    if(!navigation.inert&&compact.matches)navigation.querySelector('[aria-current]')?.focus({preventScroll:true});
+  };
+  shade.onclick=()=>setDrawer(false,true);
+  const redeemTrigger=document.createElement('button');redeemTrigger.type='button';redeemTrigger.className='shop-redeem-trigger';redeemTrigger.textContent='Redeem Code';redeemTrigger.setAttribute('aria-haspopup','dialog');redeemTrigger.setAttribute('aria-expanded','false');
   header.querySelector('.shop-header__actions').prepend(redeemTrigger);
   const redeemDialog=document.createElement('dialog');redeemDialog.className='shop-redeem-dialog';redeemDialog.setAttribute('aria-labelledby','shop-redeem-title');
   const redeemDismiss=document.createElement('button');redeemDismiss.type='button';redeemDismiss.className='shop-redeem-dismiss';redeemDismiss.setAttribute('aria-label','Close code redemption');redeemDismiss.textContent='×';
@@ -259,7 +291,17 @@ function setupTeacherTilesShop(){
       empty.hidden=visible>0;
       if(result)result.textContent=`${visible} ${pageName==='home'?(visible===1?'category':'categories'):(visible===1?'item':'items')}`;
     };
-    search.addEventListener('input',render);
+    search.addEventListener('input',()=>{
+      if(pageName==='home'){
+        content.scrollTop=0;
+        if(activePage!=='home'||activeHoliday){
+          activeHoliday='';
+          showPage('home');
+          return;
+        }
+      }
+      render();
+    });
     search.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();search.value='';if(pageName==='home')activeHoliday='';render();search.focus()}});
     clearButton.addEventListener('click',()=>{search.value='';if(pageName==='home')activeHoliday='';render();search.focus()});
     sort.addEventListener('change',render);
@@ -271,11 +313,15 @@ function setupTeacherTilesShop(){
 
   // Move the wired search control after the category toolbars have been cloned.
   const globalSearch = homeSearch.closest('.shop-browser-search');
-  header.querySelector('.shop-brand').after(globalSearch);
-  homeSearch.addEventListener('focus', () => closeCoins(false));
-  homeSearch.addEventListener('input', () => {
-    modal.querySelector('.shop-content').scrollTop = 0;
+  navigation.prepend(globalSearch);
+  homeSearch.addEventListener('keydown',event=>{
+    if(event.key==='Enter'&&!event.isComposing&&compact.matches){
+      event.preventDefault();
+      setDrawer(false,true);
+    }
   });
+  homeSearch.addEventListener('focus', () => closeCoins(false));
+
   const accountState=()=>window.TeacherTilesAccount?.state||{ready:false,loading:true,signedIn:false,coinBalance:0,ownedProductIds:[]};
   const errorMessage=(error,fallback)=>{
     const raw=String(error?.message||'').replace(/^Firebase:\s*/i,'').replace(/^Error:\s*/i,'').trim();
@@ -419,9 +465,11 @@ function setupTeacherTilesShop(){
     closeCoins(false);
     if(!pages.some(page=>page.dataset.shopPage===name))name='home';
     activePage=name;
-    globalSearch.hidden = name !== 'home';
-    navigation.hidden = name === 'home';
-    (name === 'home' ? heading : navigation).append(dealsButton);
+    if(name!=='home'){
+      homeSearch.value='';
+      globalSearch.querySelector('[data-shop-search-clear]').hidden=true;
+      activeHoliday='';
+    }
     managedShop?.setPage(name);
     featuredLibrary.setActive(name==='home'&&!modal.hidden);
     navigation.querySelectorAll('button').forEach(button=>{if(button.dataset.shopOpenPage===name)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')});
@@ -452,6 +500,7 @@ function setupTeacherTilesShop(){
   }
   function openCoins(){
     if(!coinMenu)return;
+    if(compact.matches)setDrawer(false);
     coinMenu.hidden=false;
     coinMenu.setAttribute('aria-hidden','false');
     coinButton?.setAttribute('aria-expanded','true');
@@ -480,6 +529,7 @@ function setupTeacherTilesShop(){
     lastFocus=document.activeElement;
     const shelf=document.getElementById('asset-shelf');
     if(shelf?.classList.contains('is-open'))document.getElementById('asset-shelf-close')?.click();
+    setDrawer(!compact.matches);
     modal.hidden=false;
     modal.setAttribute('aria-hidden','false');
     toggle.setAttribute('aria-expanded','true');
@@ -623,7 +673,7 @@ function setupTeacherTilesShop(){
   toggle.addEventListener('click',openShop);
   close.addEventListener('click',closeShop);
   modal.querySelectorAll('[data-shop-close]').forEach(node=>node.addEventListener('click',closeShop));
-  pageButtons.forEach(button=>button.addEventListener('click',()=>{if(button.dataset.shopOpenPage==='home'){activeHoliday='';homeSearch.value='';resetHomeSort()}showPage(button.dataset.shopOpenPage)}));
+  pageButtons.forEach(button=>button.addEventListener('click',()=>{if(button.dataset.shopOpenPage==='home'){activeHoliday='';homeSearch.value='';resetHomeSort()}showPage(button.dataset.shopOpenPage);if(compact.matches)setDrawer(false,navigation.contains(button))}));
   coinButton?.addEventListener('click',openCoins);
   profileCoinCard?.addEventListener('click',()=>{
     document.querySelector('[data-profile-close]')?.click();
@@ -709,7 +759,9 @@ function setupTeacherTilesShop(){
   modal.querySelector('.shop-banner')?.addEventListener('pointerleave',startBannerTimer);
   document.addEventListener('keydown',event=>{
     if(event.key!=='Escape'||modal.hidden||document.querySelector('.impact-question[open]'))return;
+    if(redeemDialog.open)return;
     if(coinMenu&&!coinMenu.hidden){closeCoins();return}
+    if(compact.matches&&!navigation.inert){setDrawer(false,true);return}
     closeShop();
   });
   window.addEventListener('teachertiles:accountchange',()=>{syncShop();handleCheckoutReturn();maybeCelebrateCoinCheckout()});
@@ -720,7 +772,7 @@ function setupTeacherTilesShop(){
   syncStickerShopPackCounts();
   window.TeacherTilesShop={
     open:openShop,
-    openMembership:()=>{resetHomeSort();activeHoliday='';homeSearch.value='';openShop();closeProduct();closeCoins(false);requestAnimationFrame(()=>{membershipCard?.scrollIntoView({block:'center',behavior:'smooth'});(subscribePreview&&!subscribePreview.disabled&&!subscribePreview.hidden?subscribePreview:membershipCard)?.focus({preventScroll:true});});},
+    openMembership:()=>{activeHoliday='';homeSearch.value='';resetHomeSort();openShop();closeProduct();closeCoins(false);requestAnimationFrame(()=>{membershipCard?.scrollIntoView({block:'center',behavior:'smooth'});(subscribePreview&&!subscribePreview.disabled&&!subscribePreview.hidden?subscribePreview:membershipCard)?.focus({preventScroll:true});});},
     openProduct,
     openCoins:()=>{openShop();openCoins()},
     openPage:name=>{openShop();showPage(name)},
