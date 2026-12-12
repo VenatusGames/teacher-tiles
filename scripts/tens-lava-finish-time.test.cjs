@@ -3,7 +3,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 (async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
 const page=await browser.newPage({viewport:{width:1550,height:1050}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/*',r=>{if(r.request().url().includes('sandbox/board-gate.js'))return r.abort();const u=new URL(r.request().url()),f=path.join(process.cwd(),decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));return u.hostname==='tiles.test'&&fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.abort()});
-await page.goto('http://tiles.test/');await page.evaluate(()=>{document.querySelector('#teachertiles-intro')?.remove();document.documentElement.classList.remove('sandbox-access-locked');document.querySelector('#profile-modal').hidden=true;document.querySelector('#boards-view').hidden=true;clearTeacherTilesBoard();boardCamera.x=0;boardCamera.y=0;boardCamera.scale=1;applyBoardCamera();const m=createModule('tenssticks',500,150,{record:false});m.id='tens';m.style.left='180px';m.style.top='140px';const lava=createModule('lavalamp',1060,150,{record:false});lava.style.left='920px';lava.style.top='140px';updateWorkspaceEmptyState()});
+await page.goto('http://tiles.test/');await page.evaluate(()=>{document.querySelector('#teachertiles-intro')?.remove();document.documentElement.classList.remove('sandbox-access-locked');document.querySelector('#profile-modal').hidden=true;document.querySelector('#boards-view').hidden=true;window.TeacherTilesAccount={state:{subscriptionActive:true}};applyMenuView();clearTeacherTilesBoard();boardCamera.x=0;boardCamera.y=0;boardCamera.scale=1;applyBoardCamera();const m=createModule('tenssticks',500,150,{record:false});m.id='tens';m.style.left='180px';m.style.top='140px';const lava=createModule('lavalamp',1060,150,{record:false});lava.style.left='920px';lava.style.top='140px';updateWorkspaceEmptyState()});
 for(const number of [0,1,10,100,237,499,999]){
  const state=await page.evaluate(n=>{const m=document.getElementById('tens');m.querySelector('.tens-number-form').elements.number.value=n;m.querySelector('.tens-number-form').requestSubmit();return m._boardGetState()},number);
  assert.equal(state.pieces.reduce((n,p)=>n+p.value,0),number);
@@ -61,6 +61,6 @@ for(const type of ['timer','interactive']){
  await page.evaluate(()=>{const m=document.getElementById('timer-under-test');m._boardTimerSetState({total:1,left:1,running:true,endAt:Date.now()+1000})});await page.clock.runFor(1500);assert.equal((await snapshot()).status,'DONE');
  await page.evaluate(()=>clearTeacherTilesBoard());
 }
-assert.deepEqual(await page.evaluate(()=>[...menu.querySelectorAll('[data-browse]')].map(b=>b.dataset.browse)),['misc','games']);
-assert.deepEqual(errors,[]);console.log('PASS: block generation, pointer dragging and board export, state restore, lava movement/reduced motion, both timer finish clocks through pause/add/reset/restore/completion, Misc and Games under activities.');
+assert.deepEqual(await page.evaluate(()=>[...menu.querySelectorAll('[data-browse]')].map(b=>b.dataset.browse)),['misc','games','sel']);
+assert.deepEqual(errors,[]);console.log('PASS: block generation, pointer dragging and board export, state restore, lava movement/reduced motion, both timer finish clocks through pause/add/reset/restore/completion, Misc, Games and SEL under activities.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

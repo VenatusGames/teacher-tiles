@@ -795,11 +795,11 @@ const menuHolidays=['Christmas','Hanukkah','Halloween','Valentine’s Day','St. 
 const menuGroups=[
   {id:'favorites',label:'Favorites'},
   {id:'featured',label:'Featured'},
-  {id:'basic',label:'Basic',children:['basics','accessibility','audio','classconnect','media','text','time','tools']},
+  {id:'basic',label:'Basic',children:['basics','accessibility','audio','classconnect','media','sel','text','time','tools']},
   {id:'plan',label:'Planning',children:['basics','planning','tools','misc']},
   {id:'academics',label:'Academics',children:['art','classconnect','geography','language','literacy','math','music','pbis','science','sel']},
   {id:'holidays',label:'Holidays',children:menuHolidays.map((_,i)=>'holiday:'+i)},
-  {id:'activities',label:'Misc & Activities',children:['misc','games']},
+  {id:'activities',label:'Misc & Activities',children:['misc','games','sel']},
 ];
 const menuCategoryOrder=[...new Set(menuGroups.flatMap(group=>group.children||[]))];
 menuGroups.unshift({id:'all',label:'All',children:menuCategoryOrder});
