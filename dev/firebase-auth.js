@@ -4492,6 +4492,7 @@ window.TeacherTilesAccount = {
   get state() {
     return {
       userId: currentUser?.uid || "",
+      impactSurveyWeek: shopAccountState.impactSurveyWeek,
       ready: shopAccountState.ready,
       loading: shopAccountState.loading,
       signedIn: shopAccountState.signedIn,

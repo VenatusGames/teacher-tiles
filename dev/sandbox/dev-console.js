@@ -14,7 +14,7 @@ if(window.TeacherTilesAdminAccess?.required&&window.TeacherTilesAdminAccess.deve
   const stylesheet=document.createElement('link');
   stylesheet.rel='stylesheet';
   const stylesheetUrl=new URL('./dev-console.css',import.meta.url);
-  stylesheetUrl.searchParams.set('v','20261012-board-chrome');
+  stylesheetUrl.searchParams.set('v','20261211-wallet');
   stylesheet.href=stylesheetUrl.href;
   document.head.appendChild(stylesheet);
   document.body.classList.add('sandbox-mode');
@@ -39,57 +39,72 @@ if(window.TeacherTilesAdminAccess?.required&&window.TeacherTilesAdminAccess.deve
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.1 8.2 4.3 12l3.8 3.8M15.9 8.2l3.8 3.8-3.8 3.8M13.7 5.8l-3.4 12.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <span class="upcoming-control__tooltip"><strong>Dev Console</strong></span>`;
   boardButton?.insertAdjacentElement('afterend',devButton);
-  const portalLink=document.createElement('a');portalLink.href='./';portalLink.className='sandbox-portal-return';portalLink.textContent='← Return to Developer Portal';
-
-  const consoleRoot=document.createElement('section');
+  const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+  const resetIcon = icon('M3 4v6h6M3 10a9 9 0 1 1 2 8');
+  const toggle = (id,label) => `<span class="sandbox-switch"><input type="checkbox" role="switch" id="${id}" aria-label="${label}"><i aria-hidden="true"></i></span>`;
+  const consoleRoot=document.createElement('dialog');
   consoleRoot.id='sandbox-dev-console';
   consoleRoot.className='sandbox-dev-console';
-  consoleRoot.hidden=true;
-  consoleRoot.setAttribute('role','dialog');
-  consoleRoot.setAttribute('aria-modal','true');
   consoleRoot.setAttribute('aria-labelledby','sandbox-dev-console-title');
+  devButton.setAttribute('aria-controls',consoleRoot.id);
+  devButton.setAttribute('aria-haspopup','dialog');
   consoleRoot.innerHTML=`
-    <button class="sandbox-dev-console__backdrop" type="button" aria-label="Close Dev Console"></button>
     <div class="sandbox-dev-console__panel">
       <header class="sandbox-dev-console__header">
-        <span class="sandbox-dev-console__eyebrow">SANDBOX BUILD</span>
-        <button class="sandbox-dev-console__close" type="button" aria-label="Close Dev Console">×</button>
+        ${devButton.querySelector('svg').outerHTML}
         <h2 id="sandbox-dev-console-title">Dev Console</h2>
-        <p>Testing tools that never ship in production.</p>
+        <span>Sandbox</span>
+        <button class="sandbox-dev-console__close" type="button" aria-label="Close Dev Console">
+          ${icon('M6 6l12 12M6 18 18 6')}
+        </button>
       </header>
       <div class="sandbox-dev-console__body">
-        <label class="sandbox-dev-setting" for="sandbox-unlimited-coins">
-          <span><strong>Testing coins</strong><small>Keep the balance at 999,999 while this is on.</small></span>
-          <span class="sandbox-switch"><input id="sandbox-unlimited-coins" type="checkbox"><i aria-hidden="true"></i></span>
-        </label>
+        <section class="sandbox-wallet" aria-label="Testing coins">
+          <label for="sandbox-unlimited-coins">
+            <img src="assets/shop/coin-profile.png" alt="">
+            <span><strong>Testing Coins</strong><output id="sandbox-coin-total" aria-live="polite"></output></span>
+            ${toggle('sandbox-unlimited-coins','Testing Coins')}
+          </label>
+          <div class="sandbox-wallet__actions">
+            <button type="button" id="sandbox-reset-coins">${resetIcon}<span>Reset Coins</span></button>
+            <button type="button" id="sandbox-play-coin-animation" title="Preview the +500 coin animation without adding coins">
+              ${icon('M8 5v14l11-7z')}Preview +500
+            </button>
+          </div>
+          <small>Testing and resets leave your account balance unchanged.</small>
+        </section>
         <label class="sandbox-dev-setting" for="sandbox-active-subscription">
-          <span><strong>Active subscription</strong><small>Show subscriber features and crowns for testing.</small></span>
-          <span class="sandbox-switch"><input id="sandbox-active-subscription" type="checkbox"><i aria-hidden="true"></i></span>
+          <span class="sandbox-dev-icon">${icon('M3 6l5 4 4-7 4 7 5-4-2 11H5zM6 21h12')}</span>
+          <span><strong>Subscription Preview</strong><small>Try subscriber features and badges.</small></span>
+          ${toggle('sandbox-active-subscription','Subscription Preview')}
         </label>
-        <div class="sandbox-dev-setting sandbox-dev-setting--action sandbox-dev-setting--celebration">
-          <span><strong>Coin add animation</strong><small>Preview a +500 coin celebration without changing your balance.</small></span>
-          <button id="sandbox-play-coin-animation" type="button">Play animation</button>
+        <label class="sandbox-dev-setting" for="sandbox-test-members">
+          <span class="sandbox-dev-icon">${icon('M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 20v-1a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v1M18 5a4 4 0 0 1 0 7M20 15q3 1 3 5')}</span>
+          <span><strong>Test Members</strong><small>Add 10 sample members per organization.</small></span>
+          ${toggle('sandbox-test-members','Test Members')}
+        </label>
+        <div class="sandbox-dev-setting">
+          <span class="sandbox-dev-icon">${icon('M5 7h14l2 14H3zM8 10V6a4 4 0 1 1 8 0v4')}</span>
+          <span><strong>Owned Items</strong><small>Clear local purchases and default skins.</small></span>
+          <button id="sandbox-reset-owned-items" aria-label="Reset Owned Items" type="button">${resetIcon} Reset</button>
         </div>
-        <div class="sandbox-dev-setting sandbox-dev-setting--action">
-          <span><strong>Owned shop items</strong><small>Remove every purchased theme, sticker pack, and Tile Skin.</small></span>
-          <button id="sandbox-reset-owned-items" type="button">Reset owned items</button>
-        </div>
-        <label class="sandbox-dev-setting" for="sandbox-test-members"><span><strong>Test Members</strong><small>Add 10 local dummy members to each organization. Nothing is saved online.</small></span><span class="sandbox-switch"><input id="sandbox-test-members" type="checkbox"><i aria-hidden="true"></i></span></label>
-        <div id="sandbox-dev-console-status" class="sandbox-dev-console__status" role="status" aria-live="polite"></div>
+        <div id="sandbox-dev-console-status" role="status" aria-live="polite"></div>
       </div>
+      <footer><a href="./" class="sandbox-portal-return">${icon('M20 12H4m7-7-7 7 7 7')}Developer Portal</a></footer>
     </div>`;
-  consoleRoot.querySelector('.sandbox-dev-console__body').append(portalLink);
   document.body.appendChild(consoleRoot);
-
   const coinsToggle=consoleRoot.querySelector('#sandbox-unlimited-coins');
   const subscriptionToggle=consoleRoot.querySelector('#sandbox-active-subscription');
   const coinAnimationButton=consoleRoot.querySelector('#sandbox-play-coin-animation');
   const resetButton=consoleRoot.querySelector('#sandbox-reset-owned-items');
   const status=consoleRoot.querySelector('#sandbox-dev-console-status');
   const closeButton=consoleRoot.querySelector('.sandbox-dev-console__close');
-  const backdrop=consoleRoot.querySelector('.sandbox-dev-console__backdrop');
+  const resetCoins=consoleRoot.querySelector('#sandbox-reset-coins');
+  const coinTotal=consoleRoot.querySelector('#sandbox-coin-total');
 
   const readCoins=()=>Math.max(0,Number.parseInt(localStorage.getItem(SANDBOX_COIN_KEY)||'0',10)||0);
+  // Existing unlimited wallets predate the zero-balance test mode.
+  const testingBalance=()=>localStorage.getItem(SANDBOX_COIN_KEY)==='0'?0:SANDBOX_COIN_BALANCE;
   const readOwned=()=>{try{const value=JSON.parse(localStorage.getItem(OWNED_PRODUCTS_KEY)||'[]');return Array.isArray(value)?[...new Set(value.map(String))]:[]}catch{return[]}};
   const writeOwned=owned=>localStorage.setItem(OWNED_PRODUCTS_KEY,JSON.stringify([...new Set(owned.map(String))]));
   const writeCoins=coins=>{
@@ -97,7 +112,12 @@ if(window.TeacherTilesAdminAccess?.required&&window.TeacherTilesAdminAccess.deve
     localStorage.setItem(SANDBOX_COIN_KEY,String(next));
     window.dispatchEvent(new CustomEvent('teachertiles:coinschange',{detail:{coins:next}}));
   };
-  const setStatus=message=>{status.textContent=message};
+  let statusTimer;
+  const setStatus=message=>{
+    clearTimeout(statusTimer);
+    status.textContent=message;
+    statusTimer=setTimeout(()=>{status.textContent=''},4500);
+  };
   const coinsEnabled=()=>localStorage.getItem(SANDBOX_COIN_TOGGLE_KEY)==='true';
   const subscriptionEnabled=()=>localStorage.getItem(SANDBOX_SUBSCRIPTION_TOGGLE_KEY)==='true';
   const testMembersToggle=consoleRoot.querySelector('#sandbox-test-members');
@@ -107,13 +127,36 @@ if(window.TeacherTilesAdminAccess?.required&&window.TeacherTilesAdminAccess.deve
   window.TeacherTilesSandbox={get testMembersEnabled(){return testMembersToggle.checked},get coinsEnabled(){return coinsEnabled()},get subscriptionEnabled(){return subscriptionEnabled()}};
 
   window.dispatchEvent(new Event('teachertiles:testmemberschange'));
+  function renderWallet(){
+    coinsToggle.checked=coinsEnabled();
+    const empty=coinsToggle.checked && testingBalance()===0;
+    coinTotal.textContent=coinsToggle.checked ? testingBalance().toLocaleString() : 'Off';
+    resetCoins.querySelector('span').textContent=empty?'Refill Coins':'Reset Coins';
+    resetCoins.title=empty?'Set testing coins to 999,999':'Set testing coins to 0';
+  }
+  function syncBalance(state){
+    const formatted=Number(state.coinBalance||0).toLocaleString();
+    for(const id of ['profile-coin-balance','shop-coin-balance']){
+      const balance=document.getElementById(id);
+      if(!balance)continue;
+      balance.textContent=formatted;
+      const button=balance.closest('button');
+      if(!button)continue;
+      button.setAttribute('aria-label','Open the coin shop. Balance: '+formatted+' coins.');
+      button.dataset.coinDigits=String(formatted.length);
+      button.classList.toggle('is-wide-balance',formatted.length>9);
+      button.classList.toggle('is-extra-wide-balance',formatted.length>13);
+    }
+  }
+  // Account refreshes update the real balance underneath the sandbox preview.
+  window.addEventListener('teachertiles:accountchange',()=>{
+    if(coinsEnabled() && window.TeacherTilesAccount?.state)syncBalance(window.TeacherTilesAccount.state);
+  });
   const syncSandboxAccount=()=>{
+    renderWallet();
     const state=window.TeacherTilesAccount?.state;
     if(!state)return;
-    const profileBalance=document.getElementById('profile-coin-balance');
-    const shopBalance=document.getElementById('shop-coin-balance');
-    if(profileBalance)profileBalance.textContent=Number(state.coinBalance||0).toLocaleString();
-    if(shopBalance)shopBalance.textContent=Number(state.coinBalance||0).toLocaleString();
+    syncBalance(state);
     const sandboxAccess=coinsEnabled();
     const sandboxLabels={
       'shop-toggle':['Open shop','Sign in to open shop'],'theme-shelf-toggle':['Open theme shelf','Sign in to open themes'],
@@ -141,19 +184,24 @@ if(window.TeacherTilesAdminAccess?.required&&window.TeacherTilesAdminAccess.deve
       if(!coinsEnabled()&&!subscriptionEnabled())return state;
       return{
         ...state,
-        ...(coinsEnabled()?{ready:true,loading:false,signedIn:true,coinBalance:SANDBOX_COIN_BALANCE,ownedProductIds:readOwned()}:{}),
+        ...(coinsEnabled()?{ready:true,loading:false,signedIn:true,coinBalance:testingBalance(),ownedProductIds:readOwned()}:{}),
         subscriptionActive:subscriptionEnabled()?true:Boolean(state.subscriptionActive)
       };
     }});
     account.owns=productId=>coinsEnabled()?readOwned().includes(String(productId||'')):realOwns(productId);
-    account.purchase=async productId=>{
-      if(!coinsEnabled())return realPurchase(productId);
+    account.purchase=async (productId,price)=>{
+      if(!coinsEnabled())return realPurchase(productId,price);
       const id=String(productId||'');
       const owned=readOwned();
       const alreadyOwned=owned.includes(id);
+      if(!alreadyOwned && testingBalance()===0 && price!==0){
+        const error=new Error('Refill testing coins in the Dev Console.');
+        if(price>0)error.details={shortfall:price};
+        throw error;
+      }
       if(id&&!alreadyOwned){owned.push(id);writeOwned(owned)}
       syncSandboxAccount();
-      return{alreadyOwned,coinBalance:SANDBOX_COIN_BALANCE,ownedProductIds:readOwned()};
+      return{alreadyOwned,coinBalance:testingBalance(),ownedProductIds:readOwned()};
     };
     accountBridgeInstalled=true;
     syncSandboxAccount();
@@ -164,28 +212,30 @@ if(window.TeacherTilesAdminAccess?.required&&window.TeacherTilesAdminAccess.deve
     const bridgeTimer=setInterval(()=>{attempts++;if(installAccountBridge()||attempts>=80)clearInterval(bridgeTimer)},100);
   }
 
-  const setTestingCoins=enabled=>{
+  const setTestingCoins=(enabled,balance=SANDBOX_COIN_BALANCE)=>{
     if(enabled){
       if(!coinsEnabled())localStorage.setItem(SANDBOX_PREVIOUS_COINS_KEY,String(readCoins()));
       localStorage.setItem(SANDBOX_COIN_TOGGLE_KEY,'true');
-      writeCoins(SANDBOX_COIN_BALANCE);
-      setStatus('Testing coins enabled. Balance is 999,999.');
+      writeCoins(balance);
     }else{
       const previous=Math.max(0,Number.parseInt(localStorage.getItem(SANDBOX_PREVIOUS_COINS_KEY)||'0',10)||0);
       localStorage.removeItem(SANDBOX_COIN_TOGGLE_KEY);
       localStorage.removeItem(SANDBOX_PREVIOUS_COINS_KEY);
       writeCoins(previous);
-      setStatus(`Testing coins disabled. Restored ${previous.toLocaleString()} coins.`);
     }
-    coinsToggle.checked=enabled;
+    setStatus('');
     installAccountBridge();
     syncSandboxAccount();
   };
 
-  let previewSync=Promise.resolve();
+  let previewSync=Promise.resolve(),retryPreview=false;
   const syncSubscriptionPreview=enabled=>{
     previewSync=previewSync.catch(()=>{}).then(()=>window.TeacherTilesAuth.call('setDeveloperSubscriptionPreview',{enabled}));
-    previewSync.catch(()=>setStatus('Subscription preview works locally, but its Users crown could not sync. Reopen the console to retry.'));
+    retryPreview=false;
+    previewSync.catch(()=>{
+      retryPreview=true;
+      setStatus('Subscription preview is local. Reopen the console to retry syncing the badge.');
+    });
   };
   const setTestingSubscription=enabled=>{
     if(enabled)localStorage.setItem(SANDBOX_SUBSCRIPTION_TOGGLE_KEY,'true');
@@ -194,26 +244,30 @@ if(window.TeacherTilesAdminAccess?.required&&window.TeacherTilesAdminAccess.deve
     syncSubscriptionPreview(enabled);
     installAccountBridge();
     syncSandboxAccount();
-    setStatus(enabled?'Testing subscription enabled. Subscriber crowns are active.':'Testing subscription disabled. Restored your real subscription state.');
   };
 
   const openConsole=()=>{
-    syncSubscriptionPreview(subscriptionEnabled());
-    consoleRoot.hidden=false;
+    if(retryPreview)syncSubscriptionPreview(subscriptionEnabled());
+    renderWallet();
+    consoleRoot.showModal();
     devButton.setAttribute('aria-expanded','true');
-    requestAnimationFrame(()=>consoleRoot.classList.add('is-open'));
-    closeButton.focus();
+    closeButton.focus({preventScroll:true});
   };
-  const closeConsole=()=>{
-    consoleRoot.classList.remove('is-open');
+  const closeConsole=()=>consoleRoot.close();
+  consoleRoot.addEventListener('close',()=>{
     devButton.setAttribute('aria-expanded','false');
-    window.setTimeout(()=>{consoleRoot.hidden=true},180);
-    devButton.focus();
-  };
-
-  devButton.addEventListener('click',()=>consoleRoot.hidden?openConsole():closeConsole());
+    devButton.focus({preventScroll:true});
+  });
+  consoleRoot.addEventListener('click',event=>{
+    if(event.target===consoleRoot)closeConsole();
+  });
+  consoleRoot.addEventListener('keydown',event=>event.stopPropagation());
+  devButton.addEventListener('click',openConsole);
   closeButton.addEventListener('click',closeConsole);
-  backdrop.addEventListener('click',closeConsole);
+  resetCoins.addEventListener('click',()=>{
+    const refill=coinsEnabled() && testingBalance()===0;
+    setTestingCoins(true,refill?SANDBOX_COIN_BALANCE:0);
+  });
   coinsToggle.addEventListener('change',()=>setTestingCoins(coinsToggle.checked));
   subscriptionToggle.addEventListener('change',()=>setTestingSubscription(subscriptionToggle.checked));
   coinAnimationButton.addEventListener('click',()=>{
@@ -222,12 +276,11 @@ if(window.TeacherTilesAdminAccess?.required&&window.TeacherTilesAdminAccess.deve
       setStatus('The coin animation is still loading. Try again in a moment.');
       return;
     }
-    setStatus('Playing the +500 coin animation. Your balance will not change.');
     closeConsole();
     window.setTimeout(()=>preview(500),190);
   });
-  window.addEventListener('teachertiles:shopownershipchange',()=>{
-    if(coinsEnabled())writeCoins(SANDBOX_COIN_BALANCE);
+  window.addEventListener('storage',event=>{
+    if(event.key===SANDBOX_COIN_TOGGLE_KEY || event.key===SANDBOX_COIN_KEY)syncSandboxAccount();
   });
   resetButton.addEventListener('click',()=>{
     localStorage.removeItem(OWNED_PRODUCTS_KEY);
@@ -235,12 +288,8 @@ if(window.TeacherTilesAdminAccess?.required&&window.TeacherTilesAdminAccess.deve
     window.dispatchEvent(new CustomEvent('teachertiles:shopownershipchange',{detail:{owned:[]}}));
     window.dispatchEvent(new CustomEvent('teachertiles:tileskinchange',{detail:{defaults:{}}}));
     syncSandboxAccount();
-    setStatus('All owned shop items have been reset.');
+    setStatus('Local purchases and default skins cleared.');
   });
-  document.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&!consoleRoot.hidden){event.preventDefault();closeConsole()}
-  });
-
   if(boardButton){
     const syncVisibility=()=>{
       devButton.classList.toggle('is-revealed',boardButton.classList.contains('is-revealed'));
@@ -253,6 +302,5 @@ if(window.TeacherTilesAdminAccess?.required&&window.TeacherTilesAdminAccess.deve
   coinsToggle.checked=coinsEnabled();
   subscriptionToggle.checked=subscriptionEnabled();
   syncSubscriptionPreview(subscriptionToggle.checked);
-  if(coinsToggle.checked)writeCoins(SANDBOX_COIN_BALANCE);
-  if(subscriptionToggle.checked){installAccountBridge();syncSandboxAccount()}
+  if(coinsToggle.checked)writeCoins(testingBalance());
 }
