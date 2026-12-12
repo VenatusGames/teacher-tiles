@@ -22,7 +22,7 @@
   border-color: var(--desk-blue); background: var(--desk-tint);
 }
 .support-desk button:disabled, #support-my-tickets button:disabled { opacity: .55; cursor: wait }
-.support-desk :is(button,input,textarea,select):focus-visible, .ticket-thread--user :focus-visible {
+.support-desk button:focus-visible, .ticket-thread--user button:focus-visible {
   outline: 3px solid color-mix(in srgb,var(--desk-blue) 45%,transparent); outline-offset: 2px;
 }
 .desk-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px }
@@ -49,16 +49,64 @@
   box-shadow: var(--desk-edge); padding: clamp(16px,3cqw,28px);
 }
 .desk-card h2 { font-size: clamp(21px,3cqw,26px); letter-spacing: -.04em; margin: 0 0 22px }
-#bug-report-form { display: grid; gap: 20px 16px; grid-template-columns: minmax(0, .95fr) minmax(0, 1.65fr) }
+#bug-report-form { display: grid; gap: 20px 16px; grid-template-columns: minmax(276px, .95fr) minmax(0, 1.65fr) }
 #bug-report-form label { display: grid; gap: 8px; min-width: 0; font-size: 14px; font-weight: 750 }
 .desk-message,.desk-hint,.desk-actions { grid-column: 1/-1 }
-#bug-report-form :is(input,select,textarea), .desk-tools input, .ticket-thread--user textarea {
-  box-sizing: border-box; background: var(--surface-soft); color: var(--text);
-  font: inherit; font-weight: 450; font-size: 15px; padding: 12px 14px; min-height: 46px;
-  border: 1px solid var(--border); border-radius: 13px; width: 100%; min-width: 0;
+.desk-field { position: relative; min-width: 0 }
+.desk-field svg {
+  position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); pointer-events: none; z-index: 1;
 }
-#bug-report-form textarea { resize: vertical; min-height: clamp(135px,21dvh,250px); line-height: 1.5 }
-.support-desk :is(input,textarea)::placeholder, .ticket-thread--user textarea::placeholder { color: var(--muted) }
+.desk-field .desk-chevron { inset-inline: auto 13px; stroke-width: 2.4 }
+.desk-field:is(:focus-within,:has(select:open)) svg { color: var(--desk-blue) }
+.desk-field:has(select:open) .desk-chevron { transform: translateY(-50%) rotate(180deg) }
+#bug-report-form :is(input,select,textarea), .ticket-thread--user textarea {
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: 48px;
+  padding: 12px 14px; border: 1px solid var(--border); border-radius: 13px;
+  background: var(--surface-solid); color: var(--text); box-shadow: 0 2px 8px #17203308;
+  font: inherit; font-weight: 500; font-size: 15px; line-height: 1.5;
+}
+#bug-report-form .desk-field :is(input,select) { padding-inline-start: 43px }
+#bug-report-form select { appearance: none; cursor: pointer; padding-inline-end: 40px; text-overflow: ellipsis }
+#bug-report-form select:invalid, .support-desk :is(input,textarea)::placeholder,
+.ticket-thread--user textarea::placeholder { color: var(--muted); opacity: 1 }
+#bug-report-form option { background: var(--surface-solid); color: var(--text) }
+#bug-report-form textarea { resize: vertical; min-height: clamp(135px,21dvh,250px) }
+#bug-report-form :is(input,select,textarea):hover, .ticket-thread--user textarea:hover,
+.desk-tools .panel-search__field:hover { border-color: color-mix(in srgb,var(--muted) 45%,var(--border)) }
+#bug-report-form :is(input,select,textarea):focus, .ticket-thread--user textarea:focus,
+.desk-tools .panel-search__field:focus-within {
+  outline: none; border-color: #7896d5; box-shadow: 0 0 0 3px #7999d51f;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .desk-field .desk-chevron { transition: transform .16s ease }
+  #bug-report-form :is(input,select,textarea), .ticket-thread--user textarea {
+    transition: border-color .15s, box-shadow .15s;
+  }
+}
+/* Keep native selection, validation and keyboard navigation, including on mobile. */
+@supports (appearance: base-select) {
+  #bug-report-form select, #bug-report-form select::picker(select) { appearance: base-select }
+  #bug-report-form select::picker-icon { display: none }
+  #bug-report-form select::picker(select) {
+    margin-block: 5px; padding: 5px; max-height: 50dvh; overflow-y: auto;
+    background: var(--surface-solid); color: var(--text); border: 1px solid var(--border);
+    border-radius: 16px; box-shadow: 0 10px 30px #17203324; scrollbar-width: thin;
+  }
+  #bug-report-form option {
+    padding: 8px 12px; border-radius: 10px; cursor: pointer;
+    font-size: 14px; line-height: 20px; font-weight: 550;
+  }
+  @media (pointer: coarse) {
+    #bug-report-form option { padding-block: 12px }
+  }
+  #bug-report-form option:focus-visible { outline: 2px solid #7896d5; outline-offset: -2px }
+  #bug-report-form select:open { border-color: #7896d5; box-shadow: 0 0 0 3px #7999d51f }
+  #bug-report-form option[value=""] { display: none }
+  #bug-report-form option::checkmark { order: 1; margin-inline-start: auto; color: var(--desk-blue) }
+  #bug-report-form option:is(:hover,:focus-visible) { background: var(--surface-soft) }
+  #bug-report-form option:checked { background: var(--desk-tint); color: color-mix(in srgb,var(--desk-blue) 55%,var(--text)); font-weight: 700 }
+}
 .desk-hint,.desk-actions,.desk-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px }
 .desk-hint { margin-top: -11px; font-size: 13px; color: var(--desk-secondary); flex-wrap: wrap; gap: 6px }
 .desk-actions { border-top: 1px solid var(--border); padding-top: 18px; font-size: 14px }
@@ -69,10 +117,9 @@
   box-shadow: 0 3px 0 #2051b3; flex: none; font-size: 15px;
 }
 .desk-actions button[type=submit]:hover,.ticket-thread--user button[type=submit]:hover { background: #245dce }
-.desk-tools label { position: relative; flex: 1 }
-.desk-tools label svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted) }
-.desk-tools input { padding-inline-start: 43px }
-#support-my-tickets #desk-refresh { width: 46px; height: 46px; padding: 0 }
+.desk-tools label { flex: 1; min-width: 0 }
+.desk-tools input::-webkit-search-cancel-button { display: block; cursor: pointer }
+#support-my-tickets #desk-refresh { width: 48px; height: 48px; padding: 0 }
 .desk-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px }
 #support-my-tickets .desk-filters button { padding: 7px 11px; gap: 7px; border-radius: 20px; font-size: 13px }
 .desk-filters span { font-variant-numeric: tabular-nums; font-size: 12px; opacity: .85 }

@@ -1802,6 +1802,12 @@ if(document.readyState==='loading'){
 })();
 
 
+// A captured pointer can keep sending events after leaving the browser.
+function isBoardPointerInViewport(event) {
+  return event.clientX >= 0 && event.clientX < window.innerWidth &&
+    event.clientY >= 0 && event.clientY < window.innerHeight;
+}
+
 (() => {
   const topRightTray = document.querySelector('.workspace-controls');
   const bottomLeftTray = document.querySelector('.workspace-upcoming-controls');
@@ -1838,6 +1844,7 @@ if(document.readyState==='loading'){
 
   document.addEventListener('pointermove', event => {
     if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+    if (!isBoardPointerInViewport(event)) return clearCornerProximity();
     pointerX = event.clientX;
     pointerY = event.clientY;
     update();
@@ -1854,13 +1861,15 @@ if(document.readyState==='loading'){
   document.addEventListener('focusin', () => requestAnimationFrame(update));
   document.addEventListener('focusout', () => requestAnimationFrame(update));
   window.addEventListener('resize', update);
-  window.addEventListener('blur', () => {
+  function clearCornerProximity() {
     pointerX = -1;
     pointerY = -1;
     setState(topRightTray, false, false);
     setState(bottomLeftTray, false, false);
     topLeftButtons.forEach(button => setState(button, false, false));
-  });
+  }
+  window.addEventListener('blur', clearCornerProximity);
+  document.addEventListener('pointerleave', clearCornerProximity);
 
   topRightTray.addEventListener('pointerenter', () => setState(topRightTray, true, true));
   bottomLeftTray.addEventListener('pointerenter', () => setState(bottomLeftTray, true, true));
@@ -1927,6 +1936,10 @@ if(document.readyState==='loading'){
     idleTimer=setTimeout(enterIdle,Math.max(0,IDLE_DELAY-(performance.now()-lastInputAt)));
   };
   const activity=event=>{
+    if(event instanceof MouseEvent && !isBoardPointerInViewport(event)){
+      lastPointer=null;
+      return;
+    }
     if(event?.type==='pointermove'){
       const point=event.clientX+','+event.clientY;
       if(point===lastPointer&&!event.movementX&&!event.movementY)return;
@@ -1937,6 +1950,7 @@ if(document.readyState==='loading'){
     arm();
   };
 
+  document.addEventListener('pointerleave',()=>{lastPointer=null;});
   document.addEventListener('pointermove',activity,{capture:true,passive:true});
   document.addEventListener('pointerdown',activity,{capture:true,passive:true});
   document.addEventListener('wheel',activity,{capture:true,passive:true});

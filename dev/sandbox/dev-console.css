@@ -12,7 +12,7 @@
   width:40px;height:40px;padding:0;overflow:visible;
   color:#7c3aed;border-color:color-mix(in srgb,#7c3aed 35%,var(--border));
   opacity:.16;filter:saturate(.75);
-  transition:opacity .22s ease,filter .22s ease,box-shadow .18s ease,background .18s ease;
+  transition:opacity .22s ease,filter .22s ease,box-shadow .18s ease,background .18s ease,var(--corner-pop);
 }
 .sandbox-dev-toggle svg{width:21px;height:21px;display:block}
 .sandbox-dev-toggle:hover{background:var(--surface-solid);box-shadow:0 11px 32px rgba(91,33,182,.18)}
@@ -112,12 +112,3 @@ body.boards-screen-open .sandbox-dev-toggle{opacity:0;visibility:hidden;pointer-
 @media(prefers-reduced-motion:reduce){
   .sandbox-dev-toggle,.sandbox-dev-console *,.sandbox-switch i::after{transition:none!important}
 }
-
-/* Match the workspace controls when the board enters presentation idle. */
-body.is-board-idle .sandbox-dev-toggle{
-  opacity:0!important;
-  filter:none!important;
-  pointer-events:none!important;
-  transition:opacity .55s ease,filter .55s ease!important;
-}
-@media(prefers-reduced-motion:reduce){body.is-board-idle .sandbox-dev-toggle{transition:none!important}}
