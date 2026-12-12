@@ -912,23 +912,46 @@
     return COLORS.find(color => color.id === id) || DEFAULT_COVER_COLOR;
   }
 
+  const librarySearch = document.getElementById('lesson-planner-search');
+  const noResults = document.getElementById('lesson-planner-no-results');
+  function closeBookPopovers() {
+    libraryGrid.querySelectorAll('.planner-book-popover:not([hidden])').forEach(panel => { panel.hidden = true; });
+    libraryGrid.querySelectorAll('.planner-book-tool-button[aria-expanded="true"]').forEach(button => button.setAttribute('aria-expanded', 'false'));
+    window.TeacherTilesPlannerSkins.close();
+  }
+  library.addEventListener('pointerdown', event => {
+    if (!event.target.closest('.planner-book-popover,.planner-book-tool-button')) closeBookPopovers();
+  });
+  function filterLibrary() {
+    const query = librarySearch.value.trim().toLocaleLowerCase();
+    let matches = 0;
+    for (const card of libraryGrid.querySelectorAll('.planner-book-card')) {
+      const name = card.querySelector('.planner-book-embossed-title').textContent;
+      card.hidden = !name.toLocaleLowerCase().includes(query);
+      if (!card.hidden) matches++;
+    }
+    noResults.hidden = !query || matches > 0;
+    createPlannerButton.hidden = !!query;
+  }
+  librarySearch.addEventListener('input', () => {
+    closeBookPopovers();
+    filterLibrary();
+  });
+
   function renderLibrary() {
     if (!libraryGrid) return;
     window.TeacherTilesPlannerSkins.close();
     const limit = plannerLimit();
     const paid = hasPlannerSubscription();
-    libraryLimit.textContent = `Planner Limit · ${planners.length} / ${limit}`;
+    libraryLimit.textContent = `${planners.length} / ${limit} Planners`;
     libraryLimit.title = `${planners.length} of ${limit} planners used`;
-    libraryPlan.innerHTML = paid ? '<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg> SUBSCRIBER · UP TO 10 PLANNERS' : 'FREE · UP TO 2 PLANNERS';
-    const upgrade=document.getElementById('lesson-planner-library-upgrade');upgrade.hidden=paid;upgrade.innerHTML=paid?'':'<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg> 10 planners with a subscription';
+    libraryPlan.innerHTML = paid ? '<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg> Premium' : 'Basic';
+    const upgrade=document.getElementById('lesson-planner-library-upgrade');upgrade.hidden=paid;upgrade.innerHTML=paid?'':'<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg> Up to 10 planners with Premium';
     libraryPlan.classList.toggle('is-subscriber', paid);
     createPlannerButton.disabled = planners.length >= limit;
     createPlannerButton.setAttribute('aria-disabled', String(createPlannerButton.disabled));
     createPlannerButton.title = createPlannerButton.disabled ? `Planner limit reached (${limit})` : 'Create planner';
     libraryGrid.replaceChildren();
-    createPlannerButton.classList.add('planner-library-create--shelf');
-    createPlannerButton.innerHTML = '<span aria-hidden="true">＋</span><strong>New Planner</strong>';
-
     planners.forEach(planner => {
       const color = plannerColor(planner);
       const card = make('article', 'planner-book-card');
@@ -941,7 +964,7 @@
       open.setAttribute('role', 'button');
       open.tabIndex = 0;
       open.setAttribute('aria-label', `Open ${planner.name}`);
-      open.innerHTML = '<span class="planner-book-art" aria-hidden="true"><span class="planner-book-loop"></span><span class="planner-book-cover"><span class="planner-book-cover-label"><b class="planner-book-embossed-title"></b><small>LESSON PLANNER</small></span><span class="planner-book-elastic"></span></span><span class="planner-book-binding">' + '<span></span>'.repeat(12) + '</span></span><span class="planner-book-copy"><small>LESSON PLANNER</small><strong title="Double-click to rename"></strong><em></em></span>';
+      open.innerHTML = '<span class="planner-book-art" aria-hidden="true"><span class="planner-book-loop"></span><span class="planner-book-cover"><span class="planner-book-cover-label"><b class="planner-book-embossed-title"></b><small>LESSON PLANNER</small></span><span class="planner-book-elastic"></span></span><span class="planner-book-binding">' + '<span></span>'.repeat(12) + '</span></span><span class="planner-book-copy"><strong title="Double-click to rename"></strong><em></em></span>';
       open.querySelector('.planner-book-embossed-title').textContent = planner.name;
       card.style.setProperty('--planner-title-size', planner.name.length > 38 ? '6.5cqi' : planner.name.length > 22 ? '11cqi' : '14cqi');
       const name = open.querySelector('strong');
@@ -1028,10 +1051,6 @@
       actions.append(collaborate, remove);
       settingsPanel.append(actions);
 
-      const closeBookPopovers = () => {
-        libraryGrid.querySelectorAll('.planner-book-popover:not([hidden])').forEach(panel => { panel.hidden = true; });
-        libraryGrid.querySelectorAll('.planner-book-tool-button[aria-expanded="true"]').forEach(button => button.setAttribute('aria-expanded', 'false'));
-      };
       const toggleBookPopover = (event, button, popover) => {
         event.preventDefault();
         event.stopPropagation();
@@ -1049,6 +1068,7 @@
       libraryGrid.append(card);
     });
     libraryGrid.append(createPlannerButton);
+    filterLibrary();
   }
 
   function beginPlannerRename(card, planner) {
@@ -1104,6 +1124,7 @@
   }
 
   function showPlannerLibrary({ focus = true } = {}) {
+    librarySearch.value = '';
     cancelLessonDrag?.();
     closeEditor();
     closeScheduling();
@@ -1114,7 +1135,7 @@
     library.hidden = false;
     library.setAttribute('aria-hidden', 'false');
     renderLibrary();
-    if (focus) requestAnimationFrame(() => (libraryGrid.querySelector('.planner-book-open') || createPlannerButton)?.focus({ preventScroll: true }));
+    if (focus) requestAnimationFrame(() => library.querySelector('h1').focus({ preventScroll: true }));
   }
 
   function openPlannerBook(id) {
