@@ -7,15 +7,28 @@
   <meta name="description" content="Meet your classroom needs, all in one place. Classroom tools, lesson planning, PBIS, and purposeful screen time with TeacherTiles.">
   <meta name="tt-catalog-source" content="board.html"><meta name="tt-catalog-reader" content="tiles/shared/tile-catalog.js">
   <title>TeacherTiles — All in One Place</title>
-  <link rel="icon" href="home-site/assets/teacher-tiles-logo.png"><link rel="stylesheet" href="home-site/assets/fonts/fonts.css?v=1797053235102"><link rel="stylesheet" href="home-site/assets/native/icons.css?v=1797053235102"><link rel="stylesheet" href="home-site/styles.css?v=1797053235102">
-  <script type="module" src="home-site/script.js?v=1797053235102"></script>
+  <link rel="icon" href="home-site/assets/teacher-tiles-logo.png"><link rel="stylesheet" href="home-site/assets/fonts/fonts.css?v=1797054248553"><link rel="stylesheet" href="home-site/assets/native/icons.css?v=1797054248553"><link rel="stylesheet" href="home-site/styles.css?v=1797054248553">
+  <script type="module" src="home-site/script.js?v=1797054248553"></script>
+  <script type="module" src="home-site/testimonials.js?v=1797054248553"></script>
 </head>
 <body>
+  <!-- Add Tile sticker outline for the scrolling catalog and library. -->
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
+  <defs>
+    <filter id="tile-icon-sticker" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="2" result="edge"/>
+      <feFlood flood-color="white"/>
+      <feComposite in2="edge" operator="in" result="paper"/>
+      <feDropShadow dx=".75" dy="1.25" stdDeviation=".4" flood-color="#252b42" flood-opacity=".26"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+</svg>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header"><div class="nav-shell">
     <a class="brand" href="#top" aria-label="TeacherTiles home"><img src="home-site/assets/teacher-tiles-logo.png" alt="" width="42" height="38"><span>Teacher<span>Tiles</span><b>.</b></span></a>
     <button class="menu-toggle" aria-expanded="false" aria-controls="navigation" type="button">Menu <span aria-hidden="true">☰</span></button>
-    <nav id="navigation" aria-label="Main navigation"><a href="#board-demo">The Board</a><a href="#tools">The Tiles</a><a href="#planning">For Your Day</a><a href="#districts">For Schools</a></nav>
+    <nav id="navigation" aria-label="Main navigation"><a href="#board-demo">The Board</a><a href="#testimonials">Testimonials</a><a href="#tools">The Tiles</a><a href="#effective-practices">Effective Practices</a><a href="#planning">For Your Day</a><a href="#districts">For Schools</a></nav>
     <a class="button button-small nav-open" href="/board.html">Open TeacherTiles <span aria-hidden="true">↗</span></a>
   </div></header>
   <main id="main">
@@ -51,11 +64,83 @@
       <div class="board-caption"><p><span aria-hidden="true">↖</span> Go ahead. Drag a tile. Try a tool.</p><span>Real app tiles. Sample content. Changes reset when you leave.</span></div>
     </section>
 
+    <section id="testimonials" class="stories shell reveal" aria-labelledby="stories-heading" aria-roledescription="carousel">
+      <div class="stories-heading">
+        <p class="eyebrow">TEACHER TESTIMONIALS</p>
+        <h2 id="stories-heading">In their <span class="marker">own words.</span></h2>
+      </div>
+      <div class="story-stage">
+        <div class="story-deck">
+          <button type="button" class="story-card story-behind" aria-label="Show previous story"></button>
+          <button type="button" class="story-card story-ahead" aria-label="Show next story"></button>
+          <div class="story-card story-current">
+            <div class="story-poster">
+              <img alt="" loading="lazy" draggable="false">
+              <span class="handwritten">Coming soon</span>
+              <button type="button" class="story-play" hidden>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 3q0-2 2-1l11 7q1.5 1 0 2L7 18q-2 1-2-1Z"/></svg>
+                Play Video
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="story-body" aria-live="polite" aria-atomic="true">
+        <h3 class="story-name"></h3>
+        <p class="story-location"></p>
+        <blockquote class="story-text" id="story-text"></blockquote>
+        <button type="button" class="story-more text-button" aria-controls="story-text" aria-expanded="false" hidden>Read Full Transcript</button>
+      </div>
+      <div class="story-controls" role="group" aria-label="Choose a testimonial">
+        <button class="story-arrow carousel-arrow" type="button" aria-label="Previous testimonial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+        <div class="story-pages"></div>
+        <button class="story-arrow carousel-arrow" type="button" aria-label="Next testimonial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+      </div>
+    </section>
+
     <section class="tool-library" id="tools" aria-labelledby="tools-heading">
       <div class="shell section-heading reveal"><div><p class="eyebrow">YOUR TEACHING TOOLKIT</p><h2 id="tools-heading">Small tiles.<br><span class="marker">Big possibilities.</span></h2></div><div><p id="catalog-summary">A tool for every part of your day.<br>All together in your classroom.</p><button class="text-button" id="open-library">Explore All the Tiles <span aria-hidden="true">↗</span></button></div></div>
       <div class="category-marquee marquee" tabindex="0" aria-label="Tile categories; hover or focus to pause"><div class="category-track" id="category-track"></div></div>
       <div class="tile-marquee marquee" tabindex="0" aria-label="Current app tiles; hover or focus to pause"><div class="tile-track" id="tile-track"></div></div>
       <div class="shell motion-row"><span>Find a familiar favorite. Discover your next one.</span><button class="text-button" data-motion-toggle aria-pressed="false">Pause Motion <span aria-hidden="true">Ⅱ</span></button></div>
+    </section>
+
+    <section class="purpose-section" id="effective-practices" aria-labelledby="purpose-heading">
+      <div class="shell purpose-grid" id="purpose">
+        <div class="purpose-visual reveal">
+          <div class="focus-window">
+            <div class="focus-top"><span class="focus-dot"></span> PARTNER READING</div>
+            <div class="focus-tool" id="focus-tool"><span data-tool-icon="visualdirections"></span><strong>Take turns.<br>Read a page each.</strong></div>
+            <div class="focus-line"><i></i></div>
+            <p>What surprised you? Tell your partner.</p>
+          </div>
+          <img class="resting-monster" src="tiles/sleepy-monster/assets/sleep-back-1.png" alt="" loading="lazy">
+          <span class="handwritten purpose-note">One glance, then back to the book.</span>
+        </div>
+        <div class="purpose-copy reveal">
+          <p class="eyebrow">PURPOSEFUL SCREEN TIME</p>
+          <h2 id="purpose-heading">Effective <span>Practices</span></h2>
+          <p>A brief prompt on the board can start a conversation that lasts the whole lesson. TeacherTiles helps teachers reduce passive screen time by guiding students into discussion, independent reading, and hands-on practice.</p>
+          <div class="purpose-rules">
+            <article><span aria-hidden="true">01</span><div>
+              <h3>Build Student Independence</h3>
+              <p>Visual schedules and step-by-step directions let students check what comes next and get started without waiting for a reminder.</p>
+            </div></article>
+            <article><span aria-hidden="true">02</span><div>
+              <h3>Help Students Stay on Task</h3>
+              <p>Pair a visual timer with a clear goal so students can check their pace and return to the task when their attention shifts.</p>
+            </div></article>
+            <article><span aria-hidden="true">03</span><div>
+              <h3>Reinforce Positive Behaviors</h3>
+              <p>Use the Star Chart to recognize a specific action as it happens. “You gave your partner time to finish speaking” tells students exactly what to repeat.</p>
+            </div></article>
+            <article><span aria-hidden="true">04</span><div>
+              <h3>Save Time on Daily Setup</h3>
+              <p>Build a morning routine once, then reopen the board each day. Update the writing prompt and keep the schedule, directions, and timer in place.</p>
+            </div></article>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="feature-section shell" id="planning" aria-labelledby="planning-heading">
@@ -67,9 +152,31 @@
 
     <section class="pbis-section shell" id="pbis" aria-labelledby="pbis-heading"><div class="pbis-stage reveal"><div class="feature-tabs" role="group" aria-label="Explore PBIS tools"><button data-pbis="stars" aria-pressed="true">Star Chart</button><button data-pbis="meter" aria-pressed="false">Class Meter</button></div><div class="live-feature" id="pbis-preview" data-demo="stars"></div><p class="stage-note">Click a student to celebrate a little win.</p></div><div class="feature-copy reveal"><p class="eyebrow">LITTLE WINS. MEANINGFUL PROGRESS.</p><h2 id="pbis-heading">Good things<br><span class="marker">add up.</span></h2><p>Recognize individual students. Work toward a shared class goal. Keep your PBIS tools alongside the lesson, so progress stays part of the day.</p><div class="feature-tool-list" data-featured-tools="starchart,classmeter,collections,pbisconsole"></div><a class="text-button" href="/board.html">Explore PBIS in Your Classroom <span aria-hidden="true">↗</span></a></div></section>
 
-    <section class="purpose-section" id="purpose" aria-labelledby="purpose-heading"><div class="shell purpose-grid"><div class="purpose-visual reveal"><div class="focus-window"><div class="focus-top"><span class="focus-dot"></span> A LITTLE MORE INTENTION</div><div class="focus-tool" id="focus-tool"><span data-tool-icon="visualdirections"></span><strong>One tool.<br>A clear purpose.</strong></div><div class="focus-line"><i></i></div><p>Only what helps. Only when you need it.</p></div><img class="resting-monster" src="tiles/sleepy-monster/assets/sleep-back-1.png" alt="The app’s Sleepy Monster resting beside a focused workspace" loading="lazy"><span class="handwritten purpose-note">Simple is a good place to start.</span></div><div class="purpose-copy reveal"><p class="eyebrow">PRODUCTIVE SCREEN TIME</p><h2 id="purpose-heading">Screen time,<br><span>with a reason.</span></h2><p>Give screen time an explicit purpose. Our focus is on avoiding screen fatigue and passive viewing: use the tools that support a clear learning or classroom goal, then make room for learning beyond the screen.</p><div class="purpose-rules"><article><span>01</span><div><h3>A clear job for every tool.</h3><p>Teach a skill. Explain a task. Guide a routine. Choose tools for what they help your class accomplish.</p></div></article><article><span>02</span><div><h3>Simple from the start.</h3><p>Begin with just what you need. Add more when it helps. Your board grows when you choose.</p></div></article><article><span>03</span><div><h3>You set the visual pace.</h3><p>Themes, animations, and busier graphics are optional. You decide what belongs in your classroom.</p></div></article></div></div></div></section>
-
-    <section class="personality-section shell" aria-labelledby="personality-heading"><div class="section-heading reveal"><div><p class="eyebrow">FAMILIAR TOOLS. A LITTLE PERSONALITY.</p><h2 id="personality-heading">Make yourself<br>right at home.</h2></div><p>Your colors. Your fonts. Your favorite stickers.<br>As simple or expressive as you want it to be.</p></div><div class="art-gallery"><figure class="reveal"><img src="home-site/assets/app/theme-collection.svg" alt="TeacherTiles board styles and color palettes" loading="lazy"><figcaption><span>Set the scene.</span><p>Choose a look that feels like your classroom.</p></figcaption></figure><figure class="reveal"><img src="home-site/assets/app/sticker-drop.svg" alt="Original TeacherTiles sticker collection" loading="lazy"><figcaption><span>Add a little you.</span><p>Bring in personality when it serves the moment.</p></figcaption></figure></div></section>
+    <section class="board-gallery shell reveal" aria-labelledby="gallery-heading" aria-roledescription="carousel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">FROM THE COMMUNITY</p>
+          <h2 id="gallery-heading">Board <span class="marker">Gallery</span></h2>
+        </div>
+        <div class="gallery-controls" hidden>
+          <span class="gallery-position" aria-live="polite" aria-atomic="true"></span>
+          <button type="button" class="carousel-arrow" aria-label="Previous board" aria-controls="gallery-track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+          <button type="button" class="carousel-arrow" aria-label="Next board" aria-controls="gallery-track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        </div>
+      </div>
+      <div id="gallery-track" role="group" aria-label="Classroom board images" tabindex="0"></div>
+      <template id="gallery-placeholder">
+        <div class="gallery-placeholder">
+          <svg viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="2" width="60" height="48" rx="7" fill="white"/>
+            <rect x="9" y="9" width="19" height="34" rx="3" fill="var(--blue)"/>
+            <rect x="35" y="9" width="20" height="13" rx="3"/>
+            <rect x="35" y="29" width="20" height="14" rx="3"/>
+          </svg>
+          <span class="handwritten">Board previews coming soon</span>
+        </div>
+      </template>
+    </section>
 
     <section class="district-section shell" id="districts" aria-labelledby="district-heading"><div class="district-copy reveal"><p class="eyebrow">SCHOOLS, DISTRICTS & PARTNERS</p><h2 id="district-heading">Good things belong<br>in more classrooms.</h2><p>Thinking beyond your own board? Let’s talk about bringing TeacherTiles to your school or district.</p><ul><li>Classroom needs and school-wide access</li><li>Teacher onboarding and thoughtful rollout</li><li>Partnerships, questions, and new ideas</li></ul><a class="contact-email" href="mailto:teachertiles@gmail.com">teachertiles@gmail.com <span aria-hidden="true">↗</span></a></div>
       <form class="contact-form reveal" id="contact-form"><h3>Let’s start a conversation.</h3><p>A little about you. A little about what’s next.</p><div class="form-row"><label>Your name<input name="name" autocomplete="name" required maxlength="100" placeholder="First and last name"></label><label>Work email<input name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@school.org"></label></div><div class="form-row"><label>School or organization<input name="organization" autocomplete="organization" maxlength="200" placeholder="Where you teach or work"></label><label>Your role<input name="role" autocomplete="organization-title" maxlength="120" placeholder="Teacher, school leader…"></label></div><label>What’s on your mind?<select name="interest"><option>School or district access</option><option>Teacher onboarding</option><option>Partnership opportunity</option><option>General question or feedback</option></select></label><label>Your message<textarea name="message" required maxlength="5000" rows="3" placeholder="Your classrooms, your goals, or your idea…"></textarea></label><button class="button" type="submit">Start the Conversation <span aria-hidden="true">↗</span></button><p class="form-note">Sends your inquiry directly to TeacherTiles.</p><p class="form-status" id="form-status" role="status"></p></form>
@@ -77,7 +184,7 @@
 
     <section class="closing shell reveal"><p class="eyebrow">ONE BOARD. YOUR WHOLE SCHOOL DAY.</p><h2>More room<br>for <span class="marker">teaching.</span></h2><a class="button" href="/board.html">Open Your Classroom <span aria-hidden="true">↗</span></a><span class="handwritten">Start with a tile. Make it yours.</span></section>
   </main>
-  <footer class="site-footer shell"><div class="footer-top"><a class="brand" href="#top"><img src="home-site/assets/teacher-tiles-logo.png" alt="" width="42" height="38"><span>Teacher<span>Tiles</span><b>.</b></span></a><nav aria-label="Footer navigation"><a href="#tools">The Tiles</a><a href="#purpose">Our Approach</a><a href="#districts">Schools & Districts</a><a href="mailto:teachertiles@gmail.com">Get in Touch</a></nav></div><div class="footer-bottom"><span>© <span id="year"></span> TeacherTiles</span><span>Made for the many moments of a school day.</span></div></footer>
+  <footer class="site-footer shell"><div class="footer-top"><a class="brand" href="#top"><img src="home-site/assets/teacher-tiles-logo.png" alt="" width="42" height="38"><span>Teacher<span>Tiles</span><b>.</b></span></a><nav aria-label="Footer navigation"><a href="#tools">The Tiles</a><a href="#effective-practices">Effective Practices</a><a href="#districts">Schools & Districts</a><a href="mailto:teachertiles@gmail.com">Get in Touch</a></nav></div><div class="footer-bottom"><span>© <span id="year"></span> TeacherTiles</span><span>Made for the many moments of a school day.</span></div></footer>
 
   <dialog id="library-dialog" class="library-dialog" aria-labelledby="library-title"><header class="dialog-header"><div><p class="eyebrow">STRAIGHT FROM THE APP</p><h2 id="library-title">Find your next tile.</h2></div><button class="dialog-close" aria-label="Close tile library">×</button></header><div class="library-filters"><label><span class="sr-only">Search tiles</span><input type="search" id="tile-search" placeholder="Search a tool, a subject, a possibility…"></label><label><span class="sr-only">Filter by category</span><select id="tile-category"><option value="all">All Categories</option></select></label></div><p class="library-result-count" id="library-result-count" role="status"></p><div class="library-results" id="library-results"></div><p class="library-empty" hidden>No tiles match yet. Try another word or category.</p></dialog>
 </body>

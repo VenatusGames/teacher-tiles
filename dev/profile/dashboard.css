@@ -31,14 +31,6 @@
 #profile-modal .profile-panel__body {
   min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain;
   padding: clamp(20px, 4vh, 48px) var(--page-gutter) 32px;
-}
-
-/* Use the Profile dot grid on tool selection screens only. */
-#profile-modal .profile-panel__body,
-#lesson-planner-library .cs-content,
-#presentations-tool .pres-library,
-#profile-classes-panel .cs-content:has(> .cs-class-header[hidden]),
-#organization-list-view .organization-list-body {
   background-image: radial-gradient(color-mix(in srgb, var(--muted) 10%, transparent) .85px, transparent 1px);
   background-size: 18px 18px;
 }

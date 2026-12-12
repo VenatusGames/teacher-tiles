@@ -72,3 +72,62 @@ $('#contact-form').addEventListener('submit',async event=>{
   }catch(error){status.textContent=error.message||'Message could not be sent. Please try again in a moment.';}
   finally{button.disabled=false;fields.forEach(field=>field.disabled=false);}
 });
+
+// Add direct image links here in display order, e.g. { src: 'https://example.org/board.webp', alt: 'Morning routine board with a visual schedule' }.
+const boardImages = [
+];
+
+const gallery = $('#gallery-track');
+const galleryControls = $('.gallery-controls');
+const boards = boardImages.length ? boardImages : [null, null, null];
+boards.forEach((board, i) => {
+  const slide = document.createElement('figure');
+  slide.className = 'gallery-board';
+  slide.setAttribute('aria-label', 'Board ' + (i + 1) + ' of ' + boards.length);
+  if (board) {
+    const image = new Image();
+    image.alt = board.alt;
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.referrerPolicy = 'no-referrer';
+    image.addEventListener('error', () => {
+      const message = document.createElement('div');
+      message.className = 'gallery-placeholder';
+      message.textContent = 'Board preview unavailable';
+      slide.replaceChildren(message);
+    });
+    image.src = board.src;
+    slide.append(image);
+  } else {
+    slide.append($('#gallery-placeholder').content.cloneNode(true));
+  }
+  gallery.append(slide);
+});
+
+if (boards.length > 1) {
+  galleryControls.hidden = false;
+  const [prevBoard, nextBoard] = galleryControls.querySelectorAll('button');
+  const position = $('.gallery-position');
+  let selectedBoard = -1;
+  function updatePosition() {
+    const end = gallery.scrollWidth - gallery.clientWidth;
+    const step = gallery.children[1].offsetLeft;
+    const index = gallery.scrollLeft >= end - 1 ? boards.length - 1 : Math.max(0, Math.round(gallery.scrollLeft / step));
+    if (index === selectedBoard) return;
+    selectedBoard = index;
+    position.textContent = (index + 1) + ' / ' + boards.length;
+  }
+  function moveBoard(delta) {
+    const index = (selectedBoard + delta + boards.length) % boards.length;
+    gallery.scrollTo({left:gallery.children[index].offsetLeft, behavior:motionPaused ? 'instant' : 'smooth'});
+  }
+  prevBoard.addEventListener('click', () => moveBoard(-1));
+  nextBoard.addEventListener('click', () => moveBoard(1));
+  gallery.addEventListener('keydown', event => {
+    if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    moveBoard(event.key === 'ArrowLeft' ? -1 : 1);
+  });
+  gallery.addEventListener('scroll', updatePosition, {passive:true});
+  updatePosition();
+}
