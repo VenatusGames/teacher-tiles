@@ -89,6 +89,16 @@
     if(items.length===1)delete after.tabs;
     replace(m,after);
   }
+  // Keep the other pages and the group's board position when temporary access ends.
+  function removeExpired(m,indexes){
+    const before=serializeBoardModule(m),items=pages(before);
+    const keep=items.filter((_,i)=>!indexes.has(i));
+    if(!keep.length||keep.length===items.length)return m;
+    const preceding=items.slice(0,before.tabs.active).filter((_,i)=>!indexes.has(i)).length;
+    const after=compose(before,keep,Math.min(preceding,keep.length-1));
+    if(keep.length===1)delete after.tabs;
+    return replace(m,after,{history:false});
+  }
   function reorder(m,from,to){
     if(window.ClassConnectPolicy?.student||!m.isConnected||from===to||!m._tileTabs)return;
     window.TeacherTilesEditHistory?.flush();
@@ -223,5 +233,5 @@
     workspace.querySelectorAll('.is-tab-drop-target').forEach(m=>m.classList.toggle('is-tab-drop-target',m===target));
     target?.classList.add('is-tab-drop-target');return target;
   }
-  window.TeacherTilesTabs=Object.freeze({setup,capture,restore,add,switchTo,merge,dropTarget,render,reorder});
+  window.TeacherTilesTabs=Object.freeze({setup,capture,restore,add,switchTo,merge,dropTarget,render,reorder,removeExpired});
 })();

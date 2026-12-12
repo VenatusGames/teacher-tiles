@@ -1,7 +1,7 @@
 #portal-revenue {
   --line:var(--portal-line,#dce3eb);--surface:var(--pt-surface,#fff);--soft:var(--pt-soft,#eef3f9);
   --ink:var(--portal-ink,#20324a);--muted:var(--portal-muted,#586b83);
-  color:var(--ink);margin-top:24px;font-variant-numeric:tabular-nums;container-type:inline-size
+  color:var(--ink);margin-top:36px;padding:30px 0 10px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;container-type:inline-size
 }
 #portal-revenue button,#portal-revenue select {font-family:inherit;cursor:pointer;color:inherit}
 #portal-revenue :disabled {cursor:default}

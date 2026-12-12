@@ -86,7 +86,7 @@
 <link rel="stylesheet" href="assets/themes/basic-bamboo.css?v=20260928-tinted">
 <link rel="stylesheet" href="tiles/growth-rewards/styles.css?v=20261002-ice-cube">
   <link rel="stylesheet" href="templates/style.css?v=20261020-product-polish">
-<link rel="stylesheet" href="support/ticket-thread.css?v=20260926-ticket-actions">
+<link rel="stylesheet" href="support/ticket-thread.css?v=20261211-inbox" data-ticket-thread-style>
   <link rel="stylesheet" href="profile/subscription.css?v=20261211-plan">
   <link rel="stylesheet" href="tiles/lesson-planner/styles.css?v=20261103-display-settings">
   <link rel="stylesheet" href="profile/tools.css?v=20261023-tool-navigation">
@@ -165,6 +165,7 @@
   <link rel="stylesheet" href="shop/page.css?v=20261211-support">
   <link rel="stylesheet" href="support/entrance.css?v=20261211-layout">
   <link rel="stylesheet" href="profile/menu.css?v=20261211-gallery">
+  <link rel="stylesheet" href="support/desk.css?v=20261211-inbox">
 </head>
 <body>
   <div id="teachertiles-intro" class="teachertiles-intro is-pending" aria-hidden="true">
@@ -1040,14 +1041,42 @@
             </div>
           </section>
 
-          <section class="settings-pane settings-pane--contact" data-settings-pane="bug-reports" hidden>
-            <div class="settings-page-heading settings-updates-heading"><span>HELP US IMPROVE</span><h2>Support</h2><p>Need help with a bug, purchase, or your account? Sign in to contact our team. Please leave out student names and private information.</p></div>
-            <nav class="support-tabs" aria-label="Support views"><button type="button" data-support-tab="new" aria-pressed="true">New Ticket</button><button type="button" data-support-tab="tickets" aria-pressed="false">My Tickets</button></nav><div id="support-my-tickets" hidden></div><div id="support-new-ticket" class="settings-contact-card"><form id="bug-report-form" class="contact-form">
-              <label class="contact-field"><span>Category</span><select name="category" aria-label="Category" required><option value="">Choose a category</option></select></label>
-              <label class="contact-field"><span>Title</span><input name="title" required minlength="3" maxlength="160" placeholder="A short summary of the problem"></label>
-              <label class="contact-field contact-field--message"><span>What happened?</span><textarea name="description" required minlength="15" maxlength="5000" rows="7" placeholder="What were you doing? What did you expect, and what happened instead? For bugs, include steps to reproduce. For purchases, describe what you need help with."></textarea></label>
-              <div class="contact-actions"><div class="contact-status" role="status" aria-live="polite"></div><button class="contact-submit" type="submit">Submit Ticket</button></div>
-            </form></div>
+          <section class="settings-pane support-desk" data-settings-pane="bug-reports" hidden>
+            <nav class="desk-tabs" aria-label="Support views">
+              <button type="button" data-support-tab="new" aria-controls="support-new-ticket" aria-pressed="true" aria-label="New Ticket">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-7"/><path d="m9 15 1-4 8-8a2.12 2.12 0 0 1 3 3l-8 8Z"/></svg>
+                <span>New Ticket<small>Contact Support</small></span>
+              </button>
+              <button type="button" data-support-tab="tickets" aria-controls="support-my-tickets" aria-pressed="false" aria-label="My Tickets">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13 6 5h12l3 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 13h5l1.5 3h5l1.5-3h5"/></svg>
+                <span>My Tickets<small>Track Requests &amp; Replies</small></span><b id="support-unread" hidden></b>
+              </button>
+            </nav>
+            <div id="support-new-ticket" class="desk-card">
+              <h2>How Can We Help?</h2>
+              <form id="bug-report-form">
+                <label><span>Category</span><select name="category" aria-label="Category" required><option value="">Choose a category</option></select></label>
+                <label><span>Title</span><input name="title" required minlength="3" maxlength="160" placeholder="Summarize your request"></label>
+                <label class="desk-message"><span>What happened?</span><textarea name="description" required minlength="15" maxlength="5000" rows="6" aria-describedby="ticket-hint" placeholder="Tell us what you were trying to do and what happened. Include any steps that would help us recreate the issue."></textarea></label>
+                <div class="desk-hint" id="ticket-hint"><span>Please leave out student names and private information.</span><span id="ticket-length">15 characters minimum</span></div>
+                <div class="desk-actions">
+                  <div role="status" aria-live="polite"></div>
+                  <button type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10l8 3 3 8Z M11 13 21 3"/></svg>Submit Ticket</button>
+                </div>
+              </form>
+            </div>
+            <div id="support-my-tickets" class="desk-card" hidden>
+              <div class="desk-tools">
+                <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                  <input type="search" aria-label="Search tickets" placeholder="Search tickets…" title="Search by title, category, description or ticket ID">
+                </label>
+                <button type="button" id="desk-refresh" aria-label="Refresh tickets" title="Refresh Tickets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8.3 8.3 0 1 0-.9 6M20 4v6h-6"/></svg></button>
+              </div>
+              <div class="desk-filters" role="group" aria-label="Filter by status"></div>
+              <div class="desk-notice" role="status" aria-live="polite"></div>
+              <div class="desk-results"></div>
+              <button type="button" id="desk-more" hidden>Load More Tickets</button>
+            </div>
           </section>
           <section class="settings-pane settings-pane--contact" data-settings-pane="contact" hidden>
             <div class="settings-page-heading settings-updates-heading">
@@ -4933,7 +4962,7 @@
 <script src="tiles/shared/appearance.js?v=20261021-autumn"></script>
   <script src="tiles/visual-directions/index.js?v=20261016-directions-fit"></script>
   <script src="tiles/color-picker/index.js?v=20261020-presentations"></script>
-<script src="tiles/shared/tabs.js?v=20261202-meter-layout"></script>
+<script src="tiles/shared/tabs.js?v=20261211-expiry"></script>
 <script src="tiles/meditation/index.js?v=20261009-tile-updates"></script>
 <script src="tiles/rainbow/index.js?v=20261020-presentations"></script>
 <script src="tiles/music-score/notes.js?v=20260912-1"></script>
@@ -5082,7 +5111,7 @@
 <script src="boards/navigation.js?v=20261211-tile-plans"></script>
 <script src="shop/cosmetic-services.js?v=20261112-controlled-inputs"></script>
 <script src="tiles/shared/control-services.js?v=20261028-pbis-hill-actions"></script>
-<script src="boards/tile-lifecycle.js?v=20261211-support"></script>
+<script src="boards/tile-lifecycle.js?v=20261211-expiry"></script>
 <script src="tiles/visual-timer/helpers.js?v=20261211-game-replay"></script>
 <script src="tiles/prize-board/helpers.js?v=20260930-tile-refactor"></script>
 <script src="tiles/shared/media-helpers.js?v=20260930-tile-refactor"></script>
@@ -5107,14 +5136,14 @@
 <script src="shop/tile-effects.js?v=20261127-winter-crystal"></script>
 <script src="shop/extras.js?v=20261126-winter"></script>
 <script src="shop/featured-library.js?v=20261211-room"></script>
-<script src="shop/ui.js?v=20261211-support"></script>
+<script src="shop/ui.js?v=20261211-expiry"></script>
 <script src="account/site-appearance.js?v=20261002-sidebar-restore"></script>
 <script src="account/collection-preferences.js?v=20261029-theme-favorites"></script>
 <script src="tiles/shared/math-controls.js?v=20261029-shared-hover"></script>
 <script src="tiles/respond/choices.js?v=20261119-vote"></script>
-<script src="app.js?v=20261211-featured-free"></script>
+<script src="app.js?v=20261211-expiry"></script>
 <script type="module" src="tiles/shared/tile-menu-filters.js?v=20261211-coin-shortcuts"></script>
-<script type="module" src="tiles/shared/tile-menu-metadata.js?v=20261211-tile-plans"></script>
+<script type="module" src="tiles/shared/tile-menu-metadata.js?v=20261211-expiry"></script>
 <script src="tiles/shared/cursor-effects.js?v=20260928-unified"></script>
   <script src="tiles/lesson-planner/text-format.js?v=20261103-followup"></script>
 <script src="tiles/lesson-planner/calendar-core.js?v=20261103-school-year"></script>
@@ -5122,7 +5151,7 @@
 <script src="tiles/lesson-planner/tools.js?v=20261103-display-settings"></script>
 <script src="tiles/lesson-planner.js?v=20261103-display-settings"></script>
   <script src="tiles/shared/firestore-read-metrics.js?v=20260926-1"></script>
-<script type="module" src="firebase-auth.js?v=20261211-audience"></script>
+<script type="module" src="firebase-auth.js?v=20261211-expiry"></script>
 <script type="module" src="profile/patches.js?v=20261105-patch-names"></script>
 
 

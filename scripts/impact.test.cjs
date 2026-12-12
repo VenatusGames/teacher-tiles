@@ -23,7 +23,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
     await import('/sandbox/portal-sidebar.js');
     const {createInsights}=await import('/sandbox/insights.js');
     window.insightReads=0;
-    const insights=createInsights(async()=>{
+    const insights=createInsights(async name=>{
+      if(name==='getDeveloperRevenue')return {data:{asOf:Date.now(),live:false,currencies:{}}};
       window.insightReads++;
       const asOf=Date.parse('2026-12-11T17:00Z');
       const history=[0,1,2,3,4,5,6,7,8,9,10,11,12,42,75,380].reverse().map((days,i)=>({
@@ -47,7 +48,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
   });
   assert.equal(await page.locator('[data-portal-view=impact]').count(),0);
   assert(await page.locator('.insight-jumps [aria-controls=portal-revenue]').isEnabled());
-  assert(await page.locator('#portal-revenue').isHidden());
+  assert(await page.locator('#portal-revenue').isVisible());
   await page.emulateMedia({reducedMotion:'reduce'});
   for(const id of ['portal-impact','developer-insights','portal-impact']){
     const jump=page.locator('.insight-jumps [aria-controls="'+id+'"]');

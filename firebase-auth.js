@@ -6,10 +6,10 @@ const {createAnnouncementNotifications}=await import(announcementModuleUrl.href)
 import {createSubscriberCoinNotice} from './account/subscriber-coins.js?v=20261013-monthly';
 import {createEntrance} from './support/entrance.js?v=20261211-layout';
 import {setupSubscriptionManagement} from './profile/subscription.js?v=20261211-plan';
-import {createTicketNotifications} from './support/notifications.js';
+import {createTicketNotifications} from './support/notifications.js?v=20261211-inbox';
 import {boardCosmetics,cosmeticAccessDialog,openCosmeticShop} from './boards/access.js?v=20261211-support';
 import {setupNickname} from './profile/nickname.js?v=20260926-edit';
-import {setupBugReports} from './support/tickets.js?v=20260926-preview-titles';
+import {setupBugReports} from './support/tickets.js?v=20261211-inbox';
 import {previewThemeClass,layoutBoardPreviewObjects,createMiniObject,createBoardPreview} from './boards/preview.js?v=20261202-meter-layout';
 import {createTemplateLibrary} from './templates/ui.js?v=20261202-meter-layout';
 import {syncAwardedPatches} from './profile/awards.js?v=20261105-patch-names';
@@ -809,6 +809,7 @@ async function refreshShopAccount() {
         ready: true,
         loading: false,
         signedIn: true,
+        accessVerified: true,
         impactSurveyWeek: account.impactSurveyWeek,
         coinBalance: account.coinBalance,
         ownedProductIds: account.ownedProductIds,
@@ -822,7 +823,9 @@ async function refreshShopAccount() {
     }
     return account;
   } catch (error) {
-    if (currentUser?.uid === uid) publishShopAccount({ ready: true, loading: false, signedIn: true, patchCatalog: {} });
+    if (currentUser?.uid === uid) {
+      publishShopAccount({ready:true,loading:false,signedIn:true,patchCatalog:{},accessVerified:false});
+    }
     throw error;
   }
 }
@@ -3883,7 +3886,7 @@ async function initializeBoardsForUser(user) {
 async function renderUser(user) {
   const isInitialAuthResolution = !authReady;
   const previousUser = currentUser;
-  if(currentUser?.uid!==user?.uid){lockedCosmeticBoard=null;shopAccessCheckedAt=0;shopAccessRequest=null;Object.assign(shopAccountState,{ready:false,impactSurveyWeek:null,patchAwards:{},patchCatalog:{},ownedProductIds:[],subscriptionActive:false,subscriptionOverride:false,districtPremium:false});document.getElementById('workspace').inert=false;document.querySelectorAll('.board-access-dialog').forEach(d=>d.close());}
+  if(currentUser?.uid!==user?.uid){lockedCosmeticBoard=null;shopAccessCheckedAt=0;shopAccessRequest=null;Object.assign(shopAccountState,{ready:false,accessVerified:false,impactSurveyWeek:null,patchAwards:{},patchCatalog:{},ownedProductIds:[],subscriptionActive:false,subscriptionOverride:false,districtPremium:false});document.getElementById('workspace').inert=false;document.querySelectorAll('.board-access-dialog').forEach(d=>d.close());}
   window.TeacherTilesCollectionPreferences?.setUser(user?.uid||'',firestoreSdk,db);
   subscriberCoinNotice.reset(user?.uid||"");
   currentUser = user || null;window.TeacherTilesProfileFrames?.setUser(user?.uid||'',firestoreSdk,db);if(!user)window.TeacherTilesTheme?.hideBoard();
@@ -4497,6 +4500,7 @@ window.TeacherTilesEncryptedClasses = {
 window.TeacherTilesAccount = {
   get state() {
     return {
+      accessVerified: shopAccountState.accessVerified===true,
       userId: currentUser?.uid || "",
       impactSurveyWeek: shopAccountState.impactSurveyWeek,
       ready: shopAccountState.ready,
@@ -4581,8 +4585,11 @@ const refreshSurvey=setupImpactSurvey(async (week,minutes,answers)=>{
   return result;
 },uid=>!!uid && uid===surveyDeveloperUid);
 setupSubscriptionManagement(callShopFunction,()=>currentUser?.uid||"",()=>shopAccountState.subscriptionActive);
-const supportUi=setupBugReports(profileCall);
-ticketInbox=createTicketNotifications(profileCall,()=>currentUser?.uid,renderNotificationInbox);
+ticketInbox=createTicketNotifications(profileCall,()=>currentUser?.uid,()=>{
+  renderNotificationInbox();
+  supportUi.syncInbox();
+},report=>supportUi.updateReport(report));
+const supportUi=setupBugReports(profileCall,ticketInbox);
 
 const entrance = createEntrance(profileCall, () => currentUser?.uid);
 document.getElementById('profile-announcements')?.addEventListener('click', () => entrance.replay());

@@ -809,16 +809,17 @@ function setupTeacherTilesShop(){
     document.body.append(dialog);
     return {dialog,options:dialog.querySelector('.support-options'),action:dialog.querySelector('.support-action'),status:dialog.querySelector('[role=status]')};
   }
-  function requestMembership({title='Subscription Required',message,board=false,recovery=false,products=[]}={}){
+  function requestMembership({title='Subscription Required',message,board=false,recovery=false,products=[],expiredTiles=[],signal}={}){
     if(document.querySelector('.shop-support-dialog[open]'))return Promise.resolve('back');
     const {dialog,options,action,status}=supportDialog('membership',title,message);
     if(board)dialog.classList.add('board-access-dialog');
     const plans=membershipCard.querySelector('.plan-options').cloneNode(true);
     const summer=membershipCard.querySelector('.free-summer').cloneNode(true);
     summer.hidden=false;
-    if(products.length){
+    const labels=expiredTiles.length?expiredTiles:products;
+    if(labels.length){
       const list=document.createElement('ul');list.className='support-products';
-      for(const product of products){
+      for(const product of labels){
         const item=document.createElement('li');item.textContent=product;list.append(item);
       }
       options.append(list);
@@ -849,6 +850,16 @@ function setupTeacherTilesShop(){
     }
     if(recovery||products.length)addOption('shop','Shop Cosmetics');
     if(recovery)addOption('remove','Remove Unowned Paid Items');
+    if(expiredTiles.length){
+      addOption('remove',expiredTiles.length===1?'Remove Tile':'Remove Tiles');
+      const dismiss=dialog.querySelector('[data-back]');
+      dismiss.setAttribute('aria-label','Dismiss and remove expired tiles');
+      dismiss.onclick=()=>dialog.close('remove');
+      dialog.oncancel=event=>{event.preventDefault();dialog.close('remove');};
+      const cancel=()=>dialog.close('superseded');
+      signal?.addEventListener('abort',cancel,{once:true});
+      dialog.addEventListener('close',()=>signal?.removeEventListener('abort',cancel),{once:true});
+    }
     syncMembership();refresh();
     dialog.showModal();
     return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue||'back'),{once:true}));

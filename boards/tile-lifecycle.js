@@ -43,6 +43,9 @@ function createModule(type,x,y,{record=true,boardState=null,tileSkin=''}={}){
   m._defaultTileSize={width:m.offsetWidth,height:m.offsetHeight};
   if(boardState)applyBoardPostSetupState(m,boardState);
   if(!window.ClassConnectPolicy&&menuTilesByType.has(type)){
+    const plan=menuTilesByType.get(type).dataset;
+    // Keep the grant with the tile when saved, copied or moved to a tab.
+    if(!boardState&&plan.featured==='true'&&plan.premium==='true')m.dataset.featuredFree='true';
     TeacherTilesHalloween.guard(m,'Premium',()=>hasBoardTileAccess(type),()=>requestBoardTileAccess(type));
   }
   delete m._isBoardRestore;
