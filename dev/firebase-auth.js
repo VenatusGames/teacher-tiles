@@ -4,6 +4,7 @@ const announcementModuleUrl=new URL('./support/announcements.js',import.meta.url
 announcementModuleUrl.search=new URL(import.meta.url).search||'?v=20261022-live';
 const {createAnnouncementNotifications}=await import(announcementModuleUrl.href);
 import {createSubscriberCoinNotice} from './account/subscriber-coins.js?v=20261013-monthly';
+import {createEntrance} from './support/entrance.js?v=20261211-entrance';
 import {setupSubscriptionManagement} from './profile/subscription.js?v=20261211-plan';
 import {createTicketNotifications} from './support/notifications.js';
 import {boardCosmetics,cosmeticAccessDialog,openCosmeticShop} from './boards/access.js?v=20261026-ruler-skins';
@@ -4571,9 +4572,19 @@ setupSubscriptionManagement(callShopFunction,()=>currentUser?.uid||"",()=>shopAc
 const supportUi=setupBugReports(profileCall);
 ticketInbox=createTicketNotifications(profileCall,()=>currentUser?.uid,renderNotificationInbox);
 
+const entrance = createEntrance(profileCall, () => currentUser?.uid);
+document.getElementById('profile-announcements')?.addEventListener('click', () => {
+  closeProfile();
+  entrance.replay();
+});
 announcementInbox=createAnnouncementNotifications(profileCall,()=>currentUser?.uid,renderNotificationInbox,{
-  subscribe:(next,error)=>firestoreSdk.onSnapshot(firestoreSdk.doc(db,'_siteConfig','announcements'),snapshot=>next(snapshot.data()||{items:{}}),error),
-  readReceipts:async uid=>(await firestoreSdk.getDocFromServer(firestoreSdk.doc(db,'_announcementReceipts',uid))).data()?.read||{}
+  entrance,
+  subscribe:(next,error)=>firestoreSdk.onSnapshot(firestoreSdk.doc(db,'_siteConfig','announcements'),
+    {includeMetadataChanges:true}, snapshot=>{
+      // Never replay a disabled pop-up from the offline cache.
+      if(!snapshot.metadata.fromCache)next(snapshot.data()||{items:{}});
+    },error),
+  readReceipts:async uid=>(await firestoreSdk.getDocFromServer(firestoreSdk.doc(db,'_announcementReceipts',uid))).data()||{}
 });
 
 organizationMemberSearch?.addEventListener('input', renderOrganizationMembers);

@@ -80,9 +80,9 @@
 }
 .shop-promo--stickers .apple { --x:44%; --y:9%; --h:43%; --w:12%; --tilt:-17deg; }
 .shop-promo--stickers .mint { --x:53%; --y:26%; --h:61%; --tilt:9deg; }
-.shop-promo--stickers .wink { --x:65%; --y:4%; --h:54%; --tilt:12deg; }
+.shop-promo--stickers .blue { --x:65%; --y:4%; --h:54%; --tilt:12deg; }
 .shop-promo--stickers .rose { --x:79%; --y:15%; --h:72%; --tilt:-8deg; }
-.shop-promo--stickers .gift { --x:65%; --y:58%; --h:37%; --tilt:-7deg; }
+.shop-promo--stickers .thumb { --x:65%; --y:58%; --h:37%; --tilt:-7deg; }
 
 .shop-promo--skins { --paper:#c0eee4; --ink:#123d3d; --accent:#135754; --button-ink:white; }
 .shop-promo--skins .shop-promo-art {
@@ -109,6 +109,7 @@
 
 .shop-promo--premium { --paper:#184eb8; --accent:#ffe39a; --button-ink:#142d65; }
 .shop-promo--premium strong { font-size:4.05cqw; }
+.shop-promo--premium .shop-promo-copy span { max-width:46cqw; text-wrap:balance; }
 .shop-promo--premium .shop-promo-art {
   background:radial-gradient(circle at 78% 100%,#60aeff 0 22%,#387eeb 22% 37%,transparent 37%);
 }
@@ -122,7 +123,9 @@
   .shop-promo-copy b { font-size:2.55cqw; padding:1.45cqw 2.1cqw; border-radius:2cqw; }
   .shop-promo-copy span { display:none; }
   .shop-promo--winter .shop-promo-copy span { display:block; font-size:2.1cqw; letter-spacing:.07em; }
-  .shop-promo--premium .shop-promo-copy strong { font-size:5.7cqw; }
+  .shop-promo--premium .shop-promo-copy { width:52%; gap:1cqw; }
+  .shop-promo--premium .shop-promo-copy strong { font-size:4.9cqw; }
+  .shop-promo--premium .shop-promo-copy span { display:block; font-size:3cqw; line-height:1.2; }
   .shop-promo--skins .shop-promo-art .demo { --h:14cqw; --y:28%; }
   .shop-promo--skins .shop-promo-art .timer { --y:41%; }
   .shop-promo--night .shop-promo-art .ghost { --x:49%; }

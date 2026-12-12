@@ -1,0 +1,174 @@
+import {el} from '../community/shared.js?v=20261021-banner-library';
+import {popupCard} from '../support/entrance.js?v=20261211-entrance';
+import {createBannerPicker} from './banner-picker.js?v=20261211-entrance';
+
+const templates = [
+  ['sale','Sales','berry','A little treat for your board','Our sale is live! Open the Shop to see which classroom favorites are on sale.'],
+  ['plan','Subscription Changes','violet','Your plan is changing','Visit Manage Plan in your profile to review your subscription and see what’s included.'],
+  ['feature','Update Released','mint','Try our latest feature','Open Updates to see what’s new and learn how to try it on your board.'],
+  ['news','News','ocean','A note from TeacherTiles','We’ve shared a new story with our classroom community. Find it under News in your profile.']
+];
+
+export function entrancePanel(request) {
+  const element = el('section','popup-manager');
+  element.hidden = true;
+  element.innerHTML = `
+    <div class="popup-toolbar"><h2>Entrance Pop-Ups</h2><button type="button" class="quiet">Refresh</button></div>
+    <p>Only active pop-ups appear at sign-in or refresh. Editing a pop-up keeps previous acknowledgements.</p>
+    <div class="popup-starters"></div>
+    <p role="status"></p><div class="popup-library"></div>
+    <dialog aria-labelledby="popup-editor-title">
+      <form>
+        <div class="popup-toolbar"><h2 id="popup-editor-title">Design Pop-Up</h2><button type="button" class="quiet">Cancel</button></div>
+        <div class="popup-columns">
+          <div>
+            <label>Pop-Up Title<input name="heading" maxlength="90" required></label>
+            <label>Description<textarea name="message" maxlength="1200" rows="5" required></textarea></label>
+            <fieldset><legend>Accent Color</legend></fieldset>
+            <div class="popup-image"></div>
+            <label class="popup-switch"><input name="active" type="checkbox" role="switch"> Active</label>
+          </div>
+          <div class="popup-preview"></div>
+        </div>
+        <div class="popup-toolbar"><p role="status"></p><button class="primary" type="submit">Save Pop-Up</button></div>
+      </form>
+    </dialog>`;
+  const grid = element.querySelector('.popup-library');
+  const dialog = element.querySelector('dialog');
+  const form = dialog.querySelector('form');
+  const status = element.querySelector('p[role=status]');
+  const feedback = form.querySelector('[role=status]');
+  const fields = form.elements;
+  const colors = {berry:'#c33563',violet:'#7043cc',mint:'#087769',ocean:'#1465c4',honey:'#a9520a'};
+  let items = [], draft, picker, busy = false, epoch = 0, retry;
+
+  for (const [color, hex] of Object.entries(colors)) {
+    const input = el('input');
+    input.type = 'radio';
+    input.name = 'color';
+    input.value = color;
+    input.setAttribute('aria-label', color);
+    input.style.setProperty('--swatch',hex);
+    form.querySelector('fieldset').append(input);
+  }
+  for (const [kind,label,color,title,message] of templates) {
+    const button = el('button','quiet','+ ' + label);
+    button.style.setProperty('--accent',colors[color]);
+    button.onclick = () => open({id:'popup-'+crypto.randomUUID(),revision:0,kind,color,title,message,active:false,image:''});
+    element.querySelector('.popup-starters').append(button);
+  }
+  function values() {
+    return {...draft, title:fields.heading.value, message:fields.message.value,
+      image:picker.value(), color:fields.color.value, active:fields.active.checked};
+  }
+  function preview() {
+    const card = popupCard(values());
+    const foot = el('footer');
+    const button = el('button','','Got it!');
+    button.type = 'button';
+    button.disabled = true;
+    foot.append(button,el('small','','This pop-up cannot be viewed here again. See your profile to revisit it temporarily.'));
+    card.append(foot);
+    form.querySelector('.popup-preview').replaceChildren(card);
+  }
+  function open(item) {
+    if (busy) return;
+    draft = item;
+    feedback.textContent = '';
+    fields.heading.value = item.title;
+    fields.message.value = item.message;
+    fields.color.value = item.color;
+    fields.active.checked = item.active;
+    picker = createBannerPicker({optional:true,value:item.image});
+    picker.element.addEventListener('change',preview);
+    form.querySelector('.popup-image').replaceChildren(picker.element);
+    preview();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    fields.heading.focus();
+  }
+  function render() {
+    grid.replaceChildren();
+    for (const active of [true,false]) {
+      const group = items.filter(item => item.active === active).sort((a,b)=>a.createdAt-b.createdAt);
+      grid.append(el('h3','',(active?'Active':'Inactive')+' · '+group.length));
+      const cards = el('div','popup-grid');
+      for (const item of group) {
+        const widget = el('div','popup-widget');
+        const actions = el('div','popup-actions');
+        const edit = el('button','quiet','Edit');
+        const toggle = el('button',active?'quiet':'primary',active?'Disable':'Activate');
+        const remove = el('button','quiet','Delete');
+        edit.onclick = () => open(item);
+        toggle.onclick = () => save({...item,active:!active});
+        remove.onclick = () => {
+          if (confirm('Delete “'+item.title+'” permanently?')) save(item,true);
+        };
+        actions.append(edit,toggle,remove);
+        widget.append(popupCard(item),actions);
+        cards.append(widget);
+      }
+      grid.append(cards);
+    }
+  }
+  function lock(value) {
+    busy = value;
+    element.querySelectorAll('.popup-actions button,.popup-starters button,.popup-toolbar button').forEach(b=>b.disabled=value);
+  }
+  async function save(item, remove=false) {
+    if (busy) return;
+    const token = epoch;
+    const output = dialog.open ? feedback : status;
+    const {id,revision,title,message,color,kind,image,active} = item;
+    const input = {action:remove?'deletePopup':'savePopup',id,expectedRevision:revision,title,message,color,kind,image,active};
+    const payload = JSON.stringify(input);
+    if (retry?.payload !== payload) retry = {payload,requestId:crypto.randomUUID()};
+    lock(true);
+    output.textContent = 'Saving…';
+    try {
+      const result = await request({...input,requestId:retry.requestId});
+      if (token !== epoch) return;
+      retry = null;
+      items = items.filter(row=>row.id!==id);
+      if (result.item) items.push(result.item);
+      dialog.close();
+      render();
+      status.textContent = remove ? 'Pop-up deleted.' : active ? 'Pop-up is active.' : 'Saved as inactive.';
+    } catch(error) {
+      if (token === epoch) output.textContent = error.message || 'Could not save this pop-up.';
+    } finally {
+      if (token === epoch) lock(false);
+    }
+  }
+  async function load() {
+    if (busy) return;
+    const token = epoch;
+    lock(true);
+    status.textContent = 'Loading pop-ups…';
+    try {
+      const result = await request({action:'listPopups'});
+      if (token !== epoch) return;
+      items = result.items;
+      render();
+      status.textContent = items.length ? '' : 'Choose a starter above to design your first pop-up.';
+    } catch(error) {
+      if (token === epoch) status.textContent = error.message || 'Unable to load pop-ups.';
+    } finally {
+      if (token === epoch) lock(false);
+    }
+  }
+  element.querySelector('.popup-toolbar button').onclick = load;
+  form.querySelector('.popup-toolbar button').onclick = () => dialog.close();
+  form.oninput = preview;
+  form.onsubmit = event => {event.preventDefault(); save(values());};
+  dialog.oncancel = event => {if (busy) event.preventDefault();};
+  return {element,load,reset() {
+    epoch++;
+    dialog.close();
+    items = [];
+    retry = null;
+    grid.replaceChildren();
+    status.textContent = '';
+    lock(false);
+  }};
+}

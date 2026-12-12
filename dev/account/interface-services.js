@@ -389,6 +389,7 @@ function setupSettingsHub(){
 
   const showTab=name=>{
     currentTab=name;
+    modal.querySelector('.settings-panel__content')?.scrollTo(0,0);
     tabs.forEach(tab=>{
       const active=tab.dataset.settingsTab===name;
       tab.classList.toggle('is-active',active);
@@ -400,6 +401,8 @@ function setupSettingsHub(){
       pane.classList.toggle('is-active',active);
     });
     updateTitle();
+    const selected=tabs.find(tab=>tab.dataset.settingsTab===name);
+    if (!modal.hidden) selected?.scrollIntoView({block:'nearest',inline:'nearest'});
     window.dispatchEvent(new CustomEvent('teachertiles:settings-tab',{detail:{name}}));
   };
   const close=()=>{
@@ -431,6 +434,18 @@ function setupSettingsHub(){
   document.getElementById('settings-default-splash')?.addEventListener('click',()=>applyAppPreferences({defaultSplashOnly:!appPreferences.defaultSplashOnly}));
   document.getElementById('settings-square-corners')?.addEventListener('click',()=>applyAppPreferences({squareCorners:!appPreferences.squareCorners}));
   settingsToggle.addEventListener('click',()=>open('news'));
+  document.querySelectorAll('[data-profile-page]').forEach(button => {
+    button.addEventListener('click', () => {
+      open(button.dataset.profilePage);
+      if (button.dataset.profilePage === 'news') {
+        const news = modal.querySelector('.community-news');
+        if (!news) return;
+        news.tabIndex = -1;
+        news.focus({preventScroll:true});
+        news.scrollIntoView({block:'nearest'});
+      }
+    });
+  });
   document.getElementById('profile-settings-button')?.addEventListener('click',()=>open('settings'));
   closeButtons.forEach(button=>button.addEventListener('click',close));
   tabs.forEach(tab=>tab.addEventListener('click',()=>showTab(tab.dataset.settingsTab)));
