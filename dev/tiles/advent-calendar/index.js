@@ -60,7 +60,7 @@
     function closeReveal(){clearTimeout(timeout);timeout=0;reveal.hidden=true;openIndex=null;m.classList.remove('advent-revealing');m.querySelector('.is-opening')?.classList.remove('is-opening');}
     function render(){paint(m,state,openDay);}
     function openDay(index,door){
-      if(timeout||!TeacherTilesHalloween.hasAccess())return;
+      if(timeout||!hasBoardTileAccess(m.dataset.type))return;
       const card=state.cards[index];if(!card.title&&!card.text&&!card.image){if(!window.ClassConnectPolicy?.student)edit(index);return;}
       closeReveal();opener=door;openIndex=index;
       const already=card.opened;

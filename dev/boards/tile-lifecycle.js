@@ -1,26 +1,23 @@
-function holidayForTile(type){
-  if(window.TeacherTilesHalloween?.types.has(type))return 'Halloween';
-  if(window.TeacherTilesThanksgiving?.types.has(type))return 'Thanksgiving';
-  if(window.TeacherTilesHanukkah?.types.has(type))return 'Hanukkah';
-  if(['christmastimer','adventcalendar','christmascarols','christmastree','santaslist'].includes(type))return 'Christmas';
-  return '';
+// ClassConnect boards use the host's entitlement and the session's allowlist.
+function hasBoardTileAccess(type){
+  return menuTilesByType.get(type)?.dataset.subscriberOnly!=='true'||menuHasSubscription();
 }
 
-// Preview availability without triggering subscription dialogs during a dice roll.
+function requestBoardTileAccess(type){
+  if(TeacherTilesConnectAccess.types.has(type))return TeacherTilesConnectAccess.request();
+  TeacherTilesHalloween.requestAccess('Premium','Upgrade to TeacherTiles Premium to use this tile and unlock the full tile library.');
+}
+
 function canPlaceBoardTile(type,prompt=false){
   if(window.ClassConnectPolicy&&!ClassConnectPolicy.canCreate(type))return false;
-  const holiday=holidayForTile(type);
-  if(holiday&&!TeacherTilesHalloween.hasAccess()){
-    if(prompt)TeacherTilesHalloween.requestAccess(holiday);
-    return false;
-  }
-  if(TeacherTilesConnectAccess.types.has(type))return prompt?TeacherTilesConnectAccess.requireAccess():TeacherTilesConnectAccess.allowed();
-  return true;
+  if(menuTilesByType.get(type)?.dataset.tileDisabled==='true')return false;
+  if(hasBoardTileAccess(type))return true;
+  if(prompt&&!window.ClassConnectPolicy)requestBoardTileAccess(type);
+  return false;
 }
 
 function createModule(type,x,y,{record=true,boardState=null,tileSkin=''}={}){
   if(boardState ? window.ClassConnectPolicy&&!ClassConnectPolicy.canCreate(type) : !canPlaceBoardTile(type,true))return null;
-  const connectTile=TeacherTilesConnectAccess.types.has(type);
   const t=document.getElementById(`${type}-template`);
   if(!t)return null;
   const m=t.content.firstElementChild.cloneNode(true);
@@ -45,9 +42,9 @@ function createModule(type,x,y,{record=true,boardState=null,tileSkin=''}={}){
   if(!boardState)window.TeacherTilesTileFilters?.applyDefault(m);
   m._defaultTileSize={width:m.offsetWidth,height:m.offsetHeight};
   if(boardState)applyBoardPostSetupState(m,boardState);
-  const holiday=holidayForTile(type);
-  if(holiday)TeacherTilesHalloween.guard(m,holiday);
-  if(connectTile&&!window.ClassConnectPolicy)TeacherTilesHalloween.guard(m,'ClassConnect',TeacherTilesConnectAccess.allowed,TeacherTilesConnectAccess.request);
+  if(!window.ClassConnectPolicy&&menuTilesByType.has(type)){
+    TeacherTilesHalloween.guard(m,'Premium',()=>hasBoardTileAccess(type),()=>requestBoardTileAccess(type));
+  }
   delete m._isBoardRestore;
   if(record)recordHistory({type:'add',elements:[m]});
   if(!boardState&&['respond','wordcloud','livepolls','moodcheckin'].includes(type))window.TeacherTilesBoardSessions?.tileReady?.(m);

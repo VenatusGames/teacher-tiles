@@ -19,7 +19,7 @@ export function readTileCatalog(root, items = root.querySelectorAll('.context-me
   for(const node of items){
     const id=tileKey(node),categories=(node.dataset.category||'').split(/\s+/).filter(Boolean);
     if(tileMap.has(id)){const tile=tileMap.get(id);tile.categories=[...new Set([...tile.categories,...categories])];tile.badges=[...new Set([...tile.badges,...readTileBadges(node)])];continue;}
-    tileMap.set(id,{id,name:node.querySelector('strong')?.textContent.trim()||id,description:node.querySelector('small')?.textContent.trim()||'',categories,badges:readTileBadges(node),iconText:node.querySelector('.context-menu__icon')?.textContent.trim()||'',comingSoon:node.dataset.comingSoon==='true',icon:node.querySelector('.context-menu__icon svg')?.outerHTML||''});
+    tileMap.set(id,{id,basicOrder:Number(node.dataset.basicOrder)||0,name:node.querySelector('strong')?.textContent.trim()||id,description:node.querySelector('small')?.textContent.trim()||'',categories,badges:readTileBadges(node),iconText:node.querySelector('.context-menu__icon')?.textContent.trim()||'',comingSoon:node.dataset.comingSoon==='true',icon:node.querySelector('.context-menu__icon svg')?.outerHTML||''});
   }
   return {categories:[...categoryMap.values()],tiles:[...tileMap.values()].sort((a,b)=>a.name.localeCompare(b.name))};
 }

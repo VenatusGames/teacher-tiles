@@ -12,6 +12,7 @@ if(menu){
     let changed=false;
     for(const item of menu.items){
       const metadata=data.tiles[tileKey(item)];
+      if(menu.applyAccess(item,metadata))changed=true;
       const disabled=String(metadata?.disabled===true);if(item.dataset.tileDisabled!==disabled){item.dataset.tileDisabled=disabled;changed=true;}
       const description=typeof metadata?.description==='string'?metadata.description:defaultDescriptions.get(item);
       let summary=item.querySelector('small');
@@ -36,7 +37,11 @@ if(menu){
       }
       const grades=Array.isArray(metadata?.grades)?metadata.grades.join(' '):'';if(item.dataset.gradeLevels!==grades){item.dataset.gradeLevels=grades;changed=true;}
     }
-    revision=data.revision;if(changed)menu.refresh();
+    revision=data.revision;
+    if(changed){
+      menu.refresh();
+      window.dispatchEvent(new Event('teachertiles:tileaccesschange'));
+    }
   }
   apply(cachedTileMetadata());void fetchTileMetadata().then(apply);
   window.addEventListener('teachertiles:tilemetadata',event=>apply(event.detail));

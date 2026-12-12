@@ -33,3 +33,6 @@
 [data-portal-theme=dark] .tm-grade-shortcuts{border-bottom-color:#526680}
 
 .tm-availability{display:flex;align-items:center;gap:20px;justify-content:space-between}.tm-availability h3{margin:0}.tm-availability-toggle{flex:none;width:42px;height:24px;padding:3px;border:0;border-radius:20px;background:#8b929d;cursor:pointer}.tm-availability-toggle i{display:block;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}.tm-availability-toggle[aria-checked="true"]{background:#638cc9}.tm-availability-toggle[aria-checked="true"] i{transform:translateX(18px)}.tm-disabled-label{display:block;color:#b85c47;font-size:11px;margin-top:5px}
+
+.tile-management .tm-plan-premium{color:#875509;background:#fff1c9}
+.tile-management .tm-plan-free{color:#16654d;background:#def7eb}
