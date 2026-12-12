@@ -362,12 +362,15 @@ function setupTeacherTilesShop(){
     coinPacks.forEach(button=>{button.disabled=state.loading||!state.signedIn||button.dataset.checkoutBusy==='true'});
   }
   const productDisplayState=new WeakMap();
+  const ownsProduct=(card,owned)=>card.dataset.bundleItems
+    ? JSON.parse(card.dataset.bundleItems).every(id=>owned.has(id))
+    : owned.has(card.dataset.shopProduct);
   function syncProducts(){
     const state=accountState();
     const owned=new Set(state.ownedProductIds||[]);
     products.forEach(card=>{
-      const isOwned=card.dataset.bundleItems?JSON.parse(card.dataset.bundleItems).every(id=>owned.has(id)):owned.has(card.dataset.shopProduct);
-      const signature=JSON.stringify([isOwned,Boolean(state.subscriptionActive),Boolean(state.subscriptionOverride),Boolean(state.districtPremium),Boolean(state.loading),Boolean(state.signedIn),card.classList.contains('is-purchasing'),card.dataset.shopPrice,card.querySelector('h3')?.textContent]);
+      const isOwned=ownsProduct(card,owned);
+      const signature=JSON.stringify([isOwned,Boolean(state.subscriptionActive),Boolean(state.subscriptionOverride),Boolean(state.districtPremium),card.dataset.shopPrice,card.querySelector('h3')?.textContent]);
       if(productDisplayState.get(card)===signature)return;productDisplayState.set(card,signature);
       markSubscriptionAccess(card,card.dataset.shopProduct);
       card.classList.toggle('is-owned',isOwned);
@@ -375,7 +378,8 @@ function setupTeacherTilesShop(){
       if(!button)return;
       button.innerHTML=isOwned?'<strong>Owned</strong>':`<span class="shop-coin-icon shop-coin-icon--small" aria-hidden="true"><img src="assets/shop/coin.png" alt=""></span><strong>${Number(card.dataset.shopPrice||0).toLocaleString()}</strong>`;
       button.setAttribute('aria-label',isOwned?`${card.querySelector('h3')?.textContent||'Pack'} owned`:`Buy ${card.querySelector('h3')?.textContent||'pack'} for ${card.dataset.shopPrice||0} coins`);
-      button.disabled=isOwned||state.loading||!state.signedIn||card.classList.contains('is-purchasing');
+      button.disabled=isOwned;
+      button.setAttribute('aria-haspopup','dialog');
     });
   }
   function selectedPlan(){
@@ -401,7 +405,7 @@ function setupTeacherTilesShop(){
       for(const choice of membershipCard.querySelectorAll('[data-plan]'))choice.disabled=membershipCheckoutBusy;
     }
   }
-  function syncShop(){syncBalance();syncProducts();syncMembership()}
+  function syncShop(){syncBalance();syncProducts();syncMembership();productPopup?.refresh()}
   function showToast(message){
     if(!toast)return;
     toast.textContent=message;
@@ -581,42 +585,112 @@ function setupTeacherTilesShop(){
     setTimeout(()=>{if(!modal.classList.contains('is-open'))modal.hidden=true},reduceMotion?0:220);
     if(lastFocus&&typeof lastFocus.focus==='function')lastFocus.focus({preventScroll:true});else toggle.focus({preventScroll:true});
   }
-  let productPopup=null,productPopupCard=null,productPopupFocus=null;
+  let productPopup=null;
+  const pendingPurchases=new Set();
   function closeProduct(){
-    if(!productPopup)return;
-    const index=products.indexOf(productPopupCard);if(index>=0)products.splice(index,1);
-    productPopup.remove();productPopup=null;productPopupCard=null;
-    if(productPopupFocus?.isConnected)productPopupFocus.focus({preventScroll:true});
+    productPopup?.dialog.close();
+    productPopup=null;
   }
   function openProduct(id){
-    const source=products.find(card=>card.dataset.shopProduct===id);if(!source)return;
-    if(modal.hidden)openShop();closeProduct();productPopupFocus=document.activeElement;
-    productPopup=document.createElement('div');productPopup.className='shop-product-popup';
-    const panel=document.createElement('section');panel.className='shop-product-popup__panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',source.querySelector('h3')?.textContent||'Product details');
-    const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='shop-product-popup__close';dismiss.textContent='×';dismiss.setAttribute('aria-label','Close product details');dismiss.onclick=closeProduct;
-    productPopupCard=source.cloneNode(true);productPopupCard.removeAttribute('tabindex');productPopupCard.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));productPopupCard.classList.remove('is-shop-highlighted');
-    const card=productPopupCard;resetAnimatedPreviews(card);card.querySelector('[data-shop-buy]')?.addEventListener('click',()=>tryBuy(card));products.push(card);
-    panel.append(dismiss,card);productPopup.append(panel);modal.querySelector('.shop-panel').append(productPopup);
-    productPopup.addEventListener('click',event=>{if(event.target===productPopup)closeProduct()});
-    productPopup.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();closeProduct()}if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button:not(:disabled),[tabindex="0"]')];const first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus()}}});
-    syncProducts();dismiss.focus({preventScroll:true});
-  }
-  async function tryBuy(card){
-    const id=card.dataset.shopProduct;
-    const state=accountState();
-    if((state.ownedProductIds||[]).includes(id)){showToast('This pack is already owned.');return}
-    if(!window.TeacherTilesAccount?.purchase){showToast('The secure shop is still loading.');return}
-    card.classList.add('is-purchasing');syncProducts();
-    try{
-      const result=await window.TeacherTilesAccount.purchase(id,Number(card.dataset.shopPrice));
-      syncShop();
-      showToast(result.alreadyOwned?'This pack is already owned.':`${card.querySelector('h3')?.textContent||'Pack'} added to your collection.`);
-    }catch(error){
-      if(error?.details?.reason==='price-changed')void managedShop?.refresh(true);
-      const shortfall=Number(error?.details?.shortfall);
-      if(Number.isFinite(shortfall)&&shortfall>0){showToast(`You need ${shortfall.toLocaleString()} more coins.`);setTimeout(()=>openCoins(),260)}
-      else showToast(errorMessage(error,'The purchase could not be completed.'));
-    }finally{card.classList.remove('is-purchasing');syncProducts()}
+    const findProduct=()=>catalogProducts.find(card=>card.dataset.shopProduct===id);
+    const source=findProduct();
+    if(!source)return;
+    closeProduct();
+    const name=source.querySelector('h3').textContent;
+    const {dialog,options,action,status}=supportDialog('cosmetic',name,'');
+    const closeButton=dialog.querySelector('[data-back]');
+    closeButton.classList.add('shop-product-popup__close');
+    closeButton.setAttribute('aria-label','Close product details');
+    const preview=source.querySelector('.shop-product__preview').cloneNode(true);
+    preview.querySelectorAll('.shop-theme-preview-canvas').forEach(canvas=>canvas.remove());
+    preview.querySelectorAll('img').forEach(img=>img.loading='eager');
+    resetAnimatedPreviews(preview);
+    dialog.querySelector('.entrance-art').replaceWith(preview);
+    const copy=dialog.querySelector('.entrance-copy');
+    copy.dataset.shopProduct=id;
+    const type=source.querySelector('.shop-product__type')?.cloneNode(true);
+    if(type)copy.prepend(type);
+    const description=copy.querySelector('p');
+    const includes=source.querySelector('.shop-bundle-includes');
+    if(includes)copy.append(includes.cloneNode(true));
+    options.remove();
+    const buy=document.createElement('button');
+    buy.type='button';
+    buy.className='unlock-buy';
+    buy.innerHTML='<span>Buy With Coins</span><strong><img src="assets/shop/coin.png" alt=""><span></span></strong>';
+    const divider=document.createElement('span');
+    divider.className='unlock-or';divider.textContent='or';
+    action.before(buy,divider);
+    action.innerHTML=crown+'Subscribe';
+    action.querySelector('svg').setAttribute('aria-hidden','true');
+    action.dataset.subscribe='';
+    action.setAttribute('aria-haspopup','dialog');
+    const note=document.createElement('small');
+    action.after(note);
+    let price,confirmed=false;
+    function refresh(){
+      const card=findProduct();
+      const state=accountState();
+      const owned=confirmed||ownsProduct(source,new Set(state.ownedProductIds||[]));
+      const subscribed=state.subscriptionActive||state.subscriptionOverride;
+      const pending=pendingPurchases.has(id);
+      const unavailable=!card||!Number.isSafeInteger(Number(card.dataset.shopPrice));
+      const busy=state.loading||!state.ready||pending;
+      const signedOut=!busy&&!state.signedIn;
+      price=Number(card?.dataset.shopPrice);
+      description.textContent=card?.querySelector('p')?.textContent||'';
+      const sale=card?.querySelector('.managed-sale-label');
+      copy.querySelector('.managed-sale-label')?.remove();
+      if(sale)copy.append(sale.cloneNode(true));
+      buy.querySelector('strong span').textContent=price.toLocaleString();
+      buy.querySelector('strong').hidden=owned||unavailable||pending;
+      buy.firstElementChild.textContent=owned?'Owned':pending?'Unlocking…':unavailable?'Unavailable':'Buy With Coins';
+      buy.disabled=owned||unavailable||busy||signedOut;
+      action.hidden=divider.hidden=owned||Boolean(subscribed)||unavailable;
+      action.disabled=busy||signedOut;
+      note.textContent=owned?(confirmed?'':'In your collection'):unavailable?'This item is no longer available.':signedOut?'Sign in to buy cosmetics or subscribe.':
+        subscribed?'Included in your plan. Buy with coins to keep it permanently.':'Keep it with coins or access all cosmetics while subscribed.';
+    }
+    action.onclick=async()=>{
+      closeProduct();
+      const result=await requestMembership({title:'Subscribe to TeacherTiles',message:'Get access to all cosmetics and premium tiles while subscribed.'});
+      if(result==='back')openProduct(id);
+    };
+    buy.onclick=async()=>{
+      if(buy.disabled||pendingPurchases.has(id))return;
+      if(!window.TeacherTilesAccount?.purchase){status.textContent='The secure shop is still loading.';return}
+      // Send the exact price shown when the user confirmed, even if a sale just ended.
+      const expectedPrice=price;
+      pendingPurchases.add(id);
+      status.textContent='';
+      refresh();
+      try{
+        const result=await window.TeacherTilesAccount.purchase(id,expectedPrice);
+        confirmed=true;
+        syncShop();
+        status.textContent=result.alreadyOwned?'Already owned.':name+' added to your collection.';
+        if(!dialog.open&&!modal.hidden)showToast(status.textContent);
+      }catch(error){
+        if(error?.details?.reason==='price-changed')await managedShop?.refresh(true);
+        const shortfall=Number(error?.details?.shortfall);
+        if(Number.isFinite(shortfall)&&shortfall>0){
+          status.textContent='You need '+shortfall.toLocaleString()+' more coins. ';
+          const coins=document.createElement('button');coins.type='button';coins.textContent='Buy Coins';
+          coins.onclick=()=>{closeProduct();if(modal.hidden)openShop();openCoins()};
+          status.append(coins);
+        }else status.textContent=errorMessage(error,'The purchase could not be completed.');
+      }finally{
+        pendingPurchases.delete(id);
+        productPopup?.refresh();
+      }
+    };
+    productPopup={dialog,refresh};
+    dialog.addEventListener('close',()=>{if(productPopup?.dialog===dialog)productPopup=null},{once:true});
+    dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
+    if(!modal.hidden)modal.querySelector('.shop-panel').append(dialog);
+    else void managedReady.then(()=>managedShop?.refresh());
+    refresh();
+    dialog.showModal();
   }
   async function startCoinCheckout(button){
     if(!window.TeacherTilesAccount?.createCoinCheckout){showToast('The secure coin store is still loading.');return}
@@ -726,7 +800,7 @@ function setupTeacherTilesShop(){
     card.querySelectorAll('img').forEach(window.prepareShopPreviewImage);
     card.classList.add('is-preview-offscreen');previewVisibility.observe(card);
     card.tabIndex=0;card.setAttribute('aria-label',`View ${card.querySelector('h3')?.textContent||'product'}`);
-    card.querySelector('[data-shop-buy]')?.addEventListener('click',event=>{event.stopPropagation();tryBuy(card)});
+    card.querySelector('[data-shop-buy]')?.addEventListener('click',event=>{event.stopPropagation();openProduct(card.dataset.shopProduct)});
     card.addEventListener('click',event=>{if(!event.target.closest('button,.subscription-access-crown'))openProduct(card.dataset.shopProduct)});
     card.addEventListener('keydown',event=>{if(event.target===card&&['Enter',' '].includes(event.key)){event.preventDefault();openProduct(card.dataset.shopProduct)}});
   }
@@ -791,7 +865,8 @@ function setupTeacherTilesShop(){
   function supportDialog(kind,title,message){
     const gift=kind==='donation';
     const dialog=document.createElement('dialog');
-    dialog.className='entrance-dialog shop-support-dialog '+(gift?'shop-donation-dialog':'halloween-subscription-dialog');
+    const kindClass={donation:'shop-donation-dialog',cosmetic:'shop-product-popup',membership:'halloween-subscription-dialog'};
+    dialog.className='entrance-dialog shop-support-dialog '+kindClass[kind];
     dialog.setAttribute('aria-labelledby','shop-support-title');
     dialog.setAttribute('aria-describedby','shop-support-copy');
     dialog.innerHTML=`<article class="entrance-card" data-color="${gift?'berry':'blue'}">

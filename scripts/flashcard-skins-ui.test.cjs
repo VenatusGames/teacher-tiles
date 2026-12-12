@@ -9,6 +9,11 @@ await page.goto('http://tiles.test/',{waitUntil:'domcontentloaded'});await page.
 await page.evaluate(()=>{document.getElementById('profile-modal').hidden=true;boardCamera.x=boardCamera.y=0;boardCamera.scale=1;applyBoardCamera();});
 const skins=await page.evaluate(types=>TILE_SKIN_CATALOG.filter(s=>s.tileType==='flashcards'),types);
 assert.equal(skins.length,10);
+// Feature the tiles for this basic account so skin ownership can be tested independently.
+await page.evaluate(async types=>{
+ const {rememberTileMetadata}=await import('./tiles/shared/tile-metadata-client.js');
+ rememberTileMetadata({revision:1,tiles:Object.fromEntries(types.map(type=>[type,{featured:true,premium:true}]))});
+},types);
 // Unowned skins cannot be applied; the drawer exposes ten locked choices.
 await page.evaluate(()=>createModule('abc',60,70));
 let tile=page.locator('#workspace .flashcard-module').first();

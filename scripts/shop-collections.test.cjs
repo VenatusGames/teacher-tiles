@@ -88,6 +88,43 @@ async function checkShop(){
 }
 await checkShop();
 
+// The price, preview and shelf request all lead to a confirmation, never a direct charge.
+await page.evaluate(()=>{
+  window.purchases=[];
+  TeacherTilesAccount.state.coinBalance=1000;
+  TeacherTilesAccount.purchase=async(id,price)=>{
+    purchases.push([id,price]);
+    TeacherTilesAccount.state.ownedProductIds.push(id);
+    return {};
+  };
+});
+await page.locator('.shop-category--themes').click();
+const product=page.locator('[data-shop-page="themes"] [data-shop-product="theme-cosmos"]');
+const popup=page.locator('.shop-product-popup[open]');
+const price=Number(await product.getAttribute('data-shop-price'));
+await product.locator('[data-shop-buy]').click();
+await popup.locator('.shop-product__preview').waitFor();
+assert.equal(await popup.locator('h2').innerText(),'Cosmos');
+assert.equal(await popup.locator('.unlock-buy strong').innerText(),String(price));
+await popup.getByRole('button',{name:'Subscribe'}).click();
+const plans=page.locator('.halloween-subscription-dialog[open]');
+await plans.locator('[data-plan=annual]').waitFor();
+await page.keyboard.press('Escape');
+await popup.waitFor();
+await page.keyboard.press('Escape');
+await popup.waitFor({state:'hidden'});
+assert.deepEqual(await page.evaluate(()=>purchases),[]);
+await product.locator('.shop-product__preview').click();
+await popup.locator('.unlock-buy').evaluate(button=>{button.click();button.click()});
+await popup.getByText('Owned',{exact:true}).waitFor();
+assert.deepEqual(await page.evaluate(()=>purchases),[['theme-cosmos',price]]);
+assert(await popup.locator('[data-subscribe]').isHidden());
+await page.keyboard.press('Escape');
+await page.evaluate(()=>window.dispatchEvent(new CustomEvent('teachertiles:shoprequest',{detail:{productId:'theme-basic'}})));
+await popup.locator('[data-shop-product="theme-basic"]').waitFor();
+await page.keyboard.press('Escape');
+await page.locator('.shop-brand').click();
+
 await page.locator('.shop-category-grid').scrollIntoViewIfNeeded();
 await page.locator('.shop-category-grid').screenshot({path:path.join(require('node:os').tmpdir(),'shop-collections.png')});
 for(const card of await page.locator('.shop-category-grid > .shop-category').all()){const b=await card.boundingBox();assert(b.height>=235);assert(b.width/b.height<1.2)}
