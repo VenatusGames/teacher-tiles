@@ -1,19 +1,18 @@
 // A bounded, rotating display of the existing catalog. Purchases use the shop's normal flow.
 function createShopFeaturedLibrary({modal, sources, mount, unmount, sync, canRotate}){
   const root=modal.querySelector('.shop-featured-library');
-  const stage=root.querySelector('.shop-library-stage');
+  const shelves=root.querySelector('.shop-library-shelves');
   const showcase=root.querySelector('.shop-library-showcase');
-  const medium=root.querySelector('.shop-library-medium');
   const filters=root.querySelector('.shop-library-filters');
   const counter=root.querySelector('.shop-library-count');
   const pause=root.querySelector('[data-library-pause]');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const compact=matchMedia('(max-width: 650px)');
+  let columns=2;
   const categories=[['all','All Cosmetics'],['tile-effects','Tile Effects'],['themes','Themes'],['tile-skins','Tile Skins'],['stickers','Stickers'],['cursors','Cursors'],['planner-skins','Planners'],['presentation-themes','Presentations'],['profile-cosmetics','Profiles']];
   const accents={'tile-effects':'#9d8ad7','presentation-transitions':'#a28ac6','themes':'#809adc','tile-skins':'#a58bd0','stickers':'#dc9b72','cursors':'#7eafb2','planner-skins':'#85aa91','presentation-themes':'#a28ac6','profile-cosmetics':'#cd91b3'};
   let catalogSignature='';
   let catalog=[],pool=[],cards=[],index=0,filter='all',timer=0,active=false,inView=false,hover=false,paused=motion.matches;
-  const count=()=>Math.min(compact.matches?7:12,pool.length);
+  const count=()=>Math.min(1+2*columns,pool.length);
   function schedule(){
     clearTimeout(timer);
     if(!active||!inView||hover||paused||motion.matches||document.hidden||root.contains(document.activeElement)||pool.length<=count())return;
@@ -24,7 +23,6 @@ function createShopFeaturedLibrary({modal, sources, mount, unmount, sync, canRot
     cards=[];
     const fragment=document.createDocumentFragment();
     showcase.replaceChildren();
-    medium.replaceChildren();
     root.classList.toggle('is-single-product',pool.length===1);
     for(let offset=0;offset<count();offset++){
       const source=pool[(index+offset)%pool.length];
@@ -35,14 +33,14 @@ function createShopFeaturedLibrary({modal, sources, mount, unmount, sync, canRot
       card.hidden=false;card.classList.remove('shop-filter-hidden','is-shop-highlighted','is-purchasing');
       card.classList.add('shop-library-card');
       card.classList.toggle('shop-library-card--showcase',offset===0);
-      card.classList.toggle('shop-library-card--medium',offset>0&&offset<4);
+      card.classList.toggle('shop-library-card--medium',offset>0);
       card.style.setProperty('--library-accent',accents[source.closest('[data-shop-page]').dataset.shopPage]);
       card.style.setProperty('--library-order',offset);
       card.querySelectorAll('[id]').forEach(node=>{if(!node.closest('svg'))node.removeAttribute('id')});
       mount(card);cards.push(card);
-      if(offset===0)showcase.append(card);else if(offset<4)medium.append(card);else fragment.append(card);
+      if(offset===0)showcase.append(card);else fragment.append(card);
     }
-    stage.replaceChildren(fragment);
+    shelves.replaceChildren(fragment);
     sync();
     counter.textContent=pool.length?`${index+1} / ${pool.length} cosmetics`:'Your collection is complete';
     root.querySelector('.shop-library-empty').hidden=pool.length>0;
@@ -68,7 +66,17 @@ function createShopFeaturedLibrary({modal, sources, mount, unmount, sync, canRot
   root.addEventListener('pointerenter',()=>{hover=true;schedule()});root.addEventListener('pointerleave',()=>{hover=false;schedule()});
   root.addEventListener('focusin',schedule);root.addEventListener('focusout',()=>queueMicrotask(schedule));
   document.addEventListener('visibilitychange',schedule);
-  motion.addEventListener('change',()=>{paused=motion.matches;render()});compact.addEventListener('change',render);
+  motion.addEventListener('change',()=>{paused=motion.matches;render()});
+  // The drawer can change the shelf width without a window resize.
+  new ResizeObserver(([entry])=>{
+    const width=entry.contentRect.width;
+    if(!width)return;
+    const next=width>=630?3:2;
+    if(next===columns)return;
+    columns=next;
+    shelves.style.setProperty('--shelf-columns',columns);
+    render();
+  }).observe(shelves);
   new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;schedule()},{threshold:.25}).observe(root);
   return {
     refresh(){

@@ -49,6 +49,37 @@ export function dailySeries(data,days) {
   return {slots,line:slots,start:first-dayMs/2,end:last+dayMs/2,step:dayMs,tick:at=>dateFormat.format(at),
     daily:true,note:'Eastern Time · Today is a partial day.'};
 }
+// One cohort per Eastern signup day, grouped monthly for longer histories.
+export function accountSeries(data, range) {
+  const today = calendarDate.format(data.asOf);
+  const entries = Object.entries(data.registrations || {}).sort(([a],[b])=>a.localeCompare(b));
+  const monthly = range === 'all' && entries.length && entries[0][0] < today.slice(0,7)+'-01' &&
+    Date.parse(today)-Date.parse(entries[0][0]) > 90*dayMs;
+  const first = range === 'month' ? today.slice(0,7)+'-01' : entries[0]?.[0] || today;
+  const start = new Date((monthly ? first.slice(0,7)+'-01' : first)+'T12:00:00Z');
+  const end = Date.parse(today+'T12:00:00Z');
+  const fmt = format(monthly ? {month:'short',year:'numeric'} : {month:'short',day:'numeric'});
+  let running = 0, index = 0, added = 0;
+  const slots = [];
+  for (const date = start; date.getTime() <= end; ) {
+    const at = date.getTime();
+    if (monthly) date.setUTCMonth(date.getUTCMonth()+1);
+    else date.setUTCDate(date.getUTCDate()+1);
+    const until = date.toISOString().slice(0,10);
+    while (index < entries.length && entries[index][0] < until) {
+      const [day,n] = entries[index++];
+      running += n;
+      if (day >= first) added += n;
+    }
+    if (data.registrations) slots.push({at,value:running,label:fmt.format(at)});
+  }
+  const step = (monthly ? 31 : 1)*dayMs;
+  const note = !data.registrations ? 'Refresh after the Functions update.' :
+    'Current accounts by signup date · '+count(added)+(range==='month'?' joined this month':' all time');
+  return {slots,line:slots,start:slots[0]?.at-step/2,end:slots.at(-1)?.at+step/2,step,
+    daily:true,tick:at=>fmt.format(at),note};
+}
+
 function axis(low,high) {
   const rough=Math.max(1,(high-low)/4);
   const magnitude=10**Math.floor(Math.log10(rough));
@@ -110,9 +141,9 @@ export function drawChart(host,{series,style,label,loaded,failed}) {
       mark.onkeydown=e=>{if(e.key==='Escape')hide();};
       chart.append(mark);
     }
-    const ticks=width<360 ? 3 : 4;
+    const ticks=Math.min(width<360 ? 3 : 4,series.slots.length);
     for(let i=0;i<ticks;i++){
-      const fraction=i/(ticks-1);
+      const fraction=ticks===1 ? .5 : i/(ticks-1);
       const at=series.daily?series.slots[Math.round(fraction*(series.slots.length-1))].at:series.start+fraction*(series.end-series.start);
       chart.append(svg('text',{x:x(at),y:184,'text-anchor':i===0?'start':i===ticks-1?'end':'middle',class:'overview-axis'},series.tick(at)));
     }

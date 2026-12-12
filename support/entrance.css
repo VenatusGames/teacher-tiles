@@ -1,0 +1,45 @@
+.entrance-dialog {
+  width:min(412px,92vw); max-height:88dvh; border:0; padding:0; margin:auto;
+  border-radius:28px; background:var(--surface-solid,#fff); color:var(--text,#203052);
+  box-shadow:0 24px 80px #1124433b; overscroll-behavior:contain;
+}
+.entrance-dialog::backdrop {background:#10274440; backdrop-filter:blur(3px)}
+.entrance-card {
+  --ink:#1465c4; --wash:#d7ecff; background:var(--surface-solid,#fff);
+  text-align:center; overflow:hidden; border-radius:inherit; overflow-wrap:anywhere;
+}
+.entrance-card[data-color="berry"] {--ink:#c33563;--wash:#ffe2ea}
+.entrance-card[data-color="violet"] {--ink:#7043cc;--wash:#ede4ff}
+.entrance-card[data-color="mint"] {--ink:#087769;--wash:#d2f7ed}
+.entrance-card[data-color="honey"] {--ink:#a9520a;--wash:#ffedc4}
+.entrance-art {
+  color:var(--ink); position:relative; display:grid; place-items:center; min-height:116px;
+  background:radial-gradient(circle at 50% 100%,#ffffffaa,transparent 67%),var(--wash);
+}
+.entrance-art span {
+  display:grid; place-items:center; width:68px; height:68px; transform:rotate(-9deg);
+  background:#fff; border-radius:22px; box-shadow:0 6px 0 #0001,0 10px 22px #283d6514;
+}
+.entrance-art svg {width:38px; height:38px}
+.entrance-art::before,.entrance-art::after {content:'✦';position:absolute;font-size:24px;left:22%;top:18%;text-shadow:18px 46px white}
+.entrance-art::after {left:auto; right:23%; top:52%;text-shadow:-13px -42px white}
+.entrance-art img {position:absolute; inset:0; z-index:1; width:100%; height:100%; object-fit:contain; background:var(--wash)}
+.entrance-art:has(img) {height:clamp(115px,23vh,200px)}
+.entrance-copy {padding:22px 26px 16px}
+.entrance-card .entrance-copy b {display:inline-block;background:var(--wash);color:var(--ink);font-size:12px;padding:4px 10px;border-radius:24px}
+.entrance-card .entrance-copy h2 {margin:10px 0 8px;font-size:24px;line-height:1.16;letter-spacing:-.035em;color:inherit;text-wrap:balance}
+.entrance-card .entrance-copy p {margin:0;white-space:pre-wrap;font-size:15px;line-height:1.5;color:inherit}
+.entrance-card footer {
+  padding:6px 24px 20px; display:grid; gap:10px;justify-items:center;
+  position:sticky;bottom:0;background:inherit;font-size:12px;
+}
+.entrance-card footer button {border:0;border-radius:15px;padding:12px 26px;background:var(--ink);color:white;font:inherit;font-weight:750;font-size:16px;width:100%;cursor:pointer}
+.entrance-card footer button:hover {filter:brightness(1.09)}
+.entrance-card footer small {font-size:12px;line-height:1.4;color:var(--muted,#536277);max-width:310px;text-wrap:balance}
+@media (prefers-reduced-motion:no-preference) {
+  .entrance-dialog .entrance-card {animation:entrance-in .3s cubic-bezier(.2,.9,.38,1.15)}
+  .entrance-dialog .entrance-art span {animation:entrance-tilt .6s ease-out}
+  .entrance-dialog .entrance-art::after,.entrance-dialog .entrance-art::before {animation:entrance-in .55s ease-out}
+}
+@keyframes entrance-in {from{opacity:0;transform:translateY(10px) scale(.94)}}
+@keyframes entrance-tilt {from{transform:rotate(-30deg) scale(.5)}60%{transform:rotate(6deg) scale(1.07)}}

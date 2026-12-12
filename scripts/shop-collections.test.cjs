@@ -47,6 +47,17 @@ async function checkShop(){
     assert(plan.y>=collections.y+collections.height);
   }
   assert.equal(await page.locator('.shop-promo').count(),7);
+  assert.equal(await page.locator('.shop-promo--premium .shop-promo-copy span').innerText(),
+    '500 coins, every month, all year & access to ALL app features');
+  assert(await page.locator('.shop-promo--premium .shop-promo-copy span').isVisible());
+  assert(await page.locator('.shop-promo--stickers img').evaluateAll(images =>
+    images.every(image => !/snowmen-faces|presents/.test(image.src))));
+  const shelves=page.locator('.shop-library-shelves');
+  await page.waitForFunction(()=>{
+    const shelf=document.querySelector('.shop-library-shelves');
+    return shelf.childElementCount===(shelf.clientWidth>=630?6:4);
+  },null,{timeout:4000});
+  assert.equal(await shelves.evaluate(el=>new Set([...el.children].map(card=>card.offsetTop)).size),2);
   const premiumArt=page.locator('.shop-promo--premium .shop-promo-art > *');
   assert(await premiumArt.evaluateAll(items=>items.length>0&&items.every(el=>el.getAttribute('src')==='assets/shop/coin.png')));
   for(const dot of await page.locator('[data-shop-banner-dot]').all()){

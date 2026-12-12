@@ -1,0 +1,36 @@
+.announcements-manager [hidden] {display:none!important}
+.announcement-tabs,.popup-toolbar,.popup-actions,.popup-starters {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.announcement-tabs {margin:12px 0 24px;border-bottom:1px solid var(--border);padding-bottom:16px}
+.announcement-tabs button[aria-pressed=true] {background:#2563cb;color:white;border-color:#2563cb}
+.popup-manager {color:var(--portal-ink,#253755)}
+.popup-toolbar {justify-content:space-between}
+.popup-manager h2,.popup-manager h3 {margin:0}
+.popup-manager h3 {margin:22px 0 12px}
+.popup-manager p {font-size:14px;line-height:1.5}
+.popup-starters button.quiet {border-left:5px solid var(--accent);padding:14px 18px}
+.popup-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}
+.popup-widget,.popup-preview {border:1px solid var(--border);border-radius:22px;overflow:hidden;background:var(--surface-solid);display:flex;flex-direction:column}
+.popup-actions {margin-top:auto;padding:12px;justify-content:center}
+.popup-actions button.quiet:last-child {color:#cc4562}
+.popup-widget .entrance-copy p {overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.popup-widget .entrance-copy h2 {font-size:20px}
+.popup-manager dialog {box-sizing:border-box;width:min(870px,94vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;background:var(--surface-solid);color:inherit;border-radius:24px;border:1px solid var(--border);padding:clamp(14px,3vw,30px);margin:auto}
+.popup-manager dialog::backdrop {background:#13233f60;backdrop-filter:blur(4px)}
+.popup-columns {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;margin:20px 0;align-items:start}
+.popup-preview {position:sticky;top:0;max-height:70vh;overflow:auto;pointer-events:auto}
+.popup-preview .entrance-card {flex:none}
+.popup-manager form label {display:grid;gap:7px;margin-bottom:16px;font-weight:700;font-size:14px}
+.popup-manager form :is(input:not([type]),textarea) {background:var(--surface-solid);color:inherit;border:1px solid var(--border);border-radius:12px;padding:12px;font:inherit;font-weight:450;width:100%;resize:vertical;box-sizing:border-box}
+.popup-manager fieldset {border:0;padding:0;margin:0;display:flex;gap:12px}
+.popup-manager legend {font-weight:700;font-size:14px;margin:0 0 10px}
+.popup-manager input[type=radio] {appearance:none;background:var(--swatch);width:28px;height:28px;border-radius:50%;margin:3px;padding:0;cursor:pointer;border:2px solid var(--surface-solid)}
+.popup-manager input[type=radio]:checked {outline:2px solid var(--swatch)}
+.popup-manager form label.popup-switch {display:flex;align-items:center}
+.popup-switch input {appearance:none;border-radius:24px;width:44px;height:24px;background:#a7b3c7;border:0;padding:3px;cursor:pointer}
+.popup-switch input::before {content:'';display:block;background:white;border-radius:50%;width:18px;height:18px;transition:transform .2s}
+.popup-switch input:checked {background:#14866d}
+.popup-switch input:checked::before {transform:translateX(20px)}
+@media(max-width:700px){.popup-columns{grid-template-columns:100%}.popup-preview{position:static}}
+
+.popup-manager .popup-toolbar button.primary {background:#2265cd;border-color:#2265cd;color:#fff}
+.popup-preview .entrance-card button:disabled {opacity:1;cursor:default}

@@ -1,6 +1,6 @@
 import {createImpact} from './impact.js?v=20261211-overview';
 import {createRankings} from './overview-rankings.js?v=20261203-user-days';
-import { node, count, snapshotSeries, dailySeries, drawChart } from './overview-chart.js?v=20261119-insights2';
+import { node, count, snapshotSeries, dailySeries, accountSeries, drawChart } from './overview-chart.js?v=20261211-accounts';
 
 const artwork = {
   boards: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h4v8H7zm8 0h2m-2 4h2"/>',
@@ -21,7 +21,7 @@ const subscriptions = {
 const contentTypes={boards:['Boards','totalBoards'],planners:['Planners','totalPlanners'],presentations:['Presentations','totalPresentations']};
 const ranges = [['1','24 Hours'], ['7','7 Days'], ['30','30 Days']];
 const styles = [['line','Line'], ['bar','Bars']];
-const defaults = { mode:'online', activityDays:'7', subscriptionDays:'30', activityStyle:'line', subscriptionStyle:'line', type:'paid',contentType:'boards',contentDays:'30',contentStyle:'line' };
+const defaults = { mode:'online', accountRange:'all', activityDays:'7', subscriptionDays:'30', activityStyle:'line', subscriptionStyle:'line', type:'paid',contentType:'boards',contentDays:'30',contentStyle:'line' };
 
 function controls(label, options, key, selection) {
   const group = node('div', 'overview-segments');
@@ -132,15 +132,24 @@ export function createInsights(call) {
     const daily = state.mode === 'daily';
     activity.replaceChildren(node('h2','','User Activity'));
     activity.dataset.accent = 'online';
-    activity.append(controls('Activity Metric', [['online','Online Now'],['daily','Daily Users']], 'mode',state.mode));
-    const description = daily ? 'Unique signed-in users each day' : 'Users online at each recorded snapshot';
-    activity.append(node('p','overview-context',description));
-    const activityTools = node('div','overview-chart-controls');
-    activityTools.append(controls('Activity Time Range',daily ? ranges.slice(1) : ranges,'activityDays',state.activityDays),
-      controls('Activity Chart Style',styles,'activityStyle',state.activityStyle));
-    activity.append(activityTools);
-    const days = Number(state.activityDays);
-    draw(activity,daily ? dailySeries(data,days) : snapshotSeries(data,'online',days),state.activityStyle,daily ? 'Daily Users' : 'Online Users');
+    activity.append(controls('Activity Metric', [['online','Online Now'],['daily','Daily Users'],['accounts','Total Users']], 'mode',state.mode));
+    if (state.mode === 'accounts') {
+      activity.append(node('p','overview-context','User Demographics · Cumulative registrations'));
+      const tools = node('div','overview-chart-controls');
+      tools.append(controls('User Time Range',[['month','Month'],['all','All Time']],'accountRange',state.accountRange),
+        controls('Activity Chart Style',styles,'activityStyle',state.activityStyle));
+      activity.append(tools);
+      draw(activity,accountSeries(data,state.accountRange),state.activityStyle,'Total Users');
+    } else {
+      const description = daily ? 'Unique signed-in users each day' : 'Users online at each recorded snapshot';
+      activity.append(node('p','overview-context',description));
+      const activityTools = node('div','overview-chart-controls');
+      activityTools.append(controls('Activity Time Range',daily ? ranges.slice(1) : ranges,'activityDays',state.activityDays),
+        controls('Activity Chart Style',styles,'activityStyle',state.activityStyle));
+      activity.append(activityTools);
+      const days = Number(state.activityDays);
+      draw(activity,daily ? dailySeries(data,days) : snapshotSeries(data,'online',days),state.activityStyle,daily ? 'Daily Users' : 'Online Users');
+    }
 
     members.replaceChildren(node('h2','','Subscriptions'));
     const billing = snapshot?.subscriptionStatsVersion === 2 ? snapshot : null;

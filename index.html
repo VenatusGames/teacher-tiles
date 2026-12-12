@@ -99,14 +99,14 @@
 <link rel="stylesheet" href="shop/redemption.css?v=20261003-compact">
 <link rel="stylesheet" href="shop/membership.css?v=20261011-active">
 <link rel="stylesheet" href="shop/storefront.css?v=20261211-split">
-<link rel="stylesheet" href="shop/banners.css?v=20261211-split">
+<link rel="stylesheet" href="shop/banners.css?v=20261211-room">
 <link rel="stylesheet" href="tiles/lesson-planner/skins.css?v=20261126-winter">
 <link rel="stylesheet" href="profile/subscriber-name.css?v=20261013-subscriber-names">
 <link rel="stylesheet" href="account/subscriber-coins.css?v=20261013-monthly">
 <link rel="stylesheet" href="profile/new-patches.css?v=20261020-beloved">
 <link rel="stylesheet" href="profile/frames.css?v=20261013-compact">
 <link rel="stylesheet" href="shop/extras.css?v=20261017-shop-effects-polish">
-<link rel="stylesheet" href="shop/featured-library.css?v=20261013-showcase">
+<link rel="stylesheet" href="shop/featured-library.css?v=20261211-room">
 <link rel="stylesheet" href="shop/coins.css?v=20261016-timer-coins">
 <link rel="stylesheet" href="tiles/countdown/styles.css?v=20261003-fit">
 <link rel="stylesheet" href="tiles/calculator/skins.css?v=20261126-winter">
@@ -163,6 +163,8 @@
 <link rel="stylesheet" href="tiles/respond/styles.css?v=20261119-voting"><link rel="stylesheet" href="tiles/shared/board-action.css?v=20261119-slide-controls"><link rel="stylesheet" href="account/impact.css?v=20261211-classroom">
   <link rel="stylesheet" href="profile/dashboard.css?v=20261211-plan">
   <link rel="stylesheet" href="shop/page.css?v=20261211-split">
+  <link rel="stylesheet" href="support/entrance.css?v=20261211">
+  <link rel="stylesheet" href="profile/menu.css?v=20261211">
 </head>
 <body>
   <div id="teachertiles-intro" class="teachertiles-intro is-pending" aria-hidden="true">
@@ -435,6 +437,24 @@
               <span><strong>Forms &amp; Documents</strong><small title="Build sign-up sheets, flyers, observation forms, intervention logs, and student support documents.">Create forms and student documents</small><span class="profile-tool-coming-soon">Coming Soon</span></span>
             </button>
           </section>
+          <nav class="profile-shortcuts" aria-label="Quick Links">
+            <button type="button" id="profile-announcements">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v5h5l11 5V4L8 10z M6 15l2 6h3l-2-6 M22 10v4"/></svg>
+              <strong>Announcements</strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+            <button type="button" data-profile-page="news">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h14v14a2 2 0 0 0 4 0V8h-4 M3 4v14a2 2 0 0 0 2 2h14 M7 8h6 M7 12h6 M7 16h3"/></svg>
+              <strong>News</strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+            <button type="button" data-profile-page="announcements">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5 M12 7v5l4 2"/></svg>
+              <strong>Updates</strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+            <button type="button" data-profile-page="settings">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4 M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>
+              <strong>Settings</strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </nav>
           <section id="lesson-planner-panel" class="lesson-planner-panel" hidden aria-hidden="true" aria-label="Lesson Planner">
             <div class="lesson-planner-backdrop" aria-hidden="true"></div>
             <section id="lesson-planner-library" class="lesson-planner-library" role="dialog" aria-modal="true" aria-labelledby="lesson-planner-library-title">
@@ -1609,13 +1629,13 @@
                   <div class="shop-promo-art">
                     <img class="apple" src="assets/stickers/thumbnails/default/apple.webp" alt="">
                     <img class="mint" src="assets/stickers/thumbnails/quiet-critters/dance-moss.webp" alt="">
-                    <img class="wink" src="assets/stickers/snowmen-faces/winking.webp" alt="">
+                    <img class="blue" src="assets/stickers/thumbnails/quiet-critters/jump-blue.webp" alt="">
                     <img class="rose" src="assets/stickers/thumbnails/quiet-critters/sway-rose.webp" alt="">
-                    <img class="gift" src="assets/stickers/presents/blue-tall.webp" alt="">
+                    <img class="thumb" src="assets/stickers/thumbnails/default/thumbs-up.webp" alt="">
                   </div>
                   <div class="shop-promo-copy">
                     <strong>Sticker Packs</strong>
-                    <span>Quiet Critters, snowmen and more</span>
+                    <span>Quiet Critters, classroom favorites and more</span>
                     <b>Browse Stickers <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></b>
                   </div>
                 </div>
@@ -1645,7 +1665,7 @@
                   </div>
                   <div class="shop-promo-copy">
                     <strong>TeacherTiles Premium</strong>
-                    <span>500 coins every month, all year long</span>
+                    <span>500 coins, every month, all year &amp; access to ALL app features</span>
                     <b>View Plans <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></b>
                   </div>
                 </div>
@@ -1666,7 +1686,7 @@
           <section class="shop-featured-library" aria-labelledby="shop-library-title" aria-roledescription="carousel">
             <header class="shop-library-heading"><div><h2 id="shop-library-title">Featured Library</h2></div><div class="shop-library-controls"><button type="button" data-library-pause aria-label="Pause featured rotation" aria-pressed="false"></button><button type="button" data-library-step="-1" aria-label="Previous featured cosmetics"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><button type="button" data-library-step="1" aria-label="Next featured cosmetics"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button></div></header>
             <div class="shop-library-filters" role="group" aria-label="Featured cosmetic categories"></div>
-            <div class="shop-library-layout"><div class="shop-library-showcase"></div><div class="shop-library-shelves"><div class="shop-library-medium"></div><div class="shop-library-stage"></div></div></div>
+            <div class="shop-library-layout"><div class="shop-library-showcase"></div><div class="shop-library-shelves"></div></div>
             <p class="shop-library-empty" hidden>You've collected every cosmetic in this category. Explore another collection above.</p>
             <footer><span class="shop-library-count"></span></footer>
           </section>
@@ -5090,7 +5110,7 @@
 <script src="profile/classroom-services.js?v=20261211-classroom"></script>
 <script src="profile/class-connect.js?v=20261119-voting"></script>
 <script src="profile/classes-students.js?v=20261211-classroom"></script>
-<script src="account/interface-services.js?v=20261126-winter"></script>
+<script src="account/interface-services.js?v=20261211-menu"></script>
 <script src="boards/navigation.js?v=20261112-controlled-inputs"></script>
 <script src="shop/cosmetic-services.js?v=20261112-controlled-inputs"></script>
 <script src="tiles/shared/control-services.js?v=20261028-pbis-hill-actions"></script>
@@ -5118,7 +5138,7 @@
 <script src="shop/tile-effects-catalog.js?v=20261126-winter"></script>
 <script src="shop/tile-effects.js?v=20261127-winter-crystal"></script>
 <script src="shop/extras.js?v=20261126-winter"></script>
-<script src="shop/featured-library.js?v=20261020-ui-fixes"></script>
+<script src="shop/featured-library.js?v=20261211-room"></script>
 <script src="shop/ui.js?v=20261211-split"></script>
 <script src="account/site-appearance.js?v=20261002-sidebar-restore"></script>
 <script src="account/collection-preferences.js?v=20261029-theme-favorites"></script>
@@ -5134,7 +5154,7 @@
 <script src="tiles/lesson-planner/tools.js?v=20261103-display-settings"></script>
 <script src="tiles/lesson-planner.js?v=20261103-display-settings"></script>
   <script src="tiles/shared/firestore-read-metrics.js?v=20260926-1"></script>
-<script type="module" src="firebase-auth.js?v=20261211-plan"></script>
+<script type="module" src="firebase-auth.js?v=20261211-entrance"></script>
 <script type="module" src="profile/patches.js?v=20261105-patch-names"></script>
 
 

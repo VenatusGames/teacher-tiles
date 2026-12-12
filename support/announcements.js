@@ -1,6 +1,8 @@
 // Announcements are shared; only viewed revisions are stored per account.
 export function createAnnouncementNotifications(call,getUid,onChange,realtime=null){
  let viewed=new Map(),items=[],epoch=0,loadedAt=0,pending=null,offset=0,expiryTimer,dialog,unsubscribe=null,liveItems=null,liveRetryAt=0,receiptPending=null,receiptsReady=false,receiptRetryTimer;
+ let livePopups=null;
+ const hasPopups=()=>livePopups && Object.keys(livePopups).length>0;
  let countdownTimer;const countdowns=new Map(),readRequests=new Map();
  const now=()=>Date.now()+offset;
  const active=()=>items.filter(item=>item.expiresAt>now());
@@ -12,12 +14,15 @@ export function createAnnouncementNotifications(call,getUid,onChange,realtime=nu
   scheduleExpiry();onChange();
  }
  async function loadReceipts(){
-  if(receiptsReady||!liveItems?.length)return;if(receiptPending)return receiptPending;
+  if(receiptsReady||(!liveItems?.length&&!hasPopups()))return;if(receiptPending)return receiptPending;
   const token=epoch,uid=getUid();
   receiptPending=(async()=>{try{
-   const read=await realtime.readReceipts(uid);if(token!==epoch||uid!==getUid())return;
+   const receipt=await realtime.readReceipts(uid);if(token!==epoch||uid!==getUid())return;
+   const read=realtime.entrance ? receipt?.read : receipt;
    for(const [id,revision] of Object.entries(read||{}))if(Number.isSafeInteger(revision)&&revision>0)viewed.set(id,Math.max(viewed.get(id)||0,revision));
-   receiptsReady=true;clearTimeout(receiptRetryTimer);if(liveItems)publish(liveItems);
+   receiptsReady=true;
+   if(livePopups)realtime.entrance?.update(livePopups,receipt?.popups||{});
+   clearTimeout(receiptRetryTimer);if(liveItems)publish(liveItems);
   }catch{
    if(token!==epoch||uid!==getUid())return;
    // Deliver the message even if read-status loading fails; retry without hiding new notices.
@@ -32,10 +37,13 @@ export function createAnnouncementNotifications(call,getUid,onChange,realtime=nu
    unsubscribe=realtime.subscribe(config=>{
     if(token!==epoch||uid!==getUid())return;
     liveItems=Object.values(config?.items||{}).filter(i=>i&&typeof i.id==='string'&&Number.isSafeInteger(i.revision)&&i.expiresAt>now()).sort((a,b)=>b.createdAt-a.createdAt||a.id.localeCompare(b.id));
-    if(receiptsReady||!liveItems.length)publish(liveItems);else void loadReceipts();
+    livePopups=config?.popups||{};
+    if(receiptsReady||!hasPopups())realtime.entrance?.update(livePopups);
+    if(receiptsReady||!liveItems.length)publish(liveItems);
+    if(!receiptsReady)void loadReceipts();
    },()=>{
     if(token!==epoch||uid!==getUid())return;
-    unsubscribe?.();unsubscribe=null;liveItems=null;liveRetryAt=Date.now()+60000;
+    unsubscribe?.();unsubscribe=null;liveItems=null;livePopups=null;realtime.entrance?.update({});liveRetryAt=Date.now()+60000;
     // Keep the previous callable path available during rollout or permission failures.
     void refresh();
    });
@@ -101,7 +109,7 @@ export function createAnnouncementNotifications(call,getUid,onChange,realtime=nu
   }
   updateCountdowns();
  }
- function reset(){clearTimeout(countdownTimer);countdowns.clear();readRequests.clear();epoch++;unsubscribe?.();unsubscribe=null;liveItems=null;liveRetryAt=0;receiptPending=null;receiptsReady=false;clearTimeout(receiptRetryTimer);viewed.clear();items=[];loadedAt=0;pending=null;offset=0;clearTimeout(expiryTimer);dialog?.close();dialog?.remove();dialog=null;onChange()}
+ function reset(){livePopups=null;realtime?.entrance?.reset();clearTimeout(countdownTimer);countdowns.clear();readRequests.clear();epoch++;unsubscribe?.();unsubscribe=null;liveItems=null;liveRetryAt=0;receiptPending=null;receiptsReady=false;clearTimeout(receiptRetryTimer);viewed.clear();items=[];loadedAt=0;pending=null;offset=0;clearTimeout(expiryTimer);dialog?.close();dialog?.remove();dialog=null;onChange()}
  // A live connection does not poll. The old interval is only a rollout/error fallback.
  const poll=()=>{if(!document.hidden&&!unsubscribe)void refresh()};setInterval(poll,300000);
  const resume=()=>{if(!document.hidden){updateCountdowns();void refresh()}};document.addEventListener('visibilitychange',resume);window.addEventListener('online',resume);window.addEventListener('focus',resume);

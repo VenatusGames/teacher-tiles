@@ -1,0 +1,131 @@
+/* Shared profile and menu navigation */
+#profile-signed-in .profile-shortcuts {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--card-gap);
+  margin-top:var(--card-gap);
+}
+.profile-shortcuts button {
+  display:flex;align-items:center;gap:12px;min-width:0;padding:20px 15px;
+  background:var(--surface-solid);color:var(--text);border:1px solid var(--border);
+  box-shadow:0 4px 0 color-mix(in srgb,var(--border) 65%,transparent);
+  border-radius:21px;text-align:left;cursor:pointer;font-size:clamp(14px,1.32vw,17px);
+  transition:transform .16s,border-color .16s;
+}
+.profile-shortcuts button:hover {transform:translateY(-2px);border-color:var(--accent)}
+.profile-shortcuts svg {flex:none;width:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.profile-shortcuts svg:first-child {
+  width:40px;height:40px;padding:9px;box-sizing:border-box;border-radius:14px;
+  color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)
+}
+.profile-shortcuts svg:last-child {margin-left:auto;color:var(--muted)}
+.profile-shortcuts button:nth-child(1) {--accent:#e35370}
+.profile-shortcuts button:nth-child(2) {--accent:#2875da}
+.profile-shortcuts button:nth-child(3) {--accent:#8656df}
+.profile-shortcuts button:nth-child(4) {--accent:#159783}
+
+#settings-modal {
+  --gutter:clamp(14px,3vw,52px);
+  --inset:max(var(--gutter), (100vw - 1250px)/2);
+  padding:0;grid-template:minmax(0,1fr)/minmax(0,1fr);
+}
+#settings-modal .settings-modal__backdrop {display:none}
+#settings-modal .settings-panel {
+  display:flex;flex-direction:column;overflow:hidden;min-height:0;max-height:none;max-width:none;
+  height:100%;width:100%;border:0;border-radius:0;box-shadow:none;background:var(--surface-soft);
+  animation:none;
+}
+#settings-modal .settings-panel__header {
+  flex:none;height:auto;min-height:0;padding:15px var(--inset);
+  background:var(--surface-solid);border-bottom:1px solid var(--border)
+}
+#settings-modal .settings-panel__brand {gap:13px}
+#settings-modal .settings-panel__brand strong {font-size:clamp(19px,2.1vw,28px);letter-spacing:-.035em}
+#settings-modal .settings-panel__mark {width:42px;height:42px;background:transparent;border:0;box-shadow:none}
+#settings-modal .settings-panel__mark svg {width:32px;height:32px}
+#settings-modal .settings-panel__layout {
+  flex:1;min-height:0;display:grid;grid-template-columns:244px minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  padding-inline:var(--inset);gap:clamp(16px,2.4vw,36px);
+  background-image:radial-gradient(color-mix(in srgb,var(--muted) 11%,transparent) .85px,transparent 1px);
+  background-size:18px 18px;
+}
+#settings-modal .settings-nav {
+  align-self:start;display:flex;flex-direction:column;gap:6px;
+  margin-block:28px;max-height:calc(100% - 56px);overflow:auto;scrollbar-width:thin;
+  padding:10px;box-sizing:border-box;
+}
+#settings-modal .settings-nav__item {
+  height:auto;min-height:51px;flex:none;padding:10px 12px;gap:12px;justify-content:start;
+  color:var(--text);font-size:15px;border:1px solid transparent;box-shadow:none;transform:none;border-radius:14px
+}
+#settings-modal .settings-nav__item:hover {background:var(--surface-soft)}
+#settings-modal .settings-nav__item.is-active {
+  background:color-mix(in srgb,#4386fa 14%,var(--surface-solid));color:color-mix(in srgb,#2774f0 76%,var(--text));
+}
+#settings-modal .settings-nav__icon {width:26px;height:26px;flex:none;display:grid;place-items:center}
+#settings-modal .settings-panel__content {
+  min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:28px 5px 44px;
+}
+#settings-modal .settings-pane {min-width:0;margin:0 auto;max-width:none}
+#settings-modal .settings-pane[hidden] {display:none}
+#settings-modal .settings-page-heading {margin:0 0 20px}
+#settings-modal .settings-page-heading>span {display:none}
+#settings-modal .settings-page-heading h2 {font-size:clamp(22px,2.1vw,30px);letter-spacing:-.04em;margin:0}
+#settings-modal :is(.settings-updates-heading,.settings-pane--community .settings-page-heading) h2 {display:none}
+#settings-modal .settings-page-heading:has(>h2:only-child),
+#settings-modal .settings-page-heading--preferences {margin:0}
+#settings-modal .settings-page-heading p {margin:0;color:var(--muted);line-height:1.5}
+#settings-modal :is(.settings-nav,.community-section,.community-news,.settings-card,.help-section,.settings-contact-card,.terms-document,.settings-pane--updates .settings-feed-shell) {
+  background:var(--surface-solid);border:1px solid var(--border);border-radius:22px;
+  box-shadow:0 4px 0 color-mix(in srgb,var(--border) 60%,transparent);
+}
+#settings-modal :is(.community-news,.community-section,.help-section,.terms-document,.settings-contact-card,.settings-pane--updates .settings-feed-shell) {
+  padding:clamp(15px,1.65vw,24px);
+}
+#settings-modal .community-layout {grid-template-columns:minmax(0, .86fr) minmax(0, 1.14fr);gap:20px}
+#settings-modal .community-left {gap:20px}
+#settings-modal .community-news:focus {outline:none}
+#settings-modal .community-news .settings-feed-shell {background:transparent;border:0;box-shadow:none}
+#settings-modal :is(.community-news,.community-section)>h3 {font-size:21px;letter-spacing:-.03em}
+#settings-modal .community-news .settings-feed-content {max-height:max(320px,calc(100dvh - 235px));padding:0 5px}
+#settings-modal .settings-pane--updates .settings-feed-content {max-height:none;overflow:visible;padding:0}
+#settings-modal :is(.settings-pane--contact,.settings-pane--terms,.settings-pane--updates) {max-width:880px}
+#settings-modal .terms-document {line-height:1.65;max-height:none}
+#settings-modal .terms-document article {padding:16px 0;margin:0;background:none;border:0;border-bottom:1px solid var(--border);border-radius:0}
+#settings-modal .terms-document article:last-child {border:0}
+#settings-modal .settings-card {margin-top:0}
+#settings-modal .settings-card__title {background:var(--surface-soft)}
+#settings-modal .settings-card__title strong {font-size:19px}
+#settings-modal .settings-pane[data-settings-pane=settings].is-active {display:grid;align-items:start;gap:18px}
+#settings-modal .settings-pane[data-settings-pane=settings]>.settings-page-heading {display:none}
+#settings-modal .support-tabs {gap:8px;flex-wrap:wrap}
+#settings-modal .contact-field :is(input,textarea,select) {border-radius:13px;background:var(--surface-soft)}
+#settings-modal .help-section {margin:0 0 18px}
+@media(min-width:1250px){
+  #settings-modal .settings-pane[data-settings-pane=settings].is-active {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #settings-modal .settings-pane[data-settings-pane=settings]>:not(.settings-card) {grid-column:1/-1;margin:0}
+  #settings-modal .settings-pane[data-settings-pane=settings]>.settings-card {align-self:stretch}
+  #settings-modal .settings-pane[data-settings-pane=settings]>.settings-card:not([hidden]) {display:flex;flex-direction:column}
+  #settings-modal .settings-card .settings-row {flex:1}
+  #settings-modal .settings-row--range {display:grid;grid-template-columns:1fr;gap:8px}
+  #settings-modal .settings-range-control {width:100%;min-width:0;grid-template-columns:minmax(0,1fr) 50px}
+  #settings-modal .settings-range-control input {width:100%}
+
+}
+@media(max-width:1050px){
+  #profile-signed-in .profile-shortcuts {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #settings-modal .settings-panel__layout {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0;padding:0}
+  #settings-modal .settings-panel__header {padding-block:10px}
+  #settings-modal .settings-panel .settings-nav {margin:0;max-height:none;flex-direction:row;overflow-x:auto;padding:7px var(--gutter);border-radius:0;border-width:0 0 1px;box-shadow:none;scrollbar-width:none}
+  #settings-modal .settings-nav__item {width:auto;min-height:42px;white-space:nowrap;font-size:14px;padding:7px 10px;gap:6px}
+  #settings-modal .settings-panel__content {padding:20px var(--gutter) 32px}
+}
+@media(max-width:760px){
+  #settings-modal .community-layout {grid-template-columns:minmax(0,1fr)}
+  #settings-modal .community-news {grid-row:1}
+  #settings-modal .settings-nav__item {font-size:13px}
+  .profile-shortcuts button {flex-direction:column;align-items:start;gap:8px;position:relative;padding:12px;font-size:14px}
+  .profile-shortcuts svg:last-child {position:absolute;right:12px;top:22px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #settings-modal .settings-pane.is-active {animation:menu-page-in .2s ease-out}
+}
+@keyframes menu-page-in {from{transform:translateY(5px);opacity:.55}}
