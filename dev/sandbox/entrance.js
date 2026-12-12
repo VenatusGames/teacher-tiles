@@ -1,7 +1,7 @@
 import {el} from '../community/shared.js?v=20261021-banner-library';
-import {popupCard} from '../support/entrance.js?v=20261211-gallery';
-import {createDesigner} from './popup-designer.js?v=20261211-gallery';
-import {artFor} from '../support/popup-art.js?v=20261211-gallery';
+import {popupCard} from '../support/entrance.js?v=20261211-layout';
+import {createDesigner} from './popup-designer.js?v=20261211-layout';
+import {artFor} from '../support/popup-art.js?v=20261211-layout';
 
 const templates = [
   ['sale','Sales','berry','A little treat for your board','Our sale is live! Open the Shop to see which classroom favorites are on sale.'],
@@ -25,6 +25,7 @@ export function entrancePanel(request) {
           <div class="popup-tools">
             <nav aria-label="Design tools">
               <button type="button" data-design-tab="content">Message &amp; Gallery</button>
+              <button type="button" data-design-tab="layout">Layout</button>
               <button type="button" data-design-tab="graphics">Graphics</button>
             </nav>
             <div class="popup-inspector" hidden>
@@ -39,15 +40,31 @@ export function entrancePanel(request) {
             </div>
             <div class="popup-fields">
               <section data-design-pane="content">
-                <label>Pop-Up Title<input name="heading" maxlength="90" required></label>
-                <label>Description<textarea name="message" maxlength="1200" rows="4" required></textarea></label>
+                <label>Pop-Up Title<input name="heading" maxlength="90"></label>
+                <label>Description<textarea name="message" maxlength="1200" rows="4"></textarea></label>
                 <fieldset><legend>Accent Color</legend></fieldset>
                 <label class="popup-icon-toggle popup-switch"><input type="checkbox" name="icon" role="switch"> Show Header Icon</label>
                 <div class="popup-image"></div>
                 <div class="popup-slides"></div>
-                <label class="popup-placement">Gallery Position
-                  <select name="placement"><option value="top">Above Title</option><option value="middle">Below Title</option><option value="bottom">Below Description</option></select>
+                <p>Move the gallery and show or hide sections in Layout.</p>
+              </section>
+              <section data-design-pane="layout" hidden>
+                <label class="popup-switch"><input name="wide" type="checkbox" role="switch"> Wide Pop-Up</label>
+                <label>Minimum Height <output data-height></output>
+                  <input name="canvasHeight" type="range" min="0" max="140" step="5">
                 </label>
+                <div class="popup-align">
+                  <label>Align Text<select name="align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+                  <label>Content Position<select name="position"><option value="flex-start">Top</option><option value="center">Center</option><option value="flex-end">Bottom</option></select></label>
+                </div>
+                <strong>Content Blocks</strong>
+                <div class="popup-block-list"></div>
+                <div class="popup-add-blocks">
+                  <button type="button" data-add-block="heading">+ Heading</button>
+                  <button type="button" data-add-block="text">+ Text</button>
+                  <button type="button" data-add-block="space">+ Space</button>
+                  <button type="button" data-add-block="divider">+ Divider</button>
+                </div>
               </section>
               <section data-design-pane="graphics" hidden>
                 <p>Drag onto the preview or tap to add. Select a graphic to adjust it.</p>
@@ -97,6 +114,7 @@ export function entrancePanel(request) {
       ...designer.values(), color:fields.color.value, active:fields.active.checked};
   }
   function preview() {
+    if (!busy) feedback.textContent = '';
     const card = popupCard(values(),designer.options());
     const foot = el('footer');
     const button = el('button','','Got it!');
@@ -135,7 +153,7 @@ export function entrancePanel(request) {
         edit.onclick = () => open(item);
         toggle.onclick = () => save({...item,active:!active});
         remove.onclick = () => {
-          if (confirm('Delete “'+item.title+'” permanently?')) save(item,true);
+          if (confirm('Delete “'+(item.title || item.message.slice(0,50) || 'this pop-up')+'” permanently?')) save(item,true);
         };
         actions.append(edit,toggle,remove);
         widget.append(popupCard(item),actions);
@@ -154,6 +172,12 @@ export function entrancePanel(request) {
     const output = dialog.open ? feedback : status;
     const {id,revision,title,message,color,kind,image,active} = item;
     const input = {action:remove?'deletePopup':'savePopup',id,expectedRevision:revision,title,message,color,kind,image,active,...artFor(item)};
+    const visible = input.layout.blocks.some(block =>
+      block.text?.trim() || (block.visible && ['title','message'].includes(block.type) && input[block.type].trim()));
+    if (!remove && !visible && !input.gallery.length && !input.graphics.length) {
+      output.textContent = 'Add visible text, an image or a graphic before saving.';
+      return;
+    }
     const payload = JSON.stringify(input);
     if (retry?.payload !== payload) retry = {payload,requestId:crypto.randomUUID()};
     lock(true);
@@ -163,6 +187,10 @@ export function entrancePanel(request) {
       if (token !== epoch) return;
       if (!remove && !Array.isArray(result.item?.gallery)) {
         output.textContent = 'Only the cover image was saved. Update the dev Functions build to save the full design.';
+        return;
+      }
+      if (!remove && !result.item?.layout) {
+        output.textContent = 'Layout was not saved. Update dev Functions before editing pop-ups.';
         return;
       }
       retry = null;

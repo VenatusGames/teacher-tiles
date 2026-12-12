@@ -62,3 +62,15 @@
 }
 @keyframes entrance-in {from{opacity:0;transform:translateY(10px) scale(.94)}}
 @keyframes entrance-tilt {from{transform:rotate(-30deg) scale(.5)}60%{transform:rotate(6deg) scale(1.07)}}
+
+.entrance-card {container-type:inline-size}
+.entrance-card [hidden] {display:none!important}
+.entrance-dialog:has(.entrance-wide) {width:min(740px,94vw)}
+.entrance-design {display:flex;flex-direction:column}
+.entrance-design>.entrance-gallery {width:100%}
+.entrance-block {white-space:pre-wrap;font-size:16px;line-height:1.45}
+.entrance-heading {font-size:21px;font-weight:750;color:var(--ink);line-height:1.25}
+.entrance-copy :is(.entrance-text,.entrance-heading) {margin-block:10px}
+.entrance-divider {margin:16px 0;height:2px;background:var(--wash);border-radius:2px}
+.entrance-card footer {z-index:4}
+.entrance-dialog .entrance-card {overflow:clip}

@@ -682,12 +682,11 @@ function keepTileMenuOnScreen(){
 }
 
 function menuCategoryLabel(category){
-  if(category.startsWith('holiday:'))return menuHolidays[Number(category.split(':')[1])]||'HOLIDAY TILES';
-  if(category==='music')return 'MUSIC';
-  if(category==='misc')return 'MISC';
-  if(category==='art')return 'ART';
-  if(category==='holidays')return 'HOLIDAY TILES';
-  return translateAppText(category==='all'?'context.all':`context.cat.${category}`);
+  if(category.startsWith('holiday:'))return menuHolidays[Number(category.slice(8))];
+  if(category==='classconnect')return 'ClassConnect';
+  if(category==='pbis'||category==='sel')return category.toUpperCase();
+  const text=menu.querySelector('[data-category-drawer-filter="'+category+'"]')?.textContent.trim()||category;
+  return text.toLowerCase().replace(/(^|\s)\p{L}/gu,c=>c.toUpperCase());
 }
 
 function normalizeMenuSearch(value=''){
@@ -695,50 +694,112 @@ function normalizeMenuSearch(value=''){
 }
 
 function menuItemPassesGrade(item){return item.dataset.tileDisabled!=='true'&&(window.TeacherTilesTileFilters?.matches(item)??true);}
-function menuCategoryHasMatches(category){
- if(category==='all'||(!window.TeacherTilesTileFilters?.active&&!menuItems.some(item=>item.dataset.tileDisabled==='true')))return true;
- return menuItems.some(item=>{if(!menuItemPassesGrade(item))return false;const categories=(item.dataset.category||'').split(/\s+/);
- if(category==='favorites')return menuFavorites.has(menuItemKey(item));
- return category==='holidays'?categories.some(c=>c.startsWith('holiday:')):categories.includes(category);});
+function menuTileMatches(item,id){
+  if(id==='favorites')return menuFavorites.has(menuItemKey(item));
+  return (item.dataset.category||'').split(/\s+/).includes(id);
 }
 
-function renderMenuCategoryPins(){
-  menuPinnedCategories.delete('holidays');
-  const rail=menu.querySelector('.context-menu__category-drawer-grid');
-  const sidebar=menu.querySelector('.context-menu__category-drawer'),savedScroll=sidebar.scrollTop;
-  const ordered=[...menuCategoryOrder.filter(id=>menuPinnedCategories.has(id)),...[...menuPinnedCategories].filter(id=>id.startsWith('holiday:')),...['favorites','all'].filter(id=>!menuPinnedCategories.has(id)),...menuCategoryOrder.filter(id=>!['all','favorites','holidays'].includes(id)&&!menuPinnedCategories.has(id)),...(!menuPinnedCategories.has('holidays')?['holidays']:[])];
-  const fragment=document.createDocumentFragment();
-  for(const id of ordered){
-    if(!menuCategoryHasMatches(id))continue;
-    let button=menuDrawerFilters.find(item=>item.dataset.categoryDrawerFilter===id);
-    if(!button&&id.startsWith('holiday:')){button=document.createElement('button');button.type='button';button.className='context-menu__filter';button.textContent=menuCategoryLabel(id).toUpperCase();button.classList.toggle('is-active',activeMenuCategory===id);button.addEventListener('click',event=>{event.stopPropagation();menuSearch.value='';setMenuCategory(id)})}
-    if(!button)continue;
-    if(['holidays','classconnect'].includes(id)&&!button.querySelector('.context-menu__holiday-crown')){const crown=document.createElementNS('http://www.w3.org/2000/svg','svg');crown.classList.add('context-menu__holiday-crown');crown.setAttribute('viewBox','0 0 48 48');crown.setAttribute('aria-label','Subscription required');crown.innerHTML='<use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/>';button.append(crown);}
-    const row=document.createElement('div');row.className='context-menu__category-row';row.appendChild(button);
-    const nested=!['all','favorites','holidays'].includes(id)&&!menuPinnedCategories.has(id);
-    if(nested){row.classList.add('context-menu__category-row--nested');row.hidden=!menuAllExpanded}
-    if(['all','holidays'].includes(id)){
-      row.classList.add('context-menu__category-parent');
-      const expanded=id==='all'?menuAllExpanded:menuHolidaysExpanded;
-      const disclosure=document.createElement('button');disclosure.type='button';disclosure.className='context-menu__disclosure';disclosure.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg>';disclosure.setAttribute('aria-expanded',String(expanded));disclosure.setAttribute('aria-label',`${expanded?'Collapse':'Expand'} ${menuCategoryLabel(id)}`);
-      disclosure.addEventListener('click',event=>{event.stopPropagation();if(id==='all')menuAllExpanded=!menuAllExpanded;else menuHolidaysExpanded=!menuHolidaysExpanded;renderMenuCategoryPins()});row.appendChild(disclosure);
+function menuHasSubscription(){
+  const state=window.TeacherTilesAccount?.state;
+  return Boolean(state?.subscriptionActive||state?.subscriptionOverride);
+}
+function menuViewKey(){return menuGroup?.id||'home';}
+function browseMenu(group,category='all',back=false){
+  const list=menu.querySelector('.context-menu__list');
+  if(!back)menuScrollPositions.set(menuViewKey(),list.scrollTop);
+  menuGroup=group;
+  menuSearch.value='';
+  setMenuCategory(category);
+  if(back)list.scrollTop=menuScrollPositions.get(menuViewKey())||0;
+  (menuBack.hidden?menuSearch:menuBack).focus({preventScroll:true});
+}
+function backInMenu(){
+  if(menuSearch.value){clearMenuSearch();menuSearch.focus();return;}
+  browseMenu(activeMenuCategory!=='all'&&menuGroup?.children?menuGroup:null,'all',true);
+}
+function menuGlyph(path){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+}
+// Consistent line art, independent of which tiles pass the current filters.
+const menuSubjectSymbols={
+  accessibility:'M14 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM3 8l9 2 9-2m-9 2v5m0 0-4 7m4-7 4 7',
+  audio:'M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14',
+  classconnect:'M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2m0-18a4 4 0 0 1 0 8m2 3q4 1 4 6',
+  media:'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM10 8v8l6-4z',
+  text:'M4 8V4h16v4m-8-4v16m-4 0h8',
+  time:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 3',
+  tools:'M21 4l-5 5-2-2 5-5a6 6 0 0 0-8 8l-8 8a2 2 0 0 0 3 3l8-8a6 6 0 0 0 7-9Z',
+  basics:'M3 3h7v7H3zM3 14h7v7H3zM14 14h7v7h-7zM17 3v7m-3-3.5h7',
+  planning:'M5 4h15v17H5zM9 4v17M3 8h3m-3 5h3m-3 4h3m6-9h5m-5 4h3',
+  misc:'M8 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM13 9l4-7 4 7zM2 14h7v7H2zm11 3 4-4 4 4-4 4z',
+  art:'M12 2a10 10 0 0 0 0 20c4 0-1-6 4-6 8 0 7-14-4-14ZM7 10h.3M11 6.8h.3M16 8h.3M6.5 14.5h.3',
+  geography:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2c-6 4-6 16 0 20 6-4 6-16 0-20Z',
+  language:'M2 5h12M8 2v3M3 17q8-4 9-12M5 9l5 6m2 6 5-12 5 12m-8-4h6',
+  literacy:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  math:'M3 7h7M6.5 3.5v7M14 7h7M4 15l5 5m0-5-5 5m10-4h7m-7 4h7',
+  music:'M9 17V6l11-3v12M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0Zm11-2a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0Z',
+  pbis:'M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM7 16l-1 6 6-2 6 2-1-6M9 10l2 2 4-4',
+  science:'M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',
+  sel:'M12 21 4 13C-3 5 7-1 12 6c5-7 15-1 8 7Z',
+  'holiday:0':'M12 2 6 9h3l-5 6h3l-5 5h20l-5-5h3l-5-6h3ZM12 20v2',
+  'holiday:1':'M12 2v19m-5 0h10M3 6q0 11 9 11t9-11M6 6q0 8 6 8t6-8M9 6q0 5 3 5t3-5',
+  'holiday:2':'M3 20V11a9 9 0 0 1 18 0v9l-5-3-4 4-4-4zM9 10v1m6-1v1',
+  'holiday:3':'M12 21 4 13C-3 5 7-1 12 6c5-7 15-1 8 7Z',
+  'holiday:4':'M12 12C1 4 9 0 12 4c3-4 11 0 0 8 8-11 12-3 8 0 4 3 0 11-8 0-8 11-12 3-8 0-4-3 0-11 8 0Zm0 0q0 7 4 10',
+  'holiday:5':'M4 21 16 9M6 19C-2 4 14 6 21 2c-2 7 1 23-15 17Zm5-5V9m0 5h5'
+};
+function menuCategoryGrid(items){
+  const nav=document.createElement('nav');
+  nav.className='tile-browser-grid';
+  nav.setAttribute('aria-label',menuGroup?'Subcategories':'Tile categories');
+  const counts=new Map();
+  for(const item of items)for(const id of item.dataset.category.split(/\s+/))counts.set(id,(counts.get(id)||0)+1);
+  const filtered=window.TeacherTilesTileFilters?.active||menuItems.some(item=>item.dataset.tileDisabled==='true');
+  function add(group,id){
+    const child=!!id;
+    const key=id||group.id;
+    const label=child?menuCategoryLabel(id):group.label;
+    const wrap=document.createElement('div');
+    wrap.className='tile-browser-choice';
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.browse=key;
+    button.className='tile-browser-button';
+    const picture=document.createElement('span');
+    picture.className='tile-browser-symbol';
+    picture.innerHTML=menuGlyph(menuSubjectSymbols[key]||group.path);
+    const name=document.createElement('span');
+    name.textContent=label;
+    button.append(picture,name);
+    button.onclick=()=>browseMenu(group,child?id:group.children?'all':key);
+    wrap.append(button);
+    if(child){
+      const pin=document.createElement('button');
+      const pinned=menuPinnedCategories.has(id);
+      pin.type='button';pin.dataset.categoryPin=id;
+      pin.title=(pinned?'Unpin ':'Pin ')+label;
+      pin.setAttribute('aria-label',pin.title);
+      pin.setAttribute('aria-pressed',String(pinned));
+      pin.innerHTML=menuGlyph('M9 3h10l-2 3v5l3 3H8l3-3V6zM14 14v7');
+      wrap.append(pin);
     }
-    if(!['all','holidays'].includes(id)){
-      const pin=document.createElement('button');pin.type='button';pin.className='context-menu__pin';pin.dataset.categoryPin=id;
-      pin.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 3 6 0-1 7 4 4H6l4-4zM12 14v7"/></svg>';
-      const pinned=menuPinnedCategories.has(id);pin.setAttribute('aria-pressed',String(pinned));pin.setAttribute('aria-label',`${pinned?'Unpin':'Pin'} ${menuCategoryLabel(id)}`);pin.title=pin.getAttribute('aria-label');row.appendChild(pin);
+    nav.append(wrap);
+  }
+  if(menuGroup){
+    for(const id of menuGroup.children)if(counts.has(id)||!filtered)add(menuGroup,id);
+  }else{
+    for(const group of menuGroups){
+      if(group.id==='free'&&menuHasSubscription())continue;
+      if(group.children&&filtered&&!group.children.some(id=>counts.has(id)))continue;
+      add(group);
     }
-    if(id==='all'&&fragment.childElementCount){const divider=document.createElement('div');divider.className='context-menu__favorites-divider';divider.setAttribute('role','separator');fragment.appendChild(divider)}
-    fragment.appendChild(row);
-    if(id==='holidays'){
-      const children=document.createElement('div');children.className='context-menu__holiday-children';children.hidden=!menuHolidaysExpanded;
-      for(const [index,name] of menuHolidays.entries()){if(!menuCategoryHasMatches(`holiday:${index}`))continue;const child=document.createElement('button');child.type='button';child.className='context-menu__holiday-child';child.textContent=name;child.classList.toggle('is-active',activeMenuCategory===`holiday:${index}`);child.addEventListener('click',event=>{event.stopPropagation();menuSearch.value='';setMenuCategory(`holiday:${index}`);renderMenuCategoryPins()});const row=document.createElement('div');row.className='context-menu__category-row';const pin=document.createElement('button');pin.type='button';pin.className='context-menu__pin';pin.dataset.categoryPin=`holiday:${index}`;pin.setAttribute('aria-pressed',String(menuPinnedCategories.has(`holiday:${index}`)));pin.setAttribute('aria-label',`Pin ${name}`);pin.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 3 6 0-1 7 4 4H6l4-4zM12 14v7"/></svg>';row.append(pin,child);if(!menuPinnedCategories.has(`holiday:${index}`))children.appendChild(row)}
-      fragment.appendChild(children);
+    for(const id of menuPinnedCategories){
+      const group=menuGroups.find(entry=>entry.children?.includes(id));
+      if(group&&counts.has(id))add(group,id);
     }
   }
-  rail.replaceChildren(fragment);sidebar.scrollTop=savedScroll;
+  return nav;
 }
-
 function syncMenuResetSize(){
   const width=parseFloat(menu.style.getPropertyValue('--tile-menu-width'))||620,height=parseFloat(menu.style.getPropertyValue('--tile-menu-height'))||530;
   menuResetSize.hidden=Math.abs(width-620)<1&&Math.abs(height-530)<1;
@@ -777,96 +838,63 @@ function applyMenuView(){
     menu.querySelector('.context-menu__list').replaceChildren(grid,menuNoResults);return;
   }
 
-  if(!menuCategoryHasMatches(activeMenuCategory)){setMenuCategory('all');return;}
-  const query=normalizeMenuSearch(menuSearch?.value);
-  const searching=Boolean(query);
-  menu.classList.toggle('is-searching',searching);
-  menuSearchClear?.classList.toggle('is-visible',searching);
+  const query=normalizeMenuSearch(menuSearch.value);
+  const searching=!!query;
   const list=menu.querySelector('.context-menu__list');
-  // Search continues to cover the entire catalog, as in the original menu.
-  const regularCategories=menuCategoryOrder.filter(category=>!['all','favorites','holidays'].includes(category));
-  const holidayCategories=menuHolidays.map((_,i)=>`holiday:${i}`);
-  let categories=searching?[...regularCategories,...holidayCategories]:activeMenuCategory==='all'?regularCategories:activeMenuCategory==='holidays'?holidayCategories:[activeMenuCategory];
-  if(searching){
-    const categoryRank=category=>Math.min(...menuItems.filter(item=>(item.dataset.category||'').split(/\s+/).includes(category)).map(item=>{
-      const searchable=normalizeMenuSearch([item.querySelector('strong')?.textContent,item.querySelector('small')?.textContent,item.dataset.module,item.dataset.category,item.dataset.searchAliases].join(' '));
-      return searchable.includes(query)?menuSearchRank(item,query):Infinity;
-    }));
-    const timerSearch=/^timers?$/.test(query);
-    const categorySearchPriority=category=>timerSearch&&category==='time'?-1:0;
-    categories=[...categories].sort((a,b)=>categorySearchPriority(a)-categorySearchPriority(b)||categoryRank(a)-categoryRank(b)||menuCategoryLabel(a).localeCompare(menuCategoryLabel(b),undefined,{sensitivity:'base',numeric:true}));
+  const items=menuItems.filter(menuItemPassesGrade);
+  if(menuGroup?.id==='free'&&menuHasSubscription()){
+    menuGroup=null;activeMenuCategory='all';
   }
-  const fragment=document.createDocumentFragment();
-  const included=new Set();
-  let visibleCount=0;
-  menuItems.forEach(item=>{item.hidden=true});
-  const passes=[!searching&&activeMenuCategory==='favorites'];
-  for(const favoritesOnly of passes){
-    const collection=document.createElement('div');collection.className='context-menu__collection';
-    if(favoritesOnly)collection.classList.add('context-menu__collection--favorites');
-    if(favoritesOnly&&activeMenuCategory==='all'){
-      const title=document.createElement('h2');title.textContent=menuCategoryLabel('favorites');collection.appendChild(title);
+  const categories=!searching&&activeMenuCategory==='all';
+  const home=categories&&!menuGroup;
+  menuBack.hidden=menuHeading.hidden=home;
+  menuHomeTitle.hidden=!home;
+  menuHeading.textContent=searching?'Search Results':categories?menuGroup?.label||'':menuCategoryLabel(activeMenuCategory);
+  menuBack.setAttribute('aria-label',searching?'Clear search':categories||!menuGroup?.children?'Back to categories':'Back to '+menuGroup.label);
+  menu.classList.toggle('is-searching',searching);
+  menuSearchClear.classList.toggle('is-visible',searching);
+  const hidden=document.createElement('div');
+  hidden.hidden=true;
+  const content=categories?menuCategoryGrid(items):document.createElement('div');
+  const visible=new Set();
+  if(!categories){
+    content.className='context-menu__tile-grid';
+    const matches=items.filter(item=>{
+      if(!searching)return menuTileMatches(item,activeMenuCategory);
+      const tags=item.dataset.category.split(/\s+/).map(menuCategoryLabel);
+      return normalizeMenuSearch([item.querySelector('strong')?.textContent,item.querySelector('small')?.textContent,
+        item.dataset.module,item.dataset.category,item.dataset.searchAliases,...tags].join(' ')).includes(query);
+    });
+    const basics=['sticky','draw','textbubble','richtext','timer','clock','image','calculator'];
+    const names=new Map(matches.map(item=>[item,item.querySelector('strong')?.textContent||'']));
+    const rank=item=>searching?menuSearchRank(item,query):activeMenuCategory==='basics'?basics.indexOf(item.dataset.module):0;
+    matches.sort((a,b)=>rank(a)-rank(b)||names.get(a).localeCompare(names.get(b),undefined,{sensitivity:'base',numeric:true}));
+    for(const item of matches){
+      visible.add(item);
+      item.hidden=false;
+      const wrap=document.createElement('div');wrap.className='context-menu__card-wrap';
+      const star=document.createElement('button');star.type='button';star.className='context-menu__favorite';
+      const id=menuItemKey(item),favorite=menuFavorites.has(id);
+      star.dataset.tileFavorite=id;star.textContent=favorite?'★':'☆';
+      star.setAttribute('aria-pressed',String(favorite));
+      star.title=(favorite?'Remove ':'Add ')+names.get(item)+(favorite?' from':' to')+' favorites';
+      star.setAttribute('aria-label',star.title);wrap.append(item,star);content.append(wrap);
     }
-    let collectionCount=0;
-    for(const category of categories){
-      const matches=menuItems.filter(item=>{
-        const searchable=[item.querySelector('strong')?.textContent,item.querySelector('small')?.textContent,item.dataset.module,item.dataset.category,item.dataset.searchAliases].join(' ').toLowerCase().replace(/[-‐‑–—]/g,' ');
-        return menuItemPassesGrade(item)&&(!searching||!included.has(item))&&(favoritesOnly?menuFavorites.has(menuItemKey(item)):(item.dataset.category||'').split(/\s+/).includes(category))&&(!searching||searchable.includes(query));
-      });
-      const basicsOrder=['sticky','draw','textbubble','richtext','timer','clock','image','calculator'];
-      matches.sort((a,b)=>searching
-        ? menuSearchRank(a,query)-menuSearchRank(b,query)||(a.querySelector('strong')?.textContent||'').localeCompare(b.querySelector('strong')?.textContent||'',undefined,{sensitivity:'base',numeric:true})
-        : category==='basics'
-          ? basicsOrder.indexOf(a.dataset.module)-basicsOrder.indexOf(b.dataset.module)
-          : (a.querySelector('strong')?.textContent||'').localeCompare(b.querySelector('strong')?.textContent||'',undefined,{sensitivity:'base',numeric:true}));
-      if(!matches.length)continue;
-      const section=document.createElement('section');section.className='context-menu__section';
-      const heading=document.createElement('h3');heading.textContent=menuCategoryLabel(category);
-      const grid=document.createElement('div');grid.className='context-menu__tile-grid';
-      matches.forEach(item=>{
-        const card=included.has(item)?item.cloneNode(true):item;included.add(item);card.hidden=false;
-        const wrap=document.createElement('div');wrap.className='context-menu__card-wrap';
-        const star=document.createElement('button');star.type='button';star.className='context-menu__favorite';
-        const id=menuItemKey(item),favorite=menuFavorites.has(id),name=item.querySelector('strong')?.textContent;
-        star.dataset.tileFavorite=id;star.textContent=favorite?'★':'☆';
-        star.setAttribute('aria-pressed',String(favorite));star.setAttribute('aria-label',`${favorite?'Remove':'Add'} ${name} ${favorite?'from':'to'} favorites`);
-        star.title=star.getAttribute('aria-label');wrap.append(card,star);grid.appendChild(wrap);visibleCount++;collectionCount++;
-      });
-      section.append(heading,grid);collection.appendChild(section);
-    }
-    if(favoritesOnly&&activeMenuCategory==='all'&&!collectionCount){
-      const hint=document.createElement('p');hint.className='context-menu__favorites-hint';hint.textContent='Star a tile to keep it here.';collection.appendChild(hint);
-    }
-    fragment.appendChild(collection);
   }
-  // Retain hidden buttons in the DOM for localization and catalog integrations.
-  const hidden=document.createElement('div');hidden.hidden=true;
-  menuItems.filter(item=>!included.has(item)).forEach(item=>hidden.appendChild(item));
-  fragment.appendChild(hidden);
-  menuNoResults.hidden=visibleCount>0;
-  menuNoResults.querySelector('strong').textContent=searching?translateAppText('context.none'):menuCategoryLabel(activeMenuCategory);
-  menuNoResults.querySelector('small').textContent=window.TeacherTilesTileFilters?.active?'No matching tiles. Try another grade level or clear the filter.':searching?translateAppText('context.try'):activeMenuCategory.startsWith('holiday:')?'Coming soon':activeMenuCategory==='favorites'?'Star a tile to keep it here.':'No tiles here yet. Explore another category.';
-  fragment.appendChild(menuNoResults);
-  list.replaceChildren(fragment);list.scrollTop=0;
+  // The portal, localization, and metadata tools still read the original buttons.
+  for(const item of menuItems)if(!visible.has(item)){item.hidden=true;hidden.append(item);}
+  menuNoResults.hidden=content.childElementCount>0;
+  menuNoResults.querySelector('strong').textContent=searching?translateAppText('context.none'):menuHeading.textContent;
+  menuNoResults.querySelector('small').textContent=window.TeacherTilesTileFilters?.active?'Try another grade level or clear the filter.':
+    searching?translateAppText('context.try'):activeMenuCategory==='favorites'?'Star a tile to keep it here.':
+    activeMenuCategory==='free'?'Free tile selection coming soon.':'No tiles here yet.';
+  list.replaceChildren(content,hidden,menuNoResults);
+  list.scrollTop=0;
 }
 
 function setMenuCategory(category='all'){
-  activeMenuCategory=menuCategoryOrder.includes(category)||/^holiday:[0-5]$/.test(category)?category:'all';
-  const label=menuCategoryLabel(activeMenuCategory);
-  if(menuCategoryCycleLabel)menuCategoryCycleLabel.textContent=label;
-  if(menuCategoryCycle){
-    menuCategoryCycle.setAttribute('aria-label',`Current category: ${label}. Open category menu.`);
-  }
-  menuDrawerFilters.forEach(b=>{const active=b.dataset.categoryDrawerFilter===activeMenuCategory;b.classList.toggle('is-active',active);b.setAttribute('aria-pressed',String(active))});
-  renderMenuCategoryPins();
+  activeMenuCategory=category;
   applyMenuView();
-}
-
-function syncMenuCategoryDrawerLayout(){} // Sidebar uses responsive CSS layout.
-
-function setMenuCategoryDrawer(){
-  menu.classList.remove('has-category-drawer');
-  menuCategoryDrawer?.setAttribute('aria-hidden','false');
 }
 
 function clearMenuSearch(){
@@ -876,8 +904,6 @@ function clearMenuSearch(){
 }
 
 function closeMenu(){
-  setMenuCategoryDrawer(false);
-  if(menuCategoryDrawer)menuCategoryDrawer.scrollTop=0;
   menu.classList.remove('is-open');
   menu.setAttribute('aria-hidden','true');
 }
