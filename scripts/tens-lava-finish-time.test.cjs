@@ -41,9 +41,9 @@ assert.equal(await page.locator('.lavalamp-module').getAttribute('data-tile-skin
 assert.equal(await page.locator('.lavalamp-module').evaluate(m=>getComputedStyle(m).backgroundColor),'rgba(0, 0, 0, 0)');
 assert.equal(await page.locator('.lavalamp-module .tile-settings-panel>strong').textContent(),'Tile Settings');
 assert.equal(await page.locator('[data-shop-product="tile-skin-lavalamp-clear"]').count(),1);
-await page.evaluate(()=>{browseMenu(menuGroups.find(g=>g.id==='activities'));document.querySelector('[data-category-pin="misc"]').click()});
-assert(await page.evaluate(()=>menuPinnedCategories.has('misc')),'Misc can be pinned');
-await page.evaluate(()=>document.querySelector('[data-category-pin="misc"]').click());
+await page.evaluate(()=>{browseMenu(menuGroups.find(g=>g.id==='activities'));document.querySelector('[data-category-favorite="misc"]').click()});
+assert(await page.evaluate(()=>menuFavoriteCategories.has('misc')),'Misc can be favorited');
+await page.evaluate(()=>document.querySelector('[data-category-favorite="misc"]').click());
 
 await page.evaluate(()=>clearTeacherTilesBoard());
 await page.clock.install({time:new Date('2026-10-08T15:00:00Z')});

@@ -768,15 +768,16 @@ const menuHomeTitle=menu.querySelector('.context-menu__title');
 const menuHeading=menu.querySelector('.tile-browser-heading');
 const menuHolidays=['Christmas','Hanukkah','Halloween','Valentine’s Day','St. Patrick’s Day','Thanksgiving'];
 const menuGroups=[
-  {id:'free',label:'Free',path:'M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C2 9 5 0 9 4l3 5 3-5c4-4 7 5-3 5Z'},
+  {id:'favorites',label:'Favorites',path:'m12 2 3.1 6.3 7 1-5.1 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5.1-5 7-1z'},
+  {id:'featured',label:'Featured',path:'M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4ZM19 1Q19 5 23 5Q19 5 19 9Q19 5 15 5Q19 5 19 1Z'},
   {id:'basic',label:'Basic',path:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',children:['accessibility','audio','classconnect','media','text','time','tools']},
   {id:'plan',label:'Planning',path:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5',children:['basics','planning','tools','misc']},
   {id:'academics',label:'Academics',path:'M2 9 12 4l10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7',children:['art','classconnect','geography','language','literacy','math','music','pbis','science','sel']},
   {id:'holidays',label:'Holidays',path:'M3 21 8 7l9 9-14 5ZM6 14l4 4m3-9 4-4m-6 0V2m7 10 4-1m-2-6V2m-2 2h4',children:menuHolidays.map((_,i)=>'holiday:'+i)},
   {id:'activities',label:'Misc & Activities',path:'M8 6h8q4 0 5 6l1 6q-1 4-5 0l-2-2H9l-2 2q-4 4-5 0l1-6q1-6 5-6ZM6 11h4M8 9v4m7-1h.1m2.9-2h.1',children:['misc','games']},
-  {id:'favorites',label:'Favorites',path:'m12 2 3.1 6.3 7 1-5.1 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5.1-5 7-1z'}
 ];
 const menuCategoryOrder=[...new Set(menuGroups.flatMap(group=>group.children||[]))];
+menuGroups.unshift({id:'all',label:'All',path:'M4 4h16v4H4zM4 12h7v8H4zM15 12h5v8h-5z',children:menuCategoryOrder});
 let menuGroup=null, activeMenuCategory='all';
 const menuScrollPositions=new Map();
 const menuFavoritesStorageKey='teacherTiles.tileFavorites.v1';
@@ -795,17 +796,18 @@ menu.addEventListener('click',event=>{
   (next||menuBack)?.focus({preventScroll:true});
 });
 
-const menuPinnedCategories=new Set();
-try{const saved=JSON.parse(localStorage.getItem('teacherTiles.categoryPins.v1')||'[]');if(Array.isArray(saved))saved.filter(id=>(menuCategoryOrder.includes(id)||/^holiday:[0-5]$/.test(id))&&!['all','holidays'].includes(id)).forEach(id=>menuPinnedCategories.add(id))}catch{}
+// Reuse the synced category IDs so existing pins carry over as favorites.
+const menuFavoriteCategories=new Set();
+try{const saved=JSON.parse(localStorage.getItem('teacherTiles.categoryPins.v1')||'[]');if(Array.isArray(saved))saved.filter(id=>(menuCategoryOrder.includes(id)||/^holiday:[0-5]$/.test(id))&&!['all','holidays'].includes(id)).forEach(id=>menuFavoriteCategories.add(id))}catch{}
 
 menu.addEventListener('click',event=>{
-  const pin=event.target.closest('[data-category-pin]');if(!pin)return;
-  event.preventDefault();event.stopPropagation();const id=pin.dataset.categoryPin;if(['all','holidays'].includes(id))return;
-  if(menuPinnedCategories.has(id))menuPinnedCategories.delete(id);else menuPinnedCategories.add(id);
-  try{window.TeacherTilesCollectionPreferences.write('teacherTiles.categoryPins.v1',JSON.stringify([...menuPinnedCategories]))}catch{}
+  const button=event.target.closest('[data-category-favorite]');if(!button)return;
+  event.preventDefault();event.stopPropagation();const id=button.dataset.categoryFavorite;if(['all','holidays'].includes(id))return;
+  if(menuFavoriteCategories.has(id))menuFavoriteCategories.delete(id);else menuFavoriteCategories.add(id);
+  try{window.TeacherTilesCollectionPreferences.write('teacherTiles.categoryPins.v1',JSON.stringify([...menuFavoriteCategories]))}catch{}
   const list=menu.querySelector('.context-menu__list'),scroll=list.scrollTop;
   applyMenuView();list.scrollTop=scroll;
-  [...menu.querySelectorAll('[data-category-pin]')].find(button=>button.dataset.categoryPin===id)?.focus({preventScroll:true});
+  [...menu.querySelectorAll('[data-category-favorite]')].find(button=>button.dataset.categoryFavorite===id)?.focus({preventScroll:true});
 });
 
 // A keyboard-accessible corner grip resizes the catalog without changing board zoom.
@@ -868,7 +870,7 @@ menu.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropa
 
 menuBack.addEventListener('click',backInMenu);
 window.addEventListener('teachertiles:accountchange',()=>{
-  if(menu.classList.contains('is-open')&&!window.ClassConnectPolicy?.student&&(!menuGroup||menuGroup.id==='free'))applyMenuView();
+  if(menu.classList.contains('is-open')&&!window.ClassConnectPolicy?.student)applyMenuView();
 });
 menuSearch?.addEventListener('input',applyMenuView);
 menuSearch?.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -888,13 +890,35 @@ menuSearchClear?.addEventListener('click',e=>{
   menuSearch?.focus();
 });
 
+const menuDice=menu.querySelector('.context-menu__dice');
+function menuItemAvailable(item){
+  const type=item.dataset.module;
+  return !!type&&!item.disabled&&item.dataset.comingSoon!=='true'&&item.dataset.tileDisabled!=='true'&&
+    !!document.getElementById(type+'-template')&&canPlaceBoardTile(type);
+}
+function randomTileChoices(){
+  return menuItems.filter(item=>menuItemAvailable(item)&&menuItemPassesFilters(item));
+}
+function placeMenuTile(item){
+  const type=item.dataset.module;
+  const tile=createModule(type,spawn.x,spawn.y);
+  if(tile)window.TeacherTilesTileFilters?.record(type);
+  if(tile&&!window.ClassConnectPolicy){
+    window.dispatchEvent(new CustomEvent('teachertiles:placed-from-menu',{detail:type}));
+  }
+  closeMenu();
+}
+menuDice.addEventListener('click',()=>{
+  const choices=randomTileChoices();
+  if(choices.length)placeMenuTile(choices[Math.floor(Math.random()*choices.length)]);
+});
+menu.addEventListener('click',event=>{
+  const item=event.target.closest('.context-menu__item[data-module]');
+  if(item&&!item.disabled&&item.dataset.comingSoon!=='true'&&item.dataset.tileDisabled!=='true')placeMenuTile(item);
+});
+
 setMenuCategory('all');
 window.addEventListener('teachertiles:languagechange',()=>requestAnimationFrame(applyMenuView));
-
-
-menu.addEventListener('click',e=>{const b=e.target.closest('[data-module]');if(!b||b.disabled||b.dataset.comingSoon==='true')return;const tile=createModule(b.dataset.module,spawn.x,spawn.y);
-  if(tile && !window.ClassConnectPolicy) window.dispatchEvent(new CustomEvent('teachertiles:placed-from-menu',{detail:b.dataset.module}));
-  closeMenu()});
 
 const TILE_SKIN_CATALOG=Object.freeze([
   Object.freeze({id:'santaslist-frosted',productId:'tile-skin-santaslist-frosted',tileType:'santaslist',tileLabel:"Santa's List",name:'Frosted List',description:'An icy blue scroll with snowflakes and elegant winter lettering.',tags:'christmas holiday santa list frosted snowflakes',released:90,preview:'tiles/santas-list/assets/frosted-preview.png?v=20261127-wide-list'}),
@@ -1909,14 +1933,14 @@ if(document.readyState==='loading'){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setupTeacherTilesShop,{once:true});else setupTeacherTilesShop();
 
 window.addEventListener('teachertiles:collectionpreferences',()=>{
-  for(const [set,key] of [[menuFavorites,menuFavoritesStorageKey],[menuPinnedCategories,'teacherTiles.categoryPins.v1']]){
+  for(const [set,key] of [[menuFavorites,menuFavoritesStorageKey],[menuFavoriteCategories,'teacherTiles.categoryPins.v1']]){
     set.clear();try{for(const id of JSON.parse(localStorage.getItem(key)||'[]'))set.add(id)}catch{}
   }
   applyMenuView();
 });
 
 // Keep the original catalog elements, including those currently hidden or cloned.
-window.TeacherTilesTileMenu = {element:menu, items:menuItems, refresh(){applyMenuView();}};
+window.TeacherTilesTileMenu = {element:menu, items:menuItems, available:menuItemAvailable, refresh(){applyMenuView();}};
 
 // Shared native tile appearance and settings initialization for board and slide hosts.
 function setupTilePresentationControls(m,type){

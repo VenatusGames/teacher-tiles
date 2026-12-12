@@ -1,11 +1,26 @@
+function holidayForTile(type){
+  if(window.TeacherTilesHalloween?.types.has(type))return 'Halloween';
+  if(window.TeacherTilesThanksgiving?.types.has(type))return 'Thanksgiving';
+  if(window.TeacherTilesHanukkah?.types.has(type))return 'Hanukkah';
+  if(['christmastimer','adventcalendar','christmascarols','christmastree','santaslist'].includes(type))return 'Christmas';
+  return '';
+}
+
+// Preview availability without triggering subscription dialogs during a dice roll.
+function canPlaceBoardTile(type,prompt=false){
+  if(window.ClassConnectPolicy&&!ClassConnectPolicy.canCreate(type))return false;
+  const holiday=holidayForTile(type);
+  if(holiday&&!TeacherTilesHalloween.hasAccess()){
+    if(prompt)TeacherTilesHalloween.requestAccess(holiday);
+    return false;
+  }
+  if(TeacherTilesConnectAccess.types.has(type))return prompt?TeacherTilesConnectAccess.requireAccess():TeacherTilesConnectAccess.allowed();
+  return true;
+}
+
 function createModule(type,x,y,{record=true,boardState=null,tileSkin=''}={}){
-  if(window.ClassConnectPolicy&&!ClassConnectPolicy.canCreate(type))return null;
-  if(!boardState&&window.TeacherTilesHalloween?.types.has(type)&&!TeacherTilesHalloween.hasAccess()){TeacherTilesHalloween.requestAccess();return null;}
-  if(!boardState&&window.TeacherTilesThanksgiving?.types.has(type)&&!TeacherTilesHalloween.hasAccess()){TeacherTilesHalloween.requestAccess('Thanksgiving');return null;}
-  if(!boardState&&window.TeacherTilesHanukkah?.types.has(type)&&!TeacherTilesHalloween.hasAccess()){TeacherTilesHalloween.requestAccess('Hanukkah');return null;}
-  if(!boardState&&['christmastimer','adventcalendar','christmascarols','christmastree','santaslist'].includes(type)&&!TeacherTilesHalloween.hasAccess()){TeacherTilesHalloween.requestAccess('Christmas');return null;}
+  if(boardState ? window.ClassConnectPolicy&&!ClassConnectPolicy.canCreate(type) : !canPlaceBoardTile(type,true))return null;
   const connectTile=TeacherTilesConnectAccess.types.has(type);
-  if(connectTile&&!boardState&&!TeacherTilesConnectAccess.requireAccess())return null;
   const t=document.getElementById(`${type}-template`);
   if(!t)return null;
   const m=t.content.firstElementChild.cloneNode(true);
@@ -30,10 +45,8 @@ function createModule(type,x,y,{record=true,boardState=null,tileSkin=''}={}){
   if(!boardState)window.TeacherTilesTileFilters?.applyDefault(m);
   m._defaultTileSize={width:m.offsetWidth,height:m.offsetHeight};
   if(boardState)applyBoardPostSetupState(m,boardState);
-  if(window.TeacherTilesHalloween?.types.has(type))TeacherTilesHalloween.guard(m);
-  if(window.TeacherTilesThanksgiving?.types.has(type))TeacherTilesHalloween.guard(m,'Thanksgiving');
-  if(window.TeacherTilesHanukkah?.types.has(type))TeacherTilesHalloween.guard(m,'Hanukkah');
-  if(['christmastimer','adventcalendar','christmascarols','christmastree','santaslist'].includes(type))TeacherTilesHalloween.guard(m,'Christmas');
+  const holiday=holidayForTile(type);
+  if(holiday)TeacherTilesHalloween.guard(m,holiday);
   if(connectTile&&!window.ClassConnectPolicy)TeacherTilesHalloween.guard(m,'ClassConnect',TeacherTilesConnectAccess.allowed,TeacherTilesConnectAccess.request);
   delete m._isBoardRestore;
   if(record)recordHistory({type:'add',elements:[m]});
