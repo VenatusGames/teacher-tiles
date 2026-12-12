@@ -21,7 +21,7 @@
     const canvas=m.querySelector('canvas'),ctx=canvas.getContext('2d'),button=m.querySelector('.fish-mic'),resetButton=m.querySelector('.fish-reset'),status=m.querySelector('.fish-status'),meter=m.querySelector('meter'),threshold=m.querySelector('.fish-threshold'),sensitivity=m.querySelector('.fish-sensitivity'),collection=m.querySelector('.fish-collection');
     let fishes=[],food=[],frame=0,last=0,time=0,active=false,pending=false,disposed=false,visible=true,stream=null,audio=null,analyser=null,samples=null,request=0,level=0,nextArrival=8,nextSwap=24+Math.random()*14,lastFeed=0,lastStatus='',lastNotify=0,mode='ambient';
     const environment={quiet:0,loud:0,scared:0};
-    const images=species.map(s=>{const img=new Image();img.src=`tiles/fish-tank/assets/${s[0]}.png`;img.onload=()=>{if(!disposed)draw();};return img;});
+    const images=species.map(s=>{const img=new Image();img.src=`../../tiles/fish-tank/assets/${s[0]}.png`;img.onload=()=>{if(!disposed)draw();};return img;});
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     function addFish(index,inside=false){
       const s=species[index],direction=Math.random()<.5?1:-1;

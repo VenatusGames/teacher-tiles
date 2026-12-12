@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const AUDIO_SRC='tiles/transition-bell/assets/bell.mp3';
+  const AUDIO_SRC='../../tiles/transition-bell/assets/bell.mp3';
 
   function setup(moduleElement){
     const stage=moduleElement.querySelector('.transition-bell-stage');

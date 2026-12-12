@@ -271,11 +271,44 @@ jobs:
         if: github.ref_name == 'dev'
         run: |
           python - <<'PY'
-          import filecmp, hashlib, json, os, shutil
+          import filecmp, hashlib, json, os, re, shutil
           from pathlib import Path
 
           out = Path(os.environ['RUNNER_TEMP']) / 'pages-site'
           shutil.copytree('.', out, ignore=shutil.ignore_patterns('.git', '.github'))
+          # Only these app-owned media paths can be shared. Keep user-selected
+          # URLs (news, banners, stickers, etc.) stable, including old saved paths.
+          def share_media(site, asset, references):
+              local = site / asset
+              files = [local] if local.is_file() else [p for p in local.rglob('*') if p.is_file()]
+              if not files:
+                  return 0
+              # A script can construct filenames dynamically. Keep the entire group
+              # local if a branch has even one missing or different recording/frame.
+              for item in files:
+                  shared = out / item.relative_to(site)
+                  if not shared.is_file() or not filecmp.cmp(item, shared, shallow=False):
+                      return 0
+
+              changes = {}
+              for filename, prefix in references.items():
+                  source = site / filename
+                  if not source.is_file():
+                      return 0
+                  text = source.read_text(encoding='utf-8')
+                  # Match only the start of a quoted URL, including template literals.
+                  updated = re.sub(r"""(?<=["'`])""" + re.escape(prefix), lambda _: '/' + asset, text)
+                  if updated == text:
+                      return 0
+                  changes[source] = updated
+
+              for source, text in changes.items():
+                  source.write_text(text, encoding='utf-8')
+              total = sum(item.stat().st_size for item in files)
+              for item in files:
+                  item.unlink()
+              return total
+
           saved = 0
           for folder in ('', 'sandbox', 'dev'):
               site = out / folder
@@ -312,6 +345,44 @@ jobs:
                           track.unlink()
                   if text != original:
                       player.write_text(text, encoding='utf-8')
+
+              # Directory references include the trailing slash except where the
+              # player constructs the suffix from a base path.
+              for tile, suffix in [('quiet-critters', ''), ('christmas-tree', '/')]:
+                  media = 'tiles/' + tile + '/assets' + suffix
+                  saved += share_media(site, media, {'tiles/' + tile + '/index.js': media})
+
+              media = 'tiles/halloween/assets/'
+              saved += share_media(site, media, {
+                  'board.html': media, 'app.js': media, 'tiles/shared/skins.js': media,
+                  'tiles/halloween/patch.js': media, 'tiles/halloween/shared.js': media,
+                  'tiles/halloween/trick-or-treat.js': media, 'tiles/halloween/styles.css': 'assets/'
+              })
+              for image, consumer in [('classroom-clipboard.png', 'styles.css'), ('vintage-tv-frame.png', 'board.html')]:
+                  media = 'assets/tile-skins/' + image
+                  saved += share_media(site, media, {consumer: media})
+
+              media = 'assets/themes/baked/'
+              saved += share_media(site, media, {
+                  'assets/themes/baked.css': media, 'assets/themes/basic-bamboo.css': 'baked/'
+              })
+              media = 'assets/themes/winter/'
+              saved += share_media(site, media, {
+                  'board.html': media, 'tiles/shared/winter-scenes.js': media,
+                  'tiles/shared/motion-themes.css': '../../' + media
+              })
+              media = 'assets/themes/previews/'
+              preview_refs = {
+                  'assets/themes/basic-bamboo.css': 'previews/',
+                  'board.html': media, 'styles-materials.css': media, 'assets/themes/baked.css': media,
+                  'assets/themes/palette.css': media, 'tiles/shared/animated-themes.css': '../../' + media,
+                  'tiles/shared/motion-themes.css': '../../' + media
+              }
+              storefront = site / 'shop/storefront.css'
+              if storefront.exists() and '../' + media in storefront.read_text(encoding='utf-8'):
+                  preview_refs['shop/storefront.css'] = '../' + media
+              saved += share_media(site, media, preview_refs)
+              saved += share_media(site, 'home-site/demo/fonts.css', {'home-site/demo/index.html': 'fonts.css'})
 
           size = sum(f.stat().st_size for f in out.rglob('*') if f.is_file())
           print(f'Pages content: {size:,} bytes. Omitted {saved:,} redundant bytes.')

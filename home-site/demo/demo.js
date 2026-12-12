@@ -17,7 +17,7 @@ for(const [type,x,y] of modes[selected]){
  if(type==='abc')m._boardSetState({...m._boardGetState(),current:'A',mode:'uppercase'});
  if(type==='writinglines'){m.querySelector('.writinglines-toggle-type').click();m.querySelectorAll('.writinglines-entry').forEach((el,i)=>{el.textContent=['Aa Bb Cc','We learn together.',''][i]||'';el.dispatchEvent(new Event('input',{bubbles:true}))});document.activeElement?.blur()}
  if(type==='progressbar')m._boardSetState({title:'Reading Time',initializedAt:Date.now()-600000,targetAt:Date.now()+900000,running:true,orientation:'horizontal',barStyle:'glass'});
- if(type==='visualdirections')m._boardSetState({mode:'numbers',layout:'horizontal',cards:[{title:'Cut',image:'tiles/visual-directions/assets/58.png'},{title:'Write',image:'tiles/visual-directions/assets/59.png'},{title:'Use Your Computer',image:'tiles/visual-directions/assets/65.png'}]});
+ if(type==='visualdirections')m._boardSetState({mode:'numbers',layout:'horizontal',cards:[{title:'Cut',image:'../../tiles/visual-directions/assets/58.png'},{title:'Write',image:'../../tiles/visual-directions/assets/59.png'},{title:'Use Your Computer',image:'../../tiles/visual-directions/assets/65.png'}]});
  if(type==='fishtank')m._boardSetState({mode:'ambient',fish:[0,1,3,5,6,8]});
  if(type==='sleepymonster')m._boardSetState({mode:'ambient',state:'sleep-back',x:.5,cycleSleepSeconds:65});
  if(type==='butterflygarden')m._boardSetState({mode:'ambient',ambientRun:120,flowers:Array.from({length:12},(_,i)=>({assetIndex:i%6,x:.1+(i%6)*.15,base:.03+(i%3)*.04,scale:.7+(i%3)*.1,growth:1}))});
