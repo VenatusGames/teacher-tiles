@@ -28,13 +28,17 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    await list.evaluate(el=>el.scrollTop=0);await page.waitForTimeout(220);
   }
   await page.locator('#sticker-shelf-toggle').evaluate(e=>e.click());await page.waitForTimeout(400);
+  await page.getByRole('button',{name:'All Stickers',exact:true}).click();
   await scrollCheck('.sticker-picker-results');
   const sticker=page.locator('.sticker-picker [data-sticker-src="assets/stickers/default/apple.png"]');
   assert.equal(await sticker.locator('img').getAttribute('src'),'assets/stickers/thumbnails/default/apple.webp');
   assert.equal(await sticker.getAttribute('data-sticker-src'),'assets/stickers/default/apple.png','full quality placement source is retained');
   await sticker.scrollIntoViewIfNeeded();await page.waitForTimeout(250);await sticker.hover();
   const favorite=sticker.locator('..').locator('.sticker-picker-favorite');await favorite.click();assert.equal(await favorite.getAttribute('aria-pressed'),'true');
-  const toggle=page.locator('.sticker-picker-pack-toggle').nth(1);await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'false');await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  await page.locator('.sticker-picker-back').click();
+  assert(await page.locator('.sticker-picker-categories').isVisible());
+  await page.getByRole('button',{name:'All Stickers',exact:true}).click();
+  assert.equal(await sticker.locator('..').locator('.sticker-picker-favorite').getAttribute('aria-pressed'),'true');
   await page.locator('#theme-shelf-toggle').evaluate(e=>e.click());await page.waitForTimeout(400);
   await scrollCheck('.theme-picker-results');
   await page.locator('.theme-picker-pack-heading').first().click();assert(await page.locator('.theme-pack-fan').evaluate(el=>el.matches(':popover-open')));
@@ -49,6 +53,6 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await page.locator('#sticker-shelf-toggle').evaluate(e=>e.click());await page.waitForTimeout(450);await scrollCheck('.sticker-picker-results');
   await page.screenshot({path:path.join(process.env.TEMP||'/tmp','browse-performance-mobile.png')});
   assert.deepEqual(errors,[]);
-  console.log('PASS: desktop/mobile scrolling, stable heights, scroll pause/resume, thumbnails with original placement sources, favorites, pack collapse, and theme selection');
+  console.log('PASS: desktop/mobile scrolling, stable heights, scroll pause/resume, thumbnails with original placement sources, favorites, category navigation, and theme selection');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

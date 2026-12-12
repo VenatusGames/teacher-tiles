@@ -1,98 +1,288 @@
-/* The shelf's existing catalog remains the source of sticker and entitlement data. */
+/* The shelf catalog owns artwork and purchase rights. Topics are only a browsing layer. */
 window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindDrag,owns,require:requestAccess,entitlement,place}){
-  const storageKey='teachertiles.sticker-favorites.v1';
-  const readFavorites=()=>{try{const value=JSON.parse(localStorage.getItem(storageKey)||'[]');return new Set(Array.isArray(value)?value.filter(v=>typeof v==='string'):[])}catch{return new Set()}};
-  let favorites=readFavorites(),view='all',available=false;
-  const controls=window.TeacherTilesCollectionControls;
-  const collapsed=new Set();
-  const packCache=new Map();
-  let scheduledRender=0;
-  const usageKey='teachertiles.sticker-usage.v1';
-  const readUsage=()=>{try{const data=JSON.parse(localStorage.getItem(usageKey)||'{}');return Object.fromEntries(Object.entries(data||{}).filter(([key,value])=>typeof key==='string'&&Number.isSafeInteger(value)&&value>0))}catch{return {}}};
-  let usage=readUsage();
+  const storageKey='teachertiles.sticker-favorites.v1',usageKey='teachertiles.sticker-usage.v1';
+  const recentKey=()=> 'teachertiles.sticker-recent.v1.'+(window.TeacherTilesAccount?.state?.userId||'guest');
+  const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+  function readList(key){
+    const list=read(key,[]);
+    return Array.isArray(list)?list.filter(k=>typeof k==='string'):[];
+  }
+  const readUsage=()=>Object.fromEntries(Object.entries(read(usageKey,{})).filter(([,v])=>Number.isSafeInteger(v)&&v>0));
   const normalize=value=>String(value).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
-  const catalog=packs.map(pack=>{
-    const drawer=document.getElementById(pack.getAttribute('aria-controls'));
-    const id=pack.id,name=pack.querySelector('strong')?.textContent||'Stickers';
-    return {id,name,holiday:pack.dataset.holiday,items:[...drawer.querySelectorAll('.sticker-shelf-item')].map(source=>({source,key:source.dataset.stickerSrc||source.dataset.stickerEmoji,name:source.dataset.stickerName||'Sticker',product:entitlement(source),text:normalize([name,source.dataset.stickerName,source.dataset.stickerTags].join(' '))}))};
+  const controls=window.TeacherTilesCollectionControls;
+  const catalog=packs.map(button=>{
+    const drawer=document.getElementById(button.getAttribute('aria-controls'));
+    const pack={id:button.id.replace(/-sticker-pack$/,''),name:button.querySelector('strong')?.textContent||'Stickers',holiday:button.dataset.holiday};
+    pack.items=[...drawer.querySelectorAll('.sticker-shelf-item')].map(source=>({
+      source,pack,key:source.dataset.stickerSrc||source.dataset.stickerEmoji,name:source.dataset.stickerName||'Sticker',
+      product:entitlement(source),text:normalize([pack.name,source.dataset.stickerName,source.dataset.stickerTags,pack.holiday].join(' '))
+    }));
+    return pack;
   });
+  const library=catalog.flatMap(p=>p.items);
+  const byKey=new Map(library.map(item=>[item.key,item]));
+  const topics=[
+    ['Faces','emoji more-faces faces-happy faces-silly faces-worried faces-big-reactions','😄 😎 🥳','emotions feelings reactions smileys'],
+    ['Food','food food-fruit food-vegetables food-meals food-sweet-treats','🍉 🍕 🍦','snacks eating lunch'],
+    ['Animals','animal-emojis quiet-critters','🦊 quiet-critters 🐼','pets creatures'],
+    ['Nature','nature-emojis weather-emojis','🌻 🌈 ☀️','outdoors'],
+    ['Hearts','colored-hearts decorative-hearts','💙 💖 💜','love'],
+    ['Holidays','jack-o-lanterns snowmen-faces christmas-lights presents thankful-turkeys thanksgiving-pies','jack-o-lanterns snowmen-faces presents','seasonal'],
+    ['Letters & Numbers','letters-uppercase letters-lowercase numbers-1-25','A b 3','abc alphabet 123'],
+    ['Symbols','default symbols','💯 ⭐ ✅','signs'],
+    ['Flags','country-flags','🏳️ 🚩 🏁','countries geography']
+  ].map(([name,ids,art,tags])=>{
+    const members=ids.split(' ');
+    const items=library.filter(item=>members.includes(item.pack.id)||(name==='Holidays'&&item.pack.holiday));
+    return {name,items,art,tags};
+  });
+  // The introductory Emoji pack spans several topics.
+  for(const item of catalog.find(p=>p.id==='emoji')?.items||[]){
+    const name=({'❤️':'Hearts','👍':'Symbols','🎉':'Symbols','⭐':'Symbols'})[item.key];
+    if(!name)continue;
+    const faces=topics.find(t=>t.name==='Faces');
+    faces.items=faces.items.filter(i=>i!==item);
+    topics.find(t=>t.name===name).items.push(item);
+  }
+  const foods=[
+    ['Fruit',/apple|strawberry|food-fruit/],['Veggies',/food-vegetables/],
+    ['Meals',/pizza|hamburger|fries|food-meals/],['Treats',/doughnut|cookie|cupcake|food-sweet-treats|thanksgiving-pies/]
+  ].map(([name,match])=>({name,items:library.filter(i=>match.test(i.pack.id+' '+normalize(i.name)))}));
+  const food=topics.find(t=>t.name==='Food');
+  food.items=[...new Set([...food.items,...foods.flatMap(g=>g.items)])];
+  food.filters=foods;
+  for(const t of [...topics,...foods])for(const item of t.items)item.text+=' '+normalize(t.name+' '+(t.tags||''));
+
+  const icon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
+  const arrows={next:icon('m9 6 6 6-6 6'),back:icon('M20 12H4m7-7-7 7 7 7')};
+  const create=(tag,cls,text)=>{
+    const el=document.createElement(tag);
+    el.className=cls;
+    if(text)el.textContent=text;
+    return el;
+  };
+  function button(cls,label,click){
+    const b=create('button',cls,label);
+    b.type='button';b.onclick=click;
+    return b;
+  }
   panel.querySelector('.asset-shelf__scroll').hidden=true;
-  const root=document.createElement('div');root.className='sticker-picker';
-  root.innerHTML=`<div class="sticker-picker-views" aria-label="Sticker collection"><button type="button" data-view="all">All Stickers</button><button type="button" data-view="favorites">Favorites <span></span></button></div><div class="sticker-picker-filters"><label class="sticker-picker-owned"><span>Owned Only</span><input type="checkbox" role="switch" aria-label="Owned Only"><i aria-hidden="true"></i></label></div><div class="sticker-picker-results" tabindex="-1" aria-label="Stickers"></div><footer><strong>Make it yours</strong><span>Click to add · Drag to place · ☆ to favorite</span></footer>`;
-  panel.append(root);
-  const views=root.querySelector('.sticker-picker-views'),filters=root.querySelector('.sticker-picker-filters'),ownedInput=filters.querySelector('input');
+  const root=create('div','sticker-picker');
+  const results=create('div','sticker-picker-results');
+  results.tabIndex=-1;results.setAttribute('aria-label','Stickers');
+  const footer=create('footer','');
+  const hint='Click or drag a sticker onto your board';
+  footer.textContent=hint;
+  const views=create('div','sticker-picker-views');
+  const tabs=[
+    ['browse','Browse','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
+    ['favorites','Favorites','m12 3 2.8 5.7 6.3.9-4.55 4.43 1.08 6.27L12 17.34l-5.63 2.96 1.08-6.27L2.9 9.6l6.3-.9Z'],
+    ['recent','Recent','M4 10a8.5 8.5 0 1 1 1 7M1 7l3 4 4-3M12 7v5l3 2'],
+    ['most','Most Used','M5 20v-7M12 20V4M19 20V9']
+  ];
+  for(const [id,label,path] of tabs){
+    const b=button('','',()=>go(id));b.dataset.view=id;b.innerHTML=icon(path);b.append(label);views.append(b);
+  }
+  const shop=button('sticker-picker-shop','',()=>window.TeacherTilesShop.openPage('stickers'));
+  shop.innerHTML=icon('M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM10 20v-5h4v5')+'Sticker Shop';
   const searchBox=search.closest('.sticker-shelf-search');
-  searchBox.before(views);searchBox.after(filters);filters.prepend(status);
-  const results=root.querySelector('.sticker-picker-results'),footer=root.querySelector('footer strong');
-  ownedInput.addEventListener('change',e=>{available=e.target.checked;render()});
-  views.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{view=button.dataset.view;render();results.scrollTop=0}));
-  function render(){
-    const access=new Map();
-    const accessible=product=>{if(!access.has(product))access.set(product,owns(product));return access.get(product)};
-    const terms=normalize(search.value).trim().split(/\s+/).filter(Boolean);
-    clear.hidden=!search.value;
-    views.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
-    views.querySelector('[data-view="favorites"] span').textContent=favorites.size||'';
-    const sections=[];let count=0;
-    const seen=new Set();
-    const mostUsed=catalog.flatMap(pack=>pack.items).filter(item=>{if(seen.has(item.key)||!usage[item.key]||!accessible(item.product))return false;seen.add(item.key);return true}).sort((a,b)=>usage[b.key]-usage[a.key]||a.name.localeCompare(b.name)).slice(0,10);
-    const displayed=view==='all'?[{id:'most-used',name:'Most used',items:mostUsed},...catalog]:catalog;
-    for(const pack of displayed){
-      const items=pack.items.filter(item=>(view!=='favorites'||favorites.has(item.key))&&(!available||accessible(item.product))&&terms.every(term=>item.text.includes(term)));
-      if(!items.length&&(pack.id!=='most-used'||terms.length))continue;
-      if(pack.id!=='most-used')count+=items.length;
-      const signature=JSON.stringify(items.map(item=>[item.key,favorites.has(item.key),accessible(item.product)]));
-      const cached=packCache.get(pack.id);
-      if(cached?.signature===signature){sections.push(cached.section);continue}
-      const section=document.createElement('section'),heading=document.createElement('h3'),grid=document.createElement('div');
-      section.className='sticker-picker-pack';
-      const toggle=document.createElement('button'),name=document.createElement('span'),total=document.createElement('span'),chevron=document.createElement('span'),body=document.createElement('div'),clip=document.createElement('div');
-      toggle.type='button';toggle.className='sticker-picker-pack-toggle';name.textContent=pack.name;total.textContent=items.length;total.className='sticker-picker-pack-count';chevron.innerHTML='<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>';chevron.className='sticker-picker-chevron';chevron.setAttribute('aria-hidden','true');toggle.append(name,total,chevron);if(pack.holiday){const badge=document.createElement('span');badge.className='holiday-badge';badge.textContent='Holiday';badge.title=({halloween:'Halloween',thanksgiving:'Thanksgiving',christmas:'Christmas'})[pack.holiday]||'Holiday';name.append(' ',badge)}heading.append(toggle);
-      grid.className='sticker-picker-grid';if(items.length){grid.style.setProperty('--sticker-rows',Math.ceil(items.length/6));grid.style.setProperty('--sticker-rows-narrow',Math.ceil(items.length/5));}body.className='sticker-picker-pack-body';body.id='picker-'+pack.id;clip.className='sticker-picker-pack-clip';clip.append(grid);body.append(clip);section.append(heading,body);toggle.setAttribute('aria-controls',body.id);
-      const syncExpanded=()=>{const open=!collapsed.has(pack.id);toggle.setAttribute('aria-expanded',String(open));section.classList.toggle('is-collapsed',!open);body.inert=!open};syncExpanded();
-      toggle.addEventListener('click',()=>{collapsed.has(pack.id)?collapsed.delete(pack.id):collapsed.add(pack.id);syncExpanded()});
-      for(const item of items){
-        const cell=document.createElement('div');cell.className='sticker-picker-cell';
-        const button=item.source.cloneNode(true);delete button.dataset.stickerDragReady;button.removeAttribute('id');button.classList.remove('is-search-hidden','is-dragging','is-cosmetic-locked');button.dataset.entitlement=item.product;button.querySelectorAll('img').forEach(window.prepareShopPreviewImage);button.querySelectorAll('.subscription-crown,.subscription-access-crown').forEach(el=>el.remove());button.setAttribute('aria-label',`${accessible(item.product)?'Add':'Unlock'} ${item.name}`);button.title=item.name;button.tabIndex=0;
-        bindDrag(button,shell);
-        button.addEventListener('click',e=>{if(performance.now()<(button._stickerDragUntil||0))return;if(!owns(item.product)){if(e.detail===0)requestAccess(button);return}const image=button.querySelector('img'),rect=shell.getBoundingClientRect();place({src:button.dataset.stickerSrc||'',emoji:button.dataset.stickerEmoji||'',name:item.name,aspect:image?.naturalWidth&&image?.naturalHeight?image.naturalWidth/image.naturalHeight:1},Math.min(innerWidth-80,rect.right+(innerWidth-rect.right)/2),innerHeight/2,{previewSize:button.dataset.stickerEmoji?132:146});footer.textContent=`${item.name} added`});
-        button.addEventListener('pointerenter',()=>footer.textContent=item.name);button.addEventListener('focus',()=>footer.textContent=item.name);
-        const favorite=controls.favoriteButton(item.name,favorites.has(item.key),()=>{favorites.has(item.key)?favorites.delete(item.key):favorites.add(item.key);try{window.TeacherTilesCollectionPreferences.write(storageKey,JSON.stringify([...favorites]))}catch{}controls.updateFavorite(favorite,item.name,favorites.has(item.key));scheduleRender();views.querySelector('[data-view="favorites"] span').textContent=favorites.size||'';if(view==='favorites'){render();views.querySelector('[data-view="favorites"]').focus()}});
-        favorite.classList.add('sticker-picker-favorite');
-        cell.append(button,favorite);grid.append(cell);
-      }
-      if(pack.id==='most-used'){
-        section.classList.add('sticker-picker-most-used');
-        if(!items.length){const hint=document.createElement('p');hint.className='sticker-picker-usage-hint';hint.textContent='Your ten most-used stickers will appear here as you add them.';grid.append(hint)}
-      }
-      const locked=items.length>0&&items.every(item=>!accessible(item.product));
-      if(locked){
-        section.classList.add('is-pack-locked');grid.inert=true;
-        const lock=document.createElement('button');lock.type='button';lock.className='sticker-picker-pack-lock';lock.dataset.entitlement=items[0].product;lock.setAttribute('aria-label','Unlock '+pack.name+' sticker pack');lock.innerHTML='<span><img src="assets/ui/lock.svg?v=20260927-gold" alt="">Unlock Pack</span>';lock.addEventListener('click',()=>requestAccess(lock));section.append(lock);
-        const badge=document.createElement('span');badge.className='sticker-picker-pack-lock-mark';badge.innerHTML='<img src="assets/ui/lock.svg?v=20260927-gold" alt="">';badge.setAttribute('aria-hidden','true');toggle.insertBefore(badge,total);
-      }
-      packCache.set(pack.id,{signature,section});
-      sections.push(section);
+  searchBox.before(shop);searchBox.after(views);
+  const tools=create('div','sticker-picker-tools');
+  tools.innerHTML='<label class="sticker-picker-owned"><span>Owned Only</span><input type="checkbox" role="switch" aria-label="Owned Only"><i aria-hidden="true"></i></label><select aria-label="Sort stickers"><option value="">Default</option><option value="name">A–Z</option><option value="most">Most Used</option><option value="recent">Recent</option></select>';
+  const owned=tools.querySelector('input'),sort=tools.querySelector('select');
+  tools.prepend(status);
+  const filters=create('div','sticker-picker-chips');
+  root.append(tools,filters,results,footer);panel.append(root);
+  let favorites=new Set(readList(storageKey)),usage=readUsage(),view='browse',group=null,sub=null,lastQuery='',frame=0;
+  const access=new Map();
+  function available(item){
+    if(!access.has(item.product))access.set(item.product,owns(item.product));
+    return access.get(item.product);
+  }
+  const known=keys=>keys.map(k=>byKey.get(k)).filter(Boolean);
+  const cachedCells=new Map();
+  function go(next,choice=null){
+    view=next;group=choice;sub=null;sort.value='';search.value='';
+    render();results.scrollTop=0;results.focus({preventScroll:true});
+  }
+  function cell(item){
+    const cached=cachedCells.get(item);
+    const allowed=available(item);
+    if(cached&&cached.allowed===allowed){
+      controls.updateFavorite(cached.star,item.name,favorites.has(item.key));
+      return cached.el;
     }
-    // Reconcile in place: placement usually changes just the ten-item Most used pack.
-    const wanted=new Set(sections);
-    for(const child of [...results.children])if(!wanted.has(child))child.remove();
-    sections.forEach((section,index)=>{if(results.children[index]!==section)results.insertBefore(section,results.children[index]||null)});
-    status.textContent=`${count} sticker${count===1?'':'s'}${view==='favorites'?' in favorites':''}`;
-    if(!count){const empty=document.createElement('div');empty.className='sticker-picker-empty';const title=document.createElement('strong');title.textContent=view==='favorites'&&!favorites.size?'Your favorites belong here':'No stickers found';const hint=document.createElement('p');hint.textContent=view==='favorites'&&!favorites.size?'Tap the star on any sticker to keep it close.':'Try a different search or clear your filters.';const reset=document.createElement('button');reset.type='button';reset.textContent='Browse all stickers';reset.onclick=()=>{view='all';available=false;search.value='';ownedInput.checked=false;render()};empty.append(title,hint,reset);results.append(empty)}
+    const el=create('div','sticker-picker-cell');
+    const b=item.source.cloneNode(true);
+    delete b.dataset.stickerDragReady;
+    b.removeAttribute('id');b.classList.remove('is-search-hidden','is-dragging','is-cosmetic-locked');
+    b.dataset.entitlement=item.product;
+    b.querySelectorAll('img').forEach(window.prepareShopPreviewImage);
+    b.querySelectorAll('.subscription-crown,.subscription-access-crown').forEach(n=>n.remove());
+    b.title=item.name+' · '+item.pack.name;
+    b.setAttribute('aria-label',allowed?'Add '+item.name:'Unlock '+item.pack.name+' pack for '+item.name);
+    b.tabIndex=0;
+    if(!allowed){
+      const lock=create('span','sticker-picker-pack-lock');
+      lock.innerHTML=icon('M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3M12 14v3');el.append(lock);
+    }
+    bindDrag(b,shell);
+    b.onclick=e=>{
+      if(performance.now()<(b._stickerDragUntil||0))return;
+      if(!owns(item.product)){if(!e.detail)requestAccess(b);return}
+      const image=b.querySelector('img'),rect=shell.getBoundingClientRect();
+      place({src:b.dataset.stickerSrc||'',emoji:b.dataset.stickerEmoji||'',name:item.name,aspect:image?.naturalWidth&&image?.naturalHeight?image.naturalWidth/image.naturalHeight:1},
+        Math.min(innerWidth-80,rect.right+(innerWidth-rect.right)/2),innerHeight/2,{previewSize:b.dataset.stickerEmoji?132:146});
+      footer.textContent=item.name+' added';
+    };
+    b.onpointerenter=b.onfocus=()=>footer.textContent=b.title;
+    b.onpointerleave=b.onblur=()=>footer.textContent=hint;
+    const star=controls.favoriteButton(item.name,favorites.has(item.key),()=>{
+      if(favorites.has(item.key))favorites.delete(item.key);else favorites.add(item.key);
+      window.TeacherTilesCollectionPreferences.write(storageKey,JSON.stringify([...favorites]));
+      controls.updateFavorite(star,item.name,favorites.has(item.key));
+      if(view==='favorites'&&!search.value){render();views.querySelector('[data-view=favorites]').focus()}
+    });
+    star.classList.add('sticker-picker-favorite');
+    el.append(b,star);cachedCells.set(item,{el,star,allowed});return el;
   }
-  results.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||!e.target.matches('.sticker-shelf-item'))return;const buttons=[...results.querySelectorAll('.sticker-picker-pack:not(.is-collapsed):not(.is-pack-locked) .sticker-shelf-item')],index=buttons.indexOf(e.target),columns=getComputedStyle(e.target.parentElement.parentElement).gridTemplateColumns.split(' ').length;const offset={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns}[e.key];buttons[Math.max(0,Math.min(buttons.length-1,index+offset))]?.focus();e.preventDefault()});
-  window.addEventListener('storage',e=>{if(e.key===storageKey||e.key===usageKey){favorites=readFavorites();usage=readUsage();render()}});
-  window.addEventListener('teachertiles:stickerplaced',e=>{
-    const key=e.detail?.key;if(!key)return;
-    usage=readUsage();usage[key]=Math.min(Number.MAX_SAFE_INTEGER,(usage[key]||0)+1);
-    try{window.TeacherTilesCollectionPreferences.write(usageKey,JSON.stringify(usage))}catch{}
-    scheduleRender();
+  function grid(items){
+    const el=create('div','sticker-picker-grid');
+    el.append(...items.map(cell));return el;
+  }
+  function artwork(spec){
+    const art=create('span','sticker-picker-art');
+    art.setAttribute('aria-hidden','true');
+    for(const code of spec.split(' ')){
+      const glyph=create('i','');
+      const item=catalog.find(p=>p.id===code)?.items[0];
+      if(item){
+        const img=item.source.querySelector('img')?.cloneNode(true);
+        if(img){img.alt='';window.prepareShopPreviewImage(img);glyph.append(img)}
+        else glyph.textContent=item.key;
+      }else glyph.textContent=code;
+      glyph.classList.toggle('letter',/^[A-Za-z0-9]$/.test(code));
+      art.append(glyph);
+    }
+    return art;
+  }
+  function cards(groups){
+    const wrap=create('div','sticker-picker-categories');
+    for(const t of groups){
+      const pack=t.id;
+      if(!t.items.length)continue;
+      const b=button('sticker-picker-category','',()=>go(pack?'pack':t.view||'topic',t));
+      b.append(artwork(t.art||t.id),create('span','',t.name));
+      if(pack&&t.holiday)b.append(create('span','holiday-badge','Holiday'));
+      if(pack&&!t.items.some(available))b.append(create('small','','Unlock Pack'));
+      wrap.append(b);
+    }
+    return wrap;
+  }
+  function home(recent){
+    const row=create('div','sticker-picker-recent'),heading=create('div','sticker-picker-heading');
+    heading.append(create('h3','','Recently Used'));
+    if(recent.length){
+      const more=button('','See All',()=>go('recent'));more.insertAdjacentHTML('beforeend',arrows.next);
+      heading.append(more);row.append(heading,grid(recent.slice(0,6)));
+    }else row.append(heading,create('p','','Stickers you place will appear here.'));
+    const title=create('div','sticker-picker-heading');
+    const all=button('','All Stickers',()=>go('all'));all.insertAdjacentHTML('beforeend',arrows.next);
+    title.append(create('h3','','Browse by Category'),all);
+    results.replaceChildren(row,title,cards([...topics,{name:'All Packs',view:'packs',items:library,art:'quiet-critters presents ☀️'}]));
+  }
+  function render(){
+    access.clear();
+    footer.textContent=hint;
+    const query=normalize(search.value).trim(),terms=query.split(/\s+/);
+    clear.hidden=!search.value;
+    const page=query?'search':view;
+    if(query!==lastQuery)results.scrollTop=0;
+    lastQuery=query;
+    const recent=known(readList(recentKey())).filter(available);
+    const primary=['all','pack','packs','topic'].includes(page)?'browse':page;
+    for(const b of views.children)b.setAttribute('aria-pressed',String(b.dataset.view===primary));
+    results.classList.toggle('is-home',page==='browse');
+    results.classList.toggle('sticker-picker-most-used',page==='most');
+    tools.hidden=page==='browse';filters.hidden=true;filters.replaceChildren();
+    if(page==='browse'){home(recent);return}
+    const name={all:'All Stickers',search:'Results',favorites:'Favorites',recent:'Recently Used',most:'Most Used',packs:'All Packs'}[page]||group?.name;
+    const back=button('sticker-picker-back','',()=>{
+      if(page==='search'){search.value='';render();search.focus();return}
+      go(page==='pack'?'packs':'browse');
+    });
+    back.innerHTML=arrows.back;back.setAttribute('aria-label','Back');
+    status.replaceChildren(back,create('strong','',name));
+    sort.hidden=page==='packs';
+    owned.parentElement.hidden=['pack','recent','most'].includes(page);
+    if(page==='packs'){
+      results.replaceChildren(cards(catalog.filter(p=>!owned.checked||p.items.some(available))));
+      return;
+    }
+    if(page==='topic'){
+      const choices=group.filters||catalog.filter(p=>p.items.some(i=>group.items.includes(i)));
+      if(choices.length>1){
+        filters.hidden=false;
+        for(const t of [null,...choices]){
+          const chip=button('',t?.name||'All',()=>{sub=t;render();results.scrollTop=0;filters.children[[null,...choices].indexOf(t)].focus()});
+          chip.setAttribute('aria-pressed',String(sub===t));filters.append(chip);
+        }
+      }
+    }
+    const frequent=page==='most'?library.filter(i=>usage[i.key]&&available(i))
+      .sort((a,b)=>usage[b.key]-usage[a.key]||a.name.localeCompare(b.name)).slice(0,10):[];
+    let pool=library;
+    if(page==='topic')pool=sub?group.items.filter(i=>sub.items.includes(i)):group.items;
+    if(page==='pack')pool=group.items;
+    if(page==='recent')pool=recent;
+    if(page==='most')pool=frequent;
+    if(page==='favorites')pool=known([...favorites]);
+    const items=pool.filter(i=>terms.every(term=>i.text.includes(term))&&(!owned.checked||page==='pack'||available(i)));
+    if(sort.value==='name')items.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+    if(sort.value==='most')items.sort((a,b)=>(usage[b.key]||0)-(usage[a.key]||0));
+    if(sort.value==='recent'){
+      const ranks=new Map(recent.map((v,i)=>[v,i]));
+      items.sort((a,b)=>(ranks.get(a)??Infinity)-(ranks.get(b)??Infinity));
+    }
+    results.replaceChildren();
+    if(page==='pack'&&items.length&&!items.some(available)){
+      const unlock=button('sticker-picker-unlock','Unlock Pack',()=>requestAccess(unlock));
+      unlock.dataset.entitlement=items[0].product;
+      results.append(unlock);
+    }
+    if(items.length)results.append(grid(items));
+    else {
+      const empty=create('div','sticker-picker-empty');
+      empty.append(create('strong','',page==='favorites'&&!favorites.size?'No Favorites Yet':'No Stickers Found'),
+        create('p','',page==='favorites'?'Use the star on a sticker to save it here.':['recent','most'].includes(page)?'Place a sticker on the board to get started.':'Try another search or turn off Owned Only.'),
+        button('','Browse Stickers',()=>{owned.checked=false;go('browse')}));
+      results.append(empty);
+    }
+    footer.textContent=items.length+' sticker'+(items.length===1?'':'s')+' · '+hint;
+  }
+  for(const input of [sort,owned])input.onchange=()=>{render();results.scrollTop=0};
+  results.addEventListener('keydown',e=>{
+    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||!e.target.matches('.sticker-shelf-item'))return;
+    const grid=e.target.closest('.sticker-picker-grid'),buttons=[...grid.querySelectorAll('.sticker-shelf-item')];
+    const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const offset={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns}[e.key];
+    buttons[Math.max(0,Math.min(buttons.length-1,buttons.indexOf(e.target)+offset))]?.focus();e.preventDefault();
   });
-  function scheduleRender(){
-    if(scheduledRender)return;
-    scheduledRender=requestAnimationFrame(()=>{scheduledRender=requestAnimationFrame(()=>{scheduledRender=0;if(!panel.hidden)render()})});
+  function schedule(){
+    if(frame)return;
+    frame=requestAnimationFrame(()=>{frame=0;if(!panel.hidden)render()});
   }
-  for(const event of ['teachertiles:shopownershipchange','teachertiles:accountchange'])window.addEventListener(event,scheduleRender);
+  window.addEventListener('storage',e=>{
+    if([storageKey,usageKey,recentKey()].includes(e.key)){favorites=new Set(readList(storageKey));usage=readUsage();schedule()}
+  });
+  window.addEventListener('teachertiles:stickerplaced',e=>{
+    const key=e.detail?.key;if(!key||!byKey.has(key))return;
+    usage=readUsage();usage[key]=Math.min(Number.MAX_SAFE_INTEGER,(usage[key]||0)+1);
+    window.TeacherTilesCollectionPreferences.write(usageKey,JSON.stringify(usage));
+    const list=readList(recentKey()).filter(k=>k!==key);
+    try{localStorage.setItem(recentKey(),JSON.stringify([key,...list].slice(0,36)))}catch{}
+    if((!search.value&&['browse','recent','most'].includes(view))||['most','recent'].includes(sort.value))schedule();
+  });
+  for(const event of ['teachertiles:shopownershipchange','teachertiles:accountchange'])window.addEventListener(event,schedule);
   render();return {render};
 };

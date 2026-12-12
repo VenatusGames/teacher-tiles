@@ -25,9 +25,9 @@
 .soundboxes-module .soundbox-cell input {
   display:block; width:100%; height:100%; padding:0; border:0; background:none; outline:none;
   color:inherit; text-align:center; font-family:var(--module-font,inherit); font-weight:650;
-  font-size:calc(var(--side)*.31); letter-spacing:-.035em; box-shadow:none;
+  font-size:calc(var(--side)*var(--letter-fit,.65)); line-height:1; letter-spacing:-.035em; box-shadow:none;
 }
-.soundboxes-module .soundbox-cell.with-chip input { height:56%; }
+.soundboxes-module .soundbox-cell.with-chip input { height:56%; font-size:calc(var(--side)*min(.38,var(--letter-fit,.38))); }
 .soundboxes-chips { position:absolute; inset:0; pointer-events:none; }
 .soundboxes-module .soundbox-chip {
   --diameter:calc(var(--side)*.67);

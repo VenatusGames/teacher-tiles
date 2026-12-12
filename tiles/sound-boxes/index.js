@@ -55,6 +55,17 @@
       tray.append(chip);
       return chip;
     });
+    // Measure at a fixed size so the fitted lettering scales with the box, even in fullscreen.
+    const measure = document.createElement('canvas').getContext('2d');
+    function fitLetters() {
+      const style = getComputedStyle(inputs[0]);
+      measure.font = (style.fontWeight || '650') + ' 100px ' + (style.fontFamily || 'Inter, system-ui, sans-serif');
+      for (const field of inputs) {
+        const metrics = measure.measureText(field.value);
+        const width = Math.max(metrics.width, metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight);
+        field.style.setProperty('--letter-fit', Math.min(.67, 84 / Math.max(1,width)));
+      }
+    }
     function showProgress() {
       // Track the center of the range thumb, which spans 42% of a box.
       const active = Math.floor(.21 + state.progress / 1000 * (state.count - .42));
@@ -87,14 +98,28 @@
         chip.setAttribute('aria-pressed', String(placed));
         chip.setAttribute('aria-label', placed ? 'Return chip from box ' + (slot+1) : 'Place chip ' + (i+1));
       });
+      fitLetters();
       countButton.textContent = state.count + ' Boxes';
       mode.textContent = state.slider ? 'Chips' : 'Slider';
       mode.title = state.slider ? 'Switch to Chips' : 'Switch to Slider';
       showProgress();
     }
     paint();
-    if (data) return; // Static board preview.
+    if (data) {
+      // Board previews are built before the clone is attached and has a computed font.
+      requestAnimationFrame(() => { if (tile.isConnected) fitLetters(); });
+      return;
+    }
 
+    const fontObserver = new MutationObserver(fitLetters);
+    fontObserver.observe(tile,{attributes:true,attributeFilter:['data-font']});
+    document.fonts.addEventListener('loadingdone',fitLetters);
+    const cleanup = tile._cleanup;
+    tile._cleanup = () => {
+      fontObserver.disconnect();
+      document.fonts.removeEventListener('loadingdone',fitLetters);
+      cleanup?.();
+    };
     window.TeacherTilesSettings.ensure(tile);
     const panel = tile.querySelector('.tile-settings-panel');
     const options = document.createElement('div');
