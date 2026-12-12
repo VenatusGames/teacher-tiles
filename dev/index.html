@@ -4,36 +4,37 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>TeacherTiles · Developer Portal</title>
-  <script src="sandbox/portal-theme.js?v=1797047453772"></script>
-  <script src="sandbox/portal-clock.js?v=1797047453772" defer></script>
+  <script src="sandbox/portal-theme.js?v=1797048022803"></script>
+  <script src="sandbox/portal-clock.js?v=1797048022803" defer></script>
   <link rel="preload" href="sandbox/assets/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="sandbox/assets/fonts/inter/inter.css?v=1797047453772">
+  <link rel="stylesheet" href="sandbox/assets/fonts/inter/inter.css?v=1797048022803">
   <link rel="icon" href="assets/profile/teachertiles-profile-logo.png">
-  <link rel="stylesheet" href="sandbox/portal.css?v=1797047453772">
-<link rel="stylesheet" href="templates/style.css?v=1797047453772">
-<link rel="stylesheet" href="support/ticket-thread.css?v=1797047453772">
-  <link rel="stylesheet" href="sandbox/portal-appearance.css?v=1797047453772">
-  <link rel="stylesheet" href="sandbox/tile-management.css?v=1797047453772">
-  <link rel="stylesheet" href="sandbox/portal-theme.css?v=1797047453772">
-<link rel="stylesheet" href="shop/storefront.css?v=1797047453772">
-<link rel="stylesheet" href="sandbox/product-management.css?v=1797047453772">
-<link rel="stylesheet" href="shop/banners.css?v=1797047453772">
-<link rel="stylesheet" href="sandbox/splash-screens.css?v=1797047453772">
-<link rel="stylesheet" href="app/splash/styles.css?v=1797047453772">
-<link rel="stylesheet" href="sandbox/product-picker.css?v=1797047453772">
-<link rel="stylesheet" href="community/styles.css?v=1797047453772"><link rel="stylesheet" href="sandbox/community.css?v=1797047453772">
-<link rel="stylesheet" href="sandbox/banner-picker.css?v=1797047453772">
-<link rel="stylesheet" href="sandbox/organizations.css?v=1797047453772">
-<link rel="stylesheet" href="profile/district-badge.css?v=1797047453772">
-<link rel="stylesheet" href="sandbox/portal-dropdowns.css?v=1797047453772">
-<link rel="stylesheet" href="news/runtime/styles.css?v=1797047453772">
-<link rel="stylesheet" href="tiles/rich-text/styles.css?v=1797047453772">
-<link rel="stylesheet" href="tiles/shared/formatting-toolbar.css?v=1797047453772">
-<link rel="stylesheet" href="sandbox/news.css?v=1797047453772">
-<link rel="stylesheet" href="sandbox/overview.css?v=1797047453772">
-<link rel="stylesheet" href="sandbox/impact.css?v=1797047453772">
-<link rel="stylesheet" href="support/entrance.css?v=1797047453772">
-<link rel="stylesheet" href="sandbox/entrance.css?v=1797047453772">
+  <link rel="stylesheet" href="sandbox/portal.css?v=1797048022803">
+<link rel="stylesheet" href="templates/style.css?v=1797048022803">
+<link rel="stylesheet" href="support/ticket-thread.css?v=1797048022803">
+  <link rel="stylesheet" href="sandbox/portal-appearance.css?v=1797048022803">
+  <link rel="stylesheet" href="sandbox/tile-management.css?v=1797048022803">
+  <link rel="stylesheet" href="sandbox/portal-theme.css?v=1797048022803">
+<link rel="stylesheet" href="shop/storefront.css?v=1797048022803">
+<link rel="stylesheet" href="sandbox/product-management.css?v=1797048022803">
+<link rel="stylesheet" href="shop/banners.css?v=1797048022803">
+<link rel="stylesheet" href="sandbox/splash-screens.css?v=1797048022803">
+<link rel="stylesheet" href="app/splash/styles.css?v=1797048022803">
+<link rel="stylesheet" href="sandbox/product-picker.css?v=1797048022803">
+<link rel="stylesheet" href="community/styles.css?v=1797048022803"><link rel="stylesheet" href="sandbox/community.css?v=1797048022803">
+<link rel="stylesheet" href="sandbox/banner-picker.css?v=1797048022803">
+<link rel="stylesheet" href="sandbox/organizations.css?v=1797048022803">
+<link rel="stylesheet" href="profile/district-badge.css?v=1797048022803">
+<link rel="stylesheet" href="sandbox/portal-dropdowns.css?v=1797048022803">
+<link rel="stylesheet" href="news/runtime/styles.css?v=1797048022803">
+<link rel="stylesheet" href="tiles/rich-text/styles.css?v=1797048022803">
+<link rel="stylesheet" href="tiles/shared/formatting-toolbar.css?v=1797048022803">
+<link rel="stylesheet" href="sandbox/news.css?v=1797048022803">
+<link rel="stylesheet" href="sandbox/overview.css?v=1797048022803">
+<link rel="stylesheet" href="sandbox/impact.css?v=1797048022803">
+<link rel="stylesheet" href="sandbox/revenue.css?v=1797048022803">
+<link rel="stylesheet" href="support/entrance.css?v=1797048022803">
+<link rel="stylesheet" href="sandbox/entrance.css?v=1797048022803">
 </head>
 <body class="developer-portal">
   <main id="portal-access-screen">
@@ -86,12 +87,13 @@
           <button type="button" aria-controls="portal-impact">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M4 15l6-6 4 4 7-8m-6 0h6v6"/></svg>Impact
           </button>
-          <button type="button" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 5v14m3-11H10a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H9"/></svg>Revenue <small>Coming Soon</small>
+          <button type="button" aria-controls="portal-revenue">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 5v14m3-11H10a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H9"/></svg>Revenue
           </button>
         </nav>
         <section id="developer-insights" aria-label="User Statistics" tabindex="-1"></section>
         <section id="portal-impact" aria-label="Impact" tabindex="-1"></section>
+        <section id="portal-revenue" aria-label="Revenue" tabindex="-1" hidden></section>
       </section>
       <section id="portal-users" hidden aria-labelledby="users-heading">
         <div class="users-panel-head"><h1 id="users-heading">Users</h1><div class="users-search"><label for="users-search" class="visually-hidden">Find a user</label><input id="users-search" type="search" placeholder="Search email, nickname, name, or user ID" maxlength="180" autocomplete="off"><button id="users-search-submit" class="quiet" type="button">Search</button><button id="users-refresh" class="quiet" type="button" title="Refresh cached users and activity">Refresh</button></div></div>
@@ -101,7 +103,7 @@
       </section>
     </main>
   </div>
-  <script type="module" src="sandbox/portal.js?v=1797047453772"></script>
+  <script type="module" src="sandbox/portal.js?v=1797048022803"></script>
 </body>
 </html>
 

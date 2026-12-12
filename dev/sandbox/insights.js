@@ -1,3 +1,4 @@
+import {createRevenue} from './revenue.js?v=20261211-revenue';
 import {createPeriod,easternDay} from './report-period.js?v=20261211-periods';
 import {createImpact} from './impact.js?v=20261211-periods';
 import {createRankings} from './overview-rankings.js?v=20261203-user-days';
@@ -35,17 +36,27 @@ function controls(label, options, key, selection) {
   return group;
 }
 
-function setupOverviewJumps() {
+function setupOverviewJumps(revenue) {
   const nav = document.querySelector('.insight-jumps');
   if (!nav) return;
   const links = nav.querySelectorAll('[aria-controls]');
   const impact = document.getElementById('portal-impact');
+  const users = document.getElementById('developer-insights');
+  const earnings = document.getElementById('portal-revenue');
+  const refresh = document.getElementById('insights-refresh');
+  function setRevenue(open) {
+    if (!earnings) return;
+    users.hidden = impact.hidden = refresh.hidden = open;
+    earnings.hidden = !open;
+    if (open) void revenue.load();
+    sync();
+  }
   function sync() {
     if (!nav.getClientRects().length) return;
     const nearEnd = Math.ceil(window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight;
     const inImpact = impact.getBoundingClientRect().top <= nav.getBoundingClientRect().bottom + 50 ||
       (window.scrollY > 0 && nearEnd);
-    const active = inImpact ? impact.id : 'developer-insights';
+    const active = earnings && !earnings.hidden ? earnings.id : inImpact ? impact.id : users.id;
     for (const link of links) {
       if (link.getAttribute('aria-controls') === active) link.setAttribute('aria-current','location');
       else link.removeAttribute('aria-current');
@@ -53,16 +64,19 @@ function setupOverviewJumps() {
   }
   for (const link of links) link.addEventListener('click', () => {
     const section = document.getElementById(link.getAttribute('aria-controls'));
+    setRevenue(section===earnings);
     section.focus({preventScroll:true});
     section.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   });
   window.addEventListener('scroll',sync,{passive:true});
   window.addEventListener('resize',sync);
   new ResizeObserver(sync).observe(nav);
+  return () => setRevenue(false);
 }
 
 export function createInsights(call) {
-  setupOverviewJumps();
+  const revenue=createRevenue(document.getElementById('portal-revenue'),call);
+  const resetJumps=setupOverviewJumps(revenue);
   const root = document.getElementById('developer-insights');
   root.innerHTML = `
     <div class="overview-heading">
@@ -274,6 +288,7 @@ export function createInsights(call) {
   refresh.onclick = () => load(true);
   render();
   return {load,reset(){
+    revenue?.reset();resetJumps?.();
     for (const period of Object.values(periods))period.reset();
     dateCache.clear();
     generation++; snapshot=null; updateImpact(null,false); busy=false; failed=false; state={...defaults}; refresh.disabled=false;
