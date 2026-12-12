@@ -116,6 +116,7 @@
 <link rel="stylesheet" href="tiles/visual-timer/neon.css?v=20261012-skins">
 <link rel="stylesheet" href="tiles/text-bubble/skins.css?v=20261126-winter">
 <link rel="stylesheet" href="tiles/visual-timer/finish-time.css?v=20261008">
+<link rel="stylesheet" href="tiles/sound-boxes/styles.css?v=20261212">
 <link rel="stylesheet" href="tiles/tens-sticks/styles.css?v=20261008-refine">
 <link rel="stylesheet" href="tiles/shared/modern-surfaces.css?v=20261008">
 <link rel="stylesheet" href="tiles/voice-memo/styles.css?v=20261008-modern">
@@ -164,8 +165,8 @@
   <link rel="stylesheet" href="profile/dashboard.css?v=20261212-solid-tools">
   <link rel="stylesheet" href="shop/page.css?v=20261212-unlock-count">
   <link rel="stylesheet" href="support/entrance.css?v=20261212-scroll">
-  <link rel="stylesheet" href="profile/menu.css?v=20261211-gallery">
-  <link rel="stylesheet" href="support/desk.css?v=20261211-controls">
+  <link rel="stylesheet" href="profile/menu.css?v=20261212-language">
+  <link rel="stylesheet" href="support/desk.css?v=20261212-contact">
 </head>
 <body>
   <div id="teachertiles-intro" class="teachertiles-intro is-pending" aria-hidden="true">
@@ -996,13 +997,10 @@
               </label>
             </div>
 
-            <div class="settings-card">
-              <div class="settings-card__title">
-                <span class="settings-card__glyph" aria-hidden="true">文</span>
-                <div><strong data-i18n="settings.language.title">Language</strong><small data-i18n="settings.language.copy">Choose the language used by TeacherTiles menus and controls.</small></div>
-              </div>
+            <div class="settings-card settings-language-card">
               <label class="settings-row" for="settings-language">
-                <div><strong data-i18n="settings.language.interface">Interface Language</strong><small data-i18n="settings.language.note">Your tile content is never translated or changed.</small></div>
+                <span class="settings-card__glyph" aria-hidden="true">文</span>
+                <span class="language-copy"><strong data-i18n="settings.language.interface">Interface Language</strong><small data-i18n="settings.language.note">Your tile content is never translated or changed.</small></span>
                 <select id="settings-language" class="settings-select">
                   <option value="en">English</option>
                   <option value="es">Español</option>
@@ -1162,35 +1160,37 @@
               <button type="button" id="desk-more" hidden>Load More Tickets</button>
             </div>
           </section>
-          <section class="settings-pane settings-pane--contact" data-settings-pane="contact" hidden>
-            <div class="settings-page-heading settings-updates-heading">
-              <span>GET IN TOUCH</span>
-              <h2>Contact Us</h2>
-              <p>Questions, feedback, bugs, or ideas? Send a message to TeacherTiles.</p>
-            </div>
-            <div class="settings-contact-card">
-              <form id="contact-form" class="contact-form">
-                <div class="contact-grid">
-                  <label class="contact-field">
-                    <span>Name</span>
+          <section class="settings-pane settings-pane--contact contact-desk" data-settings-pane="contact" hidden>
+            <div class="desk-card">
+              <header class="contact-intro">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
+                <div><h2>Send a Message</h2><p>Share a question, an idea, or feedback with the TeacherTiles team.</p></div>
+              </header>
+              <form id="contact-form">
+                <label>Name
+                  <span class="desk-field">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>
                     <input name="name" type="text" autocomplete="name" required maxlength="100" placeholder="Your name">
-                  </label>
-                  <label class="contact-field">
-                    <span>Email</span>
+                  </span>
+                </label>
+                <label>Email
+                  <span class="desk-field">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-5 8.66"/></svg>
                     <input name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@example.com">
-                  </label>
-                </div>
-                <label class="contact-field">
-                  <span>Subject</span>
-                  <input name="subject" type="text" required maxlength="160" placeholder="What can we help with?">
+                  </span>
                 </label>
-                <label class="contact-field contact-field--message">
-                  <span>Message</span>
-                  <textarea name="message" required maxlength="5000" rows="7" placeholder="Write your message…"></textarea>
+                <label class="desk-message">Subject
+                  <span class="desk-field">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h11"/></svg>
+                    <input name="subject" type="text" required maxlength="160" placeholder="What can we help with?">
+                  </span>
                 </label>
-                <div class="contact-actions">
-                  <div id="contact-status" class="contact-status" aria-live="polite"></div>
-                  <button id="contact-submit" class="contact-submit" type="submit">Send Message</button>
+                <label class="desk-message">Message
+                  <textarea name="message" required maxlength="5000" rows="6" placeholder="Write your message…"></textarea>
+                </label>
+                <div class="desk-actions">
+                  <div id="contact-status" class="contact-status" role="status" aria-live="polite"></div>
+                  <button id="contact-submit" type="submit">Send Message</button>
                 </div>
               </form>
             </div>
@@ -2548,6 +2548,10 @@
         </span>
         <span><strong>Number Flashcards</strong><small>Animated number cards from 1 to 100</small></span>
       </button>
+      <button type="button" class="context-menu__item" data-module="soundboxes" data-category="literacy" data-search-aliases="elkonin boxes phonemes phonics segmenting blending counters chips sounds">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><rect x="2" y="4" width="20" height="8" rx="1"/><path d="M8.67 4v8M15.33 4v8"/><circle cx="5.33" cy="17.5" r="2.2"/><circle cx="12" cy="17.5" r="2.2"/><circle cx="18.67" cy="17.5" r="2.2"/></svg></span>
+        <span><strong>Sound Boxes</strong><small>Segment and blend sounds with chips or a slider</small></span>
+      </button>
       <button class="context-menu__item" data-module="cvcword" data-category="literacy">
         <span class="context-menu__icon context-menu__icon--cvcword" aria-hidden="true">
           <svg viewBox="0 0 24 24"><text x="12" y="15.2" text-anchor="middle">CVC</text></svg>
@@ -3304,6 +3308,27 @@
 </section></template>
 <template id="classroomjobs-template"><section class="module classroomjobs-module" data-type="classroomjobs" data-bg="white" data-font="inter" data-text="dark"><button class="module-delete" aria-label="Delete Classroom Jobs">×</button><div class="module-drag-handle"></div><h2 class="jobs-heading">Classroom Jobs</h2><div class="jobs-toolbar"><button class="jobs-change" type="button">Choose class</button><button class="jobs-shuffle" data-jobs-action type="button">Shuffle</button><button class="jobs-shift" data-jobs-action type="button">Shift jobs →</button><button class="jobs-add" type="button" aria-label="Add classroom job" aria-expanded="false">+</button></div><div class="jobs-intro"><p>Load a saved class to assign classroom helpers.</p><div class="jobs-loader" hidden></div></div><div class="jobs-grid" data-skip-board-save></div><p class="jobs-class"></p><div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change background"><span class="icon-palette"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change font"><span class="icon-font">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change text color"><span class="icon-text-color">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
 <template id="tenssticks-template"><section class="module tenssticks-module" data-type="tenssticks" data-bg="white" data-font="inter" data-text="dark"><button class="module-delete" aria-label="Delete Tens Sticks">×</button><div class="module-drag-handle"></div><div class="tens-heading-row"><h2 class="tens-heading">Tens Sticks</h2><div class="tens-total-label">Total <output class="tens-total">0</output></div></div><div class="tens-stage" title="Drag blocks to move them. Drag outside the tile to place them on the board."><div class="tens-workspace"></div><div class="tens-empty">Add blocks or build a number</div></div><div class="tens-palette"><button type="button" data-tens-add="1" title="Add One Cube" aria-label="Add One Cube"></button><button type="button" data-tens-add="10" title="Add Ten Stick" aria-label="Add Ten Stick"></button><button type="button" data-tens-add="100" title="Add Hundred Block" aria-label="Add Hundred Block"></button><form class="tens-number-form"><input name="number" type="number" min="0" max="999" step="1" required placeholder="0–999" aria-label="Number to Build (0–999)"><button type="submit">Build</button></form></div><div class="tens-footer"><button type="button" class="tens-remove" title="Remove selected block">Remove</button><button type="button" class="tens-clear">Clear</button></div><div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change background"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change font">Aa</button><button class="custom-icon tile-text" type="button" aria-label="Change text color">A</button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="soundboxes-template">
+  <section class="module classroom-widget soundboxes-module" data-type="soundboxes" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Sound Boxes">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="soundboxes-title">Sound Boxes</h2>
+    <div class="soundboxes-stage">
+      <div class="soundboxes-board">
+        <div class="soundboxes-row"></div>
+        <div class="soundboxes-chips"></div>
+        <div class="soundboxes-arrow" hidden>
+          <svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M1 15H99" vector-effect="non-scaling-stroke"/></svg>
+          <input type="range" aria-label="Blend sounds" min="0" max="1000" value="0">
+        </div>
+      </div>
+    </div>
+    <div class="soundboxes-actions" role="group" aria-label="Sound Boxes controls">
+      <button type="button" data-sound="count" title="Cycle Box Count"></button>
+      <button type="button" data-sound="mode"></button>
+      <button type="button" data-sound="reset" title="Reset Activity" aria-label="Reset activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 .8 6"/></svg></button>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
 <template id="counters-template"><section class="module classroom-widget counters-module" data-type="counters" data-bg="white" data-font="inter" data-text="dark"><button class="module-delete" aria-label="Delete Counters">×</button><div class="module-drag-handle"></div><h2 class="counter-title">Counters</h2>
 <div class="counter-stage" role="group" aria-label="Counter workspace"><div class="counter-pieces"></div></div>
 <div class="counter-palette" role="group" aria-label="Add counters"></div><div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
@@ -5041,7 +5066,7 @@
   <script src="tiles/google/index.js?v=20260908-polish-1"></script>
   <script src="tiles/link/index.js?v=20260905-daily-fixes-2"></script>
   <script src="tiles/background-remover/index.js?v=20260910-background-remover-2"></script>
-  <script src="tiles/shared/settings.js?v=20261119-voting"></script>
+  <script src="tiles/shared/settings.js?v=20261212-sound-boxes"></script>
 <script src="tiles/shared/skins.js?v=20261126-winter"></script>
 <script src="tiles/shared/appearance.js?v=20261021-autumn"></script>
   <script src="tiles/visual-directions/index.js?v=20261016-directions-fit"></script>
@@ -5092,6 +5117,7 @@
 <script src="tiles/countdown/index.js?v=20261003-fit"></script>
 <script src="tiles/shared/timer-colors.js?v=20261012-skins"></script>
 <script src="tiles/visual-timer/finish-time.js?v=20261015-halloween"></script>
+<script src="tiles/sound-boxes/index.js?v=20261212"></script>
 <script src="tiles/tens-sticks/index.js?v=20261119-session-math"></script>
 <script src="tiles/lava-lamp/index.js?v=20261012-skins"></script>
 
@@ -5225,7 +5251,7 @@
 <script src="account/collection-preferences.js?v=20261029-theme-favorites"></script>
 <script src="tiles/shared/math-controls.js?v=20261029-shared-hover"></script>
 <script src="tiles/respond/choices.js?v=20261119-vote"></script>
-<script src="app.js?v=20261212-sel-categories"></script>
+<script src="app.js?v=20261212-sound-boxes"></script>
 <script type="module" src="tiles/shared/tile-menu-filters.js?v=20261211-coin-shortcuts"></script>
 <script type="module" src="tiles/shared/tile-menu-metadata.js?v=20261211-expiry"></script>
 <script src="tiles/shared/cursor-effects.js?v=20260928-unified"></script>

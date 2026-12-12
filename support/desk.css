@@ -1,5 +1,5 @@
 /* Support uses the same surfaces, sizing and theme tokens as the menu. */
-.support-desk, .ticket-thread--user {
+.support-desk, .contact-desk, .ticket-thread--user {
   --desk-blue: #316de4;
   --desk-ink: color-mix(in srgb, var(--desk-blue) 71%, var(--text));
   --desk-secondary: color-mix(in srgb, var(--muted) 72%, var(--text));
@@ -8,21 +8,21 @@
 }
 #settings-modal .support-desk { max-width: 960px; container-type: inline-size }
 .support-desk [hidden] { display: none !important }
-.support-desk svg {
+:is(.support-desk,.contact-desk) svg {
   box-sizing: border-box; flex: none; width: 19px; height: 19px; fill: none;
   stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
 }
-.support-desk button, #support-my-tickets button, .ticket-thread--user button {
+:is(.support-desk,.contact-desk) button, #support-my-tickets button, .ticket-thread--user button {
   display: inline-flex; justify-content: center; align-items: center; gap: 9px;
   border: 1px solid var(--border); color: var(--text); border-radius: 13px;
   background: var(--surface-solid); font: inherit; font-size: 14px; font-weight: 700;
   padding: 10px 15px; cursor: pointer; transition: background .16s, border-color .16s, transform .16s;
 }
-.support-desk button:hover, #support-my-tickets button:hover, .ticket-thread--user button:hover {
+:is(.support-desk,.contact-desk) button:hover, #support-my-tickets button:hover, .ticket-thread--user button:hover {
   border-color: var(--desk-blue); background: var(--desk-tint);
 }
-.support-desk button:disabled, #support-my-tickets button:disabled { opacity: .55; cursor: wait }
-.support-desk button:focus-visible, .ticket-thread--user button:focus-visible {
+:is(.support-desk,.contact-desk) button:disabled, #support-my-tickets button:disabled { opacity: .55; cursor: wait }
+:is(.support-desk,.contact-desk) button:focus-visible, .ticket-thread--user button:focus-visible {
   outline: 3px solid color-mix(in srgb,var(--desk-blue) 45%,transparent); outline-offset: 2px;
 }
 .desk-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px }
@@ -49,9 +49,15 @@
   box-shadow: var(--desk-edge); padding: clamp(16px,3cqw,28px);
 }
 .desk-card h2 { font-size: clamp(21px,3cqw,26px); letter-spacing: -.04em; margin: 0 0 22px }
-#bug-report-form { display: grid; gap: 20px 16px; grid-template-columns: minmax(276px, .95fr) minmax(0, 1.65fr) }
-#bug-report-form label { display: grid; gap: 8px; min-width: 0; font-size: 14px; font-weight: 750 }
+:is(#bug-report-form,#contact-form) { display: grid; gap: 20px 16px; grid-template-columns: minmax(276px, .95fr) minmax(0, 1.65fr) }
+:is(#bug-report-form,#contact-form) label { display: grid; gap: 8px; min-width: 0; font-size: 14px; font-weight: 750 }
 .desk-message,.desk-hint,.desk-actions { grid-column: 1/-1 }
+#settings-modal .contact-desk { max-width:960px; container-type:inline-size }
+.contact-intro { display:flex; align-items:center; gap:16px; margin-bottom:24px }
+.contact-desk .contact-intro svg { width:52px; height:52px; padding:12px; border-radius:16px; background:var(--desk-tint); color:var(--desk-ink) }
+.contact-intro h2 { margin:0 0 5px }
+.contact-intro p { margin:0; font-size:14px; line-height:1.5; color:var(--desk-secondary) }
+#contact-form { grid-template-columns:repeat(2,minmax(0,1fr)) }
 .desk-field { position: relative; min-width: 0 }
 .desk-field svg {
   position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%);
@@ -60,27 +66,27 @@
 .desk-field .desk-chevron { inset-inline: auto 13px; stroke-width: 2.4 }
 .desk-field:is(:focus-within,:has(select:open)) svg { color: var(--desk-blue) }
 .desk-field:has(select:open) .desk-chevron { transform: translateY(-50%) rotate(180deg) }
-#bug-report-form :is(input,select,textarea), .ticket-thread--user textarea {
+:is(#bug-report-form,#contact-form) :is(input,select,textarea), .ticket-thread--user textarea {
   box-sizing: border-box; width: 100%; min-width: 0; min-height: 48px;
   padding: 12px 14px; border: 1px solid var(--border); border-radius: 13px;
   background: var(--surface-solid); color: var(--text); box-shadow: 0 2px 8px #17203308;
   font: inherit; font-weight: 500; font-size: 15px; line-height: 1.5;
 }
-#bug-report-form .desk-field :is(input,select) { padding-inline-start: 43px }
+:is(#bug-report-form,#contact-form) .desk-field :is(input,select) { padding-inline-start: 43px }
 #bug-report-form select { appearance: none; cursor: pointer; padding-inline-end: 40px; text-overflow: ellipsis }
-#bug-report-form select:invalid, .support-desk :is(input,textarea)::placeholder,
+#bug-report-form select:invalid, :is(.support-desk,.contact-desk) :is(input,textarea)::placeholder,
 .ticket-thread--user textarea::placeholder { color: var(--muted); opacity: 1 }
 #bug-report-form option { background: var(--surface-solid); color: var(--text) }
-#bug-report-form textarea { resize: vertical; min-height: clamp(135px,21dvh,250px) }
-#bug-report-form :is(input,select,textarea):hover, .ticket-thread--user textarea:hover,
+:is(#bug-report-form,#contact-form) textarea { resize: vertical; min-height: clamp(135px,21dvh,250px) }
+:is(#bug-report-form,#contact-form) :is(input,select,textarea):hover, .ticket-thread--user textarea:hover,
 .desk-tools .panel-search__field:hover { border-color: color-mix(in srgb,var(--muted) 45%,var(--border)) }
-#bug-report-form :is(input,select,textarea):focus, .ticket-thread--user textarea:focus,
+:is(#bug-report-form,#contact-form) :is(input,select,textarea):focus, .ticket-thread--user textarea:focus,
 .desk-tools .panel-search__field:focus-within {
   outline: none; border-color: #7896d5; box-shadow: 0 0 0 3px #7999d51f;
 }
 @media (prefers-reduced-motion:no-preference) {
   .desk-field .desk-chevron { transition: transform .16s ease }
-  #bug-report-form :is(input,select,textarea), .ticket-thread--user textarea {
+  :is(#bug-report-form,#contact-form) :is(input,select,textarea), .ticket-thread--user textarea {
     transition: border-color .15s, box-shadow .15s;
   }
 }
@@ -148,7 +154,7 @@
   .desk-tabs small { display: none }
   .desk-tabs button svg { width: 30px; height: 30px; padding: 6px; border-radius: 10px }
   .desk-tabs b { margin: 0; font-size: 11px; padding: 3px 6px }
-  #bug-report-form { grid-template-columns: minmax(0,1fr); gap: 16px }
+  :is(#bug-report-form,#contact-form) { grid-template-columns: minmax(0,1fr); gap: 16px }
   .desk-actions { flex-direction: column; align-items: stretch }
   .desk-actions [role=status]:empty { display: none }
   #support-my-tickets .desk-ticket { grid-template-columns: minmax(0,1fr); gap: 10px; padding: 13px }
