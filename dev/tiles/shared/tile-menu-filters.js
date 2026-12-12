@@ -1,21 +1,137 @@
 import {gradeOptions} from './tile-catalog.js?v=20261020-ui-fixes';
+
+const useCases=[
+  ['routines','Daily Routines','attendance classroomjobs lunchcount date calendar reminders todo visualschedule visualdirections weather weatherwheel seasonwheel clock countdown'],
+  ['planning','Lesson Planning','lessonplannertile presentation visualschedule reminders calendar todo sticky richtext spreadsheet essentialquestion'],
+  ['practice','Practice & Review','timestables vocabulary sentenceexpansion writinglines abc numberflashcards cvcword highfrequency robothfw wordoftheday wordweb venndiagram customflashcards tenframes hundredschart numberline hangman wordypuzzle flyswat'],
+  ['group','Group Work','groupmaker seatingchart spinner popsiclesticks randomnumber dice coinflip voting wordcloud respond livepolls moodcheckin'],
+  ['transitions','Transitions','timer interactive progressbar stoplight stopwatch chime transitionbell noise sleepymonster quietcritters christmastimer thanksgivingtimer halloweentimer'],
+  ['focus','Focus & Calm','lavalamp rainbow meditation fishtank squishy glitterjar butterflygarden noise sleepymonster quietcritters chime ambiencevideo boombox christmascarols christmastree'],
+  ['teaching','Present & Explain','presentation draw richtext textbubble sticky image youtube windowshare livecaption magnifier translation dictionary visualdirections ruler grapher tablemaker worldmap usstates'],
+  ['math','Hands-On Math','counters tenssticks shapes money patternmaker shapemanipulatives calculator tallychart tenframes hundredschart grapher tablemaker ruler numberline'],
+  ['creative','Creative Projects','colorpicker musicscore piano draw image imagesearch photobooth mirror backgroundremover voicememo pumpkincarving presentation richtext'],
+  ['explore','Research & Discovery','google link imagesearch compass temperature periodictable weather worldmap usstates dictionary translation wordoftheday quoteoftheday'],
+  ['play','Games & Celebrations','minesweeper dreidel menorah trickortreat pumpkincarving pumpkinpatch thankfulturkey cookafeast christmascarols christmastree adventcalendar santaslist flyswat hangman wordypuzzle'],
+  ['rewards','Goals & Rewards','prizeboard starchart classmeter classvsclass collections egghatching flowerpots punchcards racer pbisconsole meter progressbar adventcalendar santaslist christmastree']
+].map(([id,label,types])=>({id,label,types:new Set(types.split(' '))}));
+
+// Scope placement history to this account and browser. ClassConnect sessions stay ephemeral.
+function placementHistory(){
+  let key, entries;
+  function current(){
+    const next='teacherTiles.placements.v1.'+(window.ClassConnectPolicy?'session':window.TeacherTilesAccount?.state?.userId||'guest');
+    if(next!==key){
+      key=next;
+      entries={};
+      if(!window.ClassConnectPolicy){
+        try{
+          const saved=JSON.parse(localStorage.getItem(key));
+          if(saved && typeof saved==='object' && !Array.isArray(saved))entries=saved;
+        }catch{}
+      }
+    }
+    return entries;
+  }
+  return {
+    record(type){
+      const data=current();
+      data[type]={count:(Number(data[type]?.count)||0)+1,last:Date.now()};
+      if(!window.ClassConnectPolicy){
+        try{localStorage.setItem(key,JSON.stringify(data));}catch{}
+      }
+    },
+    usage(type,sort){return Number(current()[type]?.[sort==='recent'?'last':'count'])||0;}
+  };
+}
+
 const menu=window.TeacherTilesTileMenu;
 if(menu){
  const trigger=menu.element.querySelector('.context-menu__filter-toggle');
- const panel=document.createElement('div');panel.id='tile-filter-panel';panel.className='tile-filter-panel';panel.setAttribute('popover','auto');panel.setAttribute('aria-label','Filter tiles');
- panel.innerHTML='<header><strong>Filter Tiles<span class="profile-tool-beta">BETA</span></strong><button type="button" data-clear>Clear</button><button type="button" data-close aria-label="Close tile filters">×</button></header><section aria-labelledby="tile-filter-grade-heading"><div class="tile-filter-heading"><h3 id="tile-filter-grade-heading">Grade Level</h3><span data-count aria-live="polite"></span></div><p class="tile-filter-hint">Show tiles for any selected grade.</p><div class="tile-filter-grades" role="group" aria-label="Grade Levels"></div></section><div class="tile-filter-coming"><span>Use-Case</span><small>Coming Soon</small></div>';
- const grades=new Set(),gradeButtons=[];
- const group=panel.querySelector('.tile-filter-grades');
- // All Grades is a tile tag, not a grade users need to select.
- for(const grade of gradeOptions.filter(grade=>grade.id!=='all')){
-  const button=document.createElement('button');button.type='button';button.className='tile-filter-grade';button.dataset.grade=grade.id;button.textContent=grade.label;button.setAttribute('aria-pressed','false');
-  button.addEventListener('click',()=>{if(grades.has(grade.id))grades.delete(grade.id);else grades.add(grade.id);update();});
-  group.append(button);gradeButtons.push(button);
- }
+ const panel=document.createElement('div');
+ panel.id='tile-filter-panel';
+ panel.className='tile-filter-panel';
+ panel.setAttribute('popover','auto');
+ panel.setAttribute('aria-label','Filter tiles');
+ panel.innerHTML=`
+   <header><strong>Filter Tiles</strong><button type="button" data-clear>Reset</button>
+     <button type="button" data-close aria-label="Close tile filters">×</button></header>
+   <div role="tablist" aria-label="Filter options"></div>
+   <section id="filter-sort" role="tabpanel">
+     <h3>Sort By</h3><div class="tile-filter-options" data-sorts></div>
+     <h3>Availability</h3><div class="tile-filter-options" data-availability></div>
+   </section>
+   <section id="filter-grades" role="tabpanel" hidden>
+     <h3>Grade Level <span data-count aria-live="polite"></span></h3>
+     <div class="tile-filter-options tile-filter-grades"></div>
+   </section>
+   <section id="filter-use" role="tabpanel" hidden>
+     <h3>Use-Case <span data-cases aria-live="polite"></span></h3>
+     <div class="tile-filter-options" data-use></div>
+   </section>`;
  menu.element.append(panel);
+ const grades=new Set(),cases=new Set(),availability=new Set();
+ const sorts=[['alpha','Alphabetical'],['reverse','Z to A'],['recent','Recently Used'],['most','Most Used'],['favorites','Favorites First']];
+ let sort='alpha';
+ const tabs=[];
+ function selectTab(index){
+   tabs.forEach((tab,i)=>{
+     const selected=i===index;
+     tab.setAttribute('aria-selected',String(selected));
+     tab.tabIndex=selected?0:-1;
+     panel.querySelector('#'+tab.getAttribute('aria-controls')).hidden=!selected;
+   });
+   panel.scrollTop=0;
+   if(panel.matches(':popover-open'))position();
+ }
+ function button(parent,label,action){
+   const node=document.createElement('button');
+   node.type='button';
+   node.textContent=label;
+   node.onclick=action;
+   panel.querySelector(parent).append(node);
+   return node;
+ }
+ for(const [id,label] of [['sort','Filters'],['grades','Grade Level'],['use','Use-Case']]){
+   const index=tabs.length;
+   const tab=button('[role=tablist]',label,()=>selectTab(index));
+   tab.id='filter-tab-'+id;
+   tab.setAttribute('role','tab');
+   tab.setAttribute('aria-controls','filter-'+id);
+   panel.querySelector('#filter-'+id).setAttribute('aria-labelledby',tab.id);
+   tab.onkeydown=event=>{
+     const next={ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1}[event.key];
+     if(next===undefined)return;
+     event.preventDefault();selectTab(next);tabs[next].focus();
+   };
+   tabs.push(tab);
+ }
+ const controls=[];
+ function option(parent,key,id,label,set){
+   const node=button(parent,label,()=>{
+     if(!set)sort=id;
+     else if(set.has(id))set.delete(id);
+     else set.add(id);
+     update();
+   });
+   node.dataset[key]=id;
+   controls.push(()=>node.setAttribute('aria-pressed',String(set?set.has(id):sort===id)));
+ }
+ for(const [id,label] of sorts)option('[data-sorts]','sort',id,label);
+ option('[data-availability]','availability','available','Unlocked Only',availability);
+ option('[data-availability]','availability','released','Hide Coming Soon',availability);
+ for(const grade of gradeOptions)if(grade.id!=='all')option('.tile-filter-grades','grade',grade.id,grade.label,grades);
+ for(const row of useCases)option('[data-use]','useCase',row.id,row.label,cases);
+ selectTab(0);
  window.TeacherTilesTileFilters=Object.freeze({
-  get active(){return grades.size>0;},
-  matches(item){return !grades.size||(item.dataset.gradeLevels||'').split(/\s+/).some(grade=>grade==='all'||grades.has(grade));},
+  ...placementHistory(),
+  get sort(){return sort;},
+  get active(){return Boolean(grades.size||cases.size||availability.size);},
+  matches(item){
+    if(availability.has('available')&&!menu.available(item))return false;
+    if(availability.has('released')&&item.dataset.comingSoon==='true')return false;
+    if(cases.size&&!useCases.some(row=>cases.has(row.id)&&row.types.has(item.dataset.module)))return false;
+    return !grades.size||(item.dataset.gradeLevels||'').split(/\s+/).some(grade=>grade==='all'||grades.has(grade));
+  },
   applyDefault(module){
    if(grades.size!==1)return;
    const [grade]=grades;
@@ -31,19 +147,29 @@ if(menu){
  });
  function position(){const r=trigger.getBoundingClientRect();panel.style.left=Math.max(8,Math.min(r.right-panel.offsetWidth,innerWidth-panel.offsetWidth-8))+'px';panel.style.top=Math.max(8,Math.min(r.bottom+8,innerHeight-panel.offsetHeight-8))+'px';}
  function update(){
-  const active=grades.size>0;trigger.classList.toggle('is-active',active);
-  trigger.title=active?'Filtering: '+gradeOptions.filter(g=>grades.has(g.id)).map(g=>g.label).join(', '):'Filter tiles';
-  panel.querySelector('[data-clear]').disabled=!active;panel.querySelector('[data-count]').textContent=active?grades.size+' selected':'All grades';
-  for(const button of gradeButtons)button.setAttribute('aria-pressed',String(grades.has(button.dataset.grade)));
+  const active=window.TeacherTilesTileFilters.active||sort!=='alpha';
+  trigger.classList.toggle('is-active',active);
+  trigger.title=active?'Edit tile filters':'Filter tiles';
+  panel.querySelector('[data-clear]').disabled=!active;
+  panel.querySelector('[data-count]').textContent=grades.size?grades.size+' selected':'All grades';
+  panel.querySelector('[data-cases]').textContent=cases.size?cases.size+' selected':'All uses';
+  for(const sync of controls)sync();
   menu.refresh();
  }
  function close(){if(panel.matches(':popover-open'))panel.hidePopover();}
- trigger.addEventListener('click',event=>{event.stopPropagation();if(panel.matches(':popover-open'))close();else{panel.showPopover();position();gradeButtons[0].focus();}});
+ trigger.addEventListener('click',event=>{
+   event.stopPropagation();
+   if(panel.matches(':popover-open')){close();return;}
+   selectTab(0);panel.showPopover();position();tabs[0].focus({preventScroll:true});
+ });
  panel.addEventListener('toggle',()=>trigger.setAttribute('aria-expanded',String(panel.matches(':popover-open'))));
  panel.addEventListener('pointerdown',event=>event.stopPropagation());
  panel.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();close();trigger.focus();}});
  panel.querySelector('[data-close]').onclick=()=>{close();trigger.focus();};
- panel.querySelector('[data-clear]').onclick=()=>{grades.clear();update();gradeButtons[0].focus();};
+ panel.querySelector('[data-clear]').onclick=()=>{
+   grades.clear();cases.clear();availability.clear();sort='alpha';update();
+   tabs.find(tab=>tab.tabIndex===0).focus();
+ };
  window.addEventListener('resize',()=>{if(panel.matches(':popover-open'))position();});
  new ResizeObserver(()=>{if(panel.matches(':popover-open'))position();}).observe(menu.element);
  new MutationObserver(()=>{if(!menu.element.classList.contains('is-open'))close();}).observe(menu.element,{attributes:true,attributeFilter:['class']});
