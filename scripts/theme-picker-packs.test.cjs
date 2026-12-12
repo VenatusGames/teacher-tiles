@@ -16,11 +16,10 @@ for (const asset of ['underwater-ocean.png', 'rainy-window.png']) {
 
 assert(animatedCss.includes("url('../../assets/themes/underwater-ocean.svg')"), 'underwater SVG remains as a fallback');
 assert(animatedCss.includes("url('../../assets/themes/rainy-window.svg')"), 'rainy-window SVG remains as a fallback');
-assert(picker.includes("heading.dataset.entitlement=product"), 'theme pack heading must carry the pack entitlement');
-assert(picker.includes("theme-picker-pack-locked"), 'theme picker must render a pack-level locked state');
-assert(picker.includes("if(!owns(product)){requestAccess(card);return}"), 'locked variations must still use the purchase/access flow');
-assert(picker.includes("heading.onclick=()=>open(group)"), 'packs remain browsable so locked variations can be favorited');
-assert(picker.includes('assets/ui/lock.svg')&&picker.includes('Unlock</span>')&&pickerCss.includes('.theme-picker-pack-locked>.theme-picker-lock'), 'theme packs must use the shared lock artwork and Unlock label');
+assert(picker.includes('use.dataset.entitlement=item.product'), 'preview carries the pack entitlement');
+assert(picker.includes('theme-picker-lock')&&pickerCss.includes('.theme-picker-lock'), 'gallery renders a lock');
+assert(picker.includes('if(!canUse(item)){requestAccess(use);return}'), 'locked variations use the purchase flow');
+assert(picker.includes('()=>preview(item)'), 'locked variations remain browsable');
 assert(html.includes('theme-picker.css'), 'theme picker CSS must be included');
 assert(html.includes('animated-themes.css'), 'animated theme CSS must be included');
 assert(html.includes('theme-picker.js'), 'theme picker JS must be included');

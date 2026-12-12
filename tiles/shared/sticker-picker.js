@@ -51,6 +51,35 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
   const food=topics.find(t=>t.name==='Food');
   food.items=[...new Set([...food.items,...foods.flatMap(g=>g.items)])];
   food.filters=foods;
+  const holidays=topics.find(t=>t.name==='Holidays');
+  const holidaySections=new Map();
+  for(const item of holidays.items){
+    const key=item.pack.holiday||item.pack.name;
+    const name=key.replace(/[-_]/g,' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
+    if(!holidaySections.has(key))holidaySections.set(key,{name,items:[]});
+    holidaySections.get(key).items.push(item);
+  }
+  holidays.filters=[...holidaySections.values()];
+  const flags=topics.find(t=>t.name==='Flags');
+  flags.filters=['A-D','E-H','I-L','M-P','Q-T','U-Z'].map(range=>{
+    const initial=new RegExp('^['+range+']','i');
+    return {name:range,items:flags.items.filter(item=>initial.test(item.name))};
+  });
+  for(const topic of topics){
+    const sections=topic.filters||catalog;
+    const remaining=new Set(topic.items);
+    topic.sections=[];
+    const addSection=(name,items)=>{
+      const section={name,items:new Set(items)};
+      topic.sections.push(section);
+      for(const item of items)remaining.delete(item);
+    };
+    for(const section of sections){
+      const items=section.items.filter(item=>remaining.has(item));
+      if(items.length)addSection(section.name,items);
+    }
+    if(remaining.size)addSection('Other', [...remaining]);
+  }
   for(const t of [...topics,...foods])for(const item of t.items)item.text+=' '+normalize(t.name+' '+(t.tags||''));
 
   const icon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
@@ -220,7 +249,7 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
       return;
     }
     if(page==='topic'){
-      const choices=group.filters||catalog.filter(p=>p.items.some(i=>group.items.includes(i)));
+      const choices=group.sections;
       if(choices.length>1){
         filters.hidden=false;
         for(const t of [null,...choices]){
@@ -232,7 +261,7 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     const frequent=page==='most'?library.filter(i=>usage[i.key]&&available(i))
       .sort((a,b)=>usage[b.key]-usage[a.key]||a.name.localeCompare(b.name)).slice(0,10):[];
     let pool=library;
-    if(page==='topic')pool=sub?group.items.filter(i=>sub.items.includes(i)):group.items;
+    if(page==='topic')pool=sub?group.items.filter(i=>sub.items.has(i)):group.items;
     if(page==='pack')pool=group.items;
     if(page==='recent')pool=recent;
     if(page==='most')pool=frequent;
@@ -250,7 +279,15 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
       unlock.dataset.entitlement=items[0].product;
       results.append(unlock);
     }
-    if(items.length)results.append(grid(items));
+    if(items.length&&page==='topic'&&!sub&&group.sections.length>1){
+      for(const section of group.sections){
+        const matches=items.filter(item=>section.items.has(item));
+        if(!matches.length)continue;
+        const block=create('section','sticker-picker-section');
+        block.append(create('h3','',section.name),grid(matches));
+        results.append(block);
+      }
+    }else if(items.length)results.append(grid(items));
     else {
       const empty=create('div','sticker-picker-empty');
       empty.append(create('strong','',page==='favorites'&&!favorites.size?'No Favorites Yet':'No Stickers Found'),
@@ -263,7 +300,7 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
   for(const input of [sort,owned])input.onchange=()=>{render();results.scrollTop=0};
   results.addEventListener('keydown',e=>{
     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||!e.target.matches('.sticker-shelf-item'))return;
-    const grid=e.target.closest('.sticker-picker-grid'),buttons=[...grid.querySelectorAll('.sticker-shelf-item')];
+    const grid=e.target.closest('.sticker-picker-grid'),buttons=[...results.querySelectorAll('.sticker-shelf-item')];
     const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
     const offset={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns}[e.key];
     buttons[Math.max(0,Math.min(buttons.length-1,buttons.indexOf(e.target)+offset))]?.focus();e.preventDefault();

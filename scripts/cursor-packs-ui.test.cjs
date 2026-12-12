@@ -58,6 +58,8 @@ await page.evaluate(()=>document.dispatchEvent(new PointerEvent('pointerdown',{b
 assert.equal(await page.locator('.cursor-particle').count(),0);
 await page.emulateMedia({reducedMotion:'no-preference'});
 await page.evaluate(()=>applyAppCursor('default'));
+// Flashcards require a subscriber. Return to Basic before testing locked themes.
+await page.evaluate(()=>{window.TeacherTilesAccount={state:{ready:true,subscriptionActive:true}}});
 for(const type of ['abc','numberflashcards','cvcword','highfrequency','customflashcards']){
  const aligned=await page.evaluate(type=>{const m=createModule(type,300,240),h=m.querySelector('header'),title=h.querySelector('div'),counter=h.querySelector('.flashcard-counter');const aligned=Math.abs(title.getBoundingClientRect().left-h.getBoundingClientRect().left)<2&&getComputedStyle(h).flexDirection==='row'&&counter.getBoundingClientRect().left>title.getBoundingClientRect().left;m._cleanup?.();m.remove();return aligned},type);
  assert(aligned,type+' heading remains on the left at its default size');
@@ -65,12 +67,12 @@ for(const type of ['abc','numberflashcards','cvcword','highfrequency','customfla
 await page.evaluate(()=>{const p=screenToBoard(750,250);createModule('coinflip',p.x,p.y)});
 assert((await page.locator('.coinflip-heads use').getAttribute('href')).includes('subscriber-crown.svg'));
 await page.screenshot({path:'C:/Users/Jack/.codex/visualizations/2026/09/21/01a0c154-6a92-74e3-80e0-b301d930cec6/crown-coin.png'});
-await page.evaluate(()=>document.getElementById('theme-shelf-toggle').click());await page.waitForTimeout(400);
-const lockedPack=page.locator('.theme-picker-results .theme-picker-pack-locked:visible').first();
+await page.evaluate(()=>{TeacherTilesAccount.state.subscriptionActive=false;document.getElementById('theme-shelf-toggle').click()});await page.waitForTimeout(400);
+await page.locator('.theme-picker-search input').fill('Matrix');
+const lockedPack=page.locator('.theme-picker-results .th-card:has(.theme-picker-lock)').first();
 await lockedPack.scrollIntoViewIfNeeded();
-assert.equal(await lockedPack.locator('.theme-picker-lock').textContent(),'Unlock');
-assert((await lockedPack.locator('.theme-picker-lock img').getAttribute('src')).includes('20260927-gold'));
-assert(await lockedPack.evaluate(el=>{const p=el.getBoundingClientRect(),badge=el.querySelector('.theme-picker-lock>span').getBoundingClientRect();return Math.abs((badge.left+badge.width/2)-(p.left+p.width/2))<2}),'current Unlock badge stays centered');
+assert.equal(await lockedPack.locator('.theme-picker-lock').getAttribute('title'),'Unlock Pack');
+assert(await lockedPack.evaluate(el=>{const p=el.getBoundingClientRect(),badge=el.querySelector('.theme-picker-lock').getBoundingClientRect();return badge.width>0&&badge.right<=p.right&&badge.bottom<=p.bottom}),'lock stays inside the preview');
 assert.deepEqual(errors,[]);
-console.log('Compact favorites, all-state preload/race safety, four bounded particle effects, reduced motion, left headings, crown coin and centered Unlock badges passed.');
+console.log('Compact favorites, all-state preload/race safety, four bounded particle effects, reduced motion, left headings, crown coin and theme lock placement passed.');
 }finally{await browser.close()}})().catch(error=>{console.error(error);process.exitCode=1});
