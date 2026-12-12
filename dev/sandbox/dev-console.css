@@ -86,8 +86,8 @@ div.sandbox-dev-setting .sandbox-dev-icon{color:#15957e}
 #sandbox-reset-owned-items{color:color-mix(in srgb,#ed4260 82%,var(--text));background:color-mix(in srgb,#ed4260 7%,transparent);border-color:color-mix(in srgb,#ed4260 25%,transparent)}
 #sandbox-reset-owned-items svg{width:16px}
 #sandbox-dev-console-status:not(:empty){color:var(--text);font-size:13px;padding:10px 12px;border-radius:12px;margin-bottom:12px;background:var(--surface-soft)}
-.sandbox-dev-console footer{border-top:1px solid var(--border);padding:14px 0 18px}
-.sandbox-dev-console .sandbox-portal-return{width:100%;box-sizing:border-box;color:var(--dev-purple);background:var(--surface-soft);min-height:44px}
+.sandbox-dev-console footer{display:grid;gap:8px;border-top:1px solid var(--border);padding:14px 0 18px}
+.sandbox-dev-console footer a{width:100%;box-sizing:border-box;color:var(--dev-purple);background:var(--surface-soft);min-height:44px}
 @media(hover:hover){
   .sandbox-dev-console :is(button,a):hover{border-color:var(--dev-purple);background:color-mix(in srgb,#9769ff 7%,var(--surface-solid))}
   .sandbox-wallet__actions button:hover{border-color:#e9af3b;background:var(--surface-solid)}
