@@ -26,3 +26,64 @@
 .tile-filter-panel header strong{margin-right:auto}.tile-filter-panel header [data-close]{display:grid;place-items:center;flex:0 0 26px;width:26px;height:26px;padding:0;border:1px solid var(--border);border-radius:7px;color:var(--muted);font:20px/1 Inter,system-ui}
 .context-menu__holiday-crown{display:inline-block;flex:none;width:19px;height:19px;margin-left:5px;vertical-align:middle}
 .profile-tool-beta{display:inline-flex;margin-left:7px;padding:3px 5px;border-radius:4px;background:#e9e4f8;color:#67508f;font:700 8px/1.1 Inter,system-ui;letter-spacing:.05em;vertical-align:middle}
+
+/* Category pages and tile results share a single scroll area. */
+#context-menu {grid-template-columns:minmax(0,1fr);border-radius:20px}
+#context-menu .context-menu__list {
+  grid-column:1/-1;container-type:inline-size;padding:14px 16px 22px;scrollbar-gutter:stable;
+  background:color-mix(in srgb,var(--surface-soft) 52%,transparent)
+}
+#context-menu .context-menu__header {padding:12px 16px}
+#context-menu .context-menu__title-row [hidden] {display:none!important}
+#context-menu .tile-browser-heading {
+  font-size:17px;font-weight:750;letter-spacing:-.025em;color:var(--text);
+  white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis
+}
+#context-menu .tile-browser-back {
+  display:grid;place-items:center;border:1px solid var(--border);border-radius:10px;
+  width:32px;height:32px;flex:none;padding:5px;cursor:pointer;color:var(--text);background:var(--surface-solid)
+}
+#context-menu .tile-browser-grid {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(165px,100%),1fr));
+  gap:16px 14px
+}
+.tile-browser-choice {min-width:0;position:relative;display:flex;aspect-ratio:1.25}
+#context-menu .tile-browser-button {
+  width:100%;min-width:0;padding:10px 7px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(7px,2cqw,14px);
+  border-radius:22px;border:1px solid var(--border);background:var(--surface-solid);
+  box-shadow:0 3px 0 var(--border),0 5px 10px #0000000b;
+  color:var(--text);font:inherit;font-weight:750;font-size:clamp(15px,3.25cqw,20px);line-height:1.1;
+  letter-spacing:-.025em;text-align:center;cursor:pointer;text-wrap:balance;
+  transition:transform .15s,box-shadow .15s
+}
+#context-menu .tile-browser-symbol {
+  display:grid;place-items:center;flex:none;width:40%;aspect-ratio:1;
+  border-radius:30%;background:color-mix(in srgb,var(--text) 6%,var(--surface-solid));
+  box-shadow:inset 0 2px 3px #0000000d
+}
+#context-menu .tile-browser-symbol svg {width:62%;height:62%;color:inherit}
+#context-menu .tile-browser-choice [data-category-pin] {
+  position:absolute;right:4px;top:4px;display:grid;place-items:center;
+  padding:6px;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer
+}
+#context-menu .tile-browser-choice [data-category-pin] svg {width:17px;height:17px;transform:rotate(34deg)}
+#context-menu .tile-browser-choice [aria-pressed=true] svg {fill:var(--text);color:var(--text)}
+#context-menu .tile-browser-choice [data-category-pin]:hover,#context-menu .tile-browser-back:hover {background:var(--surface-soft)}
+#context-menu .tile-browser-button:hover {transform:translateY(-2px);box-shadow:0 5px 0 var(--border),0 7px 12px #0000000d}
+#context-menu .tile-browser-button:active {transform:translateY(3px);box-shadow:none}
+#context-menu :is(.tile-browser-button,.tile-browser-back,[data-category-pin]):focus-visible {outline:3px solid #5183ed;outline-offset:1px}
+#context-menu .context-menu__tile-grid {grid-template-columns:repeat(auto-fill,minmax(min(155px,100%),1fr));gap:10px}
+#context-menu .context-menu__card-wrap>.context-menu__item {border-radius:14px;background-color:var(--surface-solid);box-shadow:0 2px 0 var(--border)}
+#context-menu .context-menu__card-wrap>.context-menu__item:hover {border-color:#719ded;background-color:color-mix(in srgb,#6394ef 9%,var(--surface-solid))}
+@container (max-width:435px) {
+  #context-menu .tile-browser-grid,#context-menu .context-menu__tile-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+  #context-menu .tile-browser-button {border-radius:16px;min-height:110px}
+}
+@container (max-width:265px) {
+  #context-menu .tile-browser-grid,#context-menu .context-menu__tile-grid {grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:no-preference){
+  #context-menu .tile-browser-grid {animation:tile-browser-in .16s ease-out}
+}
+@keyframes tile-browser-in {from{opacity:.4;transform:translateY(4px)}}

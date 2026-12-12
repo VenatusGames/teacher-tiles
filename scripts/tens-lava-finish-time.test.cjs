@@ -12,6 +12,8 @@ for(const number of [0,1,10,100,237,499,999]){
 }
 await page.evaluate(()=>{const m=document.getElementById('tens');m.querySelector('.tens-number-form').elements.number.value=237;m.querySelector('.tens-number-form').requestSubmit()});
 await page.waitForTimeout(250);
+// The deferred profile startup can reopen the overlay after the initial board setup.
+await page.evaluate(()=>document.getElementById('profile-modal').hidden=true);
 const piece=page.locator('.tens-piece').first(),before=await piece.boundingBox();await page.mouse.move(before.x+before.width/2,before.y+before.height/2);await page.mouse.down();await page.mouse.move(before.x+before.width/2+18,before.y+before.height/2+20,{steps:6});await page.mouse.up();const after=await piece.boundingBox();assert(after.x>before.x+10,'block dragged');
 const next=await piece.boundingBox();await page.mouse.move(next.x+next.width/2,next.y+next.height/2);await page.mouse.down();await page.mouse.move(600,800,{steps:8});await page.mouse.up();assert.equal(await page.locator('.tensblock-module').count(),1,'drag exports a native board block');assert.equal(await page.locator('.tens-total').textContent(),'137');
 await page.evaluate(()=>{const m=document.querySelector('.lavalamp-module');m.querySelector('.lava-colors-toggle').click();m.querySelector('[data-color="teal"]').click()});
@@ -39,7 +41,7 @@ assert.equal(await page.locator('.lavalamp-module').getAttribute('data-tile-skin
 assert.equal(await page.locator('.lavalamp-module').evaluate(m=>getComputedStyle(m).backgroundColor),'rgba(0, 0, 0, 0)');
 assert.equal(await page.locator('.lavalamp-module .tile-settings-panel>strong').textContent(),'Tile Settings');
 assert.equal(await page.locator('[data-shop-product="tile-skin-lavalamp-clear"]').count(),1);
-await page.evaluate(()=>{renderMenuCategoryPins();document.querySelector('[data-category-pin="misc"]').click()});
+await page.evaluate(()=>{browseMenu(menuGroups.find(g=>g.id==='activities'));document.querySelector('[data-category-pin="misc"]').click()});
 assert(await page.evaluate(()=>menuPinnedCategories.has('misc')),'Misc can be pinned');
 await page.evaluate(()=>document.querySelector('[data-category-pin="misc"]').click());
 
@@ -59,6 +61,6 @@ for(const type of ['timer','interactive']){
  await page.evaluate(()=>{const m=document.getElementById('timer-under-test');m._boardTimerSetState({total:1,left:1,running:true,endAt:Date.now()+1000})});await page.clock.runFor(1500);assert.equal((await snapshot()).status,'DONE');
  await page.evaluate(()=>clearTeacherTilesBoard());
 }
-assert.equal(await page.evaluate(()=>menuCategoryOrder.at(-1)),'misc');assert.equal(await page.evaluate(()=>{renderMenuCategoryPins();return [...document.querySelectorAll('.context-menu__category-row--nested [data-category-drawer-filter]')].at(-1).dataset.categoryDrawerFilter}),'misc');
-assert.deepEqual(errors,[]);console.log('PASS: block generation, pointer dragging and board export, state restore, lava movement/reduced motion, both timer finish clocks through pause/add/reset/restore/completion, Misc last.');
+assert.deepEqual(await page.evaluate(()=>[...menu.querySelectorAll('[data-browse]')].map(b=>b.dataset.browse)),['misc','games']);
+assert.deepEqual(errors,[]);console.log('PASS: block generation, pointer dragging and board export, state restore, lava movement/reduced motion, both timer finish clocks through pause/add/reset/restore/completion, Misc and Games under activities.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

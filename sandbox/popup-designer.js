@@ -1,4 +1,4 @@
-import {artFor, graphicLayer, graphicName, graphicURL, palette, positionGraphic} from '../support/popup-art.js?v=20261211-gallery';
+import {artFor, graphicLayer, graphicName, graphicURL, palette, positionGraphic} from '../support/popup-art.js?v=20261211-layout';
 import {createBannerPicker} from './banner-picker.js?v=20261211-entrance';
 
 const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
@@ -36,9 +36,7 @@ export function createDesigner(form, preview) {
   // Gallery order is independent of the free-positioned decorations.
   function slides() {
     galleryList.replaceChildren();
-    find('.popup-placement').hidden = !state.gallery.length;
     find('.popup-icon-toggle').hidden = !!state.gallery.length;
-    find('[name=placement]').value = state.galleryPosition;
     state.gallery.forEach((path,i) => {
       const row = document.createElement('div');
       const choose = button('Show image '+(i+1),()=>{slide = i; preview(); markSlide();});
@@ -72,7 +70,99 @@ export function createDesigner(form, preview) {
   function markSlide() {
     [...galleryList.children].forEach((row,i)=>row.firstElementChild.setAttribute('aria-pressed',String(i===slide)));
   }
-  find('[name=placement]').onchange = event => {state.galleryPosition = event.target.value; preview();};
+  const blockList = find('.popup-block-list');
+  const blockNames = {title:'Title',message:'Description',label:'Category Label',gallery:'Image Gallery',
+    text:'Text',heading:'Heading',space:'Space',divider:'Divider'};
+  const addButtons = form.querySelectorAll('[data-add-block]');
+  function displayHeight() {
+    find('[data-height]').textContent = state.layout.height ? state.layout.height+'% of width' : 'Auto';
+  }
+  for (const name of ['align','position','wide','canvasHeight']) {
+    const input = form.elements[name];
+    input.oninput = () => {
+      if (name === 'canvasHeight') state.layout.height = +input.value;
+      else state.layout[name] = name === 'wide' ? input.checked : input.value;
+      displayHeight();
+      preview();
+    };
+  }
+  function showBlocks() {
+    const blocks = state.layout.blocks;
+    blockList.replaceChildren();
+    for (const add of addButtons) add.disabled = blocks.length >= 16;
+    blocks.forEach((block,i) => {
+      const row = document.createElement('div');
+      const bar = document.createElement('div');
+      const label = document.createElement('strong');
+      const name = blockNames[block.type];
+      label.textContent = name;
+      bar.append(label);
+      function move(delta) {
+        blocks.splice(i,1);
+        blocks.splice(i+delta,0,block);
+        showBlocks();
+        preview();
+        blockList.children[i+delta].scrollIntoView({block:'nearest'});
+      }
+      const up = button('Move '+name+' up',()=>move(-1),'↑');
+      const down = button('Move '+name+' down',()=>move(1),'↓');
+      up.disabled = !i;
+      down.disabled = i === blocks.length-1;
+      bar.append(up,down);
+      row.append(bar);
+      if (block.type === 'gallery') {
+        bar.append(button('Edit gallery',()=>panel('content'),'Edit'));
+      } else if ('visible' in block) {
+        const toggle = button((block.visible?'Hide ':'Show ')+name,()=>{
+          block.visible = !block.visible;
+          showBlocks();
+          preview();
+        },block.visible?'Hide':'Show');
+        toggle.setAttribute('aria-pressed',String(block.visible));
+        bar.append(toggle);
+      } else {
+        bar.append(button('Remove '+name,()=>{
+          blocks.splice(i,1);
+          showBlocks();
+          preview();
+        },'×'));
+        if (block.type !== 'divider') {
+          const spacer = block.type === 'space';
+          const input = document.createElement(spacer?'input':'textarea');
+          if (spacer) {
+            input.type = 'range';
+            input.min = 1;
+            input.max = 50;
+            input.value = block.size;
+          } else {
+            input.rows = block.type === 'heading' ? 1 : 3;
+            input.maxLength = block.type === 'heading' ? 90 : 600;
+            input.value = block.text;
+            input.placeholder = 'Enter '+name.toLowerCase()+'…';
+          }
+          input.setAttribute('aria-label',name);
+          input.oninput = () => {
+            if (spacer) block.size = +input.value;
+            else block.text = input.value;
+            preview();
+          };
+          row.append(input);
+        }
+      }
+      blockList.append(row);
+    });
+  }
+  for (const add of addButtons) add.onclick = () => {
+    const type = add.dataset.addBlock;
+    const block = {type};
+    if (type === 'space') block.size = 12;
+    if (type === 'text' || type === 'heading') block.text = '';
+    state.layout.blocks.push(block);
+    showBlocks();
+    preview();
+    blockList.lastElementChild.scrollIntoView({block:'nearest'});
+    blockList.lastElementChild.querySelector('textarea')?.focus();
+  };
   find('[name=icon]').onchange = event => {state.showIcon = event.target.checked; preview();};
 
   function paletteGroup(title, sources) {
@@ -159,6 +249,7 @@ export function createDesigner(form, preview) {
   }
   function redraw(index) {
     stage.querySelector('.entrance-graphics').replaceWith(graphicLayer(state.graphics));
+    form.querySelector('.popup-toolbar [role=status]').textContent = '';
     select(index);
     status.textContent = '';
   }
@@ -266,7 +357,15 @@ export function createDesigner(form, preview) {
   return {
     open(item) {
       stage.replaceChildren();
+      search.value = collection.value = '';
+      tray.replaceChildren();
       state = artFor(item);
+      form.elements.canvasHeight.value = state.layout.height;
+      form.elements.wide.checked = state.layout.wide;
+      form.elements.align.value = state.layout.align;
+      form.elements.position.value = state.layout.position;
+      displayHeight();
+      showBlocks();
       slide = 0;
       panel('content');
       const picker = createBannerPicker({label:'Image Gallery'});

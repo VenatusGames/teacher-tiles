@@ -1,4 +1,4 @@
-import {artFor, graphicLayer, imageGallery} from './popup-art.js?v=20261211-gallery';
+import {artFor, graphicLayer, imageGallery} from './popup-art.js?v=20261211-layout';
 
 const designs = {
   sale: ['Sale', 'M3 4h9l9 9-8 8-10-10z M8 8h.1'],
@@ -14,22 +14,48 @@ export function popupCard(item, options = {}) {
   article.innerHTML = `<div class="entrance-art">
     <span><svg viewBox="0 0 25 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></span>
     </div><div class="entrance-copy"><b>${label}</b><h2></h2><p></p></div>`;
-  const {gallery, galleryPosition, graphics, showIcon} = artFor(item);
+  const {gallery, graphics, showIcon, layout} = artFor(item);
   const design = document.createElement('div');
   design.className = 'entrance-design';
   const [icon,copy] = article.children;
-  design.append(icon,copy);
-  article.append(design);
-  if (!showIcon || gallery.length) icon.remove();
-  if (gallery.length) {
-    const pictures = imageGallery(gallery,options);
-    if (galleryPosition === 'middle') copy.querySelector('h2').after(pictures);
-    else if (galleryPosition === 'bottom') copy.append(pictures);
-    else design.prepend(pictures);
+  const [badge,title,message] = copy.children;
+  copy.replaceChildren();
+  article.replaceChildren(design);
+  if (showIcon && !gallery.length) design.append(icon);
+  title.textContent = item.title?.trim() || label;
+  message.textContent = item.message?.trim() || '';
+  title.hidden = !item.title?.trim();
+  message.hidden = !message.textContent;
+  copy.style.textAlign = layout.align;
+  design.style.justifyContent = layout.position;
+  design.style.minHeight = layout.height + 'cqw';
+  article.classList.toggle('entrance-wide',layout.wide);
+  for (const block of layout.blocks) {
+    if (block.type === 'gallery') {
+      if (gallery.length) {
+        const target = copy.querySelector(':not([hidden])') ? copy : design;
+        target.append(imageGallery(gallery,options));
+      }
+      continue;
+    }
+    const original = {label:badge,title,message}[block.type];
+    if (original) {
+      original.hidden ||= !block.visible;
+      copy.append(original);
+      continue;
+    }
+    const node = document.createElement('div');
+    node.className = 'entrance-block entrance-' + block.type;
+    if (block.type === 'space') node.style.height = block.size + 'cqw';
+    else if (block.type !== 'divider') {
+      node.textContent = block.text.trim();
+      node.hidden = !node.textContent;
+    }
+    copy.append(node);
   }
-  design.append(graphicLayer(graphics));
-  article.querySelector('h2').textContent = item.title;
-  article.querySelector('p').textContent = item.message;
+  copy.hidden = !copy.querySelector(':not([hidden])');
+  if (copy.hidden && !design.childElementCount) design.style.minHeight = (layout.height || 65) + 'cqw';
+  design.append(copy,graphicLayer(graphics));
   return article;
 }
 

@@ -33,7 +33,16 @@ export function graphicName(source) {
   return art.get(source)?.[0] || decodeURIComponent(source.split('/').pop());
 }
 export function artFor(item) {
+  // Existing designs derive their first block order from the old placement setting.
+  const defaults = ['label','title','message'];
+  defaults.splice(item.galleryPosition === 'bottom' ? 3 : item.galleryPosition === 'middle' ? 2 : 0,0,'gallery');
+  const layout = item.layout || {};
+  const blocks = layout.blocks || defaults.map(type => ({type,visible:true}));
   return {
+    layout: {
+      height: layout.height ?? 0, wide: !!layout.wide, align: layout.align || 'center',
+      position: layout.position || 'center', blocks: blocks.map(block=>({...block}))
+    },
     gallery: [...(item.gallery || (item.image ? [item.image] : []))],
     galleryPosition: item.galleryPosition || 'top',
     showIcon: item.showIcon !== false,

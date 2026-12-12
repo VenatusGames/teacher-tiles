@@ -143,7 +143,7 @@
 <link rel="stylesheet" href="presentations/transitions.css?v=20261017-shop-effects-polish">
 <link rel="stylesheet" href="presentations/styles.css?v=20261119-voting">
 <link rel="stylesheet" href="tiles/presentations/styles.css?v=20261119-voting">
-<link rel="stylesheet" href="tiles/shared/tile-menu-filters.css?v=20261028-menu-sizing">
+<link rel="stylesheet" href="tiles/shared/tile-menu-filters.css?v=20261211-layout">
 <link rel="stylesheet" href="tiles/shared/formatting-toolbar.css?v=20261020-controls-followup">
 <link rel="stylesheet" href="assets/themes/extra-packs.css?v=20261020-pack-preview-fix">
 <link rel="stylesheet" href="tiles/draw/styles.css?v=20261029-compact-palette"><link rel="stylesheet" href="community/styles.css?v=20261105-scroll-idle">
@@ -163,7 +163,7 @@
 <link rel="stylesheet" href="tiles/respond/styles.css?v=20261119-voting"><link rel="stylesheet" href="tiles/shared/board-action.css?v=20261119-slide-controls"><link rel="stylesheet" href="account/impact.css?v=20261211-gallery">
   <link rel="stylesheet" href="profile/dashboard.css?v=20261211-periods">
   <link rel="stylesheet" href="shop/page.css?v=20261211-gallery">
-  <link rel="stylesheet" href="support/entrance.css?v=20261211-gallery">
+  <link rel="stylesheet" href="support/entrance.css?v=20261211-layout">
   <link rel="stylesheet" href="profile/menu.css?v=20261211-gallery">
 </head>
 <body>
@@ -2184,6 +2184,8 @@
   <div id="context-menu" class="context-menu" role="dialog" aria-label="Add Tile" aria-hidden="true">
     <div class="context-menu__header">
       <div class="context-menu__title-row">
+        <button type="button" class="tile-browser-back" hidden aria-label="Back to categories"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+        <div class="tile-browser-heading" aria-live="polite" hidden></div>
         <div class="context-menu__title" data-i18n="context.addTile">Add Tile</div><div class="context-menu__actions" role="group" aria-label="Add Tile menu controls"><button type="button" class="context-menu__filter-toggle" aria-label="Filter tiles" title="Filter tiles" aria-expanded="false" aria-controls="tile-filter-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button><button type="button" class="context-menu__close" aria-label="Close Add Tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       </div>
       <div class="context-menu__search-wrap">
@@ -2194,38 +2196,31 @@
         <input id="context-menu-search" class="context-menu__search" type="search" placeholder="Search tiles..." data-i18n-placeholder="context.search" autocomplete="off" spellcheck="false" aria-label="Search tiles">
         <button class="context-menu__search-clear" type="button" aria-label="Clear tile search" title="Clear search">×</button>
       </div>
-      <div class="context-menu__category-rail">
-        <button type="button" class="context-menu__category-cycle" aria-label="Choose tile category" title="Choose tile category" aria-expanded="false" aria-controls="context-menu-category-drawer">
-          <span class="context-menu__category-cycle-copy"><small>Category</small><strong class="context-menu__category-cycle-label">ALL</strong></span>
-          <svg class="context-menu__category-cycle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9.5 5 5 5-5"/></svg>
-        </button>
-        <div id="context-menu-category-drawer" class="context-menu__category-drawer" aria-hidden="true">
-          <div class="context-menu__category-drawer-head"><strong>Choose a category</strong><button type="button" class="context-menu__category-drawer-close" aria-label="Close categories">×</button></div>
-          <div class="context-menu__category-drawer-grid" role="group" aria-label="Tile categories">
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="favorites" data-i18n="context.cat.favorites">FAVORITES</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="holidays">HOLIDAY TILES</button>
-<button type="button" class="context-menu__filter" data-category-drawer-filter="art">ART</button><button type="button" class="context-menu__filter" data-category-drawer-filter="music">MUSIC</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="basics" data-i18n="context.cat.basics">BASICS</button>
-            <button type="button" class="context-menu__filter context-menu__category-drawer-all" data-category-drawer-filter="all" data-i18n="context.all">TILES</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="text" data-i18n="context.cat.text">TEXT</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="media" data-i18n="context.cat.media">MEDIA</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="tools" data-i18n="context.cat.tools">TOOLS</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="time" data-i18n="context.cat.time">TIME</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="audio" data-i18n="context.cat.audio">AUDIO</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="games" data-i18n="context.cat.games">GAMES</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="planning" data-i18n="context.cat.planning">PLANNING</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="pbis" data-i18n="context.cat.pbis">PBIS</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="accessibility" data-i18n="context.cat.accessibility">ACCESSIBILITY</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="language" data-i18n="context.cat.language">LANGUAGE</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="literacy" data-i18n="context.cat.literacy">LITERACY</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="math" data-i18n="context.cat.math">MATH</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="science" data-i18n="context.cat.science">SCIENCE</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="geography" data-i18n="context.cat.geography">GEOGRAPHY</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="sel" data-i18n="context.cat.sel">SEL</button>
-            <button type="button" class="context-menu__filter" data-category-drawer-filter="classconnect" data-i18n="context.cat.classconnect">CLASS CONNECT</button>
-<button type="button" class="context-menu__filter" data-category-drawer-filter="misc">MISC</button>
-          </div>
-        </div>
+      <!-- Static category labels for translation and the shared tile catalog. -->
+      <div hidden>
+        <span data-category-drawer-filter="favorites" data-i18n="context.cat.favorites">FAVORITES</span>
+        <span data-category-drawer-filter="holidays">HOLIDAY TILES</span>
+        <span data-category-drawer-filter="art">ART</span>
+        <span data-category-drawer-filter="music">MUSIC</span>
+        <span data-category-drawer-filter="basics" data-i18n="context.cat.basics">BASICS</span>
+        <span data-category-drawer-filter="all" data-i18n="context.all">TILES</span>
+        <span data-category-drawer-filter="text" data-i18n="context.cat.text">TEXT</span>
+        <span data-category-drawer-filter="media" data-i18n="context.cat.media">MEDIA</span>
+        <span data-category-drawer-filter="tools" data-i18n="context.cat.tools">TOOLS</span>
+        <span data-category-drawer-filter="time" data-i18n="context.cat.time">TIME</span>
+        <span data-category-drawer-filter="audio" data-i18n="context.cat.audio">AUDIO</span>
+        <span data-category-drawer-filter="games" data-i18n="context.cat.games">GAMES</span>
+        <span data-category-drawer-filter="planning" data-i18n="context.cat.planning">PLANNING</span>
+        <span data-category-drawer-filter="pbis" data-i18n="context.cat.pbis">PBIS</span>
+        <span data-category-drawer-filter="accessibility" data-i18n="context.cat.accessibility">ACCESSIBILITY</span>
+        <span data-category-drawer-filter="language" data-i18n="context.cat.language">LANGUAGE</span>
+        <span data-category-drawer-filter="literacy" data-i18n="context.cat.literacy">LITERACY</span>
+        <span data-category-drawer-filter="math" data-i18n="context.cat.math">MATH</span>
+        <span data-category-drawer-filter="science" data-i18n="context.cat.science">SCIENCE</span>
+        <span data-category-drawer-filter="geography" data-i18n="context.cat.geography">GEOGRAPHY</span>
+        <span data-category-drawer-filter="sel" data-i18n="context.cat.sel">SEL</span>
+        <span data-category-drawer-filter="classconnect" data-i18n="context.cat.classconnect">CLASS CONNECT</span>
+        <span data-category-drawer-filter="misc">MISC</span>
       </div>
     </div>
     <div class="context-menu__list">
@@ -5056,7 +5051,7 @@
 <script src="profile/class-connect.js?v=20261119-voting"></script>
 <script src="profile/classes-students.js?v=20261211-classroom"></script>
 <script src="account/interface-services.js?v=20261211-menu"></script>
-<script src="boards/navigation.js?v=20261112-controlled-inputs"></script>
+<script src="boards/navigation.js?v=20261211-layout"></script>
 <script src="shop/cosmetic-services.js?v=20261112-controlled-inputs"></script>
 <script src="tiles/shared/control-services.js?v=20261028-pbis-hill-actions"></script>
 <script src="boards/tile-lifecycle.js?v=20261202-meter-layout"></script>
@@ -5089,7 +5084,7 @@
 <script src="account/collection-preferences.js?v=20261029-theme-favorites"></script>
 <script src="tiles/shared/math-controls.js?v=20261029-shared-hover"></script>
 <script src="tiles/respond/choices.js?v=20261119-vote"></script>
-<script src="app.js?v=20261211-storefront"></script>
+<script src="app.js?v=20261211-layout"></script>
 <script type="module" src="tiles/shared/tile-menu-filters.js?v=20261028-menu-sizing"></script>
 <script type="module" src="tiles/shared/tile-menu-metadata.js?v=20261020-availability"></script>
 <script src="tiles/shared/cursor-effects.js?v=20260928-unified"></script>
@@ -5099,7 +5094,7 @@
 <script src="tiles/lesson-planner/tools.js?v=20261103-display-settings"></script>
 <script src="tiles/lesson-planner.js?v=20261103-display-settings"></script>
   <script src="tiles/shared/firestore-read-metrics.js?v=20260926-1"></script>
-<script type="module" src="firebase-auth.js?v=20261211-profile-replay"></script>
+<script type="module" src="firebase-auth.js?v=20261211-layout"></script>
 <script type="module" src="profile/patches.js?v=20261105-patch-names"></script>
 
 
