@@ -21,6 +21,19 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  await page.mouse.move(bounds.x+bounds.width/2+5,bounds.y+bounds.height/2);await page.clock.runFor(300);
  assert(await strip.evaluate(el=>el.classList.contains('is-expanded')),'pointer activity restores bookmarks');
  await page.mouse.move(1000,800);await page.clock.runFor(300);assert(!await strip.evaluate(el=>el.classList.contains('is-expanded')),'normal unhover retracts');
+ // Captured moves outside the window must neither extend the timer nor wake the board.
+ await page.mouse.move(1420,25);
+ const outsideMove=x=>page.evaluate(x=>document.dispatchEvent(new PointerEvent('pointermove',{
+  pointerType:'mouse',clientX:x,clientY:25,movementX:10,bubbles:true
+ })),x);
+ await page.clock.runFor(6000);
+ await outsideMove(1450);
+ await page.clock.runFor(4200);
+ await outsideMove(1460);
+ assert(await page.evaluate(()=>document.body.classList.contains('is-board-idle')));
+ assert(await page.locator('.workspace-controls').evaluate(el=>getComputedStyle(el).opacity==='0' && !el.classList.contains('is-revealed')));
+ await page.mouse.move(1410,25);
+ assert(await page.evaluate(()=>!document.body.classList.contains('is-board-idle')));
  await tile.evaluate(el=>el.requestFullscreen());await page.clock.runFor(100);let bar=await strip.boundingBox();await page.mouse.move(bar.x+3,bar.y+15);await page.clock.runFor(300);
  assert(await strip.evaluate(el=>el.classList.contains('is-expanded')),'fullscreen bookmarks open');
  await page.clock.runFor(11000);assert(!await strip.evaluate(el=>el.classList.contains('is-expanded')),'fullscreen bookmarks retract on idle');

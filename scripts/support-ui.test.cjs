@@ -79,7 +79,17 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE),fs=require('node:fs'),pa
  assert.equal(await tickets.count(),3);
  assert.equal(await countCalls(),2);
  await page.locator('[data-support-tab=new]').click();
- await page.getByLabel('Category',{exact:true}).selectOption('Other');
+ const category=page.getByLabel('Category',{exact:true});
+ assert.equal(await category.evaluate(el=>el.validity.valueMissing),true);
+ if(await page.evaluate(()=>CSS.supports('appearance','base-select'))){
+  await category.click();
+  await category.locator('option[value="Tiles & tools"]').click();
+  assert.equal(await category.inputValue(),'Tiles & tools');
+  await category.click();
+  await page.keyboard.press('Escape');
+  assert.equal(await category.inputValue(),'Tiles & tools');
+ }
+ await category.selectOption('Other');
  await page.getByLabel('Title',{exact:true}).fill('Test new ticket');
  await page.getByLabel('What happened?').fill('A test message to the support team.');
  await page.getByRole('button',{name:'Submit Ticket'}).click();

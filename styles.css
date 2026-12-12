@@ -5103,12 +5103,16 @@ body.dark .minesweeper-module[data-bg="white"] .minesweeper-cell:not(.is-reveale
 .snap-disabled-indicator.is-visible{opacity:1;transform:translate(-50%,0) scale(1)}
 
 
-/* Corner controls stay fixed in place and fade until the pointer is nearby. */
+/* Proximity changes only opacity. Scale changes once per idle/wake cycle,
+   so a quick wake can reverse smoothly from the current size. */
+.workspace-controls, .workspace-upcoming-controls, .boards-launch-button, .sandbox-dev-toggle{
+  --corner-pop:scale .32s cubic-bezier(.2,1.85,.38,1);
+}
 .workspace-controls,
 .workspace-upcoming-controls{
   opacity:.16;
   filter:saturate(.75);
-  transition:opacity .22s ease, filter .22s ease;
+  transition:opacity .22s ease, filter .22s ease, var(--corner-pop);
   transform:none;
   will-change:opacity,filter;
 }
@@ -14292,7 +14296,7 @@ body.dark .signed-out-save-warning{
   color:var(--text);
   opacity:.16;
   filter:saturate(.75);
-  transition:opacity .22s ease,filter .22s ease,box-shadow .18s ease,background .18s ease;
+  transition:opacity .22s ease,filter .22s ease,box-shadow .18s ease,background .18s ease,var(--corner-pop);
   will-change:opacity,filter;
   overflow:visible;
 }
@@ -16502,11 +16506,17 @@ body.is-board-idle .module-text-edit-target{
 }
 body.is-board-idle .workspace-controls,
 body.is-board-idle .workspace-upcoming-controls,
-body.is-board-idle .boards-launch-button{
+body.is-board-idle .boards-launch-button,
+body.is-board-idle .sandbox-dev-toggle{
   opacity:0!important;
   filter:none!important;
   pointer-events:none!important;
-  transition:opacity .55s ease,filter .55s ease!important;
+  transition:opacity .34s ease-in,filter .34s ease,scale .34s cubic-bezier(.52,-.75,.76,.55)!important;
+}
+@media(prefers-reduced-motion:no-preference){
+  body.is-board-idle :is(.workspace-controls,.workspace-upcoming-controls,.boards-launch-button,.sandbox-dev-toggle){
+    scale:.88;
+  }
 }
 /*
   Idle tiles must behave as genuinely unhovered. This lets each tile's normal
@@ -16622,7 +16632,8 @@ body.is-board-idle .module.is-idle-unhovered iframe{pointer-events:none!importan
 @media(prefers-reduced-motion:reduce){
   body.is-board-idle .workspace-controls,
   body.is-board-idle .workspace-upcoming-controls,
-  body.is-board-idle .boards-launch-button{transition:none!important}
+  body.is-board-idle .boards-launch-button,
+  body.is-board-idle .sandbox-dev-toggle{transition:none!important}
 }
 
 /* Screen-scale linked tile preview. The edge-only snap has no link badge. */
