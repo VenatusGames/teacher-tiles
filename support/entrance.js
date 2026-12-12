@@ -20,7 +20,11 @@ export function popupCard(item, options = {}) {
   const [icon,copy] = article.children;
   const [badge,title,message] = copy.children;
   copy.replaceChildren();
-  article.replaceChildren(design);
+  // Keep the entire artwork and its positioned graphics in one scrollable area.
+  const body = document.createElement('div');
+  body.className = 'entrance-scroll';
+  body.append(design);
+  article.replaceChildren(body);
   if (showIcon && !gallery.length) design.append(icon);
   title.textContent = item.title?.trim() || label;
   message.textContent = item.message?.trim() || '';
@@ -56,6 +60,12 @@ export function popupCard(item, options = {}) {
   copy.hidden = !copy.querySelector(':not([hidden])');
   if (copy.hidden && !design.childElementCount) design.style.minHeight = (layout.height || 65) + 'cqw';
   design.append(copy,graphicLayer(graphics));
+  // Keep the color under a native scrollbar aligned with the moving header.
+  if (design.firstElementChild.matches('.entrance-art,.entrance-gallery')) {
+    body.addEventListener('scroll', () => {
+      body.style.backgroundPositionY = -body.scrollTop + 'px';
+    }, {passive:true});
+  }
   return article;
 }
 

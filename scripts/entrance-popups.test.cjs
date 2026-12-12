@@ -71,6 +71,29 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await page.locator('.popup-preview img').count(),1);
     await page.click('.popup-manager .banner-picker-controls button');
     await page.locator('.popup-manager .banner-picker-option').nth(1).click();
+    const dimensions = element => [element.clientHeight, element.scrollHeight, element.clientWidth, element.scrollWidth];
+    const fits = async selector => {
+      const [height, content, width, scrollWidth] = await page.locator(selector).evaluate(dimensions);
+      assert(height > 0 && content <= height + 1 && scrollWidth <= width + 1,
+        selector+' exceeds '+width+'x'+height+' with '+scrollWidth+'x'+content);
+    };
+    for (const [width,height] of [[1366,720],[390,800],[1260,830]]) {
+      await page.setViewportSize({width,height});
+      await fits('.popup-manager dialog');
+      await fits('.popup-preview .entrance-scroll');
+    }
+    const message = page.locator('.popup-manager textarea[name=message]');
+    const originalText = await message.inputValue();
+    await message.fill('Long announcement with multiple paragraphs. '.repeat(26));
+    const previewBody = page.locator('.popup-preview .entrance-scroll');
+    const footer = page.locator('.popup-preview footer');
+    const beforeScroll = await footer.boundingBox();
+    await previewBody.evaluate(el => {el.scrollTop = el.scrollHeight;});
+    assert(await previewBody.evaluate(el => el.scrollTop > 0));
+    assert.deepEqual(await footer.boundingBox(), beforeScroll);
+    assert(await previewBody.evaluate(el => el.querySelector('p').getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom));
+    await fits('.popup-preview');
+    await message.fill(originalText);
     await page.click('[data-design-tab=graphics]');
     const stickerCount=await page.evaluate(()=>[...TeacherTilesStickerPacks,...TeacherTilesGeneratedStickerPacks]
       .reduce((sum,pack)=>sum+pack.items.length,0));
@@ -119,6 +142,10 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await page.innerText('.entrance-dialog h2'),'Sale preview');
     assert.equal(await page.innerText('.entrance-dialog small'),'This pop-up cannot be viewed here again. See your profile to revisit it temporarily.');
     assert.equal(await page.locator('.entrance-dialog [data-graphic]').count(),2);
+    await page.setViewportSize({width:1366,height:720});
+    await fits('.entrance-dialog');
+    await fits('.entrance-dialog .entrance-scroll');
+    await page.setViewportSize({width:1260,height:830});
     await page.click('.entrance-dialog [aria-label="Next image"]');
     assert.match(await page.getAttribute('.entrance-dialog .entrance-gallery img','src'),/second.png$/);
     await page.keyboard.press('Escape');

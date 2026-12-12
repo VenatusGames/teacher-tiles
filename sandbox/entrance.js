@@ -1,6 +1,6 @@
 import {createPopupAudience, audienceLabel} from './popup-audience.js?v=20261211-audience';
 import {el} from '../community/shared.js?v=20261021-banner-library';
-import {popupCard} from '../support/entrance.js?v=20261211-layout';
+import {popupCard} from '../support/entrance.js?v=20261212-scroll';
 import {createDesigner} from './popup-designer.js?v=20261211-layout';
 import {artFor} from '../support/popup-art.js?v=20261211-layout';
 
@@ -119,14 +119,19 @@ export function entrancePanel(request) {
   }
   function preview() {
     if (!busy) feedback.textContent = '';
-    const card = popupCard(values(),designer.options());
+    const item = values();
+    const card = popupCard(item,designer.options());
     const foot = el('footer');
     const button = el('button','','Got it!');
     button.type = 'button';
     button.disabled = true;
     foot.append(button,el('small','','This pop-up cannot be viewed here again. See your profile to revisit it temporarily.'));
     card.append(foot);
-    form.querySelector('.popup-preview').replaceChildren(card);
+    const preview = form.querySelector('.popup-preview');
+    const scrollTop = preview.querySelector('.entrance-scroll')?.scrollTop || 0;
+    preview.style.setProperty('--canvas-ratio', String(item.layout.height / 100));
+    preview.replaceChildren(card);
+    card.querySelector('.entrance-scroll').scrollTop = scrollTop;
     designer.refresh();
   }
   function open(item) {
