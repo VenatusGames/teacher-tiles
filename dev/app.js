@@ -768,16 +768,16 @@ const menuHomeTitle=menu.querySelector('.context-menu__title');
 const menuHeading=menu.querySelector('.tile-browser-heading');
 const menuHolidays=['Christmas','Hanukkah','Halloween','Valentine’s Day','St. Patrick’s Day','Thanksgiving'];
 const menuGroups=[
-  {id:'favorites',label:'Favorites',path:'m12 2 3.1 6.3 7 1-5.1 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5.1-5 7-1z'},
-  {id:'featured',label:'Featured',path:'M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4ZM19 1Q19 5 23 5Q19 5 19 9Q19 5 15 5Q19 5 19 1Z'},
-  {id:'basic',label:'Basic',path:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',children:['accessibility','audio','classconnect','media','text','time','tools']},
-  {id:'plan',label:'Planning',path:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5',children:['basics','planning','tools','misc']},
-  {id:'academics',label:'Academics',path:'M2 9 12 4l10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7',children:['art','classconnect','geography','language','literacy','math','music','pbis','science','sel']},
-  {id:'holidays',label:'Holidays',path:'M3 21 8 7l9 9-14 5ZM6 14l4 4m3-9 4-4m-6 0V2m7 10 4-1m-2-6V2m-2 2h4',children:menuHolidays.map((_,i)=>'holiday:'+i)},
-  {id:'activities',label:'Misc & Activities',path:'M8 6h8q4 0 5 6l1 6q-1 4-5 0l-2-2H9l-2 2q-4 4-5 0l1-6q1-6 5-6ZM6 11h4M8 9v4m7-1h.1m2.9-2h.1',children:['misc','games']},
+  {id:'favorites',label:'Favorites'},
+  {id:'featured',label:'Featured'},
+  {id:'basic',label:'Basic',children:['accessibility','audio','classconnect','media','text','time','tools']},
+  {id:'plan',label:'Planning',children:['basics','planning','tools','misc']},
+  {id:'academics',label:'Academics',children:['art','classconnect','geography','language','literacy','math','music','pbis','science','sel']},
+  {id:'holidays',label:'Holidays',children:menuHolidays.map((_,i)=>'holiday:'+i)},
+  {id:'activities',label:'Misc & Activities',children:['misc','games']},
 ];
 const menuCategoryOrder=[...new Set(menuGroups.flatMap(group=>group.children||[]))];
-menuGroups.unshift({id:'all',label:'All',path:'M4 4h16v4H4zM4 12h7v8H4zM15 12h5v8h-5z',children:menuCategoryOrder});
+menuGroups.unshift({id:'all',label:'All',children:menuCategoryOrder});
 let menuGroup=null, activeMenuCategory='all';
 const menuScrollPositions=new Map();
 const menuFavoritesStorageKey='teacherTiles.tileFavorites.v1';

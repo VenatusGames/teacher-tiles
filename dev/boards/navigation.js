@@ -720,43 +720,114 @@ function backInMenu(){
 function menuGlyph(path){
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
 }
-// Consistent line art, independent of which tiles pass the current filters.
-const menuSubjectSymbols={
-  games:'M8 6h8q4 0 5 6l1 6q-1 4-5 0l-2-2H9l-2 2q-4 4-5 0l1-6q1-6 5-6ZM6 11h4M8 9v4m7-1h.1m2.9-2h.1',
-  accessibility:'M14 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM3 8l9 2 9-2m-9 2v5m0 0-4 7m4-7 4 7',
-  audio:'M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14',
-  classconnect:'M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2m0-18a4 4 0 0 1 0 8m2 3q4 1 4 6',
-  media:'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM10 8v8l6-4z',
-  text:'M4 8V4h16v4m-8-4v16m-4 0h8',
-  time:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 3',
-  tools:'M21 4l-5 5-2-2 5-5a6 6 0 0 0-8 8l-8 8a2 2 0 0 0 3 3l8-8a6 6 0 0 0 7-9Z',
-  basics:'M3 3h7v7H3zM3 14h7v7H3zM14 14h7v7h-7zM17 3v7m-3-3.5h7',
-  planning:'M5 4h15v17H5zM9 4v17M3 8h3m-3 5h3m-3 4h3m6-9h5m-5 4h3',
-  misc:'M8 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM13 9l4-7 4 7zM2 14h7v7H2zm11 3 4-4 4 4-4 4z',
-  art:'M12 2a10 10 0 0 0 0 20c4 0-1-6 4-6 8 0 7-14-4-14ZM7 10h.3M11 6.8h.3M16 8h.3M6.5 14.5h.3',
-  geography:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2c-6 4-6 16 0 20 6-4 6-16 0-20Z',
-  language:'M2 5h12M8 2v3M3 17q8-4 9-12M5 9l5 6m2 6 5-12 5 12m-8-4h6',
-  literacy:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
-  math:'M3 7h7M6.5 3.5v7M14 7h7M4 15l5 5m0-5-5 5m10-4h7m-7 4h7',
-  music:'M9 17V6l11-3v12M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0Zm11-2a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0Z',
-  pbis:'M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM7 16l-1 6 6-2 6 2-1-6M9 10l2 2 4-4',
-  science:'M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',
-  sel:'M12 21 4 13C-3 5 7-1 12 6c5-7 15-1 8 7Z',
-  'holiday:0':'M12 2 6 9h3l-5 6h3l-5 5h20l-5-5h3l-5-6h3ZM12 20v2',
-  'holiday:1':'M12 2v19m-5 0h10M3 6q0 11 9 11t9-11M6 6q0 8 6 8t6-8M9 6q0 5 3 5t3-5',
-  'holiday:2':'M3 20V11a9 9 0 0 1 18 0v9l-5-3-4 4-4-4zM9 10v1m6-1v1',
-  'holiday:3':'M12 21 4 13C-3 5 7-1 12 6c5-7 15-1 8 7Z',
-  'holiday:4':'M12 12C1 4 9 0 12 4c3-4 11 0 0 8 8-11 12-3 8 0 4 3 0 11-8 0-8 11-12 3-8 0-4-3 0-11 8 0Zm0 0q0 7 4 10',
-  'holiday:5':'M4 21 16 9M6 19C-2 4 14 6 21 2c-2 7 1 23-15 17Zm5-5V9m0 5h5'
+// Only closed silhouettes take a fill. Interior details are strokes, so they
+// cannot punch a hole in the artwork or cut across an open curve.
+const menuStickerArt={
+  all:{
+    tint:'#cbd5e6',body:'M3 3h18v5H3zM3 12h10v9H3zM17 12h4v9h-4z'
+  },
+  favorites:{
+    tint:'#f1d894',body:'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 18l-6.2 3.1L7 14.2l-5-4.9 6.9-1Z'
+  },
+  featured:{
+    tint:'#bbe0d0',body:'M9.5 4Q10.8 11.7 18 13Q10.8 14.3 9.5 22Q8.2 14.3 1 13Q8.2 11.7 9.5 4ZM19 1Q19.5 4.5 23 5Q19.5 5.5 19 9Q18.5 5.5 15 5Q18.5 4.5 19 1Z'
+  },
+  basic:{
+    tint:'#bfceeb',body:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
+  },
+  plan:{
+    tint:'#d2c9e5',body:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Z',
+    detail:'M7 3v4m10-4v4M3 10h18M9 15l2 2 4-4'
+  },
+  academics:{
+    tint:'#bbd9db',body:'M2 9 12 4l10 5-4 2v6q-6 5-12 0v-6Z',
+    detail:'M6 11l6 3 6-3M22 9v7'
+  },
+  holidays:{
+    tint:'#edc4c8',
+    body:'M4 12h16v9H4zM2.5 7.5h19V12h-19zM12 7.5C4 8 3 2 7 2Q10 2 12 7.5C20 8 21 2 17 2Q14 2 12 7.5Z',
+    accent:'M10 7.5h4V21h-4Z',accentColor:'#fff0c8'
+  },
+  activities:{
+    tint:'#eccbb4',
+    body:'M5 6H10C8 0 17 0 15 6H21V11C15 9 15 17.5 21 15.5V21H14.5C16.5 15.5 8 15.5 10 21H5V16C-1 18-1 9 5 11Z'
+  },
+  games:{
+    tint:'#c5d2ed',
+    body:'M7 5.5H17C20.5 5.5 21.4 10 22.4 16.2C23 20.2 20 21.5 17.6 18.4L15.2 15.5H8.8L6.4 18.4C4 21.5 1 20.2 1.6 16.2C2.6 10 3.5 5.5 7 5.5Z',
+    detail:'M5.3 10.7H10M7.65 8.35v4.7',
+    dots:[[15.2,11.8,1.2],[18,9.2,1.2]]
+  },
+  accessibility:{
+    body:'M14 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+    detail:'M3 8l9 2 9-2M12 10v5l-4 7m4-7 4 7'
+  },
+  audio:{
+    body:'M3 9h4l5-5v16l-5-5H3Z',detail:'M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14'
+  },
+  classconnect:{
+    body:'M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1Z',
+    detail:'M16 3a4 4 0 0 1 0 8m2 3q4 1 4 6'
+  },
+  media:{
+    body:'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2Z',
+    accent:'M10 8v8l6-4Z'
+  },
+  text:{body:'M3 4h18v5h-3V7h-4v11h2v2H8v-2h2V7H6v2H3Z'},
+  time:{body:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',detail:'M12 6v6l4 3'},
+  tools:{body:'M21 4l-5 5-2-2 5-5a6 6 0 0 0-8 8l-8 8a2 2 0 0 0 3 3l8-8a6 6 0 0 0 7-9Z'},
+  basics:{body:'M3 3h7v7H3zM3 14h7v7H3zM14 14h7v7h-7z',detail:'M17.5 3v7M14 6.5h7'},
+  planning:{body:'M5 4h15v17H5Z',detail:'M9 4v17M3 8h3m-3 5h3m-3 4h3m6-9h5m-5 4h3'},
+  misc:{body:'M8 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM13 9l4-7 4 7zM2 14h7v7H2zm11 3 4-4 4 4-4 4z'},
+  art:{
+    tint:'#dbd0e7',body:'M12 2a10 10 0 0 0 0 20c4 0-1-6 4-6 8 0 7-14-4-14Z',
+    dots:[[7,10,1.2],[11,6.8,1.2],[16,8,1.2],[6.5,14.5,1.2]]
+  },
+  geography:{
+    tint:'#c3dce2',body:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
+    detail:'M2 12h20M12 2c-6 4-6 16 0 20 6-4 6-16 0-20'
+  },
+  language:{detail:'M2 5h12M8 2v3M3 17q8-4 9-12M5 9l5 6m2 6 5-12 5 12m-8-4h6'},
+  literacy:{body:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Z',detail:'M12 6v14'},
+  math:{detail:'M3 7h7M6.5 3.5v7M14 7h7M4 15l5 5m0-5-5 5m10-4h7m-7 4h7'},
+  music:{
+    body:'M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0ZM20 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0Z',
+    detail:'M9 17V6l11-3v12'
+  },
+  pbis:{
+    body:'M7 15l-1 7 6-2 6 2-1-7Z',accent:'M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Z',
+    accentColor:'#efe0ad',detail:'M9 10l2 2 4-4'
+  },
+  science:{
+    tint:'#e0e7f0',body:'M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3Z',
+    accent:'M7.3 14h9.4l3.3 5q1 2-2 2H6q-3 0-2-2Z',accentColor:'#badfd9',detail:'M8 3h8'
+  },
+  sel:{tint:'#e7cedb',body:'M12 21 4 13C-3 5 7-1 12 6c5-7 15-1 8 7Z'},
+  'holiday:0':{tint:'#bedbca',body:'M12 2 6 9h3l-5 6h3l-5 5h20l-5-5h3l-5-6h3Z',detail:'M12 20v2'},
+  'holiday:1':{detail:'M12 2v19m-5 0h10M2 6q0 11 10 11T22 6M4.5 6q0 8 7.5 8T19.5 6M7 6q0 5 5 5t5-5M9.5 6q0 2.5 2.5 2.5T14.5 6'},
+  'holiday:2':{body:'M3 20V11a9 9 0 0 1 18 0v9l-5-3-4 4-4-4Z',dots:[[9,10,1.3],[15,10,1.3]]},
+  'holiday:3':{tint:'#edc2ce',body:'M12 21 4 13C-3 5 7-1 12 6c5-7 15-1 8 7Z',detail:'M6 9q0-2 2-2'},
+  'holiday:4':{
+    tint:'#bcdcc7',
+    body:'M12 3C7-1 3 5 9 10C4 6-1 9 2.5 13C-1 18 6 21 12 14C18 21 25 18 21.5 13C25 9 20 6 15 10C21 5 17-1 12 3Z',
+    detail:'M12 11.5V14Q12 19 15.5 22'
+  },
+  'holiday:5':{tint:'#ecd0b3',body:'M6 19C-2 4 14 6 21 2c-2 7 1 23-15 17Z',detail:'M4 21 16 9M11 14V9m0 5h5'}
 };
-function categorySticker(key,path){
-  const shades={all:'#ccd2e0',favorites:'#ebd49e',featured:'#bcd9cc',basic:'#bfceeb',plan:'#d2c9e5',
-    academics:'#bbd9db',holidays:'#e6c2c9',activities:'#e6c9b1'};
-  // A second stroke makes a continuous white die-cut edge even on open line icons.
-  const tint=shades[key]||'#cdd6e5';
-  return '<svg viewBox="-3 -3 30 30" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">'+
-    '<path d="'+path+'" stroke="white" fill="white" stroke-width="5.2"/>'+
-    '<path d="'+path+'" stroke="#393c50" fill="'+tint+'" stroke-width="1.85"/></svg>';
+
+function categorySticker(key){
+  const {body='',detail='',accent='',accentColor='white',tint='#cdd6e5',dots=[]}=menuStickerArt[key];
+  const ink='#393c50';
+  // Keep the outer white edge separate from the face, including fine line work.
+  return `<svg viewBox="-4 -4 32 32" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="white" stroke-width="5.3">
+      <path d="${body}" fill="white"/><path d="${accent}" fill="white"/><path d="${detail}"/>
+    </g>
+    <g stroke="${ink}" stroke-width="1.8">
+      <path d="${body}" fill="${tint}"/><path d="${accent}" fill="${accentColor}"/><path d="${detail}"/>
+    </g>
+    ${dots.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${ink}"/>`).join('')}
+  </svg>`;
 }
 function menuCategoryGrid(items){
   const nav=document.createElement('nav');
@@ -777,7 +848,7 @@ function menuCategoryGrid(items){
     button.className='tile-browser-button';
     const picture=document.createElement('span');
     picture.className='tile-browser-symbol';
-    picture.innerHTML=categorySticker(key,menuSubjectSymbols[key]||group.path);
+    picture.innerHTML=categorySticker(key);
     const name=document.createElement('span');
     name.textContent=label;
     button.append(picture,name);
@@ -790,7 +861,7 @@ function menuCategoryGrid(items){
       star.title=(favorite?'Remove ':'Add ')+label+(favorite?' from':' to')+' favorite categories';
       star.setAttribute('aria-label',star.title);
       star.setAttribute('aria-pressed',String(favorite));
-      star.innerHTML=menuGlyph('m12 2 3.1 6.3 7 1-5.1 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5.1-5 7-1z');
+      star.innerHTML=menuGlyph(menuStickerArt.favorites.body);
       wrap.append(star);
     }
     nav.append(wrap);
@@ -898,7 +969,7 @@ function applyMenuView(){
       const wrap=document.createElement('div');wrap.className='context-menu__card-wrap';
       const star=document.createElement('button');star.type='button';star.className='context-menu__favorite';
       const id=menuItemKey(item),favorite=menuFavorites.has(id);
-      star.dataset.tileFavorite=id;star.textContent=favorite?'★':'☆';
+      star.dataset.tileFavorite=id;star.innerHTML=menuGlyph(menuStickerArt.favorites.body);
       star.setAttribute('aria-pressed',String(favorite));
       star.title=(favorite?'Remove ':'Add ')+names.get(item)+(favorite?' from':' to')+' favorites';
       star.setAttribute('aria-label',star.title);wrap.append(item,star);content.append(wrap);
