@@ -311,7 +311,6 @@ function setupCollectionShelf(){
   };
 
   const cursorPicker=window.TeacherTilesCursorPicker.create({panel:cursorsPanel,catalog:CURSOR_CATALOG,packs:[{name:'Default',productId:''},{name:'Colored Cursors',productId:CURSOR_COLOR_PACK_PRODUCT_ID},...window.TeacherTilesCursorPacks],owned:cosmeticIsAccessible,active:()=>cursorById(localStorage.getItem(ACTIVE_CURSOR_KEY)||'default').id,apply:applyAppCursor,unlock:product=>{closeShelf();window.TeacherTilesShop?.openProduct(product)}});
-  const renderCursorShelf=()=>cursorPicker.render();
   const effectPicker=window.TeacherTilesTileEffects.picker(effectsPanel,product=>{closeShelf();window.TeacherTilesShop?.openProduct(product)});
 
   const positionThemeFan=()=>{
@@ -448,6 +447,7 @@ function setupCollectionShelf(){
   const closeShelf=()=>{
     themePicker?.close();
     cursorPicker.close();
+    effectPicker.close();
     if(!activeShelf)return;
     activeShelf=null;
     closeThemeFan();
@@ -463,13 +463,14 @@ function setupCollectionShelf(){
     if(activeShelf===type)return;
     themePicker?.close();
     cursorPicker.close();
+    effectPicker.close();
     activeShelf=type;
     closeThemeFan();
     if(type!=='stickers')closeStickerPack();
     const themes=type==='themes';
     const stickers=type==='stickers';
     const cursors=type==='cursors';
-    effectsPanel.hidden=type!=='effects';effectsPanel.classList.toggle('is-active',type==='effects');shelf.classList.toggle('is-effects-mode',type==='effects');if(type==='effects')effectPicker.render();
+    effectsPanel.hidden=type!=='effects';effectsPanel.classList.toggle('is-active',type==='effects');shelf.classList.toggle('is-effects-mode',type==='effects');
     themePanel.hidden=!themes;
     stickerPanel.hidden=!stickers;
     cursorsPanel.hidden=!cursors;
@@ -479,12 +480,13 @@ function setupCollectionShelf(){
     shelf.classList.toggle('is-sticker-mode',stickers);
     shelf.classList.toggle('is-theme-mode',themes);
     shelf.classList.toggle('is-cursors-mode',cursors);
-    if(cursors)renderCursorShelf();
     title.textContent=themes?(window.TeacherTilesI18n?.t('top.themes')||'Themes'):stickers?(window.TeacherTilesI18n?.t('top.stickers')||'Stickers'):type==='effects'?'Tile Effects':'Cursors';
     shelf.inert=false;
     shelf.classList.add('is-open');
     shelf.setAttribute('aria-hidden','false');
     if(themes)themePicker?.open();
+    if(cursors)cursorPicker.open();
+    if(type==='effects')effectPicker.open();
     if(stickers){stickerPicker?.render();stickerSearch?.focus({preventScroll:true})}
     syncShelfButtons();
   };
@@ -503,15 +505,12 @@ function setupCollectionShelf(){
   window.addEventListener('teachertiles:shopownershipchange',()=>{
     syncCollectionOwnership();
     if(!cursorIsOwned(cursorById(localStorage.getItem(ACTIVE_CURSOR_KEY)||'default')))applyAppCursor('default');
-    renderCursorShelf();
   });
   window.addEventListener('teachertiles:accountchange',()=>{
     syncCollectionOwnership();
     syncCosmeticEntitlements();
     if(!cursorIsOwned(cursorById(localStorage.getItem(ACTIVE_CURSOR_KEY)||'default')))applyAppCursor('default');
-    renderCursorShelf();
   });
-  window.addEventListener('teachertiles:cursorchange',renderCursorShelf);
 
   document.querySelectorAll('.theme-fan [data-theme-choice]').forEach(card=>{
     card.addEventListener('click',()=>{if(requireCosmetic(card))applyTeacherTheme(card.dataset.themeChoice)});
@@ -545,7 +544,6 @@ function setupCollectionShelf(){
   updateThemeControls(document.body.dataset.theme||'light');
   syncCollectionOwnership();
   syncCosmeticEntitlements();
-  renderCursorShelf();
   themePicker=window.createThemePicker({panel:themePanel,packs,usesDarkThemeUI,owns:ownsCosmetic,entitlement:shelfEntitlement,requestAccess:requireCosmetic,apply:applyTeacherTheme,crown:markSubscriptionAccess});
   stickerPicker=window.createStickerPicker({panel:stickerPanel,packs:stickerPacks,search:stickerSearch,clear:stickerSearchClear,status:stickerSearchStatus,shell:shelfShell,bindDrag:setupShelfStickerDrag,owns:ownsCosmetic,require:requireCosmetic,entitlement:shelfEntitlement,place:createStickerModule});
   shelf.inert=true;

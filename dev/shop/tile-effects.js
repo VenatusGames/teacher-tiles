@@ -149,26 +149,59 @@
  let hoverRun=null;
  function stopPreview(){if(!hoverRun)return;clearTimeout(hoverRun.timer);hoverRun.stop?.();hoverRun=null;}
  function bindPreviews(root){
-  root.addEventListener('pointerover',event=>{const card=event.target.closest('[data-shop-product],.shop-search-result,.tile-effect-choice,.shop-category--tile-effects');if(!card||card.contains(event.relatedTarget))return;const previews=[...card.querySelectorAll('[data-effect-preview]')];if(!previews.length)return;stopPreview();const run={card,timer:0,stop:null};hoverRun=run;run.start=()=>{if(hoverRun!==run)return;if(card.closest('.is-browse-scrolling')){run.timer=setTimeout(run.start,180);return;}if(!card.matches(':hover')||!card.isConnected||card.closest('[hidden]')){stopPreview();return;}const stops=previews.map(p=>launch(p.querySelector('.tile-effect-demo'),p.dataset.effectPreview));run.stop=()=>stops.forEach(stop=>stop?.());};run.timer=setTimeout(run.start,100);});
+  root.addEventListener('pointerover',event=>{const card=event.target.closest('[data-shop-product],.shop-search-result,.effect-picker .th-card,.shop-category--tile-effects');if(!card||card.contains(event.relatedTarget))return;const previews=[...card.querySelectorAll('[data-effect-preview]')];if(!previews.length)return;stopPreview();const run={card,timer:0,stop:null};hoverRun=run;run.start=()=>{if(hoverRun!==run)return;if(card.closest('.is-browse-scrolling')){run.timer=setTimeout(run.start,180);return;}if(!card.matches(':hover')||!card.isConnected||card.closest('[hidden]')){stopPreview();return;}const stops=previews.map(p=>launch(p.querySelector('.tile-effect-demo'),p.dataset.effectPreview));run.stop=()=>stops.forEach(stop=>stop?.());};run.timer=setTimeout(run.start,100);});
   root.addEventListener('pointerout',event=>{if(hoverRun&&hoverRun.card.contains(event.target)&&!hoverRun.card.contains(event.relatedTarget))stopPreview();});
   root.addEventListener('scroll',()=>{if(!hoverRun)return;hoverRun.stop?.();hoverRun.stop=null;clearTimeout(hoverRun.timer);hoverRun.timer=setTimeout(hoverRun.start,180);},true);
   const visibility=new MutationObserver(()=>{if(root.hidden||root.closest('[aria-hidden="true"]'))stopPreview();});visibility.observe(root,{attributes:true,attributeFilter:['hidden']});const shelf=root.closest('#asset-shelf');if(shelf)visibility.observe(shelf,{attributes:true,attributeFilter:['aria-hidden']});
  }
  function picker(panel,unlock){
-  const key='teacherTilesEffectFavorites';let query='',view='all',ownedOnly=false,favorites=new Set();const read=()=>{try{favorites=new Set(JSON.parse(localStorage.getItem(key)||'[]'))}catch{favorites=new Set();}};read();
-  panel.innerHTML='<div class="tile-effect-views cursor-picker-views"><button type="button" data-view="all" aria-pressed="true">All Effects</button><button type="button" data-view="favorites" aria-pressed="false">Favorites</button></div><input class="tile-effects-search" type="search" placeholder="Search tile effects" aria-label="Search tile effects"><div class="cursor-picker-filters tile-effects-filter-row"><span role="status"></span><label>Random <input data-random type="checkbox" role="switch" aria-label="Random owned tile effects"><i aria-hidden="true"></i></label><label>Owned Only <input data-owned type="checkbox" role="switch" aria-label="Owned tile effects only"><i aria-hidden="true"></i></label></div><div class="tile-effects-groups"></div>';
-  const content=panel.querySelector('.tile-effects-groups'),cells=new Map(),sections=[];
-  for(const group of [...new Set(catalog.all.map(item=>item.group))]){const section=document.createElement('section'),h=document.createElement('h3'),grid=document.createElement('div');h.textContent=group;grid.className='tile-effects-grid';section.append(h,grid);content.append(section);sections.push(section);
-   for(const item of catalog.all.filter(e=>e.group===group)){const cell=document.createElement('div');cell.className='tile-effect-cell';const b=document.createElement('button');b.type='button';b.className='tile-effect-choice';b.dataset.effect=item.id;const name=document.createElement('strong'),detail=document.createElement('small');name.textContent=item.name;const art=preview(item.id),lock=document.createElement('span');lock.className='tile-effect-lock';lock.setAttribute('aria-hidden','true');lock.innerHTML='<span><img src="assets/ui/lock.svg?v=20260927-gold" alt="">Unlock</span>';art.append(lock);if(item.holiday){const badge=document.createElement('span');badge.className='holiday-badge tile-effect-holiday';badge.textContent='Holiday';badge.title=item.holiday==='christmas'?'Christmas':'Holiday';art.append(badge);}b.append(art,name,detail);b.onclick=()=>accessible(item)?equip(item.id):unlock(item.productId);
-    const star=window.TeacherTilesCollectionControls.favoriteButton(item.name,favorites.has(item.id),()=>{favorites.has(item.id)?favorites.delete(item.id):favorites.add(item.id);const value=JSON.stringify([...favorites]);if(window.TeacherTilesCollectionPreferences)window.TeacherTilesCollectionPreferences.write(key,value);else try{localStorage.setItem(key,value)}catch{}render();if(cell.hidden)panel.querySelector('[data-view=favorites]').focus({preventScroll:true});});star.classList.add('tile-effect-favorite');cell.append(b,star);grid.append(cell);cells.set(item.id,{item,cell,b,star,detail,stamp:''});
-   }
+  const categories=[
+    ['Celebrations','confetti fireworks','rainbow rainbow-fireworks gold-confetti'],
+    ['Nature & Weather','lightning rain-drops windy-leaves frost','lightning windy-leaves frost'],
+    ['Playful','special-effects smoke-poof slime-explosions','green-slime explosion purple-smoke'],
+    ['Holidays','','christmas-lights-red christmas-lights-green christmas-lights-gold']
+  ];
+  // These groups are for browsing only. Each effect keeps its own product ID.
+  const families=new Map();
+  const hues={ocean:'blue',sunset:'orange',berry:'pink',aurora:'purple',ice:'blue',ember:'red',
+    gold:'yellow',golden:'yellow',black:'dark',brown:'neutral',silver:'neutral',copper:'orange',warm:'neutral',
+    explosion:'orange',money:'green',lightning:'blue',rain:'blue',smoke:'neutral',windy:'orange',frost:'blue'};
+  for(const effect of catalog.all){
+    const {id,name,productId:product}=effect;
+    const slug=effect.group.toLowerCase().replaceAll(' ','-');
+    if(!families.has(slug))families.set(slug,{name:effect.group,slug,holiday:effect.holiday,items:[]});
+    const group=families.get(slug);
+    const shade=id.replace(/^christmas-lights-/,'').split('-')[0];
+    const color=hues[shade]||shade;
+    const label=name.replace(/ (Confetti|Fireworks|Lightning Bolts|Smoke Poof|Slime Explosion|Windy Leaves|Christmas Lights)$/,'');
+    const colors=['rainbow','celebration'].includes(shade)?['red','orange','yellow','green','blue','purple','pink']:[color];
+    const text=[name,id,group.name,group.holiday,color].join(' ').toLowerCase();
+    group.items.push({id,product,group,colors,color,price:effect.price,text,label:slug==='special-effects'?name:label,title:name});
   }
-  const empty=document.createElement('p');empty.className='tile-effects-empty';content.append(empty);
-  function render(){panel.querySelector('[data-random]').checked=randomEnabled;const active=randomEnabled?null:selected().id;let total=0;for(const {item,cell,b,star,detail}of cells.values()){const allowed=accessible(item),favorite=favorites.has(item.id),visible=(!query||item.name.toLowerCase().includes(query))&&(!ownedOnly||allowed)&&(view!=='favorites'||favorite);cell.hidden=!visible;if(visible)total++;b.setAttribute('aria-pressed',String(active===item.id));b.classList.toggle('is-cosmetic-locked',!allowed);b.setAttribute('aria-label',allowed?item.name:(item.name+' — locked; purchase in Shop'));const text=active===item.id?'Equipped':allowed?'Apply Effect':'50 coins · Shop';if(detail.textContent!==text)detail.textContent=text;window.TeacherTilesCollectionControls.updateFavorite(star,item.name,favorite);const stamp=Boolean(window.TeacherTilesAccount?.state?.ownedProductIds?.includes(item.productId))+':'+allowed+':'+Boolean(window.TeacherTilesAccount?.state?.subscriptionActive)+':'+Boolean(window.TeacherTilesAccount?.state?.subscriptionOverride)+':'+Boolean(window.TeacherTilesAccount?.state?.districtPremium);const entry=cells.get(item.id);if(entry.stamp!==stamp){entry.stamp=stamp;if(typeof markSubscriptionAccess==='function')markSubscriptionAccess(b,item.productId);}}
-   for(const section of sections)section.hidden=![...section.querySelectorAll('.tile-effect-cell')].some(c=>!c.hidden);empty.hidden=total>0;empty.textContent=view==='favorites'?'Star an effect to keep it here.':'No tile effects found.';panel.querySelector('[role=status]').textContent=total+' effects';
+  function art(item){
+    const el=preview(item.id);el.classList.add('th-art');return el;
   }
-  panel.querySelector('input[type=search]').oninput=e=>{stopPreview();query=e.target.value.trim().toLowerCase();render();};panel.querySelector('[data-random]').onchange=e=>setRandom(e.target.checked);panel.querySelector('[data-owned]').onchange=e=>{stopPreview();ownedOnly=e.target.checked;render();};panel.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{stopPreview();view=b.dataset.view;panel.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();});
-  for(const event of ['teachertiles:accountchange','teachertiles:shopownershipchange','teachertiles:tileeffectchange'])window.addEventListener(event,()=>{if(!panel.hidden)render();});window.addEventListener('teachertiles:collectionpreferences',()=>{read();if(!panel.hidden)render();});window.addEventListener('storage',e=>{if(e.key===key){read();if(!panel.hidden)render();}});bindPreviews(panel);render();return {render};
+  let stopDemo;
+  function stop(){stopPreview();stopDemo?.();stopDemo=null}
+  function showPreview(board,item){
+    stop();
+    const scene=art(item);
+    const replay=document.createElement('button');
+    replay.className='effect-replay';replay.type='button';replay.textContent='Replay';
+    replay.setAttribute('aria-label','Replay '+item.title);
+    replay.onclick=()=>{stopDemo?.();stopDemo=scene.play()};
+    replay.hidden=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    board.replaceChildren(scene,replay);
+    stopDemo=scene.play();
+  }
+  bindPreviews(panel);
+  return window.createCollectionPicker({
+    panel,groups:[...families.values()],categories,art,packCover:art,showPreview,stopPreview:stop,
+    type:'effect',name:'Tile Effect',page:'tile-effects',defaultId:'rainbow',defaultLabel:'Default Effect',
+    favoriteKey:'teacherTilesEffectFavorites',active:()=>selected().id,apply:equip,
+    owns:product=>cosmeticIsAccessible(product),crown:markSubscriptionAccess,
+    requestAccess:button=>unlock(button.dataset.entitlement),random:{enabled:()=>randomEnabled,set:setRandom}
+  });
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const stop of [...running.values()])stop();});
  window.addEventListener('storage',e=>{if(e.key===randomKey){readRandom();randomBag=[];randomPool='';}if(e.key===key||e.key===randomKey)window.dispatchEvent(new Event('teachertiles:tileeffectchange'));});
