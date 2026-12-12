@@ -161,7 +161,7 @@
 <link rel="stylesheet" href="class-connect/boards.css?v=20261119-voting">
 <link rel="stylesheet" href="tiles/word-cloud/styles.css?v=20261119-split">
 <link rel="stylesheet" href="tiles/respond/styles.css?v=20261119-voting"><link rel="stylesheet" href="tiles/shared/board-action.css?v=20261119-slide-controls"><link rel="stylesheet" href="account/impact.css?v=20261211-gallery">
-  <link rel="stylesheet" href="profile/dashboard.css?v=20261211-gallery">
+  <link rel="stylesheet" href="profile/dashboard.css?v=20261211-periods">
   <link rel="stylesheet" href="shop/page.css?v=20261211-gallery">
   <link rel="stylesheet" href="support/entrance.css?v=20261211-gallery">
   <link rel="stylesheet" href="profile/menu.css?v=20261211-gallery">
@@ -387,7 +387,7 @@
               <div class="profile-account-copy">
                 <div class="profile-name-row"><h2 id="profile-display-name">Teacher</h2><span id="profile-nickname"></span><button id="profile-nickname-edit" type="button" aria-label="Edit nickname" title="Edit nickname">✎</button></div>
                 <p id="profile-email"></p><form id="profile-nickname-form" hidden><label>Nickname<input name="nickname" aria-label="Nickname" required minlength="3" maxlength="32" autocomplete="off"></label><button type="submit">Save</button><button type="button" data-cancel>Cancel</button><small role="status" aria-live="polite"></small></form>
-                <div class="profile-account-meta"><span class="profile-connected-badge"><i aria-hidden="true"></i> Google</span><button id="profile-signout" class="profile-signout-button" type="button" data-i18n="profile.signout">Sign out</button></div>
+                <div class="profile-account-meta"><span class="profile-connected-badge"><i aria-hidden="true"></i> Google</span></div>
               </div>
             </div>
             <button id="profile-manage-subscription" class="profile-link" type="button" aria-haspopup="dialog">
@@ -802,6 +802,7 @@
               </button>
             </div>
           </section>
+          <button id="profile-signout" class="profile-signout-button" type="button" data-i18n="profile.signout">Sign out</button>
 
         </div>
 
@@ -5098,7 +5099,7 @@
 <script src="tiles/lesson-planner/tools.js?v=20261103-display-settings"></script>
 <script src="tiles/lesson-planner.js?v=20261103-display-settings"></script>
   <script src="tiles/shared/firestore-read-metrics.js?v=20260926-1"></script>
-<script type="module" src="firebase-auth.js?v=20261211-wallet"></script>
+<script type="module" src="firebase-auth.js?v=20261211-periods"></script>
 <script type="module" src="profile/patches.js?v=20261105-patch-names"></script>
 
 

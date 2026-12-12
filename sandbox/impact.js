@@ -1,4 +1,5 @@
-import {createClassroomImpact} from './classroom-impact.js?v=20261211-classroom';
+import {createPeriod, sumPeriod, easternDay} from './report-period.js?v=20261211-periods';
+import {createClassroomImpact} from './classroom-impact.js?v=20261211-periods';
 const icons=[
   'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
   'M4 5l2 2 3-4m3 3h8M4 12l2 2 3-4m3 3h8M4 19l2 2 3-4m3 3h8',
@@ -9,41 +10,48 @@ const icons=[
   'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4',
   'M4 19V9m8 10V4m8 15v-7'
 ];
-const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
 const number=n=>n.toLocaleString(undefined,{maximumFractionDigits:1});
 
 export function createImpact(root,refresh){
   if(!root)return ()=>{};
   root.innerHTML=`<header class="overview-masthead"><h2 class="impact-title">Impact</h2><button type="button" class="overview-refresh">Refresh Impact</button></header>
-    <div class="impact-period"><div class="overview-segments" role="group" aria-label="Reporting period">
-    <button data-weeks="1">This Week</button><button data-weeks="4">4 Weeks</button><button data-weeks="12">12 Weeks</button>
-    </div><span role="status"></span></div>
+    <div class="impact-period"><span role="status"></span></div>
     <h2>Teacher Impact</h2><div class="impact-grid"></div>
     <h2>Student Participation &amp; Activities</h2><div class="impact-grid"></div>
     <h2>Weekly Teacher Feedback</h2><div class="impact-grid"></div>
-    <p>Voluntary teacher reports reflect perceptions of time saved and engagement. ClassConnect totals update at session close or during daily cleanup. Activity counts alone cannot establish learning gains.</p>
+    <p>Reports use the submission date and reflect teachers’ own estimates. ClassConnect activities use the start date and update at session close or during daily cleanup. Activity counts alone cannot establish learning gains.</p>
     <section class="impact-classroom" aria-label="Classroom Activity"></section>`;
-  const periods=root.querySelectorAll('[data-weeks]');
+  const calendar=createPeriod('Impact','week',draw);
+  root.querySelector('.impact-period').before(calendar.element);
   const grids=root.querySelectorAll('.impact-grid');
   const showClassroom=createClassroomImpact(root.querySelector('.impact-classroom'));
   const button=root.querySelector('.overview-refresh');
   button.onclick=refresh;
-  let snapshot, weeks=1, loading, failed;
+  let snapshot, loading, failed;
   function draw(){
-    const now=snapshot?.asOf || Date.now();
-    const start=new Date(day.format(now)+'T12:00:00Z');
-    start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7-7*(weeks-1));
-    const totals={};
-    for(const [week,data] of Object.entries(snapshot?.impact||{})){
-      if(week<start.toISOString().slice(0,10)||week>day.format(now))continue;
-      for(const [key,n] of Object.entries(data))totals[key]=(totals[key]||0)+n;
+    const days=snapshot?.impactDays||{}, years=snapshot?.impactYears||{};
+    const legacy=snapshot?.legacyImpact ?? snapshot?.impact ?? {};
+    const first=[...Object.keys(days), ...Object.keys(legacy)].sort()[0];
+    const year=[...Object.keys(years),first?.slice(0,4)].filter(Boolean).sort()[0];
+    const period=calendar.update(snapshot?.asOf,first,year);
+    const totals=sumPeriod(period,days,years);
+    // Count a pre-upgrade week only if the whole recorded week fits.
+    let partial=false;
+    const today=easternDay(snapshot?.asOf||Date.now());
+    for(const [week,counts] of Object.entries(legacy)){
+      const sunday=new Date(Date.parse(week)+6*86400000).toISOString().slice(0,10);
+      const end=sunday<today?sunday:today;
+      if(end<period.from || week>period.through)continue;
+      if(period.range!=='all' && (week<period.from || end>period.through)){partial=true;continue;}
+      for(const [key,n] of Object.entries(counts))totals[key]=(totals[key]||0)+n;
     }
-    for(const b of periods)b.setAttribute('aria-pressed',String(Number(b.dataset.weeks)===weeks));
+    const available=snapshot?.impact && (!partial || Object.keys(totals).length);
     button.disabled=loading;
     const status=root.querySelector('[role=status]');
-    status.textContent=loading?'Refreshing…':failed?'Refresh failed. Try again.':!snapshot?.impact?'Waiting for impact data':start.toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:'UTC'})+' – '+new Date(now).toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:'America/New_York'});
+    status.textContent=loading?'Refreshing…':failed?'Refresh failed. Try again.':!snapshot?.impact?'Waiting for impact data':
+      partial?'Some older totals are weekly only. Partial weeks are excluded.':'';
     const {minutes=0,surveys=0,groups=0,spins=0,boards=0,interactions=0,roster=0,participants=0,completed=0,sets=0,panels=0}=totals;
-    showClassroom(snapshot);
+
     const {activeDays=0,dayReports=0,more=0,same=0,less=0,unsure=0}=totals;
     const comparable=more+same+less;
     const metrics=[
@@ -61,10 +69,14 @@ export function createImpact(root,refresh){
       const card=document.createElement('article');
       card.className='overview-panel';
       card.innerHTML=`<h3><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[i]}"/></svg></i>${label}</h3>
-        <strong>${snapshot?.impact?value:'—'}</strong><p>${snapshot?.impact?detail:''}</p>`;
+        <strong>${available?value:'—'}</strong><p>${available?detail:''}</p>`;
       grids[Math.floor(i/3)].append(card);
     });
   }
-  for(const b of periods)b.onclick=()=>{weeks=Number(b.dataset.weeks);draw();};
-  return (data,busy,error)=>{snapshot=data;loading=busy;failed=error;draw();};
+  return (data,busy,error)=>{
+    snapshot=data?.impactAsOf ? {...data,asOf:data.impactAsOf} : data;loading=busy;failed=error;
+    if(!data)calendar.reset();
+    showClassroom(snapshot);
+    draw();
+  };
 }

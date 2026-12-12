@@ -14,17 +14,17 @@
 .impact-grid strong{font-size:clamp(32px,3.5vw,46px);letter-spacing:-1px;margin:18px 0 4px;color:var(--accent);font-variant-numeric:tabular-nums}
 .impact-grid p{margin:0}
 
-#portal-impact .overview-segments{background:#e6edf6;padding:4px;border-radius:11px}
-#portal-impact .overview-segments button{border:0;border-radius:8px;color:#465775;font-weight:650}
-#portal-impact .overview-segments button[aria-pressed=true]{background:#fff;color:#2059ac;box-shadow:0 1px 3px #1825381c}
+:is(#portal-impact,#developer-insights .overview-charts) .overview-segments{border:0;background:#e6edf6;padding:4px;border-radius:11px}
+:is(#portal-impact,#developer-insights .overview-charts) .overview-segments button{border:0;border-radius:8px;color:#465775;font-weight:650}
+:is(#portal-impact,#developer-insights .overview-charts) .overview-segments button[aria-pressed=true]{background:#fff;color:#2059ac;box-shadow:0 1px 3px #1825381c}
 [data-portal-theme=dark] #portal-impact :is(p,.impact-period span){color:var(--portal-muted)}
 [data-portal-theme=dark] .impact-grid article{background:var(--pt-surface);border-color:var(--portal-line);--accent:#91baff}
 [data-portal-theme=dark] .impact-grid article:nth-child(2){--accent:#65daca}
 [data-portal-theme=dark] .impact-grid article:nth-child(3){--accent:#ceacff}
 [data-portal-theme=dark] .impact-grid i{background:var(--pt-raised)}
-[data-portal-theme=dark] #portal-impact .overview-segments{background:var(--pt-soft)}
-[data-portal-theme=dark] #portal-impact .overview-segments button{color:var(--portal-muted)}
-[data-portal-theme=dark] #portal-impact .overview-segments button[aria-pressed=true]{background:var(--pt-raised);color:var(--portal-ink)}
+[data-portal-theme=dark] :is(#portal-impact,#developer-insights .overview-charts) .overview-segments{background:var(--pt-soft)}
+[data-portal-theme=dark] :is(#portal-impact,#developer-insights .overview-charts) .overview-segments button{color:var(--portal-muted)}
+[data-portal-theme=dark] :is(#portal-impact,#developer-insights .overview-charts) .overview-segments button[aria-pressed=true]{background:var(--pt-raised);color:var(--portal-ink)}
 
 .impact-classroom{margin-top:26px;border-top:1px solid #8195af42}
 .impact-calendar,.impact-dates{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
@@ -62,4 +62,26 @@
   .insight-jumps button{flex:auto;gap:4px;font-size:12px;padding:9px 3px}
   .insight-jumps svg{display:none}
   .insight-jumps small{font-size:9px;padding:3px}
+}
+
+.impact-period:has([role=status]:empty){display:none}
+.impact-calendar .impact-dates {flex-wrap:nowrap;max-width:100%}
+.impact-dates span {text-align:center;font-variant-numeric:tabular-nums}
+.impact-dates button {flex:none}
+.impact-dates button:enabled:hover {background:var(--pt-soft,#ebf1fb);border-color:#5589d5}
+#developer-insights .impact-dates button:disabled {cursor:default}
+.overview-charts .overview-chart-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 5px;align-items:center}
+.overview-chart-controls .impact-calendar {display:contents}
+.overview-chart-controls .impact-dates {grid-column:1;justify-self:start}
+.overview-chart-controls .impact-calendar .overview-segments {grid-column:1/-1}
+.overview-chart-controls>.overview-segments {justify-self:end}
+.overview-chart-controls .overview-segments button {padding:7px 12px;font-size:13px}
+.overview-charts>article {container-type:inline-size}
+@container (max-width:410px) {
+  .overview-chart-controls .overview-segments button {font-size:12px;padding:7px 6px}
+  .overview-chart-controls .impact-dates {font-size:12px}
+}
+@container (max-width:350px) {
+  .overview-chart-controls .impact-dates {grid-column:1/-1}
+  .overview-chart-controls>.overview-segments {justify-self:start}
 }

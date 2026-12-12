@@ -1,6 +1,7 @@
-import {createImpact} from './impact.js?v=20261211-overview';
+import {createPeriod,easternDay} from './report-period.js?v=20261211-periods';
+import {createImpact} from './impact.js?v=20261211-periods';
 import {createRankings} from './overview-rankings.js?v=20261203-user-days';
-import { node, count, snapshotSeries, dailySeries, accountSeries, drawChart } from './overview-chart.js?v=20261211-accounts';
+import { node, count, snapshotSeries, dailySeries, accountSeries, drawChart } from './overview-chart.js?v=20261211-periods';
 
 const artwork = {
   boards: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h4v8H7zm8 0h2m-2 4h2"/>',
@@ -19,9 +20,8 @@ const subscriptions = {
   org: ['Organization Seats', 'orgSubscribers', 'Members receiving premium through their organization']
 };
 const contentTypes={boards:['Boards','totalBoards'],planners:['Planners','totalPlanners'],presentations:['Presentations','totalPresentations']};
-const ranges = [['1','24 Hours'], ['7','7 Days'], ['30','30 Days']];
 const styles = [['line','Line'], ['bar','Bars']];
-const defaults = { mode:'online', accountRange:'all', activityDays:'7', subscriptionDays:'30', activityStyle:'line', subscriptionStyle:'line', type:'paid',contentType:'boards',contentDays:'30',contentStyle:'line' };
+const defaults={mode:'online',activityStyle:'line',subscriptionStyle:'line',contentStyle:'line',type:'paid',contentType:'boards'};
 
 function controls(label, options, key, selection) {
   const group = node('div', 'overview-segments');
@@ -120,6 +120,11 @@ export function createInsights(call) {
   const content = root.querySelector('.overview-content');
   let snapshot = null, busy = false, generation = 0, failed = false;
   let state = {...defaults};
+  const dateCache=new Map();
+  function sampleDate(at){
+    if(!dateCache.has(at))dateCache.set(at,easternDay(at));
+    return dateCache.get(at);
+  }
 
   function draw(panel, series, style, label) {
     const plot = node('div','overview-plot');
@@ -127,73 +132,80 @@ export function createInsights(call) {
     drawChart(plot, {series, style, label, loaded:!!snapshot, failed});
     panel.append(node('p','overview-chart-note',series.note));
   }
-  function renderCharts() {
-    const data = snapshot || {asOf:Date.now()};
-    const daily = state.mode === 'daily';
+  const periods={};
+  for(const [key,label,initial] of [
+    ['activity','User activity','week'],['subscription','Subscription','month'],['content','Saved content','month']
+  ]){
+    const calendar=createPeriod(label,initial,()=>{
+      const focused=document.activeElement;
+      renderCharts();
+      const target=focused.disabled?calendar.element.querySelector('[aria-pressed=true]'):focused;
+      target.focus({preventScroll:true});
+    });
+    periods[key]=calendar;
+  }
+  function chartTools(panel,key,data,firstDay){
+    const calendar=periods[key];
+    const period=calendar.update(data.asOf,firstDay);
+    const tools=node('div','overview-chart-controls');
+    tools.append(calendar.element,controls('Chart Style',styles,key+'Style',state[key+'Style']));
+    panel.append(tools);
+    return period;
+  }
+  function renderCharts(){
+    const data=snapshot || {asOf:Date.now()};
+    const history=data.history||[];
+    const firstSample=(points,key)=> {
+      const rows=points.filter(p=>Number.isFinite(p?.at) && Number.isFinite(p[key]));
+      return rows.length?easternDay(Math.min(...rows.map(p=>p.at))):null;
+    };
+    const daily=state.mode==='daily',accounts=state.mode==='accounts';
     activity.replaceChildren(node('h2','','User Activity'));
-    activity.dataset.accent = 'online';
-    activity.append(controls('Activity Metric', [['online','Online Now'],['daily','Daily Users'],['accounts','Total Users']], 'mode',state.mode));
-    if (state.mode === 'accounts') {
-      activity.append(node('p','overview-context','User Demographics · Cumulative registrations'));
-      const tools = node('div','overview-chart-controls');
-      tools.append(controls('User Time Range',[['month','Month'],['all','All Time']],'accountRange',state.accountRange),
-        controls('Activity Chart Style',styles,'activityStyle',state.activityStyle));
-      activity.append(tools);
-      draw(activity,accountSeries(data,state.accountRange),state.activityStyle,'Total Users');
-    } else {
-      const description = daily ? 'Unique signed-in users each day' : 'Users online at each recorded snapshot';
-      activity.append(node('p','overview-context',description));
-      const activityTools = node('div','overview-chart-controls');
-      activityTools.append(controls('Activity Time Range',daily ? ranges.slice(1) : ranges,'activityDays',state.activityDays),
-        controls('Activity Chart Style',styles,'activityStyle',state.activityStyle));
-      activity.append(activityTools);
-      const days = Number(state.activityDays);
-      draw(activity,daily ? dailySeries(data,days) : snapshotSeries(data,'online',days),state.activityStyle,daily ? 'Daily Users' : 'Online Users');
-    }
+    activity.dataset.accent='online';
+    activity.append(controls('Activity Metric',[['online','Online Now'],['daily','Daily Users'],['accounts','Total Users']],'mode',state.mode));
+    activity.append(node('p','overview-context',accounts?'User Demographics · Cumulative registrations':
+      daily?'Unique signed-in users each day':'Users online at each recorded snapshot'));
+    const first=accounts?Object.keys(data.registrations||{}).sort()[0]:
+      daily?data.dailyOnline?.find(p=>Number.isFinite(p.users))?.day:firstSample(history,'online');
+    const activityPeriod=chartTools(activity,'activity',data,first);
+    const series=accounts?accountSeries(data,activityPeriod):daily?dailySeries(data,activityPeriod):snapshotSeries(data,'online',activityPeriod);
+    draw(activity,series,state.activityStyle,accounts?'Total Users':daily?'Daily Users':'Online Users');
 
-    members.replaceChildren(node('h2','','Subscriptions'));
-    const billing = snapshot?.subscriptionStatsVersion === 2 ? snapshot : null;
-    const types = node('div','overview-types');
-    types.setAttribute('role','group');
-    types.setAttribute('aria-label','Subscription History');
-    for (const [type,[title,key]] of Object.entries(subscriptions)) {
-      const b = node('button','overview-type');
-      b.type = 'button';
-      Object.assign(b.dataset,{control:'type',value:type,accent:type});
-      b.setAttribute('aria-pressed',String(type === state.type));
-      b.innerHTML = `${icon(type)}<span>${title}</span><strong>${count(billing?.[key])}</strong>`;
-      types.append(b);
+    const contentHistory=new Map();
+    for(const point of [...history,data]){
+      if(Number.isFinite(point.contentAsOf))contentHistory.set(point.contentAsOf,{...point,at:point.contentAsOf});
     }
-    const [title,key,detail] = subscriptions[state.type];
-    members.dataset.accent = state.type;
-    const tools = node('div','overview-chart-controls');
-    tools.append(controls('Subscription Time Range',ranges,'subscriptionDays',state.subscriptionDays),
-      controls('Subscription Chart Style',styles,'subscriptionStyle',state.subscriptionStyle));
-    members.append(types,node('p','overview-context',snapshot && !billing ? 'Updated subscription statistics are pending.' : detail),tools);
-    draw(members,snapshotSeries(billing || {asOf:data.asOf},key,Number(state.subscriptionDays)),state.subscriptionStyle,title);
-
-    content.replaceChildren(node('h2','','Saved Content'));
-    content.dataset.accent='boards';
-    const contentTabs=node('div','overview-types');
-    contentTabs.setAttribute('role','group');contentTabs.setAttribute('aria-label','Content Totals');
-    for(const [value,[label,metric]] of Object.entries(contentTypes)){
-      const button=node('button','overview-type');button.type='button';
-      Object.assign(button.dataset,{control:'contentType',value,accent:'boards'});
-      button.setAttribute('aria-pressed',String(value===state.contentType));
-      button.append(node('span','',label),node('strong','',count(data[metric])));contentTabs.append(button);
+    function totalsChart(panel,key,heading,options,selected,source){
+      const active=state[selected];
+      const [title,metric,detail]=options[active];
+      panel.replaceChildren(node('h2','',heading));
+      panel.dataset.accent=key==='content'?'boards':active;
+      const tabs=node('div','overview-types');
+      tabs.setAttribute('role','group');
+      tabs.setAttribute('aria-label',heading);
+      panel.append(tabs,node('p','overview-context',detail||'Saved across the app · Totals refresh at most hourly'));
+      const period=chartTools(panel,key,data,firstSample(source.history,metric));
+      const latest=source.history.filter(p=>Number.isFinite(p[metric]) && Number.isFinite(p.at) &&
+        sampleDate(p.at)>=period.from && sampleDate(p.at)<=period.through).sort((a,b)=>b.at-a.at)[0];
+      for(const [value,[name,field]] of Object.entries(options)){
+        const tab=node('button','overview-type');
+        tab.type='button';
+        Object.assign(tab.dataset,{control:selected,value,accent:key==='content'?'boards':value});
+        tab.setAttribute('aria-pressed',String(active===value));
+        if(key==='subscription')tab.innerHTML=icon(value);
+        tab.append(node('span','',name),node('strong','',count(latest?.[field])));
+        tabs.append(tab);
+      }
+      const points=snapshotSeries(source,metric,period);
+      points.note=latest?'Latest reading · '+new Date(latest.at).toLocaleString(undefined,{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+' ET':'No snapshots recorded for this period.';
+      draw(panel,points,state[key+'Style'],title);
     }
-    const [contentTitle,contentKey]=contentTypes[state.contentType];
-    const contentTools=node('div','overview-chart-controls');
-    contentTools.append(controls('Content Time Range',ranges,'contentDays',state.contentDays),controls('Content Chart Style',styles,'contentStyle',state.contentStyle));
-    const sampled=data.contentAsOf?new Date(data.contentAsOf).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):null;
-    content.append(contentTabs,node('p','overview-context','Saved across the app · Totals refresh at most hourly'+(sampled?' · Counted at '+sampled:'')),contentTools);
-    const contentData={...data,history:(data.history||[]).filter(p=>Number.isFinite(p.contentAsOf)).map(p=>({...p,at:p.contentAsOf}))};
-    if(Number.isFinite(data.contentAsOf))contentData.history.push({...data,at:data.contentAsOf});
-    contentData.history=[...new Map(contentData.history.map(p=>[p.at,p])).values()];
-    const series=snapshotSeries(contentData,contentKey,Number(state.contentDays));
-    series.note='Eastern Time · History begins with the first recorded count.';
-    draw(content,series,state.contentStyle,contentTitle);
-
+    totalsChart(members,'subscription','Subscriptions',subscriptions,'type',{
+      asOf:data.asOf,history:data.subscriptionStatsVersion===2?history:[]
+    });
+    totalsChart(content,'content','Saved Content',contentTypes,'contentType',{
+      asOf:data.asOf,history:[...contentHistory.values()]
+    });
   }
   function render() {
     for (const stat of root.querySelectorAll('[data-stat]')) stat.textContent = count(snapshot?.[stat.dataset.stat]);
@@ -205,7 +217,6 @@ export function createInsights(call) {
     if (!button) return;
     const {control,value} = button.dataset;
     state[control] = value;
-    if (state.mode === 'daily' && state.activityDays === '1') state.activityDays = '7';
     renderCharts();
     root.querySelector(`[data-control="${control}"][data-value="${value}"]`)?.focus({preventScroll:true});
   });
@@ -227,6 +238,7 @@ export function createInsights(call) {
     try {
       const {data} = await call('getDeveloperInsights',{});
       if (attempt !== generation) return;
+      dateCache.clear();
       snapshot = {...data,asOf:Number.isFinite(data.asOf) ? data.asOf : Date.now()};
       failed = false;
       render();
@@ -249,7 +261,8 @@ export function createInsights(call) {
       if(attempt!==generation || before!==snapshot)return;
       if(!data?.impact)throw new Error('Impact unavailable');
       if(snapshot)Object.assign(snapshot,{
-        impact:data.impact, classroomDays:data.classroomDays, classroomYears:data.classroomYears
+        impact:data.impact,impactDays:data.impactDays,impactYears:data.impactYears,legacyImpact:data.legacyImpact,impactAsOf:data.asOf,
+        classroomDays:data.classroomDays, classroomYears:data.classroomYears
       });
       updateImpact(data,false);
     }catch{
@@ -259,6 +272,8 @@ export function createInsights(call) {
   refresh.onclick = () => load(true);
   render();
   return {load,reset(){
+    for (const period of Object.values(periods))period.reset();
+    dateCache.clear();
     generation++; snapshot=null; updateImpact(null,false); busy=false; failed=false; state={...defaults}; refresh.disabled=false;
     root.setAttribute('aria-busy','false'); status.textContent='Sign in to view insights.'; render();
   }};

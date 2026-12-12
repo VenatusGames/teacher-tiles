@@ -94,6 +94,10 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         .evaluateAll(nodes => nodes.filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className));
       assert.deepEqual(overflow, [], 'Profile overflow at ' + width + 'px');
     }
+    const signOut=await page.locator('#profile-signout').boundingBox();
+    const patches=await page.locator('.profile-badge-showcase').boundingBox();
+    assert(signOut.y>=patches.y+patches.height);
+    assert(Math.abs(signOut.x+signOut.width/2-patches.x-patches.width/2)<1);
     await page.click('#profile-open-shop');
     await page.waitForSelector('#shop-modal:not([hidden])');
     assert(await page.isHidden('#profile-modal'));

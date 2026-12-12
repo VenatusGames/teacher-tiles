@@ -14,7 +14,7 @@ import {previewThemeClass,layoutBoardPreviewObjects,createMiniObject,createBoard
 import {createTemplateLibrary} from './templates/ui.js?v=20261202-meter-layout';
 import {syncAwardedPatches} from './profile/awards.js?v=20261105-patch-names';
 import {setupImpactSurvey} from './account/impact-survey.js?v=20261211-gallery';
-import {startSiteActivity} from './account/site-activity.js?v=20261211-classroom';
+import {startSiteActivity} from './account/site-activity.js?v=20261211-periods';
 import { firebaseConfig } from './firebase-config.js';
 
 

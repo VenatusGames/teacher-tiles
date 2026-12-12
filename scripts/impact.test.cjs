@@ -20,11 +20,22 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
     const shell=document.querySelector('.portal-shell');
     shell.hidden=shell.inert=false;
     document.querySelector('#portal-home').hidden=false;
+    await import('/sandbox/portal-sidebar.js');
     const {createInsights}=await import('/sandbox/insights.js');
     window.insightReads=0;
     const insights=createInsights(async()=>{
       window.insightReads++;
-      return {data:{asOf:Date.parse('2026-12-11T17:00Z'),classroomDays:{
+      const asOf=Date.parse('2026-12-11T17:00Z');
+      const history=[0,1,2,3,4,5,6,7,8,9,10,11,12,42,75,380].reverse().map((days,i)=>({
+        at:asOf-days*86400000,online:i,paidSubscribers:i,trialSubscribers:1,orgSubscribers:2,
+        contentAsOf:asOf-days*86400000,totalBoards:i,totalPlanners:3,totalPresentations:4
+      }));
+      return {data:{asOf,history,subscriptionStatsVersion:2,
+      registrations:{'2026-11-05':6,'2026-12-10':2,'2026-12-11':4},
+      dailyOnline:[{day:'2026-12-10',users:15},{day:'2026-12-11',users:3,partial:true}],
+      impactDays:{'2026-12-11':{sets:5,completed:12},'2026-12-09':{activeDays:5,dayReports:2,more:1,less:1,unsure:2,surveys:2,minutes:90,spins:4,groups:6,boards:2,participants:8,roster:10,panels:1,interactions:17}},
+      legacyImpact:{'2026-11-30':{surveys:1,minutes:60,participants:1,roster:10}},
+      classroomDays:{
       '2026-12-11':{pbis:8,quietSeconds:120,timerSeconds:180,ambientSeconds:60,activitySeconds:300},
       '2026-12-07':{pbis:6},'2026-12-01':{pbis:5},'2026-11-30':{pbis:2}
     },classroomYears:{2026:{pbis:21},2025:{pbis:8}},impact:{
@@ -44,18 +55,56 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
     assert(await page.evaluate(id=>document.getElementById(id).getBoundingClientRect().top>=document.querySelector('.insight-jumps').getBoundingClientRect().bottom,id));
   }
   assert.equal(await page.evaluate(()=>window.insightReads),1);
+  const sidebar=page.locator('#portal-sidebar');
+  const toggle=page.locator('#portal-sidebar-toggle');
+  await toggle.click();
+  assert(await sidebar.isHidden());
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('teacherTilesPortalSidebarCollapsed')),'true');
+  await toggle.click();
+  assert(await sidebar.isVisible());
+  for(const chart of ['activity','memberships','content']){
+    const panel=page.locator('.overview-'+chart);
+    for(const range of ['day','week','month','year','all']){
+      await panel.locator('[data-range='+range+']').click();
+      assert(await panel.locator('svg.overview-chart,.overview-plot svg').count());
+      assert(await panel.getByLabel('Next period').isDisabled());
+      if(range==='all')continue;
+      await panel.getByLabel('Previous period').click();
+      assert(await panel.getByLabel('Next period').isEnabled());
+      await panel.getByLabel('Next period').click();
+    }
+  }
+  await page.locator('[data-control=mode][data-value=accounts]').click();
+  await page.locator('.overview-activity [data-range=day]').click();
+  await page.locator('.overview-activity [aria-label="Previous period"]').click();
+  assert.match(await page.getAttribute('.overview-activity .overview-dot','aria-label'),/Total Users .*8 /);
+  await page.locator('[data-control=mode][data-value=daily]').click();
+  assert.match(await page.getAttribute('.overview-activity .overview-dot','aria-label'),/Daily Users .*15 /);
+  assert.equal(await page.evaluate(()=>window.insightReads),1);
   const cards=page.locator('.impact-grid strong');
   assert.deepEqual(await cards.allTextContents(),['1.5 hr','10','2','17','80%','17','2.5 / 7','50%','14','2','5']);
   const points=page.locator('[data-count="pbis"]');
   for(const [range,expected] of [['day',8],['month',19],['year',21],['all',29],['week',14]]){
-    await page.locator('[data-range="'+range+'"]').click();
+    await page.locator('.impact-classroom [data-range="'+range+'"]').click();
     assert.equal(await points.textContent(),String(expected));
   }
-  await page.getByLabel('Previous period').click();
+  await page.locator('.impact-classroom').getByLabel('Previous period').click();
   assert.equal(await points.textContent(),'7');
-  await page.getByLabel('Next period').click();
+  await page.locator('.impact-classroom').getByLabel('Next period').click();
   await page.screenshot({path:process.env.TEMP+'/impact-portal.png'});
-  await page.locator('[data-weeks="4"]').click();assert.equal(await cards.nth(4).textContent(),'45%');
+  const calendar=page.locator('#portal-impact>.impact-calendar');
+  await calendar.locator('[data-range=day]').click();
+  assert.equal(await cards.nth(5).textContent(),'17');
+  assert.equal(await cards.nth(1).textContent(),'0');
+  await calendar.getByLabel('Previous period').click();
+  await calendar.getByLabel('Previous period').click();
+  assert.equal(await cards.nth(1).textContent(),'10');
+  await calendar.locator('[data-range=month]').click();
+  assert.equal(await cards.nth(4).textContent(),'80%');
+  await calendar.locator('[data-range=all]').click();
+  assert.equal(await cards.nth(4).textContent(),'45%');
+  assert.equal(await page.evaluate(()=>window.insightReads),1);
   await page.setViewportSize({width:390,height:840});
   assert(await page.locator('#portal-impact').evaluate(el=>el.scrollWidth<=el.clientWidth));
   await page.setViewportSize({width:1280,height:900});

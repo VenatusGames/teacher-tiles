@@ -66,11 +66,13 @@
   white-space: normal; overflow-wrap: anywhere; font-size: 15px; line-height: 1.4;
 }
 .profile-overview .profile-account-meta { margin: 14px 22px 0 0; }
-.profile-overview #profile-signout {
-  margin: 0; width: auto; height: auto; padding: 6px 10px; border-radius: 9px;
-  font-size: 12px; color: var(--muted); cursor: pointer;
+#profile-signed-in #profile-signout {
+  display:block;width:fit-content;margin:26px auto 4px;padding:12px 28px;
+  border:0;border-radius:999px;background:#cf3048;color:white;box-shadow:0 3px 10px #ce304824;
+  font:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:background .16s;
 }
-.profile-overview #profile-signout:hover { color: var(--text); }
+#profile-signed-in #profile-signout:hover:not(:disabled) {background:#b7213a}
+#profile-signed-in #profile-signout:focus-visible {outline:3px solid #ed7d90;outline-offset:3px}
 .profile-overview .profile-link {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
   gap: 16px; min-width: 0;
