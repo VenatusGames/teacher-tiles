@@ -72,12 +72,11 @@
 .overview-charts > article { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: 14px }
 .overview-types { gap: 6px }
 .overview-type { display: grid; grid-template-columns: 1fr auto; align-items: start; text-align: left; padding: 9px; border: 1px solid var(--edge); border-radius: 10px; background: var(--tint); min-width: 0 }
-.overview-type svg { grid-column: 2; grid-row: 1; width: 16px; height: 16px; color: color-mix(in srgb,var(--accent) 70%,var(--ink)) }
 .overview-type span { grid-column: 1; grid-row: 1; font-size: 12px; font-weight: 650 }
 .overview-type strong { grid-column: span 2; margin-top: 5px; font-size: 22px; line-height: 1.1 }
 .overview-type[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 -3px var(--accent) }
 .overview-segments { justify-self: start; display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--soft) }
-.overview-activity > .overview-segments { align-self: center }
+.overview-charts > article > .overview-segments { align-self: center; max-width: 100%; box-sizing: border-box }
 .overview-segments button { border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 5px 8px; font-size: 12px }
 .overview-segments button[aria-pressed=true] { background: var(--surface); border-color: var(--edge); box-shadow: 0 1px 3px #162c4510; font-weight: 650 }
 .overview-chart-controls { flex-wrap: wrap; justify-content: space-between; gap: 6px }
@@ -101,7 +100,6 @@
   .overview-metric-label { gap: 5px }
   .overview-metric-label h3 { font-size: 12px }
   .overview-type { padding: 8px }
-  .overview-type svg { grid-row: 2; align-self: end }
   .overview-type span { grid-column: span 2 }
   .overview-type strong { grid-row: 2; grid-column: 1 }
 }

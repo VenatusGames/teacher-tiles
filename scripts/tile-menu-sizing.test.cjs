@@ -25,12 +25,27 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  const card=await menu.locator('[data-browse=basic]').boundingBox();
  assert(Math.abs(card.width/card.height-1.25)<.02);
  const lineup='timer clock date draw windowshare calculator sticky textbubble image richtext visualdirections visualschedule writinglines youtube spinner groupmaker starchart'.split(' ');
+ const temporary=['christmastimer','fishtank','sleepymonster'];
+ lineup.push(...temporary);
  const featuredItems=()=>menu.locator('.context-menu__tile-grid [data-module]').evaluateAll(items=>items.map(item=>item.dataset.module));
  await browse('featured');
  assert.deepEqual(await featuredItems(),lineup);
  assert.equal(await menu.locator('.context-menu__featured-divider').innerText(),'Featured Free Tiles');
  assert.deepEqual((await page.evaluate(()=>randomTileChoices().map(item=>item.dataset.module))).sort(),[...lineup].sort());
  assert.deepEqual(await page.evaluate(()=>menuItems.filter(item=>item.dataset.module&&item.querySelectorAll('.holiday-subscriber-crown').length!==Number(!item.dataset.basicOrder)).map(item=>item.dataset.module)),[]);
+ for(const type of temporary){
+   const crown=menu.locator('[data-module="'+type+'"] .holiday-subscriber-crown');
+   assert.match(await crown.getAttribute('aria-label'),/Temporarily free/);
+   assert.notEqual(await crown.evaluate(el=>getComputedStyle(el,'::after').backgroundImage),'none');
+   assert(await page.evaluate(type=>{
+     const tile=createModule(type,100,100,{record:false});
+     const unlocked=tile&&!tile.querySelector('.halloween-locked');
+     tile?._cleanup?.();tile?.remove();
+     return unlocked;
+   },type),type+' is playable on Basic');
+ }
+ await menu.locator('.context-menu__featured-divider').scrollIntoViewIfNeeded();
+ await menu.screenshot({path:path.join(process.env.TEMP,'featured-season.png')});
  await back();
  await browse('plan');assert.deepEqual(await choices(),['basics','planning','tools','misc']);await back();
  await browse('academics');assert.deepEqual(await choices(),['art','classconnect','geography','language','literacy','math','music','pbis','science','sel']);
@@ -83,7 +98,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  assert(await menu.locator('[data-module=calculator]').isVisible());
  await back();await back();await back();
  const filters=menu.locator('.context-menu__filter-toggle'), filterPanel=page.locator('#tile-filter-panel');
- assert(await page.evaluate(()=>randomTileChoices().every(b=>!['wordcloud','respond','moodcheckin','livepolls','christmastimer','dreidel','thanksgivingtimer','halloweentimer'].includes(b.dataset.module)&&!b.disabled)));
+ assert(await page.evaluate(()=>randomTileChoices().every(b=>!['wordcloud','respond','moodcheckin','livepolls','christmascarols','dreidel','thanksgivingtimer','halloweentimer'].includes(b.dataset.module)&&!b.disabled)));
  await filters.click();
  await filterPanel.screenshot({path:path.join(process.env.TEMP,'filter-options.png')});
  assert(await page.locator('#filter-sort').isVisible());
@@ -175,10 +190,10 @@ async function verifyTilePlans(page,menu,open,featuredItems,lineup){
  await toggle('dice','featured',false);
  assert.equal(await lock.count(),0);
  assert.equal(await canPlace('dice'),true);
- assert.equal(await menu.locator('[data-module=dice] .holiday-subscriber-crown').count(),0);
+ assert.match(await menu.locator('[data-module=dice] .holiday-subscriber-crown').getAttribute('title'),/Temporarily free/);
  await open();await menu.locator('[data-browse=featured]').click();
- assert.deepEqual(await featuredItems(),[...lineup,'dice']);
- assert.equal(await menu.locator('.context-menu__featured-divider + .context-menu__card-wrap [data-module]').getAttribute('data-module'),'dice');
+ assert.deepEqual(await featuredItems(),[...lineup.slice(0,-2),'dice',...lineup.slice(-2)]);
+ assert.equal(await menu.locator('.context-menu__featured-divider + .context-menu__card-wrap [data-module]').getAttribute('data-module'),'christmastimer');
  await menu.locator('.context-menu__featured-divider').scrollIntoViewIfNeeded();
  await menu.screenshot({path:path.join(process.env.TEMP,'featured-free-tiles.png')});
  await toggle('dice','featured',true);
@@ -187,6 +202,16 @@ async function verifyTilePlans(page,menu,open,featuredItems,lineup){
  await toggle('dice','premium',true);
  assert.equal(await canPlace('dice'),true);
  assert.deepEqual(await featuredItems(),lineup);
+ for(const type of ['christmastimer','fishtank','sleepymonster']){
+   await toggle(type,'featured',true);
+   assert.equal(await canPlace(type),false);
+   assert(!(await featuredItems()).includes(type));
+   const restored=menu.locator('[data-module="'+type+'"] .holiday-subscriber-crown');
+   assert.equal(await restored.getAttribute('title'),'Subscriber only');
+   assert.equal(await restored.evaluate(el=>getComputedStyle(el,'::after').backgroundImage),'none');
+   await toggle(type,'featured',false);
+   assert.equal(await canPlace(type),true);
+ }
  await toggle('clock','premium',false);
  assert.equal(await canPlace('clock'),false);
  assert.equal((await featuredItems()).includes('clock'),false);

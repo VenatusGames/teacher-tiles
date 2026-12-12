@@ -63,6 +63,15 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
   assert.equal(await page.evaluate(()=>localStorage.getItem('teacherTilesPortalSidebarCollapsed')),'true');
   await toggle.click();
   assert(await sidebar.isVisible());
+  const subscriptions=page.locator('.overview-memberships > .overview-segments');
+  assert.deepEqual(await subscriptions.locator('button').allTextContents(),['Paid · 15','Trials · 1','Organization Seats · 2']);
+  for(const [value,label] of [['trial','Trials'],['org','Organization Seats'],['paid','Paid']]){
+    const tab=subscriptions.locator('[data-value='+value+']');
+    await tab.click();
+    assert.equal(await tab.getAttribute('aria-pressed'),'true');
+    await page.locator('.overview-memberships .overview-plot svg[aria-label="'+label+'"]').waitFor();
+  }
+  assert.equal(await page.evaluate(()=>window.insightReads),1);
   for(const chart of ['activity','memberships','content']){
     const panel=page.locator('.overview-'+chart);
     for(const range of ['day','week','month','year','all']){

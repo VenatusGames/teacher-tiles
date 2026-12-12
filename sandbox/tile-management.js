@@ -1,4 +1,4 @@
-import {loadTileCatalog,gradeOptions,badgeOptions,tileIcon} from '../tiles/shared/tile-catalog.js?v=20261211-tile-plans';
+import {loadTileCatalog,gradeOptions,badgeOptions,tileIcon} from '../tiles/shared/tile-catalog.js?v=20261211-featured-free';
 import {rememberTileMetadata} from '../tiles/shared/tile-metadata-client.js';
 const el=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;};
 export function createTileManagementPanel(call){
@@ -22,7 +22,8 @@ export function createTileManagementPanel(call){
     </section>`);
   const premium=dialog.querySelector('[data-premium]'),featured=dialog.querySelector('[data-featured]');
   const premiumSetting=(tile,record)=>record?.premium??!tile.basicOrder;
-  const planLabel=tile=>metadata.tiles[tile.id]?.featured?'Featured Free':premiumSetting(tile,metadata.tiles[tile.id])?'Premium':'Free';
+  const featuredSetting=tile=>metadata.tiles[tile.id]?.featured??tile.featuredDefault;
+  const planLabel=tile=>featuredSetting(tile)?'Featured Free':premiumSetting(tile,metadata.tiles[tile.id])?'Premium':'Free';
   function syncAccess(){
     premium.setAttribute('aria-checked',String(premiumSetting(selected,draft)));
     featured.setAttribute('aria-checked',String(draft.featured));
@@ -106,7 +107,7 @@ export function createTileManagementPanel(call){
     editorStatus.textContent=empty?'Add at least one category so this tile stays discoverable.':'';
   }
   function open(tile){
-    selected=tile;const record=metadata.tiles[tile.id];draft={premium:record?.premium??null,featured:record?.featured===true,disabled:record?.disabled===true,categories:record?.categories?[...record.categories]:null,grades:expandGrades(record?.grades||[]),badges:record?.badges?[...record.badges]:null,description:record?.description??null};initial=JSON.stringify(draft);
+    selected=tile;const record=metadata.tiles[tile.id];draft={premium:record?.premium??null,featured:featuredSetting(tile),disabled:record?.disabled===true,categories:record?.categories?[...record.categories]:null,grades:expandGrades(record?.grades||[]),badges:record?.badges?[...record.badges]:null,description:record?.description??null};initial=JSON.stringify(draft);
     const heading=dialog.querySelector('.tm-editor-heading');heading.replaceChildren(tileIcon(tile.icon,tile.iconText));const title=el('h2','',tile.name);title.id='tm-editor-title';heading.append(title);
     availability.setAttribute('aria-checked',String(!draft.disabled));
     syncAccess();

@@ -767,14 +767,23 @@ menuItems.forEach(item=>{if(item.dataset.comingSoon==='true'||item.classList.con
 const menuTilesByType=new Map(menuItems.filter(item=>item.dataset.module).map(item=>[item.dataset.module,item]));
 const subscriberCrown=menu.querySelector('.holiday-subscriber-crown').cloneNode(true);
 function applyMenuTileAccess(item,metadata){
-  const featured=metadata?.featured===true;
-  const premium=!featured&&(metadata?.premium??!item.dataset.basicOrder);
-  const changed=item.dataset.subscriberOnly!==String(premium)||item.dataset.featured!==String(featured);
-  item.dataset.subscriberOnly=String(premium);
+  // Featured access is temporary. Preserve the underlying plan and crown.
+  const featured=metadata?.featured??(item.dataset.featuredDefault==='true');
+  const premium=metadata?.premium??!item.dataset.basicOrder;
+  const locked=premium&&!featured;
+  const changed=item.dataset.subscriberOnly!==String(locked)||item.dataset.featured!==String(featured);
+  item.dataset.subscriberOnly=String(locked);
   item.dataset.featured=String(featured);
-  const crown=item.querySelector('.holiday-subscriber-crown');
+  let crown=item.querySelector('.holiday-subscriber-crown');
   if(!premium||window.ClassConnectPolicy)crown?.remove();
-  else if(!crown)item.append(subscriberCrown.cloneNode(true));
+  else{
+    if(!crown){
+      crown=subscriberCrown.cloneNode(true);
+      item.append(crown);
+    }
+    crown.title=featured?'Premium tile · Temporarily free while featured':subscriberCrown.title;
+    crown.setAttribute('aria-label',crown.title);
+  }
   return changed;
 }
 menuItems.forEach(item=>applyMenuTileAccess(item));
