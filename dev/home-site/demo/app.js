@@ -1175,17 +1175,17 @@ function applyTileDeleteVisibilityPreference(){
 }
 applyTileDeleteVisibilityPreference();
 let uiSfxMuted=appPreferences.uiMuted;
-const uiSfxPrototype=new Audio('assets/ui/pop.mp3');
+const uiSfxPrototype=new Audio('../../assets/ui/pop.mp3');
 uiSfxPrototype.preload='auto';
-const confettiSfxPrototype=new Audio('assets/ui/confetti-pop.mp3');
+const confettiSfxPrototype=new Audio('../../assets/ui/confetti-pop.mp3');
 confettiSfxPrototype.preload='auto';
-const timerTadaSfxPrototype=new Audio('assets/ui/timer-tada.mp3');
+const timerTadaSfxPrototype=new Audio('../../assets/ui/timer-tada.mp3');
 timerTadaSfxPrototype.preload='auto';
-const moneySfxPrototype=new Audio('assets/ui/coin-drop.mp3');
+const moneySfxPrototype=new Audio('../../assets/ui/coin-drop.mp3');
 moneySfxPrototype.preload='auto';
-const holePunchSfxPrototype=new Audio('assets/ui/hole-punch.mp3');
+const holePunchSfxPrototype=new Audio('../../assets/ui/hole-punch.mp3');
 holePunchSfxPrototype.preload='auto';
-const stickerPlaceSfxPrototype=new Audio('assets/ui/sticker-place.wav?v=20260904-2');
+const stickerPlaceSfxPrototype=new Audio('../../assets/ui/sticker-place.wav?v=20260904-2');
 stickerPlaceSfxPrototype.preload='auto';
 
 function persistAppPreferences(){
@@ -1276,7 +1276,7 @@ function playUiSfx(kind='click',volumeScale=1,owner=null){
   }catch{}
 }
 
-const classMeterFillSfxPrototype=new Audio('assets/ui/class-meter-fill.wav');
+const classMeterFillSfxPrototype=new Audio('../../assets/ui/class-meter-fill.wav');
 classMeterFillSfxPrototype.preload='auto';
 function startClassMeterFillSfx(owner=null){
   const effectiveLevel=tileAudioLevel(owner);
@@ -3137,22 +3137,22 @@ const TILE_SKIN_CATALOG=Object.freeze([
   Object.freeze({
     id:'attendance-beehive',productId:'tile-skin-attendance-beehive',tileType:'attendance',tileLabel:'Attendance',
     name:'Beehive',description:'Students become busy bees that check in by flying into a warm classroom hive.',
-    tags:'attendance bee bees beehive hive honey garden yellow classroom',magnetSrc:'assets/attendance/bee.png',released:5
+    tags:'attendance bee bees beehive hive honey garden yellow classroom',magnetSrc:'../../assets/attendance/bee.png',released:5
   }),
   Object.freeze({
     id:'attendance-monkeys',productId:'tile-skin-attendance-monkeys',tileType:'attendance',tileLabel:'Attendance',
     name:'Monkeys',description:'Students become playful monkeys that check in on a leafy jungle tree.',
-    tags:'attendance monkey monkeys jungle tree forest animal green',magnetSrc:'assets/attendance/monkey.png',released:6
+    tags:'attendance monkey monkeys jungle tree forest animal green',magnetSrc:'../../assets/attendance/monkey.png',released:6
   }),
   Object.freeze({
     id:'attendance-froggies',productId:'tile-skin-attendance-froggies',tileType:'attendance',tileLabel:'Attendance',
     name:'Froggies',description:'Students become little frogs that hop onto a giant lily pad in the pond.',
-    tags:'attendance frog frogs froggies pond lily pad lilypad water animal',magnetSrc:'assets/attendance/froggie.png',released:7
+    tags:'attendance frog frogs froggies pond lily pad lilypad water animal',magnetSrc:'../../assets/attendance/froggie.png',released:7
   }),
   Object.freeze({
     id:'attendance-bubble-tea',productId:'tile-skin-attendance-bubble-tea',tileType:'attendance',tileLabel:'Attendance',
     name:'Bubble Tea',description:'Students become boba pearls that drop into a colorful bubble tea cup.',
-    tags:'attendance bubble tea boba pearls drink cup cafe',magnetSrc:'assets/attendance/boba.png',released:8
+    tags:'attendance bubble tea boba pearls drink cup cafe',magnetSrc:'../../assets/attendance/boba.png',released:8
   }),
   Object.freeze({
     id:'stoplight-freestanding',productId:'tile-skin-stoplight-freestanding',tileType:'stoplight',tileLabel:'Stoplight',
@@ -3275,7 +3275,7 @@ function cosmeticIsAccessible(product){return !product||getOwnedShopProducts().h
 function markSubscriptionAccess(element,product){
   element.querySelector(':scope > .subscription-access-crown')?.remove();
   if(!product||!hasCosmeticSubscription()||getOwnedShopProducts().has(product))return;
-  const crown=document.createElement('span');crown.className='subscription-access-crown';crown.title='Unlocked via subscription';crown.setAttribute('aria-label',crown.title);crown.tabIndex=0;crown.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg>';element.append(crown);
+  const crown=document.createElement('span');crown.className='subscription-access-crown';crown.title='Unlocked via subscription';crown.setAttribute('aria-label',crown.title);crown.tabIndex=0;crown.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><use href="../../assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg>';element.append(crown);
 }
 // Render crown hints outside cards and drawers so overflow cannot clip them.
 (()=>{
@@ -9441,16 +9441,16 @@ function setupAttendance(m){
   const counts=Object.fromEntries([...m.querySelectorAll('[data-attendance-count]')].map(count=>[count.dataset.attendanceCount,count]));
   const orderedStatuses=['default','present'];
   const skinArt={
-    'attendance-beehive':'assets/attendance/bee.png',
-    'attendance-monkeys':'assets/attendance/monkey.png',
-    'attendance-froggies':'assets/attendance/froggie.png',
-    'attendance-bubble-tea':'assets/attendance/boba.png'
+    'attendance-beehive':'../../assets/attendance/bee.png',
+    'attendance-monkeys':'../../assets/attendance/monkey.png',
+    'attendance-froggies':'../../assets/attendance/froggie.png',
+    'attendance-bubble-tea':'../../assets/attendance/boba.png'
   };
   const sceneArt={
-    'attendance-beehive':'assets/attendance/scene-hive.png',
-    'attendance-monkeys':'assets/attendance/scene-tree.png',
-    'attendance-froggies':'assets/attendance/scene-lily-pads.png',
-    'attendance-bubble-tea':'assets/attendance/scene-boba-cup.png'
+    'attendance-beehive':'../../assets/attendance/scene-hive.png',
+    'attendance-monkeys':'../../assets/attendance/scene-tree.png',
+    'attendance-froggies':'../../assets/attendance/scene-lily-pads.png',
+    'attendance-bubble-tea':'../../assets/attendance/scene-boba-cup.png'
   };
   let activeClassId='';
   let pendingClassId='';
@@ -9677,7 +9677,7 @@ function setupAttendance(m){
   if(jungleLeaves){
     jungleLeaves.replaceChildren();
     if(m.dataset.tileSkin==='attendance-monkeys'){
-      const leafSources=['assets/attendance/jungle-leaf.png','assets/attendance/jungle-leaf-cluster.png'];
+      const leafSources=['../../assets/attendance/jungle-leaf.png','../../assets/attendance/jungle-leaf-cluster.png'];
       for(let index=0;index<14;index++){
         const leaf=document.createElement('img');
         leaf.src=leafSources[index%leafSources.length];
@@ -11297,21 +11297,21 @@ function setupShapes(m){
 
 
 const VISUAL_SCHEDULE_ICONS=[
-  {src:'assets/schedule-icons/15.png',label:'Lunch'},
-  {src:'assets/schedule-icons/16.png',label:'Math'},
-  {src:'assets/schedule-icons/17.png',label:'Reading'},
-  {src:'assets/schedule-icons/18.png',label:'Recess'},
-  {src:'assets/schedule-icons/19.png',label:'Science'},
-  {src:'assets/schedule-icons/20.png',label:'Celebration'},
-  {src:'assets/schedule-icons/21.png',label:'Morning'},
-  {src:'assets/schedule-icons/22.png',label:'Arrival'},
-  {src:'assets/schedule-icons/23.png',label:'Spanish'},
-  {src:'assets/schedule-icons/24.png',label:'Writing'},
-  {src:'assets/schedule-icons/25.png',label:'Art'},
-  {src:'assets/schedule-icons/26.png',label:'PE'},
-  {src:'assets/schedule-icons/27.png',label:'Rest'},
-  {src:'assets/schedule-icons/28.png',label:'Computer'},
-  {src:'assets/schedule-icons/29.png',label:'Music'}
+  {src:'../../assets/schedule-icons/15.png',label:'Lunch'},
+  {src:'../../assets/schedule-icons/16.png',label:'Math'},
+  {src:'../../assets/schedule-icons/17.png',label:'Reading'},
+  {src:'../../assets/schedule-icons/18.png',label:'Recess'},
+  {src:'../../assets/schedule-icons/19.png',label:'Science'},
+  {src:'../../assets/schedule-icons/20.png',label:'Celebration'},
+  {src:'../../assets/schedule-icons/21.png',label:'Morning'},
+  {src:'../../assets/schedule-icons/22.png',label:'Arrival'},
+  {src:'../../assets/schedule-icons/23.png',label:'Spanish'},
+  {src:'../../assets/schedule-icons/24.png',label:'Writing'},
+  {src:'../../assets/schedule-icons/25.png',label:'Art'},
+  {src:'../../assets/schedule-icons/26.png',label:'PE'},
+  {src:'../../assets/schedule-icons/27.png',label:'Rest'},
+  {src:'../../assets/schedule-icons/28.png',label:'Computer'},
+  {src:'../../assets/schedule-icons/29.png',label:'Music'}
 ];
 
 function resolveVisualScheduleIcon(src){
@@ -13240,7 +13240,7 @@ function setupCollectionShelf(){
       if(!badge&&wrapper){
         badge=document.createElement('span');badge.className='collection-pack-lock';badge.setAttribute('aria-hidden','true');wrapper.appendChild(badge);
       }
-      if(badge){badge.innerHTML=owned?'✓ Owned':'<img src="assets/ui/lock.svg?v=20260927-gold" alt="">Shop';badge.hidden=owned}
+      if(badge){badge.innerHTML=owned?'✓ Owned':'<img src="../../assets/ui/lock.svg?v=20260927-gold" alt="">Shop';badge.hidden=owned}
     });
     if(!themeChoiceIsOwned(document.body.dataset.theme||'light'))applyTeacherTheme('light');
   };

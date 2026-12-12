@@ -7,7 +7,7 @@
   const GROWTH_INTERVAL_QUIET=14;
   const GOLDEN_AMBIENT_DELAY=240;
   const GOLDEN_QUIET_DELAY=26;
-  const FLOWER_SOURCES=Array.from({length:9},(_,index)=>`tiles/butterfly-garden/assets/flower-${String(index+1).padStart(2,'0')}.png`);
+  const FLOWER_SOURCES=Array.from({length:9},(_,index)=>`../../tiles/butterfly-garden/assets/flower-${String(index+1).padStart(2,'0')}.png`);
   const FLOWER_PROFILES=[
     {ratio:1.411,lift:.78,radius:.32,stem:.085},
     {ratio:1.409,lift:.78,radius:.32,stem:.085},
@@ -20,12 +20,12 @@
     {ratio:.670,lift:.58,radius:.43,stem:.24}
   ];
   const BUTTERFLY_VARIANTS=[
-    {id:'blue',src:'tiles/butterfly-garden/assets/butterfly-blue.png'},
-    {id:'mint',src:'tiles/butterfly-garden/assets/butterfly-mint.png'},
-    {id:'pink',src:'tiles/butterfly-garden/assets/butterfly-pink.png'},
-    {id:'purple',src:'tiles/butterfly-garden/assets/butterfly-purple.png'}
+    {id:'blue',src:'../../tiles/butterfly-garden/assets/butterfly-blue.png'},
+    {id:'mint',src:'../../tiles/butterfly-garden/assets/butterfly-mint.png'},
+    {id:'pink',src:'../../tiles/butterfly-garden/assets/butterfly-pink.png'},
+    {id:'purple',src:'../../tiles/butterfly-garden/assets/butterfly-purple.png'}
   ];
-  const GOLDEN_VARIANT={id:'golden',src:'tiles/butterfly-garden/assets/butterfly-gold.png'};
+  const GOLDEN_VARIANT={id:'golden',src:'../../tiles/butterfly-garden/assets/butterfly-gold.png'};
 
   [...FLOWER_SOURCES,...BUTTERFLY_VARIANTS.map(item=>item.src),GOLDEN_VARIANT.src].forEach(src=>{
     const image=new Image();

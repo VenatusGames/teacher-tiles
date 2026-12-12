@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const AUDIO_SRC='tiles/chime/assets/chime.mp3';
+  const AUDIO_SRC='../../tiles/chime/assets/chime.mp3';
 
   function setup(moduleElement){
     const stage=moduleElement.querySelector('.chime-stage');

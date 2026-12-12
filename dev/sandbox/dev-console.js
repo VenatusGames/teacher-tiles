@@ -61,7 +61,7 @@ if(window.TeacherTilesAdminAccess?.required&&window.TeacherTilesAdminAccess.deve
       <div class="sandbox-dev-console__body">
         <section class="sandbox-wallet" aria-label="Testing coins">
           <label for="sandbox-unlimited-coins">
-            <img src="assets/shop/coin-profile.png" alt="">
+            <img src="assets/shop/coin.png" alt="">
             <span><strong>Testing Coins</strong><output id="sandbox-coin-total" aria-live="polite"></output></span>
             ${toggle('sandbox-unlimited-coins','Testing Coins')}
           </label>

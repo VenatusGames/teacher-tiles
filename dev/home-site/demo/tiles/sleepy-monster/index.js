@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const ASSET_BASE='tiles/sleepy-monster/assets';
+  const ASSET_BASE='../../tiles/sleepy-monster/assets';
   const SPRITES=Object.freeze({
     idle:`${ASSET_BASE}/idle.png`,
     walk:[`${ASSET_BASE}/walk-1.png`,`${ASSET_BASE}/walk-2.png`,`${ASSET_BASE}/walk-3.png`,`${ASSET_BASE}/walk-2.png`],
