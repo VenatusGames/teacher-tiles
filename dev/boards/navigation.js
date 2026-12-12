@@ -920,7 +920,10 @@ function orderMenuTiles(matches,query){
     return query?menuSearchRank(item,query):0;
   };
   const ranks=new Map(matches.map(item=>[item,rank(item)]));
-  matches.sort((a,b)=>ranks.get(a)-ranks.get(b)||(sort==='reverse'?-1:1)*collator.compare(names.get(a),names.get(b)));
+  // Group by current access (including featured promotions), then keep normal search ranking.
+  const freeFirst=sort==='free'&&!menuHasSubscription();
+  const tier=item=>item.dataset.comingSoon==='true'?2:Number(item.dataset.subscriberOnly==='true');
+  matches.sort((a,b)=>(freeFirst?tier(a)-tier(b):0)||ranks.get(a)-ranks.get(b)||(sort==='reverse'?-1:1)*collator.compare(names.get(a),names.get(b)));
   return names;
 }
 

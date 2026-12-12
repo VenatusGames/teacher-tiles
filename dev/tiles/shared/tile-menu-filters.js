@@ -71,7 +71,7 @@ if(menu){
    </section>`;
  menu.element.append(panel);
  const grades=new Set(),cases=new Set(),availability=new Set();
- const sorts=[['alpha','Alphabetical'],['reverse','Z to A'],['recent','Recently Used'],['most','Most Used'],['favorites','Favorites First']];
+ const sorts=[['alpha','Alphabetical'],['reverse','Z to A'],['recent','Recently Used'],['most','Most Used'],['favorites','Favorites First'],['free','Free First']];
  let sort='alpha';
  const tabs=[];
  function selectTab(index){
@@ -118,6 +118,16 @@ if(menu){
    controls.push(()=>node.setAttribute('aria-pressed',String(set?set.has(id):sort===id)));
  }
  for(const [id,label] of sorts)option('[data-sorts]','sort',id,label);
+ const freeFirst=panel.querySelector('[data-sort="free"]');
+ function syncFreeFirst(){
+   freeFirst.hidden=menu.hasSubscription();
+   if(freeFirst.hidden&&sort==='free'){
+     sort='alpha';
+     update();
+   }
+ }
+ window.addEventListener('teachertiles:accountchange',syncFreeFirst);
+ syncFreeFirst();
  option('[data-availability]','availability','available','Unlocked Only',availability);
  option('[data-availability]','availability','released','Hide Coming Soon',availability);
  for(const grade of gradeOptions)if(grade.id!=='all')option('.tile-filter-grades','grade',grade.id,grade.label,grades);
@@ -166,7 +176,7 @@ if(menu){
  trigger.addEventListener('click',event=>{
    event.stopPropagation();
    if(panel.matches(':popover-open')){close();return;}
-   selectTab(0);panel.showPopover();position();tabs[0].focus({preventScroll:true});
+   syncFreeFirst();selectTab(0);panel.showPopover();position();tabs[0].focus({preventScroll:true});
  });
  panel.addEventListener('toggle',()=>trigger.setAttribute('aria-expanded',String(panel.matches(':popover-open'))));
  panel.addEventListener('pointerdown',event=>event.stopPropagation());
