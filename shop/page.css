@@ -143,10 +143,6 @@
 body.dark #shop-modal .shop-discovery .shop-category::before { opacity: .26; }
 #shop-modal .shop-discovery .shop-category__copy em { color: color-mix(in srgb, var(--muted) 72%, var(--text)); }
 #shop-modal .shop-browser-search:focus-within { border-color: #4a8beb; box-shadow: 0 0 0 3px #4187ff24; }
-#shop-modal .shop-coins-button { height: 42px; }
-#shop-modal .shop-header .shop-coins-button__copy small { display: none !important; }
-#shop-modal .shop-coins-button__balance { justify-content: center; }
-#shop-modal .shop-coins-button:hover .shop-coins-button__balance { transform: translateX(-12px); }
 /* Three collections across beside the plan, two when space is limited. */
 #shop-modal .shop-discovery .shop-category-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
@@ -182,12 +178,7 @@ body.dark #shop-modal .shop-discovery .shop-category::before { opacity: .26; }
   #shop-modal #shop-title { font-size: 21px; }
   #shop-modal .shop-header__actions { gap: 6px; }
   #shop-modal .shop-header .shop-redeem-trigger { height: 36px; padding: 0 8px; font-size: 12px; }
-  #shop-modal .shop-coins-button { min-width: 0; width: auto; height: 36px; min-height: 0; padding: 4px 8px; }
-  #shop-modal .shop-coins-button__plus { display: none; }
   #shop-modal .shop-header__actions { height: 36px; }
-  #shop-modal .shop-coins-button:is(:hover,:focus-visible) .shop-coins-button__balance { transform: none; }
-  #shop-modal .shop-coins-button__balance { gap: 4px; }
-  #shop-modal .shop-coins-button__balance strong { font-size: 14px; }
   #shop-modal .shop-close { height: 36px; width: 36px; }
   #shop-modal .shop-discovery { gap: 12px; grid-template-columns: 1fr 115px; }
   #shop-modal .shop-discovery .shop-home-heading { flex-wrap: wrap; gap: 5px; }

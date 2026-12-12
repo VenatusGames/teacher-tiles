@@ -1,6 +1,7 @@
 import {el} from '../community/shared.js?v=20261021-banner-library';
-import {popupCard} from '../support/entrance.js?v=20261211-entrance';
-import {createBannerPicker} from './banner-picker.js?v=20261211-entrance';
+import {popupCard} from '../support/entrance.js?v=20261211-gallery';
+import {createDesigner} from './popup-designer.js?v=20261211-gallery';
+import {artFor} from '../support/popup-art.js?v=20261211-gallery';
 
 const templates = [
   ['sale','Sales','berry','A little treat for your board','Our sale is live! Open the Shop to see which classroom favorites are on sale.'],
@@ -21,16 +22,49 @@ export function entrancePanel(request) {
       <form>
         <div class="popup-toolbar"><h2 id="popup-editor-title">Design Pop-Up</h2><button type="button" class="quiet">Cancel</button></div>
         <div class="popup-columns">
-          <div>
-            <label>Pop-Up Title<input name="heading" maxlength="90" required></label>
-            <label>Description<textarea name="message" maxlength="1200" rows="5" required></textarea></label>
-            <fieldset><legend>Accent Color</legend></fieldset>
-            <div class="popup-image"></div>
-            <label class="popup-switch"><input name="active" type="checkbox" role="switch"> Active</label>
+          <div class="popup-tools">
+            <nav aria-label="Design tools">
+              <button type="button" data-design-tab="content">Message &amp; Gallery</button>
+              <button type="button" data-design-tab="graphics">Graphics</button>
+            </nav>
+            <div class="popup-inspector" hidden>
+              <label>Size <output data-size></output><input type="range" name="graphicSize" min="4" max="65"></label>
+              <label>Rotation <output data-angle></output><input type="range" name="graphicAngle" min="-180" max="180"></label>
+              <div>
+                <button type="button" data-back>Send to Back</button>
+                <button type="button" data-front>Bring to Front</button>
+                <button type="button" data-copy-art>Duplicate</button>
+                <button type="button" data-delete-art>Remove</button>
+              </div>
+            </div>
+            <div class="popup-fields">
+              <section data-design-pane="content">
+                <label>Pop-Up Title<input name="heading" maxlength="90" required></label>
+                <label>Description<textarea name="message" maxlength="1200" rows="4" required></textarea></label>
+                <fieldset><legend>Accent Color</legend></fieldset>
+                <label class="popup-icon-toggle popup-switch"><input type="checkbox" name="icon" role="switch"> Show Header Icon</label>
+                <div class="popup-image"></div>
+                <div class="popup-slides"></div>
+                <label class="popup-placement">Gallery Position
+                  <select name="placement"><option value="top">Above Title</option><option value="middle">Below Title</option><option value="bottom">Below Description</option></select>
+                </label>
+              </section>
+              <section data-design-pane="graphics" hidden>
+                <p>Drag onto the preview or tap to add. Select a graphic to adjust it.</p>
+                <div class="popup-graphic-search">
+                  <input type="search" placeholder="Search graphics and stickers…" aria-label="Search graphics and stickers">
+                  <select aria-label="Sticker pack or graphic collection"><option value="">All Graphics</option></select>
+                </div>
+                <div class="popup-palette"></div>
+              </section>
+            </div>
+            <div class="popup-design-status" aria-live="polite"></div>
           </div>
-          <div class="popup-preview"></div>
+          <div class="popup-workspace">
+            <div class="popup-preview"></div>
+          </div>
         </div>
-        <div class="popup-toolbar"><p role="status"></p><button class="primary" type="submit">Save Pop-Up</button></div>
+        <div class="popup-toolbar"><label class="popup-switch"><input name="active" type="checkbox" role="switch"> Active</label><p role="status"></p><button class="primary" type="submit">Save Pop-Up</button></div>
       </form>
     </dialog>`;
   const grid = element.querySelector('.popup-library');
@@ -40,7 +74,8 @@ export function entrancePanel(request) {
   const feedback = form.querySelector('[role=status]');
   const fields = form.elements;
   const colors = {berry:'#c33563',violet:'#7043cc',mint:'#087769',ocean:'#1465c4',honey:'#a9520a'};
-  let items = [], draft, picker, busy = false, epoch = 0, retry;
+  const designer = createDesigner(form, preview);
+  let items = [], draft, busy = false, epoch = 0, retry;
 
   for (const [color, hex] of Object.entries(colors)) {
     const input = el('input');
@@ -59,10 +94,10 @@ export function entrancePanel(request) {
   }
   function values() {
     return {...draft, title:fields.heading.value, message:fields.message.value,
-      image:picker.value(), color:fields.color.value, active:fields.active.checked};
+      ...designer.values(), color:fields.color.value, active:fields.active.checked};
   }
   function preview() {
-    const card = popupCard(values());
+    const card = popupCard(values(),designer.options());
     const foot = el('footer');
     const button = el('button','','Got it!');
     button.type = 'button';
@@ -70,6 +105,7 @@ export function entrancePanel(request) {
     foot.append(button,el('small','','This pop-up cannot be viewed here again. See your profile to revisit it temporarily.'));
     card.append(foot);
     form.querySelector('.popup-preview').replaceChildren(card);
+    designer.refresh();
   }
   function open(item) {
     if (busy) return;
@@ -79,10 +115,7 @@ export function entrancePanel(request) {
     fields.message.value = item.message;
     fields.color.value = item.color;
     fields.active.checked = item.active;
-    picker = createBannerPicker({optional:true,value:item.image});
-    picker.element.addEventListener('change',preview);
-    form.querySelector('.popup-image').replaceChildren(picker.element);
-    preview();
+    designer.open(item);
     dialog.showModal();
     dialog.scrollTop = 0;
     fields.heading.focus();
@@ -120,7 +153,7 @@ export function entrancePanel(request) {
     const token = epoch;
     const output = dialog.open ? feedback : status;
     const {id,revision,title,message,color,kind,image,active} = item;
-    const input = {action:remove?'deletePopup':'savePopup',id,expectedRevision:revision,title,message,color,kind,image,active};
+    const input = {action:remove?'deletePopup':'savePopup',id,expectedRevision:revision,title,message,color,kind,image,active,...artFor(item)};
     const payload = JSON.stringify(input);
     if (retry?.payload !== payload) retry = {payload,requestId:crypto.randomUUID()};
     lock(true);
@@ -128,6 +161,10 @@ export function entrancePanel(request) {
     try {
       const result = await request({...input,requestId:retry.requestId});
       if (token !== epoch) return;
+      if (!remove && !Array.isArray(result.item?.gallery)) {
+        output.textContent = 'Only the cover image was saved. Update the dev Functions build to save the full design.';
+        return;
+      }
       retry = null;
       items = items.filter(row=>row.id!==id);
       if (result.item) items.push(result.item);
@@ -159,7 +196,8 @@ export function entrancePanel(request) {
   }
   element.querySelector('.popup-toolbar button').onclick = load;
   form.querySelector('.popup-toolbar button').onclick = () => dialog.close();
-  form.oninput = preview;
+  for (const field of [fields.heading,fields.message,...fields.color]) field.oninput = preview;
+  form.addEventListener('invalid',()=>form.querySelector('[data-design-tab=content]').click(),true);
   form.onsubmit = event => {event.preventDefault(); save(values());};
   dialog.oncancel = event => {if (busy) event.preventDefault();};
   return {element,load,reset() {

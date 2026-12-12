@@ -1,4 +1,5 @@
 (()=>{
+if (window.TeacherTilesGeneratedStickerPacks) return;
 const stickerCatalogItems=(entries,tags='')=>Object.freeze(entries.map(([emoji,name])=>Object.freeze({emoji,name,tags})));
 const ADDITIONAL_STICKER_PACKS=Object.freeze([
   Object.freeze({"id": "snowmen-faces", "productId": "sticker-snowmen-faces", "category": "characters", "holiday": "christmas", "name": "Snowmen Faces", "description": "Six cheerful snowman faces with rosy cheeks and cozy winter accessories.", "tags": "christmas holiday winter snowmen faces", "price": 180, "items": [{"src": "assets/stickers/snowmen-faces/classic.webp", "name": "Classic", "tags": "christmas snowmen-faces"}, {"src": "assets/stickers/snowmen-faces/winking.webp", "name": "Winking", "tags": "christmas snowmen-faces"}, {"src": "assets/stickers/snowmen-faces/laughing.webp", "name": "Laughing", "tags": "christmas snowmen-faces"}, {"src": "assets/stickers/snowmen-faces/sleepy.webp", "name": "Sleepy", "tags": "christmas snowmen-faces"}, {"src": "assets/stickers/snowmen-faces/surprised.webp", "name": "Surprised", "tags": "christmas snowmen-faces"}, {"src": "assets/stickers/snowmen-faces/top-hat.webp", "name": "Top Hat", "tags": "christmas snowmen-faces"}]}),
@@ -31,5 +32,39 @@ const ADDITIONAL_STICKER_PACKS=Object.freeze([
     Object.freeze({src:'assets/stickers/quiet-critters/sway-lavender.png?v=2',name:'Lavender swaying Quiet Critter',tags:'lavender purple sway swaying'})
   ])})
 ]);
+  const coloredHearts=[
+    ['❤️','Red heart'],['🧡','Orange heart'],['💛','Yellow heart'],['💚','Green heart'],['💙','Blue heart'],['💜','Purple heart'],
+    ['🤎','Brown heart'],['🖤','Black heart'],['🤍','White heart'],['🩷','Pink heart'],['🩵','Light blue heart'],['🩶','Gray heart']
+  ].map(([emoji,name])=>({emoji,name}));
+  const decorativeHearts=[
+    ['💖','Sparkling heart'],['💗','Growing heart'],['💓','Beating heart'],['💕','Two hearts'],['💞','Revolving hearts'],['💝','Heart with ribbon'],
+    ['💘','Heart with arrow'],['💟','Heart decoration'],['❤️‍🔥','Heart on fire'],['❤️‍🩹','Mending heart']
+  ].map(([emoji,name])=>({emoji,name}));
+  const weatherEmojis=[
+    ['☀️','Sunny'],['🌤️','Mostly sunny'],['⛅','Partly cloudy'],['🌥️','Mostly cloudy'],['☁️','Cloudy'],['🌦️','Sun shower'],['🌧️','Rainy'],
+    ['⛈️','Thunderstorm'],['🌩️','Lightning'],['🌨️','Snow showers'],['❄️','Snowflake'],['🌫️','Foggy'],['💨','Windy'],['🌪️','Tornado']
+  ].map(([emoji,name])=>({emoji,name}));
+  const regionCodes=`AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET EU FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM UN US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW`.split(/\s+/);
+  const specialNames={EU:'European Union',UN:'United Nations',XK:'Kosovo'};
+  let displayNames=null;
+  try{displayNames=new Intl.DisplayNames(['en'],{type:'region'})}catch{}
+  const flags=regionCodes.map(code=>({
+    src:`https://flagcdn.io/flags/4x3/${code.toLowerCase()}.svg`,
+    name:`${specialNames[code]||displayNames?.of(code)||code} flag`,
+    tags:`country countries flag flags nation geography world international ${code.toLowerCase()}`
+  }));
+window.TeacherTilesGeneratedStickerPacks=[
+  {"id": "default", "name": "Default", "items": [{"src": "assets/stickers/default/tiles.png", "name": "TeacherTiles blocks"}, {"src": "assets/stickers/default/welcome.png", "name": "Welcome"}, {"src": "assets/stickers/default/thumbs-up.png", "name": "Thumbs up"}, {"src": "assets/stickers/default/thumbs-down.png", "name": "Thumbs down"}, {"src": "assets/stickers/default/apple.png", "name": "Apple"}]},
+  {"id": "emoji", "name": "Emoji", "items": [{"emoji": "😀", "name": "Grinning face"}, {"emoji": "😂", "name": "Face with tears of joy"}, {"emoji": "😍", "name": "Heart eyes"}, {"emoji": "😎", "name": "Sunglasses face"}, {"emoji": "👍", "name": "Thumbs up emoji"}, {"emoji": "❤️", "name": "Red heart"}, {"emoji": "🎉", "name": "Party popper"}, {"emoji": "⭐", "name": "Star"}]},
+  {"id": "nature-emojis", "name": "Nature Emoji", "items": [{"emoji": "🌸", "name": "Cherry blossom"}, {"emoji": "🌻", "name": "Sunflower"}, {"emoji": "🌈", "name": "Rainbow"}, {"emoji": "☀️", "name": "Sun"}, {"emoji": "🌙", "name": "Crescent moon"}, {"emoji": "☁️", "name": "Cloud"}, {"emoji": "🌿", "name": "Herb"}, {"emoji": "🍂", "name": "Fallen leaf"}]},
+  {"id": "animal-emojis", "name": "Animal Emoji", "items": [{"emoji": "🐶", "name": "Dog face"}, {"emoji": "🐱", "name": "Cat face"}, {"emoji": "🐼", "name": "Panda"}, {"emoji": "🦊", "name": "Fox"}, {"emoji": "🐸", "name": "Frog"}, {"emoji": "🐵", "name": "Monkey face"}, {"emoji": "🦋", "name": "Butterfly"}, {"emoji": "🐝", "name": "Honeybee"}]},
+  {"id": "more-faces", "name": "More Faces", "items": [{"emoji": "🥳", "name": "Partying face"}, {"emoji": "🤩", "name": "Star-struck face"}, {"emoji": "🤔", "name": "Thinking face"}, {"emoji": "😭", "name": "Loudly crying face"}, {"emoji": "😡", "name": "Angry face"}, {"emoji": "😴", "name": "Sleeping face"}, {"emoji": "🤓", "name": "Nerd face"}, {"emoji": "🤪", "name": "Zany face"}]},
+  {"id": "symbols", "name": "Symbols", "items": [{"emoji": "❗", "name": "Exclamation mark"}, {"emoji": "❓", "name": "Question mark"}, {"emoji": "✅", "name": "Check mark"}, {"emoji": "❌", "name": "Cross mark"}, {"emoji": "💯", "name": "Hundred points"}, {"emoji": "⚠️", "name": "Warning"}, {"emoji": "➕", "name": "Plus sign"}, {"emoji": "➖", "name": "Minus sign"}]},
+  {"id": "food", "name": "Food Emoji", "items": [{"emoji": "🍎", "name": "Red apple"}, {"emoji": "🍕", "name": "Pizza"}, {"emoji": "🍔", "name": "Hamburger"}, {"emoji": "🍟", "name": "French fries"}, {"emoji": "🍓", "name": "Strawberry"}, {"emoji": "🍩", "name": "Doughnut"}, {"emoji": "🍪", "name": "Cookie"}, {"emoji": "🧁", "name": "Cupcake"}]},
+  {id:'colored-hearts',name:'Colored Hearts',items:coloredHearts},
+  {id:'decorative-hearts',name:'Decorative Hearts',items:decorativeHearts},
+  {id:'weather-emojis',name:'Weather',items:weatherEmojis},
+  {id:'country-flags',name:'Country Flags',items:flags}
+];
 window.TeacherTilesStickerPacks=ADDITIONAL_STICKER_PACKS;
 })();

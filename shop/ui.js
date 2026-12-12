@@ -89,6 +89,11 @@ function setupTeacherTilesShop(){
   const redeemDismiss=document.createElement('button');redeemDismiss.type='button';redeemDismiss.className='shop-redeem-dismiss';redeemDismiss.setAttribute('aria-label','Close code redemption');redeemDismiss.textContent='×';
   redeemDialog.append(redeemDismiss,shopHome.querySelector('.shop-redeem-card'));modal.querySelector('.shop-panel').append(redeemDialog);
   redeemTrigger.addEventListener('click',()=>{closeCoins(false);stopBannerTimer();redeemDialog.showModal();redeemTrigger.setAttribute('aria-expanded','true');redeemDialog.querySelector('input')?.focus()});
+  document.getElementById('profile-redeem-code')?.addEventListener('click',()=>{
+    document.querySelector('[data-profile-close]')?.click();
+    openShop();
+    redeemTrigger.click();
+  });
   redeemDismiss.addEventListener('click',()=>redeemDialog.close());
   redeemDialog.addEventListener('close',()=>{redeemTrigger.setAttribute('aria-expanded','false');if(!modal.hidden)startBannerTimer()});
   redeemDialog.addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation()});

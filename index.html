@@ -134,7 +134,7 @@
 <link rel="stylesheet" href="shop/managed-shop.css?v=20261020-product-polish">
 <link rel="stylesheet" href="changelog/navigation.css?v=20261015">
 <link rel="stylesheet" href="app/splash/styles.css?v=20261020-season-motion">
-<script src="shop/sticker-catalog.js?v=20261126-winter"></script>
+<script src="shop/sticker-catalog.js?v=20261211-gallery"></script>
 <script src="app/splash/index.js?v=20261020-season-motion"></script>
 <link rel="stylesheet" href="tiles/halloween/styles.css?v=20261016-clock-lift-8">
 <link rel="stylesheet" href="shop/tile-effects.css?v=20261127-winter-crystal">
@@ -160,11 +160,11 @@
 <link rel="stylesheet" href="tiles/lesson-planner/tools.css?v=20261103-display-settings">
 <link rel="stylesheet" href="class-connect/boards.css?v=20261119-voting">
 <link rel="stylesheet" href="tiles/word-cloud/styles.css?v=20261119-split">
-<link rel="stylesheet" href="tiles/respond/styles.css?v=20261119-voting"><link rel="stylesheet" href="tiles/shared/board-action.css?v=20261119-slide-controls"><link rel="stylesheet" href="account/impact.css?v=20261211-classroom">
-  <link rel="stylesheet" href="profile/dashboard.css?v=20261211-plan">
-  <link rel="stylesheet" href="shop/page.css?v=20261211-split">
-  <link rel="stylesheet" href="support/entrance.css?v=20261211">
-  <link rel="stylesheet" href="profile/menu.css?v=20261211">
+<link rel="stylesheet" href="tiles/respond/styles.css?v=20261119-voting"><link rel="stylesheet" href="tiles/shared/board-action.css?v=20261119-slide-controls"><link rel="stylesheet" href="account/impact.css?v=20261211-gallery">
+  <link rel="stylesheet" href="profile/dashboard.css?v=20261211-gallery">
+  <link rel="stylesheet" href="shop/page.css?v=20261211-gallery">
+  <link rel="stylesheet" href="support/entrance.css?v=20261211-gallery">
+  <link rel="stylesheet" href="profile/menu.css?v=20261211-gallery">
 </head>
 <body>
   <div id="teachertiles-intro" class="teachertiles-intro is-pending" aria-hidden="true">
@@ -346,6 +346,11 @@
               <div id="profile-notification-list" class="profile-notification-list"></div>
             </section>
           </div>
+          <button id="profile-help-button" class="profile-panel__close" type="button" data-profile-page="help" aria-label="Open Help" title="Help"><svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="8.1" fill="none" stroke="currentColor" stroke-width="3.1"/>
+                <circle cx="12" cy="12" r="3.65" fill="none" stroke="currentColor" stroke-width="1.45"/>
+                <path d="M6.2 6.2 9.4 9.4M14.6 14.6l3.2 3.2M17.8 6.2l-3.2 3.2M9.4 14.6l-3.2 3.2" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="round"/>
+              </svg></button>
           <button id="profile-settings-button" class="profile-panel__close" type="button" aria-label="Open Settings" title="Settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.6 3.8h4.8l.55 2.05c.55.2 1.08.5 1.55.88l2.05-.58 2.4 4.15-1.52 1.49c.05.3.07.61.07.93s-.02.63-.07.93l1.52 1.49-2.4 4.15-2.05-.58c-.47.38-1 .68-1.55.88l-.55 2.05H9.6l-.55-2.05a7 7 0 0 1-1.55-.88l-2.05.58-2.4-4.15 1.52-1.49a5.6 5.6 0 0 1 0-1.86L3.05 10.3l2.4-4.15 2.05.58c.47-.38 1-.68 1.55-.88l.55-2.05Z" fill="none" stroke="currentColor" stroke-width="1.55"/><circle cx="12" cy="12.72" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
           <button class="profile-panel__close" type="button" data-profile-close aria-label="Close profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
         </div>
@@ -408,6 +413,10 @@
           <section class="profile-tools" aria-labelledby="profile-tools-title">
             <div class="profile-tools__head"><h3 id="profile-tools-title">Tools</h3>
               <button type="button" class="impact-invite" hidden aria-haspopup="dialog"><span>Weekly Survey</span><b><img src="assets/shop/coin.png" alt="">Earn 25 Coins</b></button>
+              <button type="button" id="profile-redeem-code" aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6zM14 8v1m0 3v1m0 3v.5"/></svg>
+                Redeem Code
+              </button>
             </div>
             <button id="profile-organizations-button" class="profile-tool-button" type="button" aria-expanded="false" aria-controls="profile-organizations-panel">
               <span class="profile-tool-button__icon profile-tool-button__icon--organization" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V7.5L12 4v16M12 9h8v11M7.5 9.5h1M7.5 13h1M7.5 16.5h1M15.5 12.5h1M15.5 16h1M2.5 20h19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -1013,7 +1022,7 @@
                 <section class="community-section"><h3>Polls</h3><div id="community-polls" class="community-list"></div></section>
                 <div id="community-status" class="community-status" role="status"></div>
               </div>
-              <section class="community-news"><h3>News from TeacherTiles</h3><div class="settings-feed-shell"><div id="news-content" class="changelog-content settings-feed-content" tabindex="0" role="region" aria-label="News from TeacherTiles"><div class="changelog-loading">Loading news…</div></div></div></section>
+              <section class="community-news"><h3>News from TeacherTiles</h3><div class="settings-feed-shell"><div id="news-content" class="changelog-content settings-feed-content" tabindex="0" role="region" aria-label="News from TeacherTiles"><div class="community-loading community-news-loading" role="status">Loading News</div></div></div></section>
             </div>
           </section>
 
@@ -1300,23 +1309,7 @@
               </div>
 
               <div id="default-sticker-drawer" class="sticker-pack-drawer" aria-hidden="true" role="group" aria-label="Default sticker pack">
-                <div class="sticker-pack-drawer__track">
-                  <button class="sticker-shelf-item" type="button" data-sticker-src="assets/stickers/default/tiles.png" data-sticker-name="TeacherTiles blocks" aria-label="Drag TeacherTiles blocks sticker onto the board">
-                    <img src="assets/stickers/default/tiles.png" alt="" draggable="false">
-                  </button>
-                  <button class="sticker-shelf-item" type="button" data-sticker-src="assets/stickers/default/welcome.png" data-sticker-name="Welcome" aria-label="Drag Welcome sticker onto the board">
-                    <img src="assets/stickers/default/welcome.png" alt="" draggable="false">
-                  </button>
-                  <button class="sticker-shelf-item" type="button" data-sticker-src="assets/stickers/default/thumbs-up.png" data-sticker-name="Thumbs up" aria-label="Drag thumbs up sticker onto the board">
-                    <img src="assets/stickers/default/thumbs-up.png" alt="" draggable="false">
-                  </button>
-                  <button class="sticker-shelf-item" type="button" data-sticker-src="assets/stickers/default/thumbs-down.png" data-sticker-name="Thumbs down" aria-label="Drag thumbs down sticker onto the board">
-                    <img src="assets/stickers/default/thumbs-down.png" alt="" draggable="false">
-                  </button>
-                  <button class="sticker-shelf-item" type="button" data-sticker-src="assets/stickers/default/apple.png" data-sticker-name="Apple" aria-label="Drag apple sticker onto the board">
-                    <img src="assets/stickers/default/apple.png" alt="" draggable="false">
-                  </button>
-                </div>
+                <div class="sticker-pack-drawer__track" data-generated-stickers="default"></div>
                 <span class="sticker-pack-drawer__hint">Drag a sticker onto the board</span>
               </div>
 
@@ -1338,16 +1331,7 @@
               </div>
 
               <div id="emoji-sticker-drawer" class="sticker-pack-drawer" aria-hidden="true" role="group" aria-label="Emoji sticker pack">
-                <div class="sticker-pack-drawer__track">
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="😀" data-sticker-name="Grinning face" aria-label="Drag grinning face emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">😀</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="😂" data-sticker-name="Face with tears of joy" aria-label="Drag tears of joy emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">😂</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="😍" data-sticker-name="Heart eyes" aria-label="Drag heart eyes emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">😍</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="😎" data-sticker-name="Sunglasses face" aria-label="Drag sunglasses emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">😎</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="👍" data-sticker-name="Thumbs up emoji" aria-label="Drag thumbs up emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">👍</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="❤️" data-sticker-name="Red heart" aria-label="Drag red heart emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">❤️</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🎉" data-sticker-name="Party popper" aria-label="Drag party popper emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🎉</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="⭐" data-sticker-name="Star" aria-label="Drag star emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">⭐</span></button>
-                </div>
+                <div class="sticker-pack-drawer__track" data-generated-stickers="emoji"></div>
                 <span class="sticker-pack-drawer__hint">Drag an emoji onto the board</span>
               </div>
 
@@ -1363,16 +1347,7 @@
               </div>
 
               <div id="nature-emojis-sticker-drawer" class="sticker-pack-drawer" aria-hidden="true" role="group" aria-label="Nature emoji sticker pack">
-                <div class="sticker-pack-drawer__track">
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🌸" data-sticker-name="Cherry blossom" aria-label="Drag cherry blossom emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🌸</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🌻" data-sticker-name="Sunflower" aria-label="Drag sunflower emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🌻</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🌈" data-sticker-name="Rainbow" aria-label="Drag rainbow emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🌈</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="☀️" data-sticker-name="Sun" aria-label="Drag sun emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">☀️</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🌙" data-sticker-name="Crescent moon" aria-label="Drag crescent moon emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🌙</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="☁️" data-sticker-name="Cloud" aria-label="Drag cloud emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">☁️</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🌿" data-sticker-name="Herb" aria-label="Drag herb emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🌿</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🍂" data-sticker-name="Fallen leaf" aria-label="Drag fallen leaf emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🍂</span></button>
-                </div>
+                <div class="sticker-pack-drawer__track" data-generated-stickers="nature-emojis"></div>
                 <span class="sticker-pack-drawer__hint">Drag an emoji onto the board</span>
               </div>
 
@@ -1400,16 +1375,7 @@
               </div>
 
               <div id="animal-emojis-sticker-drawer" class="sticker-pack-drawer" aria-hidden="true" role="group" aria-label="Animal emoji sticker pack">
-                <div class="sticker-pack-drawer__track">
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🐶" data-sticker-name="Dog face" aria-label="Drag dog face emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🐶</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🐱" data-sticker-name="Cat face" aria-label="Drag cat face emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🐱</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🐼" data-sticker-name="Panda" aria-label="Drag panda emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🐼</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🦊" data-sticker-name="Fox" aria-label="Drag fox emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🦊</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🐸" data-sticker-name="Frog" aria-label="Drag frog emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🐸</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🐵" data-sticker-name="Monkey face" aria-label="Drag monkey face emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🐵</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🦋" data-sticker-name="Butterfly" aria-label="Drag butterfly emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🦋</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🐝" data-sticker-name="Honeybee" aria-label="Drag honeybee emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🐝</span></button>
-                </div>
+                <div class="sticker-pack-drawer__track" data-generated-stickers="animal-emojis"></div>
                 <span class="sticker-pack-drawer__hint">Drag an emoji onto the board</span>
               </div>
 
@@ -1425,16 +1391,7 @@
               </div>
 
               <div id="more-faces-sticker-drawer" class="sticker-pack-drawer" aria-hidden="true" role="group" aria-label="More faces sticker pack">
-                <div class="sticker-pack-drawer__track">
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🥳" data-sticker-name="Partying face" aria-label="Drag partying face emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🥳</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🤩" data-sticker-name="Star-struck face" aria-label="Drag star-struck face emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🤩</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🤔" data-sticker-name="Thinking face" aria-label="Drag thinking face emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🤔</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="😭" data-sticker-name="Loudly crying face" aria-label="Drag loudly crying face emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">😭</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="😡" data-sticker-name="Angry face" aria-label="Drag angry face emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">😡</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="😴" data-sticker-name="Sleeping face" aria-label="Drag sleeping face emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">😴</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🤓" data-sticker-name="Nerd face" aria-label="Drag nerd face emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🤓</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🤪" data-sticker-name="Zany face" aria-label="Drag zany face emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🤪</span></button>
-                </div>
+                <div class="sticker-pack-drawer__track" data-generated-stickers="more-faces"></div>
                 <span class="sticker-pack-drawer__hint">Drag an emoji onto the board</span>
               </div>
 
@@ -1450,16 +1407,7 @@
               </div>
 
               <div id="symbols-sticker-drawer" class="sticker-pack-drawer" aria-hidden="true" role="group" aria-label="Symbols sticker pack">
-                <div class="sticker-pack-drawer__track">
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="❗" data-sticker-name="Exclamation mark" aria-label="Drag exclamation mark emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">❗</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="❓" data-sticker-name="Question mark" aria-label="Drag question mark emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">❓</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="✅" data-sticker-name="Check mark" aria-label="Drag check mark emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">✅</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="❌" data-sticker-name="Cross mark" aria-label="Drag cross mark emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">❌</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="💯" data-sticker-name="Hundred points" aria-label="Drag hundred points emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">💯</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="⚠️" data-sticker-name="Warning" aria-label="Drag warning emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">⚠️</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="➕" data-sticker-name="Plus sign" aria-label="Drag plus sign emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">➕</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="➖" data-sticker-name="Minus sign" aria-label="Drag minus sign emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">➖</span></button>
-                </div>
+                <div class="sticker-pack-drawer__track" data-generated-stickers="symbols"></div>
                 <span class="sticker-pack-drawer__hint">Drag an emoji onto the board</span>
               </div>
 
@@ -1475,16 +1423,7 @@
               </div>
 
               <div id="food-sticker-drawer" class="sticker-pack-drawer" aria-hidden="true" role="group" aria-label="Food emoji sticker pack">
-                <div class="sticker-pack-drawer__track">
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🍎" data-sticker-name="Red apple" aria-label="Drag red apple emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🍎</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🍕" data-sticker-name="Pizza" aria-label="Drag pizza emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🍕</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🍔" data-sticker-name="Hamburger" aria-label="Drag hamburger emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🍔</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🍟" data-sticker-name="French fries" aria-label="Drag french fries emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🍟</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🍓" data-sticker-name="Strawberry" aria-label="Drag strawberry emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🍓</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🍩" data-sticker-name="Doughnut" aria-label="Drag doughnut emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🍩</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🍪" data-sticker-name="Cookie" aria-label="Drag cookie emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🍪</span></button>
-                  <button class="sticker-shelf-item sticker-shelf-item--emoji" type="button" data-sticker-emoji="🧁" data-sticker-name="Cupcake" aria-label="Drag cupcake emoji sticker onto the board"><span class="sticker-shelf-emoji" aria-hidden="true">🧁</span></button>
-                </div>
+                <div class="sticker-pack-drawer__track" data-generated-stickers="food"></div>
                 <span class="sticker-pack-drawer__hint">Drag an emoji onto the board</span>
               </div>
 
@@ -1544,13 +1483,18 @@
           </span>
         </button>
         <div class="shop-header__actions">
-          <button id="shop-coins-button" class="shop-coins-button" type="button" aria-label="Open coin purchasing menu" aria-expanded="false">
-            <span class="shop-coins-button__copy">
-              <small data-i18n="shop.coins">COINS</small>
-              <span class="shop-coins-button__balance"><span class="shop-coins-button__icon" aria-hidden="true"><img src="assets/shop/coin-profile.png" alt=""></span><strong id="shop-coin-balance">0</strong></span>
+          <div class="profile-panel__header-actions">
+          <button id="shop-coins-button" class="profile-coin-card profile-coin-card--header" type="button" aria-label="Open the coin shop" aria-expanded="false">
+            <span class="profile-coin-card__copy">
+              <small data-i18n="profile.coins">COINS</small>
+              <span class="profile-coin-card__balance">
+                <span class="profile-coin-card__icon" aria-hidden="true"><img src="assets/shop/coin-profile.png" alt=""></span>
+                <strong id="shop-coin-balance">0</strong>
+              </span>
             </span>
-            <span class="shop-coins-button__plus" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M8 3v10M3 8h10"/></svg></span>
+            <span class="profile-coin-plus" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></span>
           </button>
+          </div>
           <button id="shop-close" class="shop-close" type="button" aria-label="Close shop">×</button>
         </div>
       </header>
@@ -5122,11 +5066,11 @@
 <script src="tiles/shared/camera-services.js?v=20260930-tile-refactor"></script>
 <script src="tiles/weather/helpers.js?v=20260930-tile-refactor"></script>
 <script src="tiles/shared/calendar-chart-services.js?v=20260930-tile-refactor"></script>
-<script src="shop/shelf-services.js?v=20261112-controlled-inputs"></script>
+<script src="shop/shelf-services.js?v=20261211-gallery"></script>
 <script src="tiles/shared/flashcard-services.js?v=20261211-impact"></script>
 <script src="tiles/shared/flashcard-word-drawer.js?v=20261029"></script>
 <script src="boards/serialization.js?v=20261202-meter-layout"></script>
-<script src="changelog/ui.js?v=20261126-winter"></script>
+<script src="changelog/ui.js?v=20261211-gallery"></script>
 <script src="shop/ad-rewards.js?v=20261028-five-coins"></script>
 <script src="tiles/lesson-planner/skins.js?v=20261126-winter"></script>
 <script src="profile/frames-art.js?v=20261013-frame-performance"></script>
@@ -5139,7 +5083,7 @@
 <script src="shop/tile-effects.js?v=20261127-winter-crystal"></script>
 <script src="shop/extras.js?v=20261126-winter"></script>
 <script src="shop/featured-library.js?v=20261211-room"></script>
-<script src="shop/ui.js?v=20261211-split"></script>
+<script src="shop/ui.js?v=20261211-gallery"></script>
 <script src="account/site-appearance.js?v=20261002-sidebar-restore"></script>
 <script src="account/collection-preferences.js?v=20261029-theme-favorites"></script>
 <script src="tiles/shared/math-controls.js?v=20261029-shared-hover"></script>
@@ -5154,7 +5098,7 @@
 <script src="tiles/lesson-planner/tools.js?v=20261103-display-settings"></script>
 <script src="tiles/lesson-planner.js?v=20261103-display-settings"></script>
   <script src="tiles/shared/firestore-read-metrics.js?v=20260926-1"></script>
-<script type="module" src="firebase-auth.js?v=20261211-entrance"></script>
+<script type="module" src="firebase-auth.js?v=20261211-gallery"></script>
 <script type="module" src="profile/patches.js?v=20261105-patch-names"></script>
 
 

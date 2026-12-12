@@ -1,0 +1,294 @@
+import {artFor, graphicLayer, graphicName, graphicURL, palette, positionGraphic} from '../support/popup-art.js?v=20261211-gallery';
+import {createBannerPicker} from './banner-picker.js?v=20261211-entrance';
+
+const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
+function button(label,action,icon) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.title = label;
+  b.setAttribute('aria-label',label);
+  b.textContent = icon || label;
+  b.onclick = action;
+  return b;
+}
+
+export function createDesigner(form, preview) {
+  const find = selector => form.querySelector(selector);
+  const controls = find('.popup-inspector');
+  const stage = find('.popup-preview');
+  const galleryList = find('.popup-slides');
+  const tray = find('.popup-palette');
+  const status = find('.popup-design-status');
+  const size = find('[name=graphicSize]');
+  const angle = find('[name=graphicAngle]');
+  const tabs = [...form.querySelectorAll('[data-design-tab]')];
+  let state, slide = 0, selected = -1, drag, ghost;
+  function panel(name) {
+    for (const tab of tabs) tab.setAttribute('aria-pressed',String(tab.dataset.designTab === name));
+    for (const pane of form.querySelectorAll('[data-design-pane]')) pane.hidden = pane.dataset.designPane !== name;
+    find('.popup-fields').scrollTop = 0;
+    status.textContent = '';
+    if (name === 'graphics') loadImages();
+    else select(-1);
+  }
+  tabs.forEach(tab => tab.onclick = () => panel(tab.dataset.designTab));
+
+  // Gallery order is independent of the free-positioned decorations.
+  function slides() {
+    galleryList.replaceChildren();
+    find('.popup-placement').hidden = !state.gallery.length;
+    find('.popup-icon-toggle').hidden = !!state.gallery.length;
+    find('[name=placement]').value = state.galleryPosition;
+    state.gallery.forEach((path,i) => {
+      const row = document.createElement('div');
+      const choose = button('Show image '+(i+1),()=>{slide = i; preview(); markSlide();});
+      choose.textContent = '';
+      const thumb = new Image();
+      thumb.alt = '';
+      thumb.src = graphicURL(path);
+      const name = document.createElement('span');
+      name.textContent = graphicName(path);
+      choose.append(thumb,name);
+      const move = delta => {
+        state.gallery.splice(i,1);
+        state.gallery.splice(i+delta,0,path);
+        slide = i+delta;
+        slides();
+      };
+      const up = button('Move image up',()=>move(-1),'↑');
+      const down = button('Move image down',()=>move(1),'↓');
+      up.disabled = i === 0;
+      down.disabled = i === state.gallery.length-1;
+      row.append(choose,up,down,button('Remove image',()=>{
+        state.gallery.splice(i,1);
+        slide = clamp(slide,0,Math.max(0,state.gallery.length-1));
+        slides();
+      },'×'));
+      galleryList.append(row);
+    });
+    markSlide();
+    preview();
+  }
+  function markSlide() {
+    [...galleryList.children].forEach((row,i)=>row.firstElementChild.setAttribute('aria-pressed',String(i===slide)));
+  }
+  find('[name=placement]').onchange = event => {state.galleryPosition = event.target.value; preview();};
+  find('[name=icon]').onchange = event => {state.showIcon = event.target.checked; preview();};
+
+  function paletteGroup(title, sources) {
+    const section = document.createElement('section');
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    const group = document.createElement('div');
+    for (const source of sources) {
+      const tile = button(graphicName(source),event=>{
+        if (!event.detail) add(source);
+      });
+      tile.dataset.source = source;
+      tile.textContent = '';
+      const image = new Image();
+      image.loading = 'lazy';
+      image.draggable = false;
+      image.alt = '';
+      image.src = graphicURL(source);
+      tile.append(image);
+      group.append(tile);
+    }
+    section.append(heading,group);
+    tray.append(section);
+    return section;
+  }
+  const search = find('.popup-graphic-search input');
+  const collection = find('.popup-graphic-search select');
+  const groups = new Map([['TeacherTiles',Object.keys(palette.TeacherTiles)],['Your Images',[]]]);
+  for (const [title,items] of Object.entries(palette)) groups.set(title,Object.keys(items));
+  for (const title of groups.keys()) collection.add(new Option(title,title));
+  function filterGraphics() {
+    const query = search.value.trim().toLowerCase();
+    tray.replaceChildren();
+    for (const [title,sources] of groups) {
+      if (collection.value && collection.value !== title) continue;
+      const matches = sources.filter(key => (title+' '+graphicName(key)).toLowerCase().includes(query));
+      if (matches.length) paletteGroup(title,matches);
+    }
+    if (!tray.childElementCount) tray.textContent = 'No matching graphics.';
+  }
+  search.oninput = collection.onchange = filterGraphics;
+  search.onkeydown = event => {if (event.key === 'Enter') event.preventDefault();};
+  let loading = false;
+  async function loadImages() {
+    if (!tray.childElementCount) filterGraphics();
+    if (loading) return;
+    loading = true;
+    try {
+      const response = await fetch(new URL('../banners/index.json',import.meta.url),{cache:'no-store'});
+      if (!response.ok) throw Error();
+      const {images} = await response.json();
+      const paths = images.map(image=>image.path).filter(path=>path.startsWith('banners/'));
+      groups.set('Your Images',paths);
+      filterGraphics();
+    } catch {
+      loading = false;
+      status.textContent = 'Could not load your banner images. Reopen Graphics to retry.';
+    }
+  }
+
+  function currentGraphic() {return stage.querySelector('[data-graphic="'+selected+'"]');}
+  function select(index) {
+    selected = index;
+    const graphic = state.graphics[index];
+    controls.hidden = !graphic;
+    for (const image of stage.querySelectorAll('[data-graphic]')) {
+      image.classList.toggle('is-selected',Number(image.dataset.graphic) === index);
+      image.tabIndex = 0;
+      image.setAttribute('role','button');
+      image.setAttribute('aria-label','Move '+graphicName(state.graphics[Number(image.dataset.graphic)].source));
+    }
+    if (!graphic) return;
+    if (find('[data-design-pane=graphics]').hidden) panel('graphics');
+    size.value = graphic.size;
+    angle.value = graphic.angle;
+    update();
+  }
+  function update() {
+    const graphic = state.graphics[selected];
+    if (!graphic || !currentGraphic()) return;
+    positionGraphic(currentGraphic(),graphic);
+    controls.querySelector('[data-size]').textContent = graphic.size+'%';
+    controls.querySelector('[data-angle]').textContent = graphic.angle+'°';
+  }
+  function redraw(index) {
+    stage.querySelector('.entrance-graphics').replaceWith(graphicLayer(state.graphics));
+    select(index);
+    status.textContent = '';
+  }
+  function add(source, x, y, original) {
+    if (state.graphics.length >= 24) {
+      status.textContent = 'Up to 24 graphics fit in one design.';
+      return;
+    }
+    const i = state.graphics.length;
+    const graphic = {source,size:15,angle:0,...original,x:x??(i%2?85:15),y:y??(16+Math.floor(i/2)%4*20)};
+    state.graphics.push(graphic);
+    redraw(i);
+  }
+  function remove() {
+    if (selected < 0) return;
+    state.graphics.splice(selected,1);
+    redraw(-1);
+  }
+  size.oninput = () => {state.graphics[selected].size = +size.value; update();};
+  angle.oninput = () => {state.graphics[selected].angle = +angle.value; update();};
+  find('[data-delete-art]').onclick = remove;
+  find('[data-copy-art]').onclick = () => {
+    const g = state.graphics[selected];
+    add(g.source,g.x+(g.x>88?-6:6),g.y+(g.y>88?-6:6),g);
+  };
+  for (const action of ['front','back']) {
+    find('[data-'+action+']').onclick = () => {
+      const index = action === 'front' ? state.graphics.length-1 : 0;
+      const [graphic] = state.graphics.splice(selected,1);
+      state.graphics.splice(index,0,graphic);
+      redraw(index);
+    };
+  }
+
+  // Position in percentages of the same artwork area used by the viewer.
+  function point(event) {
+    const rect = stage.querySelector('.entrance-design').getBoundingClientRect();
+    return {
+      x:100*(event.clientX-rect.left)/rect.width,
+      y:100*(event.clientY-rect.top)/rect.height
+    };
+  }
+  form.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || drag) return;
+    const target = event.target.closest('[data-source],[data-graphic]');
+    if (!target) {
+      if (event.target.closest('.entrance-design')) select(-1);
+      return;
+    }
+    event.preventDefault();
+    const source = target.dataset.source;
+    if (source) {
+      ghost = new Image();
+      ghost.className = 'popup-art-ghost';
+      ghost.alt = '';
+      ghost.src = graphicURL(source);
+      ghost.hidden = true;
+      form.append(ghost);
+    } else {
+      select(Number(target.dataset.graphic));
+      target.focus({preventScroll:true});
+    }
+    drag = {id:event.pointerId,source,start:event,origin:point(event),graphic:{...state.graphics[selected]}};
+    form.setPointerCapture(event.pointerId);
+  });
+  form.addEventListener('pointermove',event=>{
+    if (event.pointerId !== drag?.id) return;
+    if (drag.source) {
+      if (Math.hypot(event.clientX-drag.start.clientX,event.clientY-drag.start.clientY)<5) return;
+      ghost.hidden = false;
+      ghost.style.left = event.clientX+'px';
+      ghost.style.top = event.clientY+'px';
+    } else {
+      const {x,y} = point(event);
+      const graphic = state.graphics[selected];
+      graphic.x = clamp(drag.graphic.x+x-drag.origin.x,0,100);
+      graphic.y = clamp(drag.graphic.y+y-drag.origin.y,0,100);
+      update();
+    }
+  });
+  function endDrag(event) {
+    if (event.pointerId !== drag?.id) return;
+    if (event.type === 'pointerup' && drag.source) {
+      const {x,y} = point(event);
+      if (ghost.hidden) add(drag.source);
+      else if (x>=0 && y>=0 && x<=100 && y<=100) add(drag.source,x,y);
+    }
+    ghost?.remove();
+    ghost = drag = null;
+  }
+  for (const name of ['pointerup','pointercancel','lostpointercapture']) form.addEventListener(name,endDrag);
+  stage.addEventListener('keydown', event=>{
+    if (!event.target.matches('[data-graphic]')) return;
+    const keys = ['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Delete','Backspace','Enter',' '];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+    select(Number(event.target.dataset.graphic));
+    if (['Delete','Backspace'].includes(event.key)) return remove();
+    const graphic = state.graphics[selected];
+    const step = event.shiftKey ? 5 : 1;
+    graphic.x = clamp(graphic.x+step*((event.key==='ArrowRight')-(event.key==='ArrowLeft')),0,100);
+    graphic.y = clamp(graphic.y+step*((event.key==='ArrowDown')-(event.key==='ArrowUp')),0,100);
+    update();
+  });
+  return {
+    open(item) {
+      stage.replaceChildren();
+      state = artFor(item);
+      slide = 0;
+      panel('content');
+      const picker = createBannerPicker({label:'Image Gallery'});
+      picker.element.querySelector('.banner-picker-current').hidden = true;
+      picker.element.querySelector('.banner-picker-controls button').textContent = '+ Add Image';
+      picker.element.addEventListener('change',()=>{
+        status.textContent = '';
+        if (state.gallery.length>=10) {
+          status.textContent = 'Choose up to 10 gallery images.';
+          return;
+        }
+        state.gallery.push(picker.value());
+        slide = state.gallery.length-1;
+        slides();
+      });
+      find('.popup-image').replaceChildren(picker.element);
+      find('[name=icon]').checked = state.showIcon;
+      slides();
+      stage.scrollTop = 0;
+    },
+    options() {return {slide,changeSlide(i){slide = i; markSlide();}};},
+    values() {return {...state,image:state.gallery[0]||''};},
+    refresh() {select(selected);}
+  };
+}

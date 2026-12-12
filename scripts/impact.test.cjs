@@ -71,7 +71,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
         window.submitted=minutes;TeacherTilesAccount.state.impactSurveyWeek=week;
         window.dispatchEvent(new CustomEvent('teachertiles:accountchange',{detail:TeacherTilesAccount.state}));
         return {earned:25};
-      });
+      },uid=>uid==="developer");
     }
     window.dispatchEvent(new CustomEvent('teachertiles:accountchange',{detail:TeacherTilesAccount.state}));
     TeacherTilesShop.openMembership();
@@ -100,6 +100,19 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
   assert.deepEqual(await page.evaluate(()=>window.answers),{activeDays:0,engagement:'less'});
   assert.equal(await page.evaluate(()=>window.submitted),0);
   assert.equal(await page.locator('.impact-invite:disabled').count(),3);
+  await page.clock.install();
+  await page.evaluate(()=>{
+    window.dispatchEvent(new CustomEvent('teachertiles:accountchange',{detail:{...TeacherTilesAccount.state,userId:'developer'}}));
+  });
+  const invite=page.locator('[data-shop-page="home"] .impact-invite');
+  await invite.click();
+  await page.fill('.impact-question input[name=minutes]','59');
+  await page.click('.impact-question [type=submit]');
+  assert.equal(await page.evaluate(()=>window.submitted),0);
+  assert.equal(await page.locator('.impact-invite:disabled').count(),3);
+  await page.clock.fastForward(60001);
+  assert.equal(await page.locator('.impact-invite:enabled').count(),3);
+  await page.clock.resume();
   const classroom=await page.evaluate(async()=>{
     const {quietTracker}=await import('/account/site-activity.js');
     const q=await import('/account/tile-usage-queue.js');

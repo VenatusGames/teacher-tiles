@@ -1,5 +1,5 @@
 .entrance-dialog {
-  width:min(412px,92vw); max-height:88dvh; border:0; padding:0; margin:auto;
+  width:min(540px,94vw); max-height:88dvh; border:0; padding:0; margin:auto;
   border-radius:28px; background:var(--surface-solid,#fff); color:var(--text,#203052);
   box-shadow:0 24px 80px #1124433b; overscroll-behavior:contain;
 }
@@ -13,7 +13,7 @@
 .entrance-card[data-color="mint"] {--ink:#087769;--wash:#d2f7ed}
 .entrance-card[data-color="honey"] {--ink:#a9520a;--wash:#ffedc4}
 .entrance-art {
-  color:var(--ink); position:relative; display:grid; place-items:center; min-height:116px;
+  color:var(--ink); position:relative; display:grid; place-items:center; min-height:144px;
   background:radial-gradient(circle at 50% 100%,#ffffffaa,transparent 67%),var(--wash);
 }
 .entrance-art span {
@@ -23,12 +23,31 @@
 .entrance-art svg {width:38px; height:38px}
 .entrance-art::before,.entrance-art::after {content:'✦';position:absolute;font-size:24px;left:22%;top:18%;text-shadow:18px 46px white}
 .entrance-art::after {left:auto; right:23%; top:52%;text-shadow:-13px -42px white}
-.entrance-art img {position:absolute; inset:0; z-index:1; width:100%; height:100%; object-fit:contain; background:var(--wash)}
-.entrance-art:has(img) {height:clamp(115px,23vh,200px)}
-.entrance-copy {padding:22px 26px 16px}
+/* Only the selected photo is loaded. Decorative layers never intercept viewer gestures. */
+.entrance-design {position:relative;isolation:isolate;overflow:hidden}
+.entrance-graphics {position:absolute;inset:0;pointer-events:none;z-index:2}
+.entrance-graphics img {position:absolute;display:block;aspect-ratio:1;object-fit:contain;user-select:none;max-width:none}
+.entrance-gallery {
+  position:relative;display:grid;place-items:center;aspect-ratio:1.95;max-height:36dvh;
+  background:var(--wash);color:var(--ink);overflow:hidden;touch-action:pan-y pinch-zoom;
+}
+.entrance-copy .entrance-gallery {margin:14px 0;border-radius:15px}
+.entrance-gallery img {width:100%;height:100%;position:absolute;inset:0;object-fit:contain;user-select:none}
+.entrance-gallery-nav {
+  position:absolute;z-index:3;bottom:9px;left:50%;transform:translateX(-50%);background:#14213ad9;
+  color:white;display:flex;align-items:center;gap:5px;padding:3px;border-radius:40px;
+  font-size:13px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.entrance-card .entrance-gallery-nav button {
+  display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:white;box-shadow:none;
+  width:32px;height:32px;padding:0;min-height:0;cursor:pointer;
+}
+.entrance-card .entrance-gallery-nav button:hover {background:#ffffff30}
+.entrance-gallery-nav svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.entrance-copy {padding:26px 30px 20px}
 .entrance-card .entrance-copy b {display:inline-block;background:var(--wash);color:var(--ink);font-size:12px;padding:4px 10px;border-radius:24px}
-.entrance-card .entrance-copy h2 {margin:10px 0 8px;font-size:24px;line-height:1.16;letter-spacing:-.035em;color:inherit;text-wrap:balance}
-.entrance-card .entrance-copy p {margin:0;white-space:pre-wrap;font-size:15px;line-height:1.5;color:inherit}
+.entrance-card .entrance-copy h2 {margin:10px 0 8px;font-size:clamp(23px,4vw,28px);line-height:1.16;letter-spacing:-.035em;color:inherit;text-wrap:balance}
+.entrance-card .entrance-copy p {margin:0;white-space:pre-wrap;font-size:16px;line-height:1.5;color:inherit}
 .entrance-card footer {
   padding:6px 24px 20px; display:grid; gap:10px;justify-items:center;
   position:sticky;bottom:0;background:inherit;font-size:12px;

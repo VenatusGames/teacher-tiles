@@ -1,10 +1,12 @@
+import {artFor, graphicLayer, imageGallery} from './popup-art.js?v=20261211-gallery';
+
 const designs = {
   sale: ['Sale', 'M3 4h9l9 9-8 8-10-10z M8 8h.1'],
   plan: ['Subscription Changes', 'M3 6l5 5 4-8 4 8 5-5-2 12H5z M6 21h12'],
   feature: ['Feature Preview', 'M13 3l2.5 7L22 13l-6.5 2.5L13 22l-2.5-6.5L4 13l6.5-3z M5 2v6M2 5h6'],
   news: ['News', 'M3 5h14v13a3 3 0 0 0 6 0V8h-6 M3 5v13a3 3 0 0 0 3 3h14 M7 9h6 M7 13h6 M7 17h3']
 };
-export function popupCard(item) {
+export function popupCard(item, options = {}) {
   const article = document.createElement('article');
   const [label, path] = designs[item.kind] || designs.news;
   article.className = 'entrance-card';
@@ -12,13 +14,20 @@ export function popupCard(item) {
   article.innerHTML = `<div class="entrance-art">
     <span><svg viewBox="0 0 25 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></span>
     </div><div class="entrance-copy"><b>${label}</b><h2></h2><p></p></div>`;
-  if (item.image?.startsWith('banners/')) {
-    const image = new Image();
-    image.alt = '';
-    image.onerror = () => image.remove();
-    image.src = new URL('../' + item.image, import.meta.url).href;
-    article.firstElementChild.append(image);
+  const {gallery, galleryPosition, graphics, showIcon} = artFor(item);
+  const design = document.createElement('div');
+  design.className = 'entrance-design';
+  const [icon,copy] = article.children;
+  design.append(icon,copy);
+  article.append(design);
+  if (!showIcon || gallery.length) icon.remove();
+  if (gallery.length) {
+    const pictures = imageGallery(gallery,options);
+    if (galleryPosition === 'middle') copy.querySelector('h2').after(pictures);
+    else if (galleryPosition === 'bottom') copy.append(pictures);
+    else design.prepend(pictures);
   }
+  design.append(graphicLayer(graphics));
   article.querySelector('h2').textContent = item.title;
   article.querySelector('p').textContent = item.message;
   return article;

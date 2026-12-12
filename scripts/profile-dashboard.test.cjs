@@ -71,7 +71,24 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert(await page.isHidden('.subscription-upgrade'));
     await page.keyboard.press('Escape');
     assert.equal(await page.textContent('#profile-plan-name'), 'Premium');
-    for (const width of [960, 781, 620, 390, 320]) {
+    await page.setViewportSize({width:1920,height:1080});
+    assert((await page.locator('#profile-signed-in').boundingBox()).width>1450);
+    await page.click('#profile-help-button');
+    await page.waitForSelector('[data-settings-pane=help].is-active');
+    assert((await page.locator('[data-settings-pane=help]').boundingBox()).width>1150);
+    await page.click('.settings-panel__close');
+    await profile.hover();
+    await profile.click();
+    const coinSize=el=>[el.offsetWidth,el.offsetHeight,el.textContent.trim()];
+    const profileCoins=await page.locator('#profile-coin-card').evaluate(coinSize);
+    await page.click('#profile-redeem-code');
+    await page.waitForSelector('.shop-redeem-dialog[open]');
+    await page.click('.shop-redeem-dismiss');
+    assert.deepEqual(await page.locator('#shop-coins-button').evaluate(coinSize),profileCoins);
+    await page.click('#shop-close');
+    await profile.hover();
+    await profile.click();
+    for (const width of [2560, 960, 781, 620, 390, 320]) {
       await page.setViewportSize({width, height: 800});
       const overflow = await page.locator('.profile-panel__header,.profile-panel__body,.profile-tools,.profile-account-card,.profile-tool-button,.profile-link')
         .evaluateAll(nodes => nodes.filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className));

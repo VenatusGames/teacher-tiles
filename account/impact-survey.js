@@ -5,9 +5,9 @@ function currentWeek(){
   return day.toISOString().slice(0,10);
 }
 
-export function setupImpactSurvey(submit){
+export function setupImpactSurvey(submit,isDeveloper=()=>false){
   const buttons=[...document.querySelectorAll('.impact-invite')];
-  if(!buttons.length)return;
+  if(!buttons.length)return ()=>{};
   const dialog=document.createElement('dialog');
   dialog.className='impact-question';
   dialog.setAttribute('aria-labelledby','impact-prompt');
@@ -31,7 +31,23 @@ export function setupImpactSurvey(submit){
   document.body.append(dialog);
   const form=dialog.querySelector('form'), status=dialog.querySelector('[role=status]');
   const input=form.elements.minutes, send=form.querySelector('[type=submit]');
-  let account={}, week, busy=false;
+  let account={}, week, busy=false, testing=false, resetTimer;
+  const note=form.querySelector('p'), regularNote=note.textContent, regularLabel=send.textContent;
+  // Test repeats are local. Only the first submission goes through the weekly reward and Impact pipeline.
+  const cooldowns=new Map();
+  const testKey=()=> 'tt:survey-test:'+account.userId+':'+currentWeek();
+  function testDelay(){
+    const key=testKey();
+    let until=cooldowns.get(key)||0;
+    try{until=Math.max(until,Number(localStorage.getItem(key))||0);}catch{}
+    return Math.max(0,Math.min(60000,until-Date.now()));
+  }
+  function startCooldown(){
+    const key=testKey(), until=Date.now()+60000;
+    cooldowns.set(key,until);
+    try{localStorage.setItem(key,String(until));}catch{}
+  }
+  window.addEventListener('storage',event=>{if(event.key===testKey())render();});
   for(const n of [0,15,30,60,120]){
     const choice=document.createElement('button');
     choice.type='button';
@@ -41,16 +57,25 @@ export function setupImpactSurvey(submit){
     form.querySelector('.impact-choices').append(choice);
   }
   function render(){
-    const done=account.impactSurveyWeek===currentWeek();
+    clearTimeout(resetTimer);
+    const submitted=account.impactSurveyWeek===currentWeek();
+    const developer=submitted && isDeveloper(account.userId);
+    const delay=developer ? testDelay() : 0;
+    if(delay)resetTimer=setTimeout(render,delay);
+    const done=submitted && (!developer || delay>0);
     for(const button of buttons){
       button.hidden=!account.signedIn || !account.ready;
       button.disabled=done || busy || account.loading;
-      button.querySelector('b').lastChild.textContent=done?'Completed · See You Monday':'Earn 25 Coins';
+      button.querySelector('b img').hidden=submitted;
+      button.querySelector('b').lastChild.textContent=developer ? (delay?'Completed · Resets in 1 min':'Test Survey') : done?'Completed · See You Monday':'Earn 25 Coins';
     }
   }
   for(const button of buttons)button.onclick=()=>{
     if(button.disabled)return;
     week=currentWeek();
+    testing=isDeveloper(account.userId) && account.impactSurveyWeek===week;
+    note.textContent=testing?'Developer test. No additional coins or Impact data. Resets in one minute.':regularNote;
+    send.textContent=testing?'Submit Test':regularLabel;
     form.reset();input.dispatchEvent(new Event('input'));
     form.hidden=false;status.textContent='';
     dialog.showModal();
@@ -73,15 +98,24 @@ export function setupImpactSurvey(submit){
     if(busy)return;
     busy=true;send.disabled=true;render();
     try{
+      if(testing){
+        if(week!==currentWeek() || !isDeveloper(account.userId) || testDelay())return dialog.close();
+        startCooldown();
+        form.hidden=true;
+        status.textContent='Test complete! You can try again in one minute.';
+        return;
+      }
       const answers = {};
       if (form.elements.activeDays.value) answers.activeDays = Number(form.elements.activeDays.value);
       if (form.elements.engagement.value) answers.engagement = form.elements.engagement.value;
       const response=await submit(week,input.valueAsNumber,answers);
       if(!response)return;
+      if(isDeveloper(account.userId))startCooldown();
       form.hidden=true;
       status.textContent=response.earned?'Thank you! 25 coins added to your account.':'Already completed this week. See you Monday!';
     }catch{
       status.textContent=week!==currentWeek()?'A new week has started. Reopen the survey.':'Unable to submit. Please try again.';
     }finally{busy=false;send.disabled=false;render();}
   };
+  return render;
 }
