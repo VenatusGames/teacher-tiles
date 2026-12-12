@@ -9,9 +9,6 @@ const artwork = {
   accounts: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6m1 4a5 5 0 0 1 3 5"/>',
   online: '<path d="M2 12h5l3-7 4 14 3-7h5"/>',
   day: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 5-4"/>',
-  paid: '<path d="m3 6 5 5 4-7 4 7 5-5-2 13H5Z"/>',
-  trial: '<path d="M6 3h12M6 21h12M7 3v3c0 3 3 5 5 6-2 1-5 3-5 6v3m10-18v3c0 3-3 5-5 6 2 1 5 3 5 6v3"/>',
-  org: '<path d="M3 21h18M5 21V4h9v17m0-12h5v12M8 8h3m-3 4h3m-3 4h3"/>',
 };
 const icon = key => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${artwork[key]}</svg>`;
 const subscriptions = {
@@ -178,24 +175,29 @@ export function createInsights(call) {
     function totalsChart(panel,key,heading,options,selected,source){
       const active=state[selected];
       const [title,metric,detail]=options[active];
-      panel.replaceChildren(node('h2','',heading));
+      panel.replaceChildren();
       panel.dataset.accent=key==='content'?'boards':active;
-      const tabs=node('div','overview-types');
-      tabs.setAttribute('role','group');
-      tabs.setAttribute('aria-label',heading);
-      panel.append(tabs,node('p','overview-context',detail||'Saved across the app · Totals refresh at most hourly'));
       const period=chartTools(panel,key,data,firstSample(source.history,metric));
       const latest=source.history.filter(p=>Number.isFinite(p[metric]) && Number.isFinite(p.at) &&
         sampleDate(p.at)>=period.from && sampleDate(p.at)<=period.through).sort((a,b)=>b.at-a.at)[0];
-      for(const [value,[name,field]] of Object.entries(options)){
-        const tab=node('button','overview-type');
-        tab.type='button';
-        Object.assign(tab.dataset,{control:selected,value,accent:key==='content'?'boards':value});
-        tab.setAttribute('aria-pressed',String(active===value));
-        if(key==='subscription')tab.innerHTML=icon(value);
-        tab.append(node('span','',name),node('strong','',count(latest?.[field])));
-        tabs.append(tab);
+      let tabs;
+      if(key==='subscription'){
+        const labels=Object.entries(options).map(([value,[name,field]])=>[value,name+' · '+count(latest?.[field])]);
+        tabs=controls(heading,labels,selected,active);
+      }else{
+        tabs=node('div','overview-types');
+        tabs.setAttribute('role','group');
+        tabs.setAttribute('aria-label',heading);
+        for(const [value,[name,field]] of Object.entries(options)){
+          const tab=node('button','overview-type');
+          tab.type='button';
+          Object.assign(tab.dataset,{control:selected,value,accent:'boards'});
+          tab.setAttribute('aria-pressed',String(active===value));
+          tab.append(node('span','',name),node('strong','',count(latest?.[field])));
+          tabs.append(tab);
+        }
       }
+      panel.prepend(node('h2','',heading),tabs,node('p','overview-context',detail||'Saved across the app · Totals refresh at most hourly'));
       const points=snapshotSeries(source,metric,period);
       points.note=latest?'Latest reading · '+new Date(latest.at).toLocaleString(undefined,{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+' ET':'No snapshots recorded for this period.';
       draw(panel,points,state[key+'Style'],title);
