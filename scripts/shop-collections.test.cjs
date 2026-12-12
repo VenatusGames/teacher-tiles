@@ -117,6 +117,16 @@ await page.evaluate(()=>{
 await page.locator('.shop-category--themes').click();
 const product=page.locator('[data-shop-page="themes"] [data-shop-product="theme-cosmos"]');
 const popup=page.locator('.shop-product-popup[open]');
+await page.evaluate(()=>TeacherTilesShop.openProduct('sticker-emoji'));
+await popup.locator('.shop-sticker-count').waitFor();
+assert(await popup.evaluate(dialog=>{
+  const count=dialog.querySelector('.shop-sticker-count').getBoundingClientRect();
+  const close=dialog.querySelector('.support-close').getBoundingClientRect();
+  const preview=dialog.querySelector('.shop-product__preview').getBoundingClientRect();
+  return count.top>close.bottom && count.bottom<=preview.bottom;
+}),'sticker count stays inside the preview and clear of the close button');
+await popup.getByRole('button',{name:'Close product details'}).click();
+await popup.waitFor({state:'hidden'});
 const price=Number(await product.getAttribute('data-shop-price'));
 await product.locator('[data-shop-buy]').click();
 await popup.locator('.shop-product__preview').waitFor();
