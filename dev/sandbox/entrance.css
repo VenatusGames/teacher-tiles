@@ -14,11 +14,12 @@
 .popup-actions button.quiet:last-child {color:#cc4562}
 .popup-widget .entrance-copy p {overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .popup-widget .entrance-copy h2 {font-size:20px}
-.popup-manager dialog {box-sizing:border-box;width:min(1120px,96vw);max-height:96dvh;overflow:auto;overscroll-behavior:contain;background:var(--surface-solid);color:inherit;border-radius:24px;border:1px solid var(--border);padding:clamp(12px,2vw,24px);margin:auto}
+.popup-manager dialog {box-sizing:border-box;width:min(1120px,96vw);max-height:96dvh;overflow:auto;overscroll-behavior:contain;background:var(--surface-solid);color:inherit;border-radius:24px;border:1px solid var(--border);padding:clamp(12px,2dvh,22px);margin:auto}
+html:has(.popup-manager dialog[open]) {overflow:hidden}
 .popup-manager dialog::backdrop {background:#13233f60;backdrop-filter:blur(4px)}
-.popup-columns {display:grid;grid-template-columns:minmax(300px,2fr) minmax(0,3fr);gap:22px;margin:16px 0;min-height:0}
-.popup-preview {width:100%;max-width:540px;min-height:0;overflow:auto;overscroll-behavior:contain;box-shadow:0 10px 28px #1b325914}
-.popup-preview .entrance-card {flex:none}
+.popup-columns {display:grid;grid-template-columns:minmax(300px,2fr) minmax(0,3fr);gap:20px;margin:clamp(8px,1.5dvh,16px) 0;min-height:0}
+.popup-preview {width:100%;max-width:540px;min-height:0;box-sizing:border-box;box-shadow:0 10px 28px #1b325914}
+.popup-preview .entrance-card {min-height:0}
 .popup-manager form label {display:grid;gap:7px;margin-bottom:16px;font-weight:700;font-size:14px}
 .popup-manager form :is(input:not([type]),textarea) {background:var(--surface-solid);color:inherit;border:1px solid var(--border);border-radius:12px;padding:12px;font:inherit;font-weight:450;width:100%;resize:vertical;box-sizing:border-box}
 .popup-manager fieldset {border:0;padding:0;margin:0;display:flex;gap:12px}
@@ -36,7 +37,7 @@
 .popup-preview .entrance-card button:disabled {opacity:1;cursor:default}
 
 /* Keep controls in reach while the image library or a long message scrolls. */
-.popup-manager dialog form {display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:min(790px,84dvh)}
+.popup-manager dialog form {display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:min(890px,calc(96dvh - 2 * clamp(12px,2dvh,22px) - 4px))}
 .popup-manager .popup-toolbar p,.popup-manager .popup-toolbar label {margin:0}
 .popup-manager .popup-toolbar:last-child {border-top:1px solid var(--border);padding-top:14px}
 .popup-manager .popup-toolbar p {flex:1;text-align:right}
@@ -44,16 +45,26 @@
 .popup-workspace {
   background:radial-gradient(#6b88a52b 1px,transparent 1.2px) 0 0/16px 16px,var(--portal-soft,#eef3fa);
   min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;
-  gap:12px;border-radius:20px;padding:clamp(10px,1.7vw,22px);border:1px solid var(--border);
+  container:popup-stage / size;gap:12px;border-radius:20px;padding:clamp(8px,1.5dvh,16px);border:1px solid var(--border);
 }
 .popup-preview {margin-block:auto}
 .popup-preview .entrance-card {border-radius:inherit}
 .popup-tools {min-width:0;min-height:0;display:flex;flex-direction:column;gap:12px}
 .popup-tools nav {display:flex;padding:4px;gap:4px;background:var(--portal-soft,#edf2f9);border-radius:14px}
-.popup-tools nav button {flex:1;box-shadow:none;border:0;border-radius:10px;font-weight:650;background:transparent;color:inherit;font-size:13px;padding:11px 5px}
+.popup-tools nav button {flex:1 1 auto;box-shadow:none;border:0;border-radius:10px;font-weight:650;background:transparent;color:inherit;font-size:13px;padding:11px 5px}
 .popup-tools nav button[aria-pressed=true] {background:var(--surface-solid);color:var(--portal-blue,#175cca);box-shadow:0 2px 5px #21335317}
-.popup-fields {overflow:auto;min-height:0;overscroll-behavior:contain;padding:6px 10px 6px 5px;scrollbar-width:thin}
-.popup-manager .popup-fields .popup-icon-toggle {margin:16px 0}
+.popup-fields {overflow:auto;min-height:0;overscroll-behavior:contain;padding:6px 10px 6px 5px}
+.popup-manager .popup-fields .popup-icon-toggle {margin:12px 0}
+.popup-manager [data-design-pane=content] > p {font-size:13px;margin:10px 0 0;color:var(--portal-muted)}
+@media (max-height:850px) {
+  .popup-manager [data-design-pane=content] > label {margin-bottom:11px;gap:4px}
+  .popup-manager form [data-design-pane=content] :is(input:not([type]),textarea) {padding:9px 11px}
+  .popup-manager [name=message] {height:84px}
+  .popup-manager .popup-fields .banner-picker {padding-top:10px}
+  .popup-manager .popup-fields legend {margin-bottom:5px}
+  .popup-manager .popup-slides button:first-child {padding-block:4px}
+  .popup-manager .popup-tools {gap:6px}
+}
 .popup-fields .banner-picker {border-top:1px solid var(--border);padding-top:16px;grid-template-columns:1fr auto;align-items:center}
 .popup-fields .banner-picker-tray,.popup-fields .banner-picker-status {grid-column:1/-1;min-width:0}
 .popup-fields .banner-picker-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -91,8 +102,7 @@
 .popup-workspace .popup-preview .entrance-card {overflow:clip}
 .popup-inspector [data-delete-art] {color:#c83d56}
 @media(max-width:780px){
-  .popup-manager dialog form {height:90dvh}
-  .popup-columns {grid-template-columns:100%;grid-template-rows:minmax(0,1fr) minmax(0,1.3fr);gap:8px;margin:8px 0}
+  .popup-columns {grid-template-columns:100%;grid-template-rows:minmax(0,1fr) minmax(0,1.5fr);gap:8px;margin:8px 0}
   .popup-workspace {padding:6px;gap:4px}
   .popup-inspector {padding:6px;gap:5px}
   .popup-inspector button {font-size:11px;padding:6px 3px}
@@ -100,12 +110,31 @@
   .popup-manager .popup-toolbar {gap:5px}
   .popup-manager .popup-toolbar h2 {font-size:18px}
   .popup-manager .popup-toolbar p {font-size:11px}
+  .popup-manager .popup-toolbar button.primary {padding:10px 13px}
 }
 
 .popup-graphic-search {display:grid;gap:7px;margin-bottom:14px}
 .popup-manager .popup-graphic-search :is(input,select) {min-width:0;width:100%;padding:9px 12px;background:var(--surface-solid,white);color:inherit;border:1px solid var(--border);border-radius:12px;font:inherit}
 
-.popup-preview:has(.entrance-wide) {max-width:740px}
+/* Respect the requested canvas proportions while keeping the whole preview in view. */
+.popup-preview:has(.entrance-wide) {--preview-width:740px}
+.popup-workspace .popup-preview {
+  max-width:clamp(310px,calc((100cqh - 100px) / max(.01,var(--canvas-ratio,0))),var(--preview-width,540px));
+}
+.popup-preview .entrance-scroll {--gallery-limit:clamp(108px,100cqh - 275px,36dvh)}
+.popup-preview .entrance-scroll + footer {padding-block:4px 12px;gap:6px}
+@container popup-stage (max-height:560px) {
+  .popup-preview .entrance-scroll .entrance-copy {padding:13px 22px}
+  .popup-preview .entrance-scroll {--art-height:106px;--gallery-limit:clamp(108px,100cqh - 252px,36dvh)}
+}
+@container popup-stage (max-height:440px) {
+  .popup-preview .entrance-scroll .entrance-copy {padding:9px 14px}
+  .popup-preview .entrance-scroll {--art-height:86px;--gallery-limit:clamp(88px,100cqh - 237px,36dvh)}
+  .popup-preview .entrance-copy h2 {font-size:21px;margin:5px 0}
+  .popup-preview .entrance-copy p {font-size:14px;line-height:1.4}
+  .popup-preview .entrance-scroll + footer {padding:2px 14px 9px}
+  .popup-preview .entrance-scroll + footer button {padding:9px 16px}
+}
 .popup-manager dialog:has(.entrance-wide) {width:min(1280px,96vw)}
 .popup-manager [data-design-pane=layout]:not([hidden]) {display:grid;gap:15px}
 .popup-manager .popup-align {display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -153,7 +182,7 @@
 .popup-users button::after {content:'+';font-size:18px;text-align:center}
 .popup-users button[aria-pressed=true]::after {content:'✓';color:#2265cd}
 @media(max-width:780px) {
-  .popup-tools nav button {min-width:0;font-size:11px;padding-inline:1px}
+  .popup-tools nav button {flex:1;min-width:0;font-size:11px;padding-inline:1px}
   .popup-manager .popup-toolbar:last-child p:empty {display:none}
   .popup-manager .popup-toolbar:last-child p:not(:empty) {order:1;flex-basis:100%;text-align:left}
 }

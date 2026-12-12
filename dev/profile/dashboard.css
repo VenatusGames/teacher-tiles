@@ -234,6 +234,11 @@
 #profile-photo-edit span {display:contents}
 #profile-photo-edit svg {width:64%;height:64%}
 #profile-photo-edit:hover {background:#1e56be}
+@media (hover:hover) {
+  .profile-avatar-wrap:not(:hover) #profile-photo-edit:not(:focus-visible) {
+    opacity:0;pointer-events:none;
+  }
+}
 .profile-overview .profile-avatar {display:block}
 .profile-overview .profile-account-card {cursor:pointer;transition:border-color .18s,box-shadow .18s}
 .profile-overview .profile-account-card:is(:hover,:focus-within) {border-color:#91b6f5;box-shadow:0 4px 16px #192d5012}
@@ -318,7 +323,6 @@
 #profile-photo-dialog button:enabled:hover {filter:brightness(.95)}
 #profile-photo-dialog footer {border-top:1px solid var(--border);margin-top:18px}
 @media(prefers-reduced-motion:no-preference) {
-  #profile-photo-edit span {transition:transform .16s}
-  #profile-photo-edit:hover span {transform:translateY(-2px)}
+  #profile-photo-edit {transition:opacity .16s ease, background-color .16s ease}
   #profile-photo-dialog[open] {animation:entrance-in .2s ease-out}
 }
