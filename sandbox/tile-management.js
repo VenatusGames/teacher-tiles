@@ -1,4 +1,4 @@
-import {loadTileCatalog,gradeOptions,badgeOptions,tileIcon} from '../tiles/shared/tile-catalog.js?v=20261020-ui-fixes';
+import {loadTileCatalog,gradeOptions,badgeOptions,tileIcon} from '../tiles/shared/tile-catalog.js?v=20261211-tile-plans';
 import {rememberTileMetadata} from '../tiles/shared/tile-metadata-client.js';
 const el=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;};
 export function createTileManagementPanel(call){
@@ -11,6 +11,27 @@ export function createTileManagementPanel(call){
   const dialog=element.querySelector('dialog'),form=dialog.querySelector('form'),save=form.querySelector('[type="submit"]'),editorStatus=dialog.querySelector('.tm-editor-status');
   const descriptionInput=dialog.querySelector('.tm-description-input'),descriptionCount=dialog.querySelector('#tm-description-count');
   const availability=dialog.querySelector('.tm-availability-toggle');
+  availability.closest('section').insertAdjacentHTML('afterend',`
+    <section class="tm-availability">
+      <div><h3 id="tm-premium-label">Premium</h3><p class="tm-hint" id="tm-premium-hint"></p></div>
+      <button type="button" class="tm-availability-toggle" role="switch" aria-labelledby="tm-premium-label" aria-describedby="tm-premium-hint" data-premium><i aria-hidden="true"></i></button>
+    </section>
+    <section class="tm-availability">
+      <div><h3 id="tm-featured-label">Featured</h3><p class="tm-hint" id="tm-featured-hint">Show under Featured Free Tiles and waive Premium while featured.</p></div>
+      <button type="button" class="tm-availability-toggle" role="switch" aria-labelledby="tm-featured-label" aria-describedby="tm-featured-hint" data-featured><i aria-hidden="true"></i></button>
+    </section>`);
+  const premium=dialog.querySelector('[data-premium]'),featured=dialog.querySelector('[data-featured]');
+  const premiumSetting=(tile,record)=>record?.premium??!tile.basicOrder;
+  const planLabel=tile=>metadata.tiles[tile.id]?.featured?'Featured Free':premiumSetting(tile,metadata.tiles[tile.id])?'Premium':'Free';
+  function syncAccess(){
+    premium.setAttribute('aria-checked',String(premiumSetting(selected,draft)));
+    featured.setAttribute('aria-checked',String(draft.featured));
+    dialog.querySelector('#tm-premium-hint').textContent=draft.featured
+      ?'Free while featured. This setting applies when the feature ends.'
+      :'Require a subscription to use this tile.';
+  }
+  premium.onclick=()=>{draft.premium=!premiumSetting(selected,draft);syncAccess();updateSave();};
+  featured.onclick=()=>{draft.featured=!draft.featured;syncAccess();updateSave();};
   availability.onclick=()=>{draft.disabled=!draft.disabled;availability.setAttribute('aria-checked',String(!draft.disabled));updateSave();};
   let catalog,metadata,loaded=false,loading=false,generation=0,selected,draft,initial,saving=false;
   const individualGrades=gradeOptions.filter(grade=>grade.id!=='all');
@@ -35,7 +56,7 @@ export function createTileManagementPanel(call){
     const query=search.value.trim().toLowerCase(),terms=query.split(/\s+/).filter(Boolean);
     const tiles=catalog.tiles.filter(tile=>{
       const categories=effective(tile),grades=expandGrades(metadata.tiles[tile.id]?.grades||[]);
-      const text=[tile.name,tile.id,effectiveDescription(tile),...categories.map(categoryName),...grades.map(gradeName),...effectiveBadges(tile).map(badgeName),tile.comingSoon?'coming soon':''].join(' ').toLowerCase();
+      const text=[tile.name,tile.id,planLabel(tile),effectiveDescription(tile),...categories.map(categoryName),...grades.map(gradeName),...effectiveBadges(tile).map(badgeName),tile.comingSoon?'coming soon':''].join(' ').toLowerCase();
       return (!filter.value||categories.includes(filter.value))&&terms.every(term=>text.includes(term));
     });
     status.textContent=`${tiles.length} of ${catalog.tiles.length} Tiles · Click a tile to edit`;
@@ -46,7 +67,9 @@ export function createTileManagementPanel(call){
       if(tile.comingSoon)title.append(el('small','tm-coming-soon','Coming Soon'));
       heading.append(tileIcon(tile.icon,tile.iconText),title);card.append(heading);
       card.append(el('p','tm-card-description',effectiveDescription(tile)||'No description.'));
-      const badges=el('div','tm-tags tm-card-badges');chips(badges,effectiveBadges(tile),badgeName,'badge');if(badges.childElementCount)card.append(badges);
+      const badges=el('div','tm-tags tm-card-badges');const plan=planLabel(tile);
+      badges.append(el('span','tm-chip '+(plan==='Premium'?'tm-plan-premium':'tm-plan-free'),plan));
+      chips(badges,effectiveBadges(tile),badgeName,'badge');if(badges.childElementCount)card.append(badges);
       const categories=el('div','tm-tags');chips(categories,effective(tile),categoryName,'category');card.append(categories);
       const grades=expandGrades(metadata.tiles[tile.id]?.grades||[]),gradeTags=el('div','tm-tags tm-card-grades');
       if(grades.length)chips(gradeTags,grades,gradeName,'grade');else gradeTags.append(el('span','tm-untagged','No Grade Tags'));
@@ -83,9 +106,10 @@ export function createTileManagementPanel(call){
     editorStatus.textContent=empty?'Add at least one category so this tile stays discoverable.':'';
   }
   function open(tile){
-    selected=tile;const record=metadata.tiles[tile.id];draft={disabled:record?.disabled===true,categories:record?.categories?[...record.categories]:null,grades:expandGrades(record?.grades||[]),badges:record?.badges?[...record.badges]:null,description:record?.description??null};initial=JSON.stringify(draft);
+    selected=tile;const record=metadata.tiles[tile.id];draft={premium:record?.premium??null,featured:record?.featured===true,disabled:record?.disabled===true,categories:record?.categories?[...record.categories]:null,grades:expandGrades(record?.grades||[]),badges:record?.badges?[...record.badges]:null,description:record?.description??null};initial=JSON.stringify(draft);
     const heading=dialog.querySelector('.tm-editor-heading');heading.replaceChildren(tileIcon(tile.icon,tile.iconText));const title=el('h2','',tile.name);title.id='tm-editor-title';heading.append(title);
     availability.setAttribute('aria-checked',String(!draft.disabled));
+    syncAccess();
     descriptionInput.value=effectiveDescription(tile);updateDescriptionCount();renderTags('categories');renderTags('grades');renderTags('badges');updateSave();dialog.showModal();
   }
   function updateDescriptionCount(){descriptionCount.textContent=`${descriptionInput.value.length} / 300 · Shown in the Add Tile menu`; }

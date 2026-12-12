@@ -682,6 +682,7 @@ function keepTileMenuOnScreen(){
 }
 
 function menuCategoryLabel(category){
+  if(category==='featured')return 'Featured';
   if(category.startsWith('holiday:'))return menuHolidays[Number(category.slice(8))];
   if(category==='classconnect')return 'ClassConnect';
   if(category==='pbis'||category==='sel')return category.toUpperCase();
@@ -695,13 +696,14 @@ function normalizeMenuSearch(value=''){
 
 function menuItemPassesFilters(item){return item.dataset.tileDisabled!=='true'&&(window.TeacherTilesTileFilters?.matches(item)??true);}
 function menuTileMatches(item,id){
+  if(id==='featured')return !!item.dataset.module&&!item.disabled&&
+    (item.dataset.featured==='true'||(!!item.dataset.basicOrder&&item.dataset.subscriberOnly!=='true'));
   if(id==='favorites')return menuFavorites.has(menuItemKey(item));
   return (item.dataset.category||'').split(/\s+/).includes(id);
 }
 
 function menuHasSubscription(){
-  const state=window.TeacherTilesAccount?.state;
-  return Boolean(state?.subscriptionActive||state?.subscriptionOverride);
+  return Boolean(window.ClassConnectPolicy||TeacherTilesHalloween.hasAccess());
 }
 function menuViewKey(){return menuGroup?.id||'home';}
 function browseMenu(group,category='all',back=false){
@@ -963,7 +965,17 @@ function applyMenuView(){
         item.dataset.module,item.dataset.category,item.dataset.searchAliases,...tags].join(' ')).includes(query);
     });
     const names=orderMenuTiles(matches,query);
+    const featured=!searching&&activeMenuCategory==='featured';
+    let divider;
+    if(featured){
+      divider=document.createElement('h3');
+      divider.className='context-menu__featured-divider';
+      divider.textContent='Featured Free Tiles';
+      const order=item=>item.dataset.featured==='true'?Number.MAX_SAFE_INTEGER:Number(item.dataset.basicOrder);
+      matches.sort((a,b)=>order(a)-order(b));
+    }
     for(const item of matches){
+      if(featured&&item.dataset.featured==='true'&&!divider.parentNode)content.append(divider);
       visible.add(item);
       item.hidden=false;
       const wrap=document.createElement('div');wrap.className='context-menu__card-wrap';
@@ -974,6 +986,7 @@ function applyMenuView(){
       star.title=(favorite?'Remove ':'Add ')+names.get(item)+(favorite?' from':' to')+' favorites';
       star.setAttribute('aria-label',star.title);wrap.append(item,star);content.append(wrap);
     }
+    if(featured&&matches.length&&!divider.parentNode)content.append(divider);
   }
   // The portal, localization, and metadata tools still read the original buttons.
   for(const item of menuItems)if(!visible.has(item)){item.hidden=true;hidden.append(item);}
@@ -981,7 +994,7 @@ function applyMenuView(){
   menuNoResults.querySelector('strong').textContent=searching?translateAppText('context.none'):menuHeading.textContent;
   menuNoResults.querySelector('small').textContent=window.TeacherTilesTileFilters?.active?'Try another option or clear the filters.':
     searching?translateAppText('context.try'):activeMenuCategory==='favorites'?'Star a tile to keep it here.':
-    activeMenuCategory==='featured'?'Featured tiles coming soon.':'No tiles here yet.';
+    'No tiles here yet.';
   list.replaceChildren(content,hidden,menuNoResults);
   list.scrollTop=0;
 }

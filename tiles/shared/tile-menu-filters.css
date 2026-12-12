@@ -173,3 +173,12 @@
   #context-menu .tile-browser-grid {animation:tile-browser-in .16s ease-out}
 }
 @keyframes tile-browser-in {from{opacity:.4;transform:translateY(4px)}}
+
+#context-menu .context-menu__featured-divider {
+  flex:0 0 100%;display:flex;align-items:center;gap:14px;margin:10px 0 4px;
+  font-size:15px;font-weight:700;color:var(--text);text-align:center
+}
+#context-menu .context-menu__featured-divider::before,
+#context-menu .context-menu__featured-divider::after {
+  content:"";height:1px;background:var(--border);flex:1
+}

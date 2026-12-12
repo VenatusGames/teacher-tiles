@@ -34,13 +34,13 @@
    if(reward){title.textContent=reward.kind==='candy'?'Treat! You win!':'Trick! Try again!';prize.innerHTML=prizeArt(reward.kind,reward.color);result.dataset.outcome=reward.kind==='candy'?'treat':'trick';}
   }
   function reveal(){
-   if(disposed||phase!=='knocking'||!TeacherTilesHalloween.hasAccess())return;clearTimeout(timeout);
+   if(disposed||phase!=='knocking'||!hasBoardTileAccess(m.dataset.type))return;clearTimeout(timeout);
    const kind=Math.random()<.5?'candy':['spider','sock','banana'][Math.floor(Math.random()*3)];
    reward={kind,color:candyColors[Math.floor(Math.random()*candyColors.length)]};phase='opening';paint();
-   timeout=setTimeout(()=>{if(disposed||!TeacherTilesHalloween.hasAccess())return;phase='result';paint();play(kind==='candy'?'win':'lose');again.focus({preventScroll:true});notifyBoardChanged('trick-or-treat');},420);
+   timeout=setTimeout(()=>{if(disposed||!hasBoardTileAccess(m.dataset.type))return;phase='result';paint();play(kind==='candy'?'win':'lose');again.focus({preventScroll:true});notifyBoardChanged('trick-or-treat');},420);
   }
   door.onclick=()=>{
-   if(phase!=='ready'||!TeacherTilesHalloween.hasAccess())return;
+   if(phase!=='ready'||!hasBoardTileAccess(m.dataset.type))return;
    stopSounds();const firstSound=variant%4>=2?2:0;lastKnock=firstSound+pickOther(2,lastKnock>=firstSound&&lastKnock<firstSound+2?lastKnock-firstSound:-1);phase='knocking';reward=null;paint();
    const knock=play('knock'+(lastKnock+1));
    timeout=setTimeout(reveal,3500);

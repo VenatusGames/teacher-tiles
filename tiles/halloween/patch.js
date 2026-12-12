@@ -8,7 +8,7 @@
   const ambience=new Audio('tiles/halloween/assets/night-forest.mp3');ambience.loop=true;ambience.preload='none';
   function syncAmbience(){
    const level=Number(window.TeacherTilesTileAudio?.level?.(m)??1);
-   const enabled=!disposed&&visible&&!document.hidden&&m.isConnected&&TeacherTilesHalloween.hasAccess()&&m.dataset.tileSkin==='pumpkinpatch-graveyard'&&level>0;
+   const enabled=!disposed&&visible&&!document.hidden&&m.isConnected&&hasBoardTileAccess(m.dataset.type)&&m.dataset.tileSkin==='pumpkinpatch-graveyard'&&level>0;
    ambience.volume=Math.min(1,.18*level);
    if(enabled){if(ambience.paused)ambience.play().catch(()=>{});}else ambience.pause();
   }
@@ -50,7 +50,7 @@
    catch(e){if(attempt===token)stop(e.name==='NotAllowedError'?'Microphone permission declined. Try again or choose Ambient in Settings.':'Could not open microphone. Please try again.');}
   }
   function frame(now){raf=0;if(disposed)return;const dt=last?Math.min((now-last)/1000,.2):0;last=now;
-   if(visible&&!document.hidden&&TeacherTilesHalloween.hasAccess()){
+   if(visible&&!document.hidden&&hasBoardTileAccess(m.dataset.type)){
     if(analyser&&samples){analyser.getByteTimeDomainData(samples);let sum=0;for(const v of samples)sum+=((v-128)/128)**2;const raw=clamp((20*Math.log10(Math.sqrt(sum/samples.length)||.00001)+60)/60*100,0,100);level+=(raw-level)*Math.min(1,dt*8);meter.value=level;}
     const growing=mode.value==='ambient'||!!stream&&level<Number(threshold.value);
     window.TeacherTilesQuietSample?.(m, mode.value, audio, stream, growing);

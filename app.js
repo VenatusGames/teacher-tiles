@@ -763,6 +763,21 @@ const menuSearchClear=menu.querySelector('.context-menu__search-clear');
 const menuNoResults=menu.querySelector('.context-menu__no-results');
 const menuItems=[...menu.querySelectorAll('.context-menu__item[data-category]')];
 menuItems.forEach(item=>{if(item.dataset.comingSoon==='true'||item.classList.contains('context-menu__item--coming-soon')||/coming soon/i.test(item.querySelector('small')?.textContent||'')){item.classList.add('context-menu__item--coming-soon');item.dataset.comingSoon='true';item.disabled=true;item.setAttribute('aria-disabled','true');item.setAttribute('aria-label',`${item.querySelector('strong')?.textContent}: Coming soon`)}});
+// The board and portal both read the default free lineup from the Add Tile catalog.
+const menuTilesByType=new Map(menuItems.filter(item=>item.dataset.module).map(item=>[item.dataset.module,item]));
+const subscriberCrown=menu.querySelector('.holiday-subscriber-crown').cloneNode(true);
+function applyMenuTileAccess(item,metadata){
+  const featured=metadata?.featured===true;
+  const premium=!featured&&(metadata?.premium??!item.dataset.basicOrder);
+  const changed=item.dataset.subscriberOnly!==String(premium)||item.dataset.featured!==String(featured);
+  item.dataset.subscriberOnly=String(premium);
+  item.dataset.featured=String(featured);
+  const crown=item.querySelector('.holiday-subscriber-crown');
+  if(!premium||window.ClassConnectPolicy)crown?.remove();
+  else if(!crown)item.append(subscriberCrown.cloneNode(true));
+  return changed;
+}
+menuItems.forEach(item=>applyMenuTileAccess(item));
 const menuBack=menu.querySelector('.tile-browser-back');
 const menuHomeTitle=menu.querySelector('.context-menu__title');
 const menuHeading=menu.querySelector('.tile-browser-heading');
@@ -770,7 +785,7 @@ const menuHolidays=['Christmas','Hanukkah','Halloween','Valentine’s Day','St. 
 const menuGroups=[
   {id:'favorites',label:'Favorites'},
   {id:'featured',label:'Featured'},
-  {id:'basic',label:'Basic',children:['accessibility','audio','classconnect','media','text','time','tools']},
+  {id:'basic',label:'Basic',children:['basics','accessibility','audio','classconnect','media','text','time','tools']},
   {id:'plan',label:'Planning',children:['basics','planning','tools','misc']},
   {id:'academics',label:'Academics',children:['art','classconnect','geography','language','literacy','math','music','pbis','science','sel']},
   {id:'holidays',label:'Holidays',children:menuHolidays.map((_,i)=>'holiday:'+i)},
@@ -1940,7 +1955,7 @@ window.addEventListener('teachertiles:collectionpreferences',()=>{
 });
 
 // Keep the original catalog elements, including those currently hidden or cloned.
-window.TeacherTilesTileMenu = {element:menu, items:menuItems, available:menuItemAvailable, refresh(){applyMenuView();}};
+window.TeacherTilesTileMenu = {element:menu, items:menuItems, applyAccess:applyMenuTileAccess, available:menuItemAvailable, refresh(){applyMenuView();}};
 
 // Shared native tile appearance and settings initialization for board and slide hosts.
 function setupTilePresentationControls(m,type){

@@ -48,11 +48,41 @@
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
   }
   function guard(m,holiday='Halloween',access=hasAccess,prompt=()=>requestAccess(holiday)){
-    let locked=false;
-    const overlay=document.createElement('button');overlay.type='button';overlay.className='halloween-locked';overlay.innerHTML='<span>Subscription Required</span><small>Subscribe to use this Halloween tile</small>';overlay.querySelector('small').textContent=`Subscribe to use this ${holiday} tile`;overlay.onclick=prompt;m.append(overlay);
-    function refresh(){const next=!access();overlay.hidden=!next;if(next&&!locked)m._deactivate?.();if(!next&&locked)m._reactivate?.();locked=next;for(const child of m.children)if(child!==overlay&&!child.matches('.module-delete,.module-drag-handle'))child.inert=next;}
-    window.addEventListener('teachertiles:accountchange',refresh);window.addEventListener('teachertiles:shopownershipchange',refresh);refresh();
-    const cleanup=m._cleanup;m._cleanup=()=>{window.removeEventListener('teachertiles:accountchange',refresh);window.removeEventListener('teachertiles:shopownershipchange',refresh);cleanup?.()};
+    // Leave unlocked tile DOM untouched. Only undo inert states set by this guard.
+    let overlay;
+    const blocked=new Set();
+    function refresh(){
+      if(access()){
+        if(!overlay)return;
+        overlay.remove();overlay=null;
+        for(const child of blocked)child.inert=false;
+        blocked.clear();
+        m._reactivate?.();
+        return;
+      }
+      if(!overlay){
+        m._deactivate?.();
+        overlay=document.createElement('button');
+        overlay.type='button';overlay.className='halloween-locked';
+        overlay.innerHTML='<span>Subscription Required</span><small></small>';
+        overlay.querySelector('small').textContent='Subscribe to use this '+holiday+' tile';
+        overlay.onclick=prompt;
+      }
+      for(const child of m.children){
+        if(child!==overlay&&!child.inert&&!child.matches('.module-delete,.module-drag-handle')){
+          child.inert=true;blocked.add(child);
+        }
+      }
+      if(overlay.parentNode!==m)m.append(overlay);
+    }
+    const events=['teachertiles:accountchange','teachertiles:shopownershipchange','teachertiles:tileaccesschange'];
+    for(const event of events)window.addEventListener(event,refresh);
+    refresh();
+    const cleanup=m._cleanup;
+    m._cleanup=()=>{
+      for(const event of events)window.removeEventListener(event,refresh);
+      cleanup?.();
+    };
   }
   let clipSequence=0;
   function prepareCarving(m){
