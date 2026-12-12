@@ -7,9 +7,9 @@
   <meta name="description" content="Meet your classroom needs, all in one place. Classroom tools, lesson planning, PBIS, and purposeful screen time with TeacherTiles.">
   <meta name="tt-catalog-source" content="board.html"><meta name="tt-catalog-reader" content="tiles/shared/tile-catalog.js">
   <title>TeacherTiles — All in One Place</title>
-  <link rel="icon" href="home-site/assets/teacher-tiles-logo.png"><link rel="stylesheet" href="home-site/assets/fonts/fonts.css?v=1797054248553"><link rel="stylesheet" href="home-site/assets/native/icons.css?v=1797054248553"><link rel="stylesheet" href="home-site/styles.css?v=1797054248553">
-  <script type="module" src="home-site/script.js?v=1797054248553"></script>
-  <script type="module" src="home-site/testimonials.js?v=1797054248553"></script>
+  <link rel="icon" href="home-site/assets/teacher-tiles-logo.png"><link rel="stylesheet" href="home-site/assets/fonts/fonts.css?v=1797095420997"><link rel="stylesheet" href="home-site/assets/native/icons.css?v=1797095420997"><link rel="stylesheet" href="home-site/styles.css?v=1797095420997">
+  <script type="module" src="home-site/script.js?v=1797095420997"></script>
+  <script type="module" src="home-site/testimonials.js?v=1797095420997"></script>
 </head>
 <body>
   <!-- Add Tile sticker outline for the scrolling catalog and library. -->
@@ -28,7 +28,7 @@
   <header class="site-header"><div class="nav-shell">
     <a class="brand" href="#top" aria-label="TeacherTiles home"><img src="home-site/assets/teacher-tiles-logo.png" alt="" width="42" height="38"><span>Teacher<span>Tiles</span><b>.</b></span></a>
     <button class="menu-toggle" aria-expanded="false" aria-controls="navigation" type="button">Menu <span aria-hidden="true">☰</span></button>
-    <nav id="navigation" aria-label="Main navigation"><a href="#board-demo">The Board</a><a href="#testimonials">Testimonials</a><a href="#tools">The Tiles</a><a href="#effective-practices">Effective Practices</a><a href="#planning">For Your Day</a><a href="#districts">For Schools</a></nav>
+    <nav id="navigation" aria-label="Main navigation"><a href="#board-demo">The Board</a><a href="#testimonials">Testimonials</a><a href="#tools">The Tiles</a><a href="#effective-practices">Effective Practices</a><a href="#planning">For Your Day</a><a href="#board-gallery">Board Gallery</a><a href="#districts">For Schools</a></nav>
     <a class="button button-small nav-open" href="/board.html">Open TeacherTiles <span aria-hidden="true">↗</span></a>
   </div></header>
   <main id="main">
@@ -106,41 +106,69 @@
     </section>
 
     <section class="purpose-section" id="effective-practices" aria-labelledby="purpose-heading">
-      <div class="shell purpose-grid" id="purpose">
-        <div class="purpose-visual reveal">
-          <div class="focus-window">
-            <div class="focus-top"><span class="focus-dot"></span> PARTNER READING</div>
-            <div class="focus-tool" id="focus-tool"><span data-tool-icon="visualdirections"></span><strong>Take turns.<br>Read a page each.</strong></div>
-            <div class="focus-line"><i></i></div>
-            <p>What surprised you? Tell your partner.</p>
-          </div>
-          <img class="resting-monster" src="tiles/sleepy-monster/assets/sleep-back-1.png" alt="" loading="lazy">
-          <span class="handwritten purpose-note">One glance, then back to the book.</span>
-        </div>
+      <div class="shell purpose-grid practice-overview">
         <div class="purpose-copy reveal">
           <p class="eyebrow">PURPOSEFUL SCREEN TIME</p>
           <h2 id="purpose-heading">Effective <span>Practices</span></h2>
           <p>A brief prompt on the board can start a conversation that lasts the whole lesson. TeacherTiles helps teachers reduce passive screen time by guiding students into discussion, independent reading, and hands-on practice.</p>
+          <aside class="practice-example">
+            <div class="focus-top"><span class="focus-dot"></span> PARTNER READING</div>
+            <strong>Take turns. Read a page each.</strong>
+            <p>What surprised you? Tell your partner.</p>
+            <span class="handwritten">One glance, then back to the book.</span>
+          </aside>
+        </div>
+        <div class="purpose-rules reveal">
+          <article><span aria-hidden="true">01</span><div>
+            <h3>Build Student Independence</h3>
+            <p>Visual schedules and step-by-step directions let students check what comes next and get started without waiting for a reminder.</p>
+          </div></article>
+          <article><span aria-hidden="true">02</span><div>
+            <h3>Help Students Stay on Task</h3>
+            <p>Pair a visual timer with a clear goal so students can check their pace and return to the task when their attention shifts.</p>
+          </div></article>
+          <article><span aria-hidden="true">03</span><div>
+            <h3>Reinforce Positive Behaviors</h3>
+            <p>Use the Star Chart to recognize a specific action as it happens. “You gave your partner time to finish speaking” tells students exactly what to repeat.</p>
+          </div></article>
+          <article><span aria-hidden="true">04</span><div>
+            <h3>Save Time on Daily Setup</h3>
+            <p>Build a morning routine once, then reopen the board each day. Update the writing prompt and keep the schedule, directions, and timer in place.</p>
+          </div></article>
+        </div>
+      </div>
+
+      <section class="shell purpose-grid" id="purpose" aria-labelledby="screen-time-heading">
+        <div class="purpose-visual reveal">
+          <div class="focus-window">
+            <div class="focus-top"><span class="focus-dot"></span> A LITTLE MORE INTENTION</div>
+            <div class="focus-tool" id="focus-tool"><span data-tool-icon="visualdirections"></span><strong>One tool.<br>A clear purpose.</strong></div>
+            <div class="focus-line"><i></i></div>
+            <p>Only what helps. Only when you need it.</p>
+          </div>
+          <img class="resting-monster" src="tiles/sleepy-monster/assets/sleep-back-1.png" alt="The app’s Sleepy Monster resting beside a focused workspace" loading="lazy">
+          <span class="handwritten purpose-note">Simple is a good place to start.</span>
+        </div>
+        <div class="purpose-copy reveal">
+          <p class="eyebrow">PRODUCTIVE SCREEN TIME</p>
+          <h3 id="screen-time-heading">Screen time,<br><span>with a reason.</span></h3>
+          <p>Give screen time an explicit purpose. Our focus is on avoiding screen fatigue and passive viewing: use the tools that support a clear learning or classroom goal, then make room for learning beyond the screen.</p>
           <div class="purpose-rules">
             <article><span aria-hidden="true">01</span><div>
-              <h3>Build Student Independence</h3>
-              <p>Visual schedules and step-by-step directions let students check what comes next and get started without waiting for a reminder.</p>
+              <h4>A clear job for every tool.</h4>
+              <p>Teach a skill. Explain a task. Guide a routine. Choose tools for what they help your class accomplish.</p>
             </div></article>
             <article><span aria-hidden="true">02</span><div>
-              <h3>Help Students Stay on Task</h3>
-              <p>Pair a visual timer with a clear goal so students can check their pace and return to the task when their attention shifts.</p>
+              <h4>Simple from the start.</h4>
+              <p>Begin with just what you need. Add more when it helps. Your board grows when you choose.</p>
             </div></article>
             <article><span aria-hidden="true">03</span><div>
-              <h3>Reinforce Positive Behaviors</h3>
-              <p>Use the Star Chart to recognize a specific action as it happens. “You gave your partner time to finish speaking” tells students exactly what to repeat.</p>
-            </div></article>
-            <article><span aria-hidden="true">04</span><div>
-              <h3>Save Time on Daily Setup</h3>
-              <p>Build a morning routine once, then reopen the board each day. Update the writing prompt and keep the schedule, directions, and timer in place.</p>
+              <h4>You set the visual pace.</h4>
+              <p>Themes, animations, and busier graphics are optional. You decide what belongs in your classroom.</p>
             </div></article>
           </div>
         </div>
-      </div>
+      </section>
     </section>
 
     <section class="feature-section shell" id="planning" aria-labelledby="planning-heading">
@@ -152,7 +180,7 @@
 
     <section class="pbis-section shell" id="pbis" aria-labelledby="pbis-heading"><div class="pbis-stage reveal"><div class="feature-tabs" role="group" aria-label="Explore PBIS tools"><button data-pbis="stars" aria-pressed="true">Star Chart</button><button data-pbis="meter" aria-pressed="false">Class Meter</button></div><div class="live-feature" id="pbis-preview" data-demo="stars"></div><p class="stage-note">Click a student to celebrate a little win.</p></div><div class="feature-copy reveal"><p class="eyebrow">LITTLE WINS. MEANINGFUL PROGRESS.</p><h2 id="pbis-heading">Good things<br><span class="marker">add up.</span></h2><p>Recognize individual students. Work toward a shared class goal. Keep your PBIS tools alongside the lesson, so progress stays part of the day.</p><div class="feature-tool-list" data-featured-tools="starchart,classmeter,collections,pbisconsole"></div><a class="text-button" href="/board.html">Explore PBIS in Your Classroom <span aria-hidden="true">↗</span></a></div></section>
 
-    <section class="board-gallery shell reveal" aria-labelledby="gallery-heading" aria-roledescription="carousel">
+    <section id="board-gallery" class="board-gallery shell reveal" aria-labelledby="gallery-heading" aria-roledescription="carousel">
       <div class="section-heading">
         <div>
           <p class="eyebrow">FROM THE COMMUNITY</p>
