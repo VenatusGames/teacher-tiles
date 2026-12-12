@@ -31,7 +31,8 @@
 <link rel="stylesheet" href="tiles/shared/formatting-toolbar.css?v=20261020-controls-followup">
 <link rel="stylesheet" href="sandbox/news.css?v=20261103-news-captions">
 <link rel="stylesheet" href="sandbox/overview.css?v=20261211-sub-tabs">
-<link rel="stylesheet" href="sandbox/impact.css?v=20261211-periods">
+<link rel="stylesheet" href="sandbox/impact.css?v=20261211-revenue">
+<link rel="stylesheet" href="sandbox/revenue.css?v=20261211-revenue">
 <link rel="stylesheet" href="support/entrance.css?v=20261211-layout">
 <link rel="stylesheet" href="sandbox/entrance.css?v=20261211-audience">
 </head>
@@ -86,12 +87,13 @@
           <button type="button" aria-controls="portal-impact">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M4 15l6-6 4 4 7-8m-6 0h6v6"/></svg>Impact
           </button>
-          <button type="button" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 5v14m3-11H10a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H9"/></svg>Revenue <small>Coming Soon</small>
+          <button type="button" aria-controls="portal-revenue">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 5v14m3-11H10a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H9"/></svg>Revenue
           </button>
         </nav>
         <section id="developer-insights" aria-label="User Statistics" tabindex="-1"></section>
         <section id="portal-impact" aria-label="Impact" tabindex="-1"></section>
+        <section id="portal-revenue" aria-label="Revenue" tabindex="-1" hidden></section>
       </section>
       <section id="portal-users" hidden aria-labelledby="users-heading">
         <div class="users-panel-head"><h1 id="users-heading">Users</h1><div class="users-search"><label for="users-search" class="visually-hidden">Find a user</label><input id="users-search" type="search" placeholder="Search email, nickname, name, or user ID" maxlength="180" autocomplete="off"><button id="users-search-submit" class="quiet" type="button">Search</button><button id="users-refresh" class="quiet" type="button" title="Refresh cached users and activity">Refresh</button></div></div>
@@ -101,7 +103,7 @@
       </section>
     </main>
   </div>
-  <script type="module" src="sandbox/portal.js?v=20261211-featured-free"></script>
+  <script type="module" src="sandbox/portal.js?v=20261211-revenue"></script>
 </body>
 </html>
 

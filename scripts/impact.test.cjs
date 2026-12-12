@@ -46,7 +46,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
     await insights.load();
   });
   assert.equal(await page.locator('[data-portal-view=impact]').count(),0);
-  assert(await page.locator('.insight-jumps button:disabled').innerText().then(text=>/Revenue.*Coming Soon/s.test(text)));
+  assert(await page.locator('.insight-jumps [aria-controls=portal-revenue]').isEnabled());
+  assert(await page.locator('#portal-revenue').isHidden());
   await page.emulateMedia({reducedMotion:'reduce'});
   for(const id of ['portal-impact','developer-insights','portal-impact']){
     const jump=page.locator('.insight-jumps [aria-controls="'+id+'"]');

@@ -9,7 +9,7 @@ import {createTileManagementPanel} from './tile-management.js?v=20261211-feature
 import {adminBoardPreview} from './board-preview.js?v=20261026-ruler-skins';
 import {createBugReports} from './bug-reports.js?v=20260930-title-case';
 import {createTemplateLibrary} from '../templates/ui.js?v=20261103-news-captions';
-import {createInsights} from './insights.js?v=20261211-sub-tabs';
+import {createInsights} from './insights.js?v=20261211-revenue';
 import {firebaseConfig} from '../firebase-config.js';
 import {verifyAccess,accessError} from './access-client.js';
 import {createUsersPanel} from './users.js?v=20261122-patch-names';
@@ -53,7 +53,7 @@ async function check(user){
     document.getElementById('portal-email').textContent=user.email||'';
     document.getElementById('portal-role').textContent=access.role==='owner'?'Owner':'Administrator';
     authorized=true;showPortal(true);login.hidden=true;navigate(view);void insights.load();signOut.hidden=false;
-  }catch(error){if(attempt===generation){usersPanel.reset();templates.reset();bugs.reset();codes.reset();tileManagement.reset();productManagement.reset();splashScreens.reset();communityEvents.reset();communityPolls.reset();announcements.reset();news.reset();organizations.reset();districts.reset();lock(accessError(error));}}
+  }catch(error){if(attempt===generation){usersPanel.reset();templates.reset();bugs.reset();insights.reset();codes.reset();tileManagement.reset();productManagement.reset();splashScreens.reset();communityEvents.reset();communityPolls.reset();announcements.reset();news.reset();organizations.reset();districts.reset();lock(accessError(error));}}
   finally{if(attempt===generation)busy(false);}
 }
 signIn.onclick=async()=>{
@@ -72,7 +72,7 @@ try{
     import('https://www.gstatic.com/firebasejs/12.18.0/firebase-functions.js')
   ]);
   sdk=authSdk;const firebase=app.initializeApp(firebaseConfig);auth=sdk.getAuth(firebase);
-  call=(name,data)=>functions.httpsCallable(functions.getFunctions(firebase,'us-central1'),name,{timeout:name==='deleteDeveloperUser'?540000:name==='developerCodes'?60000:['bulkGiveUserPatch','getDeveloperInsights'].includes(name)?120000:15000})(data);
+  call=(name,data)=>functions.httpsCallable(functions.getFunctions(firebase,'us-central1'),name,{timeout:name==='deleteDeveloperUser'?540000:name==='developerCodes'?60000:['bulkGiveUserPatch','getDeveloperInsights','getDeveloperRevenue'].includes(name)?120000:15000})(data);
   await sdk.setPersistence(auth,sdk.browserLocalPersistence);
   startSiteActivity(()=>auth.currentUser,call);
   sdk.onIdTokenChanged(auth,user=>void check(user),()=>{lock('Unable to read your sign-in session. Please refresh.');busy(false)});

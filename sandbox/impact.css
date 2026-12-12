@@ -14,17 +14,17 @@
 .impact-grid strong{font-size:clamp(32px,3.5vw,46px);letter-spacing:-1px;margin:18px 0 4px;color:var(--accent);font-variant-numeric:tabular-nums}
 .impact-grid p{margin:0}
 
-:is(#portal-impact,#developer-insights .overview-charts) .overview-segments{border:0;background:#e6edf6;padding:4px;border-radius:11px}
-:is(#portal-impact,#developer-insights .overview-charts) .overview-segments button{border:0;border-radius:8px;color:#465775;font-weight:650}
-:is(#portal-impact,#developer-insights .overview-charts) .overview-segments button[aria-pressed=true]{background:#fff;color:#2059ac;box-shadow:0 1px 3px #1825381c}
+:is(#portal-impact,#portal-revenue,#developer-insights .overview-charts) .overview-segments{border:0;background:#e6edf6;padding:4px;border-radius:11px}
+:is(#portal-impact,#portal-revenue,#developer-insights .overview-charts) .overview-segments button{border:0;border-radius:8px;color:#465775;font-weight:650}
+:is(#portal-impact,#portal-revenue,#developer-insights .overview-charts) .overview-segments button[aria-pressed=true]{background:#fff;color:#2059ac;box-shadow:0 1px 3px #1825381c}
 [data-portal-theme=dark] #portal-impact :is(p,.impact-period span){color:var(--portal-muted)}
 [data-portal-theme=dark] .impact-grid article{background:var(--pt-surface);border-color:var(--portal-line);--accent:#91baff}
 [data-portal-theme=dark] .impact-grid article:nth-child(2){--accent:#65daca}
 [data-portal-theme=dark] .impact-grid article:nth-child(3){--accent:#ceacff}
 [data-portal-theme=dark] .impact-grid i{background:var(--pt-raised)}
-[data-portal-theme=dark] :is(#portal-impact,#developer-insights .overview-charts) .overview-segments{background:var(--pt-soft)}
-[data-portal-theme=dark] :is(#portal-impact,#developer-insights .overview-charts) .overview-segments button{color:var(--portal-muted)}
-[data-portal-theme=dark] :is(#portal-impact,#developer-insights .overview-charts) .overview-segments button[aria-pressed=true]{background:var(--pt-raised);color:var(--portal-ink)}
+[data-portal-theme=dark] :is(#portal-impact,#portal-revenue,#developer-insights .overview-charts) .overview-segments{background:var(--pt-soft)}
+[data-portal-theme=dark] :is(#portal-impact,#portal-revenue,#developer-insights .overview-charts) .overview-segments button{color:var(--portal-muted)}
+[data-portal-theme=dark] :is(#portal-impact,#portal-revenue,#developer-insights .overview-charts) .overview-segments button[aria-pressed=true]{background:var(--pt-raised);color:var(--portal-ink)}
 
 .impact-classroom{margin-top:26px;border-top:1px solid #8195af42}
 .impact-calendar,.impact-dates{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
@@ -56,7 +56,7 @@
 [data-portal-theme=dark] .insight-jumps button:is([aria-current],:enabled:hover){background:#253958;color:#a8ccff}
 .insight-jumps button:disabled{opacity:.6;cursor:default}
 .insight-jumps small{padding:3px 6px;background:#8492a51c;border-radius:6px;font-size:10px}
-#portal-home :is(#developer-insights,#portal-impact){scroll-margin-top:68px;outline:none}
+#portal-home :is(#developer-insights,#portal-impact,#portal-revenue){scroll-margin-top:68px;outline:none}
 @media(max-width:740px){
   .insight-jumps{gap:2px;padding:4px}
   .insight-jumps button{flex:auto;gap:4px;font-size:12px;padding:9px 3px}
