@@ -66,7 +66,8 @@ if(menu){
    </section>
    <section id="filter-use" role="tabpanel" hidden>
      <h3>Use-Case <span data-cases aria-live="polite"></span></h3>
-     <div class="tile-filter-options" data-use></div>
+     <div class="tile-filter-options" data-use inert></div>
+     <span class="tile-filter-soon">Coming Soon</span>
    </section>`;
  menu.element.append(panel);
  const grades=new Set(),cases=new Set(),availability=new Set();
@@ -120,7 +121,12 @@ if(menu){
  option('[data-availability]','availability','available','Unlocked Only',availability);
  option('[data-availability]','availability','released','Hide Coming Soon',availability);
  for(const grade of gradeOptions)if(grade.id!=='all')option('.tile-filter-grades','grade',grade.id,grade.label,grades);
- for(const row of useCases)option('[data-use]','useCase',row.id,row.label,cases);
+ // Retain the draft mappings, but never select a use case while the preview is inert.
+ const preview=panel.querySelector('[data-use]').hasAttribute('inert');
+ for(const row of useCases){
+   if(preview)button('[data-use]',row.label,null).disabled=true;
+   else option('[data-use]','useCase',row.id,row.label,cases);
+ }
  selectTab(0);
  window.TeacherTilesTileFilters=Object.freeze({
   ...placementHistory(),
@@ -152,7 +158,7 @@ if(menu){
   trigger.title=active?'Edit tile filters':'Filter tiles';
   panel.querySelector('[data-clear]').disabled=!active;
   panel.querySelector('[data-count]').textContent=grades.size?grades.size+' selected':'All grades';
-  panel.querySelector('[data-cases]').textContent=cases.size?cases.size+' selected':'All uses';
+  panel.querySelector('[data-cases]').textContent=preview?'':cases.size?cases.size+' selected':'All uses';
   for(const sync of controls)sync();
   menu.refresh();
  }

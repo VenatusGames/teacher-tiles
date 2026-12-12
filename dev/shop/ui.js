@@ -118,6 +118,18 @@ function setupTeacherTilesShop(){
   const profileCoinCard=document.getElementById('profile-coin-card');
   const coinMenu=document.getElementById('shop-coin-menu');
   const coinMenuClose=document.getElementById('shop-coin-menu-close');
+  const buyCoins=document.createElement('button');
+  buyCoins.type='button';
+  buyCoins.className='shop-buy-coins';
+  buyCoins.innerHTML='<img src="assets/shop/coin.png" alt="">Buy Coins'+icon('m9 6 6 6-6 6');
+  navigation.append(buyCoins);
+  const coinTriggers=[coinButton,buyCoins,modal.querySelector('.shop-add-coins')].filter(Boolean);
+  let coinReturnFocus=coinButton, coinHideTimer;
+  for(const button of coinTriggers){
+    button.setAttribute('aria-controls','shop-coin-menu');
+    button.setAttribute('aria-expanded','false');
+    button.addEventListener('click',()=>openCoins(button));
+  }
   const toast=document.getElementById('shop-toast');
   const coinCelebration=document.getElementById('shop-coin-celebration');
   const coinCelebrationCoins=coinCelebration?.querySelector('.shop-coin-celebration__coins');
@@ -508,12 +520,14 @@ function setupTeacherTilesShop(){
     if(banners.length<2||reduceMotion||modal.hidden||redeemDialog.open||coinMenu&&!coinMenu.hidden)return;
     bannerTimer=setInterval(()=>{if(!modal.querySelector('.shop-banner')?.contains(document.activeElement))showBanner(bannerIndex+1,false)},7500);
   }
-  function openCoins(){
+  function openCoins(source=coinButton){
     if(!coinMenu)return;
+    clearTimeout(coinHideTimer);
+    coinReturnFocus=source===buyCoins&&compact.matches?drawerToggle:source;
     if(compact.matches)setDrawer(false);
     coinMenu.hidden=false;
     coinMenu.setAttribute('aria-hidden','false');
-    coinButton?.setAttribute('aria-expanded','true');
+    for(const button of coinTriggers)button.setAttribute('aria-expanded','true');
     requestAnimationFrame(()=>coinMenu.classList.add('is-open'));
     stopBannerTimer();
     coinMenuClose?.focus({preventScroll:true});
@@ -522,9 +536,9 @@ function setupTeacherTilesShop(){
     if(!coinMenu||coinMenu.hidden)return;
     coinMenu.classList.remove('is-open');
     coinMenu.setAttribute('aria-hidden','true');
-    coinButton?.setAttribute('aria-expanded','false');
-    setTimeout(()=>{coinMenu.hidden=true;if(!modal.hidden)startBannerTimer()},reduceMotion?0:220);
-    if(restoreFocus)coinButton?.focus({preventScroll:true});
+    for(const button of coinTriggers)button.setAttribute('aria-expanded','false');
+    coinHideTimer=setTimeout(()=>{coinMenu.hidden=true;if(!modal.hidden)startBannerTimer()},reduceMotion?0:220);
+    if(restoreFocus)coinReturnFocus?.focus({preventScroll:true});
   }
   let managedShop;
   const managedReady=import('./managed-shop.js?v=20261021-autumn-finish').then(({setupManagedShop})=>{managedShop=setupManagedShop({modal,products,catalogProducts,bindProduct,openProduct,getPage:()=>activePage,sync:()=>{syncShop();refreshShopBrowsers.forEach(render=>{if(render.pageName===activePage)render()})},replaceBanners:slides=>{
@@ -600,7 +614,7 @@ function setupTeacherTilesShop(){
     }catch(error){
       if(error?.details?.reason==='price-changed')void managedShop?.refresh(true);
       const shortfall=Number(error?.details?.shortfall);
-      if(Number.isFinite(shortfall)&&shortfall>0){showToast(`You need ${shortfall.toLocaleString()} more coins.`);setTimeout(openCoins,260)}
+      if(Number.isFinite(shortfall)&&shortfall>0){showToast(`You need ${shortfall.toLocaleString()} more coins.`);setTimeout(()=>openCoins(),260)}
       else showToast(errorMessage(error,'The purchase could not be completed.'));
     }finally{card.classList.remove('is-purchasing');syncProducts()}
   }
@@ -685,7 +699,6 @@ function setupTeacherTilesShop(){
   close.addEventListener('click',closeShop);
   modal.querySelectorAll('[data-shop-close]').forEach(node=>node.addEventListener('click',closeShop));
   pageButtons.forEach(button=>button.addEventListener('click',()=>{if(button.dataset.shopOpenPage==='home'){activeHoliday='';homeSearch.value='';resetHomeSort()}showPage(button.dataset.shopOpenPage);if(compact.matches)setDrawer(false,navigation.contains(button))}));
-  coinButton?.addEventListener('click',openCoins);
   profileCoinCard?.addEventListener('click',()=>{
     document.querySelector('[data-profile-close]')?.click();
     openShop();
