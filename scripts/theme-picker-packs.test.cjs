@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const picker = fs.readFileSync('tiles/shared/theme-picker.js', 'utf8');
+const picker = fs.readFileSync('tiles/shared/collection-picker.js', 'utf8');
 const pickerCss = fs.readFileSync('tiles/shared/theme-picker.css', 'utf8');
 const animatedCss = fs.readFileSync('tiles/shared/animated-themes.css', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');

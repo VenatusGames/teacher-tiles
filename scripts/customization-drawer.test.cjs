@@ -3,7 +3,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 (async()=>{const browser=await chromium.launch({channel:'msedge',headless:true,args:['--unsafely-treat-insecure-origin-as-secure=http://tiles.test']});try{
 const page=await browser.newPage({viewport:{width:1500,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.addInitScript(()=>{localStorage.setItem('teacherTilesSandboxCoinsEnabled','true');window.Audio=class extends EventTarget{constructor(src){super();Object.assign(this,{src,paused:true,volume:1,currentTime:0,duration:20})}play(){this.paused=false;return Promise.resolve()}pause(){this.paused=true}load(){}removeAttribute(){}cloneNode(){return new Audio(this.src)}};window.notices=[];window.Notification=class{static permission='granted';constructor(title,options){notices.push({title,...options})}}});
-await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(process.cwd(),decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));return u.hostname==='tiles.test'&&fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.abort()});
+ await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(process.cwd(),decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));if(u.hostname!=='tiles.test'||!fs.existsSync(f)||!fs.statSync(f).isFile())return r.abort();return r.fulfill(f.endsWith('index.html')?{contentType:'text/html',body:fs.readFileSync(f,'utf8').replace(/<script[^>]+src="(?:firebase-auth|sandbox\/board-gate)[^"]*"[^>]*><\/script>/g,'')}:{path:f})});
 await page.goto('http://tiles.test/',{waitUntil:'domcontentloaded'});await page.waitForTimeout(1800);
 
 
@@ -15,7 +15,7 @@ await page.evaluate(()=>{document.getElementById('profile-modal').hidden=true;do
 assert(await page.locator('#asset-shelf').evaluate(el=>el.classList.contains('is-open')));
 for(const id of ['cursors-shelf-toggle','theme-shelf-toggle']){await page.locator('#'+id).click();assert(await page.locator('#asset-shelf').evaluate(el=>el.classList.contains('is-open')))}
 await page.locator('#cursors-shelf-toggle').click();await page.waitForTimeout(500);
-assert.equal(await page.locator('.cursor-picker-choice span').first().evaluate(el=>getComputedStyle(el).whiteSpace),'normal');
+assert.equal(await page.locator('.cursor-picker .th-category .th-caption').first().evaluate(el=>getComputedStyle(el).whiteSpace),'normal');
 await page.screenshot({path:'C:/Users/Jack/.codex/visualizations/2026/09/21/01a0c154-6a92-74e3-80e0-b301d930cec6/unified-customize.png'});
 await page.locator('#asset-shelf-close').click();
 await page.evaluate(()=>{const p=screenToBoard(700,350);window.testModule=createModule('clock',p.x,p.y)});

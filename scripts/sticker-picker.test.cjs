@@ -94,8 +94,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     await page.evaluate(()=>{document.body.classList.remove('is-board-idle');window.dispatchEvent(new CustomEvent('teachertiles:accountchange'));syncCosmeticEntitlements()});
     await page.locator('#theme-shelf-toggle').evaluate(el=>el.click());await page.waitForTimeout(400);
     await page.locator('.theme-picker-search input').fill('Pastel');assert.equal(await page.locator('#pastel-theme-fan>.subscription-access-crown').count(),0);
-    assert.equal(await page.locator('.theme-picker [data-theme-choice^=pastel-]>.subscription-access-crown').count(),await page.locator('.theme-picker [data-theme-choice^=pastel-]').count());
-    assert.equal(await page.locator('.theme-picker [data-theme-choice^=pastel-] .subscription-access-crown').first().evaluate(el=>el.offsetParent.classList.contains('th-card')),true);
+    assert.equal(await page.locator('.theme-picker [data-pack-id=pastel]>.subscription-access-crown').count(),await page.locator('.theme-picker [data-pack-id=pastel]').count());
+    assert.equal(await page.locator('.theme-picker [data-pack-id=pastel] .subscription-access-crown').first().evaluate(el=>el.offsetParent.classList.contains('th-card')),true);
     assert.deepEqual(errors,[]);console.log('Sticker picker checks passed');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
