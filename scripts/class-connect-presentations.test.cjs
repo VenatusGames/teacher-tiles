@@ -37,11 +37,11 @@ const gif='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAE
  const tile=teacher.locator('.presentation-module');
  await teacher.waitForFunction(()=>document.querySelector('.presentation-tile-count')?.textContent==='1 / 3');
  await teacher.evaluate(()=>{TeacherTilesAccount.state.subscriptionActive=false;window.dispatchEvent(new Event('teachertiles:accountchange'));});
- await tile.hover();
- await tile.locator('[data-player=next]').click();
- assert.equal(await tile.locator('.presentation-tile-count').textContent(),'2 / 3');
- await tile.locator('[data-player=previous]').click();
- await tile.locator('[data-player=classconnect]').click();
+ await tile.locator('.halloween-locked').click();
+ const gate=teacher.locator('.halloween-subscription-dialog');
+ await gate.getByRole('heading',{name:'Subscription Required'}).waitFor();
+ await gate.getByRole('button',{name:'Back'}).click();
+ await teacher.evaluate(()=>TeacherTilesConnectAccess.requireAccess());
  const paywall=teacher.locator('.halloween-subscription-dialog');
  await paywall.getByText('ClassConnect is for subscribers only at this time. This is subject to change in the future!',{exact:true}).waitFor();
  await paywall.getByRole('button',{name:'Back'}).click();
@@ -50,7 +50,11 @@ const gif='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAE
   await paywall.getByRole('button',{name:'Back'}).click();
  }
  await teacher.evaluate(()=>{TeacherTilesAccount.state.subscriptionActive=true;window.dispatchEvent(new Event('teachertiles:accountchange'));});
- await teacher.waitForFunction(()=>document.querySelector('.presentation-tile-count')?.textContent==='1 / 3',null,{timeout:15000}).catch(async error=>{console.log(errors,calls,await tile.innerText());throw error;});await tile.hover();await tile.getByRole('button',{name:'ClassConnect presentation',exact:true}).click();assert(await teacher.getByRole('button',{name:/Join Code/}).isDisabled());await teacher.screenshot({path:path.join(process.env.TEMP,'classconnect-presentation-options.png')});await teacher.getByRole('button',{name:/ClassConnect Start a class session/}).click();await teacher.getByRole('button',{name:/Owls.*1 students/}).click();await tile.locator('.presentation-classconnect-button').waitFor();await teacher.waitForFunction(()=>document.querySelector('.presentation-module')._classConnectSession?.active);console.log('Teacher started presentation session');
+ await teacher.waitForFunction(()=>document.querySelector('.presentation-tile-count')?.textContent==='1 / 3',null,{timeout:15000}).catch(async error=>{console.log(errors,calls,await tile.innerText());throw error;});await tile.hover();
+ await tile.locator('[data-player=next]').click();
+ assert.equal(await tile.locator('.presentation-tile-count').textContent(),'2 / 3');
+ await tile.locator('[data-player=previous]').click();
+ await tile.getByRole('button',{name:'ClassConnect presentation',exact:true}).click();assert(await teacher.getByRole('button',{name:/Join Code/}).isDisabled());await teacher.screenshot({path:path.join(process.env.TEMP,'classconnect-presentation-options.png')});await teacher.getByRole('button',{name:/ClassConnect Start a class session/}).click();await teacher.getByRole('button',{name:/Owls.*1 students/}).click();await tile.locator('.presentation-classconnect-button').waitFor();await teacher.waitForFunction(()=>document.querySelector('.presentation-module')._classConnectSession?.active);console.log('Teacher started presentation session');
  const student=await context.newPage();pages.push(student);student.on('pageerror',e=>errors.push('Student: '+e.message));await student.addInitScript(s=>window.__currentRoom=s,status);await student.goto(base+'class-connect.html#'+token);await student.getByRole('button',{name:'Open Alice',exact:true}).click();await student.getByRole('button',{name:'Enter Board',exact:true}).click();
  const viewer=student.locator('.cc-presentation-viewer'),slide=viewer.locator('.cc-presentation-slide:not(.pres-transition-outgoing)');await slide.getByText('Welcome, class!',{exact:true}).waitFor();await slide.locator('img').waitFor();await student.waitForFunction(()=>document.querySelector('.cc-presentation-slide img')?.src.startsWith('blob:'));assert.equal(await student.locator('iframe,#presentations-tool').count(),0);
  assert(await viewer.evaluate(el=>{const r=el.getBoundingClientRect();return r.left===0&&r.top===0&&Math.abs(r.width-innerWidth)<1&&Math.abs(r.height-innerHeight)<1}));

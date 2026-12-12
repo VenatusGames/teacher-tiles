@@ -15,6 +15,19 @@ await page.locator('#shop-modal.is-open').waitFor();
 async function checkShop(){
   assert(await page.locator('.shop-panel').evaluate(el=>el.offsetWidth===innerWidth&&el.offsetHeight===innerHeight));
   const toggle=page.locator('.shop-drawer-toggle');
+  const donate=page.locator('#shop-drawer .shop-buy-coins + .shop-donate-link');
+  for(const trigger of [page.locator('.shop-add-coins + .shop-donate'),donate]){
+    if(trigger===donate&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+    await trigger.click();
+    const dialog=page.locator('.shop-donation-dialog[open]');
+    await dialog.getByText('$10',{exact:true}).click();
+    assert(await dialog.getByRole('button',{name:'Donate $10'}).isDisabled());
+    assert.equal(await dialog.locator('[data-donate]').getAttribute('data-amount-cents'),'1000');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    assert(await page.locator('#shop-modal').isVisible());
+  }
+  if(page.viewportSize().width<1040&&await toggle.getAttribute('aria-expanded')==='true')await toggle.click();
   const drawer=page.locator('#shop-drawer');
   if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
   await drawer.locator('[data-shop-open-page=themes]').click();

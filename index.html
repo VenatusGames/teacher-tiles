@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Pacifico&family=Caveat:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Nunito:wght@400;500;600;700;800&family=Oswald:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261211-tile-plans" />
+  <link rel="stylesheet" href="styles.css?v=20261211-support" />
   <link rel="stylesheet" href="assets/themes/baked.css?v=20260928-hd" />
   <link rel="stylesheet" href="styles-materials.css?v=20260912-static-previews-1" />
   <link rel="stylesheet" href="tiles/shared/controls.css?v=20260923-heading-toggle-2" />
@@ -121,7 +121,7 @@
 <link rel="stylesheet" href="tiles/voice-memo/styles.css?v=20261008-modern">
 <link rel="stylesheet" href="tiles/world-map/styles.css?v=20261008-modern">
 <link rel="stylesheet" href="tiles/compass/styles.css?v=20261008-modern">
-<link rel="stylesheet" href="tiles/hangman/styles.css?v=20261008-modern">
+<link rel="stylesheet" href="tiles/hangman/styles.css?v=20261211-game-replay">
 <link rel="stylesheet" href="tiles/wordy-puzzle/styles.css?v=20261008-modern">
 <link rel="stylesheet" href="tiles/lava-lamp/styles.css?v=20261008-neon">
 
@@ -136,7 +136,7 @@
 <link rel="stylesheet" href="app/splash/styles.css?v=20261020-season-motion">
 <script src="shop/sticker-catalog.js?v=20261211-gallery"></script>
 <script src="app/splash/index.js?v=20261020-season-motion"></script>
-<link rel="stylesheet" href="tiles/halloween/styles.css?v=20261016-clock-lift-8">
+<link rel="stylesheet" href="tiles/halloween/styles.css?v=20261211-support">
 <link rel="stylesheet" href="shop/tile-effects.css?v=20261127-winter-crystal">
 <link rel="stylesheet" href="tiles/shared/math-controls.css?v=20261103-times-chart">
 <link rel="stylesheet" href="tiles/shared/collection-controls.css?v=20261029-flat-shelf-controls">
@@ -162,7 +162,7 @@
 <link rel="stylesheet" href="tiles/word-cloud/styles.css?v=20261119-split">
 <link rel="stylesheet" href="tiles/respond/styles.css?v=20261119-voting"><link rel="stylesheet" href="tiles/shared/board-action.css?v=20261119-slide-controls"><link rel="stylesheet" href="account/impact.css?v=20261211-gallery">
   <link rel="stylesheet" href="profile/dashboard.css?v=20261211-periods">
-  <link rel="stylesheet" href="shop/page.css?v=20261211-coin-shortcuts">
+  <link rel="stylesheet" href="shop/page.css?v=20261211-support">
   <link rel="stylesheet" href="support/entrance.css?v=20261211-layout">
   <link rel="stylesheet" href="profile/menu.css?v=20261211-gallery">
 </head>
@@ -1678,6 +1678,15 @@
               </span>
               <span><strong>Add Coins</strong><small>Choose a coin pack</small></span>
               <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>
+            </button>
+
+            <button type="button" class="shop-donate" aria-haspopup="dialog">
+              <svg class="shop-donate-heart" viewBox="0 0 64 64" aria-hidden="true">
+                <path d="M32 56C27 52 5 38 5 22C5 7 23 3 32 16C41 3 59 7 59 22C59 38 37 52 32 56Z" fill="#fa5d84" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+                <path d="M13 23q0-7 7-8" stroke="#ffbbc9" stroke-width="4" fill="none" stroke-linecap="round"/>
+              </svg>
+              <span><strong>Donate</strong><small>Support TeacherTiles</small></span>
+              <svg class="donate-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </button>
 
             <article class="shop-redeem-card" aria-labelledby="shop-redeem-title">
@@ -4933,7 +4942,7 @@
 <script src="tiles/music-score/index.js?v=20261005-clef"></script>
 <script src="tiles/shared/formatting-toolbar.js?v=20261020-controls-followup"></script>
 <script src="tiles/rich-text/index.js?v=20261020-product-polish"></script>
-<script src="tiles/fly-swat/index.js?v=20261012-teams"></script>
+<script src="tiles/fly-swat/index.js?v=20261211-game-replay"></script>
 <script src="shop/preview-images.js?v=20261028-scroll"></script>
 <script src="tiles/shared/sticker-picker.js?v=20261029-shared-favorites"></script>
 <script src="tiles/glitter-jar/index.js?v=20260922-2"></script>
@@ -4985,7 +4994,7 @@
 <script src="tiles/sticky/setup.js?v=20260930-tile-refactor"></script>
 <script src="tiles/thanksgiving/shared.js?v=20261103-news-captions"></script>
 <script src="class-connect/access.js"></script>
-<script src="tiles/halloween/shared.js?v=20261211-tile-plans"></script>
+<script src="tiles/halloween/shared.js?v=20261211-support"></script>
 <script src="tiles/halloween/carving.js?v=20261211-tile-plans"></script>
 <script src="tiles/halloween/trick-or-treat.js?v=20261211-tile-plans"></script>
 <script src="tiles/halloween/patch.js?v=20261211-tile-plans"></script>
@@ -5042,7 +5051,7 @@
 <script src="tiles/to-do/setup.js?v=20260930-tile-refactor"></script>
 <script src="tiles/cvc-word/setup.js?v=20261202-meter-layout"></script>
 <script src="tiles/high-frequency-words/setup.js?v=20261202-meter-layout"></script>
-<script src="tiles/robot-hfw/setup.js?v=20261029-word-drawer"></script>
+<script src="tiles/robot-hfw/setup.js?v=20261211-game-replay"></script>
 <script src="tiles/abc/setup.js?v=20261202-meter-layout"></script>
 <script src="tiles/number-flashcards/setup.js?v=20261202-meter-layout"></script>
 <script src="tiles/custom-flashcards/setup.js?v=20261202-meter-layout"></script>
@@ -5059,9 +5068,9 @@
 <script src="tiles/number-line/setup.js?v=20260930-tile-refactor"></script>
 <script src="tiles/hundreds-chart/setup.js?v=20260930-tile-refactor"></script>
 <script src="tiles/ten-frames/setup.js?v=20261119-session-math"></script>
-<script src="tiles/wordy-puzzle/setup.js?v=20261008-modern"></script>
-<script src="tiles/minesweeper/setup.js?v=20260930-tile-refactor"></script>
-<script src="tiles/hangman/setup.js?v=20261008-modern"></script>
+<script src="tiles/wordy-puzzle/setup.js?v=20261211-game-replay"></script>
+<script src="tiles/minesweeper/setup.js?v=20261211-game-replay"></script>
+<script src="tiles/hangman/setup.js?v=20261211-game-replay"></script>
 <script src="tiles/spinner/carnival.js?v=20261006-carnival"></script>
 <script src="tiles/spinner/setup.js?v=20261211-impact"></script>
 <script src="boards/interaction-helpers.js?v=20261112-controlled-inputs"></script>
@@ -5073,8 +5082,8 @@
 <script src="boards/navigation.js?v=20261211-tile-plans"></script>
 <script src="shop/cosmetic-services.js?v=20261112-controlled-inputs"></script>
 <script src="tiles/shared/control-services.js?v=20261028-pbis-hill-actions"></script>
-<script src="boards/tile-lifecycle.js?v=20261211-tile-plans"></script>
-<script src="tiles/visual-timer/helpers.js?v=20261202-readability-effects"></script>
+<script src="boards/tile-lifecycle.js?v=20261211-support"></script>
+<script src="tiles/visual-timer/helpers.js?v=20261211-game-replay"></script>
 <script src="tiles/prize-board/helpers.js?v=20260930-tile-refactor"></script>
 <script src="tiles/shared/media-helpers.js?v=20260930-tile-refactor"></script>
 <script src="tiles/shared/heading-services.js?v=20260930-tile-refactor"></script>
@@ -5098,12 +5107,12 @@
 <script src="shop/tile-effects.js?v=20261127-winter-crystal"></script>
 <script src="shop/extras.js?v=20261126-winter"></script>
 <script src="shop/featured-library.js?v=20261211-room"></script>
-<script src="shop/ui.js?v=20261211-coin-shortcuts"></script>
+<script src="shop/ui.js?v=20261211-support"></script>
 <script src="account/site-appearance.js?v=20261002-sidebar-restore"></script>
 <script src="account/collection-preferences.js?v=20261029-theme-favorites"></script>
 <script src="tiles/shared/math-controls.js?v=20261029-shared-hover"></script>
 <script src="tiles/respond/choices.js?v=20261119-vote"></script>
-<script src="app.js?v=20261211-tile-plans"></script>
+<script src="app.js?v=20261211-game-replay"></script>
 <script type="module" src="tiles/shared/tile-menu-filters.js?v=20261211-coin-shortcuts"></script>
 <script type="module" src="tiles/shared/tile-menu-metadata.js?v=20261211-tile-plans"></script>
 <script src="tiles/shared/cursor-effects.js?v=20260928-unified"></script>
@@ -5113,7 +5122,7 @@
 <script src="tiles/lesson-planner/tools.js?v=20261103-display-settings"></script>
 <script src="tiles/lesson-planner.js?v=20261103-display-settings"></script>
   <script src="tiles/shared/firestore-read-metrics.js?v=20260926-1"></script>
-<script type="module" src="firebase-auth.js?v=20261211-layout"></script>
+<script type="module" src="firebase-auth.js?v=20261211-audience"></script>
 <script type="module" src="profile/patches.js?v=20261105-patch-names"></script>
 
 
@@ -6355,13 +6364,13 @@
         </div>
       </div>
 
-      <div class="hangman-result" hidden>
-        <div class="hangman-result-card">
+      <button type="button" class="hangman-result" hidden>
+        <span class="hangman-result-card">
           <span class="hangman-result-label"></span>
           <strong class="hangman-result-message"></strong>
-          <span class="hangman-result-hint">Click anywhere to play again</span>
-        </div>
-      </div>
+          <span class="hangman-result-hint">Click Anywhere to Play Again</span>
+        </span>
+      </button>
 
       <div class="tile-modern-footer"><button type="button" class="tile-modern-button hangman-new-game">New Game</button></div>
       <div class="customization-bar hangman-customization" aria-label="Hangman customization">
@@ -6479,7 +6488,7 @@
 <script src="presentations/objects.js?v=20261211-tile-plans"></script>
 <script src="presentations/snapping.js?v=20261020"></script>
 <script src="presentations/readonly.js?v=20261112-controlled-inputs"></script>
-<script src="presentations/index.js?v=20261211-tile-plans"></script>
+<script src="presentations/index.js?v=20261211-support"></script>
 <script src="tiles/respond/ui.js?v=20261126-winter"></script>
 <script src="tiles/word-cloud/index.js?v=20261119-split"></script>
 <script src="tiles/presentations/index.js?v=20261119-attach"></script>

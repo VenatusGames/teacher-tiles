@@ -21,3 +21,9 @@
 .hangman-module .hangman-setup-card p{font-size:12px;font-weight:450;line-height:1.5}
 .hangman-module .hangman-word-input{background:var(--tile-soft);border-color:var(--tile-line)}
 @container(max-width:430px){.hangman-module .hangman-game{grid-template-columns:minmax(80px,.45fr) minmax(0,1fr);gap:10px}.hangman-module .hangman-keyboard{gap:3px}.hangman-module .hangman-key{font-size:10px;height:31px}}
+
+.hangman-module button.hangman-result{
+  width:100%;height:100%;box-sizing:border-box;border:0;border-radius:inherit;
+  font:inherit;color:inherit;cursor:pointer;touch-action:manipulation
+}
+.hangman-result:focus-visible .hangman-result-card{outline:3px solid #5183ed;outline-offset:3px}

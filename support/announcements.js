@@ -1,7 +1,68 @@
 // Announcements are shared; only viewed revisions are stored per account.
 export function createAnnouncementNotifications(call,getUid,onChange,realtime=null){
  let viewed=new Map(),items=[],epoch=0,loadedAt=0,pending=null,offset=0,expiryTimer,dialog,unsubscribe=null,liveItems=null,liveRetryAt=0,receiptPending=null,receiptsReady=false,receiptRetryTimer;
- let livePopups=null;
+ let livePopups=null, publicPopups={}, audience=null, audienceRetry, lastPlan;
+ // Keep restricted messages out of the shared listener. Reuse a response across
+ // unrelated announcement changes, never across account or audience changes.
+ function clearAudience(){
+  clearTimeout(audienceRetry);
+  livePopups=null;
+  publicPopups={};
+  audience=null;
+ }
+ function displayPopups(){
+  livePopups={...publicPopups,...audience?.popups};
+  if(receiptsReady||!hasPopups())realtime.entrance?.update(livePopups);
+  else void loadReceipts();
+ }
+ async function fetchAudience(current, retry=true){
+  const uid=getUid();
+  try{
+   const result=await call('myAnnouncements',{action:'targetedPopups'});
+   if(current!==audience||uid!==getUid())return;
+   current.popups=result.popups;
+  }catch{
+   if(current!==audience||uid!==getUid())return;
+   if(retry){
+    audienceRetry=setTimeout(()=>fetchAudience(current,false),2500);
+    return;
+   }
+   current.popups={};
+   current.failed=true;
+  }
+  displayPopups();
+ }
+ // Only a real plan transition needs a fresh server decision. Wallet and
+ // cosmetic changes also fire accountchange and should cost nothing here.
+ window.addEventListener('teachertiles:accountchange',({detail})=>{
+  if(!detail?.ready||detail.loading||!detail.signedIn||detail.userId!==getUid())return;
+  const changed=lastPlan!==undefined&&lastPlan!==detail.subscriptionActive;
+  lastPlan=detail.subscriptionActive;
+  if(changed&&audience){
+   syncPopups({popups:publicPopups,popupAudienceVersion:audience.version},true);
+  }
+ });
+ function syncPopups(config,force=false){
+  publicPopups=config?.popups||{};
+  const version=config?.popupAudienceVersion;
+  if(!version||!realtime.entrance){
+   clearTimeout(audienceRetry);
+   audience=null;
+   displayPopups();
+   return;
+  }
+  if(!force&&audience?.version===version&&!audience.failed){
+   if(audience.popups)displayPopups();
+   return;
+  }
+  clearTimeout(audienceRetry);
+  // Withdraw prior targeted cards immediately. At startup, wait for the full
+  // queue before opening any cards or marking the day's entrance complete.
+  if(livePopups&&receiptsReady)realtime.entrance.update(publicPopups);
+  livePopups=null;
+  audience={version};
+  void fetchAudience(audience);
+ }
  const hasPopups=()=>livePopups && Object.keys(livePopups).length>0;
  let countdownTimer;const countdowns=new Map(),readRequests=new Map();
  const now=()=>Date.now()+offset;
@@ -37,13 +98,12 @@ export function createAnnouncementNotifications(call,getUid,onChange,realtime=nu
    unsubscribe=realtime.subscribe(config=>{
     if(token!==epoch||uid!==getUid())return;
     liveItems=Object.values(config?.items||{}).filter(i=>i&&typeof i.id==='string'&&Number.isSafeInteger(i.revision)&&i.expiresAt>now()).sort((a,b)=>b.createdAt-a.createdAt||a.id.localeCompare(b.id));
-    livePopups=config?.popups||{};
-    if(receiptsReady||!hasPopups())realtime.entrance?.update(livePopups);
+    syncPopups(config);
     if(receiptsReady||!liveItems.length)publish(liveItems);
     if(!receiptsReady)void loadReceipts();
    },()=>{
     if(token!==epoch||uid!==getUid())return;
-    unsubscribe?.();unsubscribe=null;liveItems=null;livePopups=null;realtime.entrance?.update({});liveRetryAt=Date.now()+60000;
+    unsubscribe?.();unsubscribe=null;liveItems=null;clearAudience();realtime.entrance?.update({});liveRetryAt=Date.now()+60000;
     // Keep the previous callable path available during rollout or permission failures.
     void refresh();
    });
@@ -109,7 +169,7 @@ export function createAnnouncementNotifications(call,getUid,onChange,realtime=nu
   }
   updateCountdowns();
  }
- function reset(){livePopups=null;realtime?.entrance?.reset();clearTimeout(countdownTimer);countdowns.clear();readRequests.clear();epoch++;unsubscribe?.();unsubscribe=null;liveItems=null;liveRetryAt=0;receiptPending=null;receiptsReady=false;clearTimeout(receiptRetryTimer);viewed.clear();items=[];loadedAt=0;pending=null;offset=0;clearTimeout(expiryTimer);dialog?.close();dialog?.remove();dialog=null;onChange()}
+ function reset(){lastPlan=undefined;clearAudience();realtime?.entrance?.reset();clearTimeout(countdownTimer);countdowns.clear();readRequests.clear();epoch++;unsubscribe?.();unsubscribe=null;liveItems=null;liveRetryAt=0;receiptPending=null;receiptsReady=false;clearTimeout(receiptRetryTimer);viewed.clear();items=[];loadedAt=0;pending=null;offset=0;clearTimeout(expiryTimer);dialog?.close();dialog?.remove();dialog=null;onChange()}
  // A live connection does not poll. The old interval is only a rollout/error fallback.
  const poll=()=>{if(!document.hidden&&!unsubscribe)void refresh()};setInterval(poll,300000);
  const resume=()=>{if(!document.hidden){updateCountdowns();void refresh()}};document.addEventListener('visibilitychange',resume);window.addEventListener('online',resume);window.addEventListener('focus',resume);

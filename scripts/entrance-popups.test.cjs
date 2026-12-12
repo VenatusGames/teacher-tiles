@@ -34,6 +34,11 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       window.admin = createAnnouncementsPanel(async (name,input)=>{
         if (name !== 'developerAnnouncements') throw Error(name);
         if (input.action === 'list') return {items:[],serverTime:Date.now()};
+        if (input.action === 'findPopupUsers') {
+          const users = [{uid:'alice',displayName:'Alice',email:'alice@example.com'},
+            {uid:'bob',displayName:'Bob',email:'bob@example.com'}];
+          return {users:users.filter(user=>input.uids ? input.uids.includes(user.uid) : user.email.includes(input.query))};
+        }
         if (input.action === 'listPopups') return {items:rows};
         rows = rows.filter(item=>item.id!==input.id);
         if (input.action === 'deletePopup') return {id:input.id};
@@ -96,7 +101,12 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         receipts.popups ||= {};
         receipts.popups[data.id] = data.id === one.id ? one.createdAt : two.createdAt;
         return {read:true}},()=>uid);
-      window.inbox = createAnnouncementNotifications(null,()=>uid,()=>{},{
+      window.delivery = [];
+      const targeted = (name,input)=>new Promise(resolve=>{
+        if(name!=='myAnnouncements'||input.action!=='targetedPopups')throw Error('Unexpected call');
+        delivery.push(resolve);
+      });
+      window.inbox = createAnnouncementNotifications(targeted,()=>uid,()=>{},{
         entrance,subscribe(next){window.next = next;return ()=>{}},readReceipts:async()=>receipts
       });
       window.one = rows[0];
@@ -130,6 +140,52 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await page.innerText('.entrance-dialog h2'),'New feature');
     await page.evaluate(()=>next({popups:{}}));
     assert.equal(await got.count(),0);
+    // Wait for both sources before opening the queue. Ignore unrelated snapshots
+    // and late responses for a prior account or a withdrawn design.
+    await page.evaluate(async()=>{
+      inbox.reset();uid='fresh';receipts={};await inbox.refresh();
+      next({popups:{two},popupAudienceVersion:'one'});
+      next({items:{},popups:{two},popupAudienceVersion:'one'});
+    });
+    assert.equal(await page.evaluate(()=>delivery.length),1);
+    assert.equal(await got.count(),0);
+    await page.evaluate(()=>delivery[0]({popups:{one}}));
+    await page.waitForSelector('.entrance-dialog[open]');
+    assert.equal(await page.innerText('.entrance-dialog h2'),'Sale preview');
+    await got.click();
+    assert.equal(await page.innerText('.entrance-dialog h2'),'New feature');
+    await got.click();
+    await page.evaluate(()=>entrance.replay());
+    assert.equal(await page.innerText('.entrance-dialog h2'),'Sale preview');
+    await page.evaluate(()=>next({popups:{two},popupAudienceVersion:'changed'}));
+    assert.equal(await page.innerText('.entrance-dialog h2'),'New feature');
+    await got.click();
+    await page.evaluate(async()=>{
+      inbox.reset();uid='new-account';receipts={};await inbox.refresh();
+      next({popups:{},popupAudienceVersion:'changed'});
+      delivery[1]({popups:{one}});
+      delivery[2]({popups:{}});
+      await Promise.resolve();
+      entrance.replay();
+    });
+    assert.equal(await page.innerText('.entrance-dialog h2'),'You’re caught up!');
+    await got.click();
+    await page.evaluate(async()=>{
+      const plan = subscriptionActive=>window.dispatchEvent(new CustomEvent('teachertiles:accountchange',{
+        detail:{userId:uid,signedIn:true,ready:true,subscriptionActive}
+      }));
+      plan(false);
+      plan(false);
+      plan(true);
+      if (delivery.length !== 4) throw Error('Only a change in plan should refresh delivery');
+      delivery.at(-1)({popups:{two}});
+      await Promise.resolve();
+      await Promise.resolve();
+      entrance.replay();
+    });
+    await page.waitForSelector('.entrance-dialog[open]');
+    assert.equal(await page.innerText('.entrance-dialog h2'),'New feature');
+    await page.evaluate(()=>inbox.reset());
     await page.click('.popup-starters button:nth-child(4)');
     await page.fill('.popup-manager input[name=heading]','');
     await page.fill('.popup-manager textarea[name=message]','');
@@ -160,6 +216,31 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert(await page.locator('.popup-preview h2').isHidden());
     assert.equal(await page.locator('.popup-preview .entrance-wide [data-graphic]').count(),1);
     await page.click('.popup-manager .popup-toolbar button:text("Cancel")');
+    await page.click('.popup-starters button:nth-child(2)');
+    await page.click('[data-design-tab=audience]');
+    const audience = page.locator('[data-design-pane=audience]');
+    await audience.getByText('Selected Users',{exact:true}).click();
+    await page.click('.popup-manager button[type=submit]');
+    assert.match(await page.innerText('.popup-manager dialog .popup-toolbar [role=status]'),/Select at least/);
+    await audience.locator('.popup-users button[value=alice]').click();
+    await audience.locator('input').fill('bob');
+    await audience.locator('input').press('Enter');
+    assert.equal(await audience.locator('.popup-users button').count(),1);
+    await audience.locator('.popup-users button[value=bob]').click();
+    assert.equal(await page.innerText('.popup-audience-summary'),'2 Selected Users');
+    await page.click('.popup-manager button[type=submit]');
+    const widget = page.locator('.popup-widget').filter({hasText:'2 Selected Users'});
+    await widget.getByText('Activate',{exact:true}).click();
+    assert.deepEqual(await page.evaluate(()=>rows.at(-1).audience),{type:'selected',uids:['alice','bob']});
+    assert.equal(await page.evaluate(()=>rows.at(-1).action),'saveAudiencePopup');
+    await widget.getByText('Edit',{exact:true}).click();
+    await page.click('.popup-audience-summary');
+    assert.equal(await page.getAttribute('[data-design-tab=audience]','aria-pressed'),'true');
+    await audience.getByRole('button',{name:/Remove Alice/}).click();
+    assert.equal(await page.innerText('.popup-audience-summary'),'1 Selected User');
+    await audience.getByText('Subscribers Only',{exact:true}).click();
+    await page.click('.popup-manager button[type=submit]');
+    assert.deepEqual(await page.evaluate(()=>rows.at(-1).audience),{type:'subscribers'});
     await page.evaluate(async()=>{
       admin.element.hidden = true;
       document.querySelector('#portal-home').hidden = false;
@@ -182,6 +263,6 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await handle.click();
     assert(await sidebar.isVisible());
     assert.deepEqual(errors,[]);
-    console.log('PASS: editor, images, activation, acknowledgements, replay, live disabling and account cohorts.');
+    console.log('PASS: editor, audience selection, private delivery, images, activation, acknowledgements, replay, live disabling and account cohorts.');
   } finally {await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

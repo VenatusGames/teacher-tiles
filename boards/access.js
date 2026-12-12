@@ -94,6 +94,10 @@ async function openBoardRecoveryShop(){
 }
 
 export function cosmeticAccessDialog({importing=false}={}){
+ if(window.TeacherTilesShop?.requestMembership)return window.TeacherTilesShop.requestMembership({
+  board:true,recovery:!importing,title:importing?'Unlock This Board':'Restore Board Access',
+  message:importing?'This board uses cosmetics you don’t own. Premium unlocks them all so you can import it.':'This board uses cosmetics you no longer own. Renew Premium to keep everything, or choose how to handle those items below.'
+ });
  return new Promise(resolve=>{
   const d=document.createElement('dialog');d.className='template-dialog board-access-dialog';d.setAttribute('aria-labelledby','board-access-title');
   const crown=document.createElement('div');crown.className='board-access-crown';crown.setAttribute('aria-hidden','true');crown.innerHTML='<svg viewBox="0 0 48 48"><use href="assets/ui/subscriber-crown.svg#crown"/></svg>';

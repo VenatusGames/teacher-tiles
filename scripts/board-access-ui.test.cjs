@@ -4,6 +4,25 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
  await page.evaluate(async html=>{const doc=new DOMParser().parseFromString(html,'text/html');document.body.append(doc.getElementById('sticky-template').cloneNode(true));const {createBoardPreview}=await import('/boards/preview.js');document.getElementById('host').append(createBoardPreview({inlineObjects:[{type:'sticky',transform:{width:300,height:220},editables:[{html:'All of this content must fit.'}]}]}));},fs.readFileSync('index.html','utf8'));await page.waitForTimeout(80);await page.locator('#host').evaluate(n=>n.hidden=false);await page.waitForFunction(()=>{const m=document.querySelector('.is-real-tile>.module');return getComputedStyle(m).visibility==='visible'&&getComputedStyle(m).transform!=='none';});const dimensions=await page.locator('.is-real-tile').evaluate(n=>{const a=n.getBoundingClientRect(),b=n.querySelector('.module').getBoundingClientRect();return {parent:a.width,child:b.width};});assert(dimensions.child<=dimensions.parent+1);await page.locator('#host').evaluate(n=>n.style.width='250px');await page.waitForTimeout(80);assert(await page.locator('.is-real-tile').evaluate(n=>n.querySelector('.module').getBoundingClientRect().width<=n.getBoundingClientRect().width+1));
  await page.evaluate(async()=>{window.access=await import('/boards/access.js');window.choice=access.cosmeticAccessDialog({importing:true});});await page.getByRole('heading',{name:"A few cosmetics are missing"}).waitFor();await page.getByRole('button',{name:'Back'}).click();assert.equal(await page.evaluate(()=>choice),'back');
  await page.evaluate(()=>{window.choice=access.cosmeticAccessDialog();});await page.getByRole('button',{name:'Remove unowned paid items'}).click();assert.equal(await page.evaluate(()=>choice),'remove');
- await page.unroute('**/*');await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(process.cwd(),u.pathname==='/'?'index.html':u.pathname);return u.hostname==='tiles.test'&&fs.existsSync(f)?r.fulfill({path:f}):r.abort();});await page.goto('http://tiles.test/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.TeacherTilesShop?.openMembership);await page.evaluate(async()=>{document.getElementById('teachertiles-intro')?.remove();document.body.classList.add('boards-screen-open');document.getElementById('boards-view').hidden=false;const api=await import('/boards/access.js');api.cosmeticAccessDialog({importing:true}).then(api.openCosmeticShop);});assert(await page.locator('.board-access-crown svg').isVisible());assert(await page.locator('.board-access-dialog').evaluate(e=>e.getBoundingClientRect().width<=410));await page.getByRole('button',{name:'Subscribe',exact:true}).click();await page.locator('#shop-subscribe-preview').waitFor({state:'visible'});await page.waitForTimeout(500);assert(await page.locator('#shop-subscribe-preview').evaluate(e=>{const b=e.getBoundingClientRect();return e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));}));
+ await page.unroute('**/*');await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(process.cwd(),u.pathname==='/'?'index.html':u.pathname);return u.hostname==='tiles.test'&&fs.existsSync(f)?r.fulfill({path:f}):r.abort();});await page.goto('http://tiles.test/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.TeacherTilesShop?.openMembership);await page.evaluate(async()=>{document.getElementById('teachertiles-intro')?.remove();document.body.classList.add('boards-screen-open');document.getElementById('boards-view').hidden=false;const api=await import('/boards/access.js');api.cosmeticAccessDialog({importing:true}).then(api.openCosmeticShop);});const gate=page.locator('.board-access-dialog');
+ assert(await gate.locator('.entrance-art svg').isVisible());
+ await page.evaluate(()=>{
+   window.checkoutCalls=[];
+   window.TeacherTilesAccount={
+     state:{ready:true,signedIn:true},
+     async createSubscriptionCheckout(plan){window.checkoutCalls.push(plan);throw new Error('Checkout test');}
+   };
+ });
+ for(const plan of ['monthly','annual']){
+   await gate.locator('[data-plan='+plan+']').click();
+   await gate.locator('[data-subscribe]').click();
+   await gate.getByText('Checkout test').waitFor();
+ }
+ assert.deepEqual(await page.evaluate(()=>checkoutCalls),['monthly','annual']);
+ assert(await page.locator('#shop-modal').isHidden());
+ await gate.locator('[data-back]').click();
+ await page.evaluate(async()=>{window.choice=(await import('/boards/access.js')).cosmeticAccessDialog()});
+ await page.getByRole('button',{name:'Remove Unowned Paid Items'}).click();
+ assert.equal(await page.evaluate(()=>choice),'remove');
  console.log('PASS: hidden and resized previews fit; import and existing-board access dialogs work');
  }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -578,11 +578,55 @@ function setupCommon(m){
   if(m.dataset.type!=='sticker')setupResize(m)
 }
 
+// Trace just the outside of the two tiles, including steps where their edges differ.
+// Swapping x and y lets the same outline handle both directions.
+function drawSnapPreview(landing,m,snap){
+  const unit=1/boardCamera.scale,pad=6*unit,view=visibleBoardBounds();
+  const target=snap.targetX||snap.targetY;
+  const vertical=snap.top!==null;
+  function bounds(tile,x=tile.offsetLeft,y=tile.offsetTop){
+    const right=x+tileDisplayWidth(tile),bottom=y+tileDisplayHeight(tile);
+    return vertical?[y,x,bottom,right]:[x,y,right,bottom];
+  }
+  const moving=bounds(m,snap.left??m.offsetLeft,snap.top??m.offsetTop);
+  let a=moving,b=target?bounds(target):moving;
+  if(a[0]>b[0])[a,b]=[b,a];
+  const left=a[0]-pad,right=b[2]+pad,join=a[2];
+  const t1=a[1]-pad,t2=b[1]-pad,b1=a[3]+pad,b2=b[3]+pad;
+  const points=[[left,t1]];
+  if(t1!==t2)points.push([join,t1],[join,t2]);
+  points.push([right,t2],[right,b2]);
+  if(b1!==b2)points.push([join,b2],[join,b1]);
+  points.push([left,b1]);
+  if(vertical)points.forEach(point=>point.reverse());
+
+  const path=landing.querySelector('path');
+  const corners=points.map(([x,y],i)=>{
+    const near=([tx,ty])=>{
+      const fraction=Math.min(.5,22*unit/Math.hypot(tx-x,ty-y));
+      return [x+(tx-x)*fraction,y+(ty-y)*fraction];
+    };
+    return {start:near(points.at(i-1)),end:near(points[(i+1)%points.length]),point:[x,y]};
+  });
+  path.setAttribute('d',corners.map(({start,end,point},i)=>
+    (i?'L':'M')+start+'Q'+point+' '+end).join('')+'Z');
+  const top=vertical?left:Math.min(t1,t2),bottom=vertical?right:Math.max(b1,b2);
+  const center=vertical?(snap.yStart+snap.yLength/2):target?join:(moving[0]+moving[2])/2;
+  const hintY=top-view.top>=36*unit?top-20*unit:
+    view.bottom-bottom>=36*unit?bottom+20*unit:view.top+23*unit;
+  Object.assign(landing.querySelector('span').style,{
+    left:clamp(center,view.left+58*unit,view.right-58*unit)+'px',top:hintY+'px'
+  });
+  landing.classList.add('is-visible');
+}
+
 function setupDrag(m){
   const h=m,guideX=workspace.querySelector('.snap-guide-x'),guideY=workspace.querySelector('.snap-guide-y');
   const pulse=mods=>{const unique=[...new Set(mods.filter(Boolean))];for(const el of unique){el.classList.remove('snap-pop');void el.offsetWidth;el.classList.add('snap-pop');setTimeout(()=>el.classList.remove('snap-pop'),240)}};
   let landing=workspace.querySelector('.snap-landing');
-  if(!landing){landing=document.createElement('div');landing.className='snap-landing';landing.setAttribute('aria-hidden','true');workspace.appendChild(landing)}
+  if(!landing){landing=document.createElement('div');landing.className='snap-landing';landing.setAttribute('aria-hidden','true');
+    landing.innerHTML='<svg><path/></svg><span>Shift to Skip</span>';
+    workspace.appendChild(landing)}
   const clearPreview=()=>{landing.classList.remove('is-visible');guideX.classList.remove('is-visible');guideY.classList.remove('is-visible');workspace.querySelectorAll('.module.is-snap-target').forEach(x=>x.classList.remove('is-snap-target'))};
   const findSnap=(left,top)=>{
     const SNAP=6/boardCamera.scale,EDGE_SNAP=4/boardCamera.scale;
@@ -713,18 +757,17 @@ function setupDrag(m){
       pending=findSnap(m.offsetLeft,m.offsetTop);
       workspace.style.setProperty('--snap-unit',`${1/boardCamera.scale}px`);
       if(pending.left!==null||pending.top!==null){
-        Object.assign(landing.style,{left:`${pending.left??m.offsetLeft}px`,top:`${pending.top??m.offsetTop}px`,width:`${tileDisplayWidth(m)}px`,height:`${tileDisplayHeight(m)}px`});
-        landing.classList.add('is-visible');
+        drawSnapPreview(landing,m,pending);
       }
       if(pending.targetX)pending.targetX.classList.add('is-snap-target');
       if(pending.targetY)pending.targetY.classList.add('is-snap-target');
       if(pending.left!==null){
         const len=pending.xLength,st=pending.xStart+(pending.xLength-len)/2;
-        Object.assign(guideX.style,{left:`${pending.seamX}px`,top:`${st}px`,height:`${len}px`});guideX.classList.add('is-visible')
+        Object.assign(guideX.style,{left:`${pending.seamX}px`,top:`${st}px`,height:`${len}px`});guideX.classList.toggle('is-linked',!!pending.targetX);guideX.classList.add('is-visible')
       }
       if(pending.top!==null){
         const len=pending.yLength,st=pending.yStart+(pending.yLength-len)/2;
-        Object.assign(guideY.style,{top:`${pending.seamY}px`,left:`${st}px`,width:`${len}px`});guideY.classList.add('is-visible')
+        Object.assign(guideY.style,{top:`${pending.seamY}px`,left:`${st}px`,width:`${len}px`});guideY.classList.toggle('is-linked',!!pending.targetY);guideY.classList.add('is-visible')
       }
     };
     const dragEventTarget=clickableStoplightSurface?window:h;

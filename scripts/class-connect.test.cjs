@@ -38,7 +38,7 @@ await page.getByRole('button',{name:'Open The Owl Classroom',exact:true}).click(
 await page.evaluate(()=>window.TeacherTilesAccount.state.subscriptionActive=false);
 const connectButton=page.getByRole('button',{name:'ClassConnect',exact:true});
 await connectButton.click();
-const paywall=page.getByRole('dialog',{name:'ClassConnect Tiles Subscription'});
+const paywall=page.getByRole('dialog',{name:'Subscription Required'});
 await paywall.getByText('ClassConnect is for subscribers only at this time. This is subject to change in the future!',{exact:true}).waitFor();
 await paywall.getByRole('button',{name:'Back'}).click();
 await page.evaluate(()=>window.TeacherTilesAccount.state.subscriptionActive=true);

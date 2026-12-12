@@ -7,7 +7,7 @@ import {createSubscriberCoinNotice} from './account/subscriber-coins.js?v=202610
 import {createEntrance} from './support/entrance.js?v=20261211-layout';
 import {setupSubscriptionManagement} from './profile/subscription.js?v=20261211-plan';
 import {createTicketNotifications} from './support/notifications.js';
-import {boardCosmetics,cosmeticAccessDialog,openCosmeticShop} from './boards/access.js?v=20261026-ruler-skins';
+import {boardCosmetics,cosmeticAccessDialog,openCosmeticShop} from './boards/access.js?v=20261211-support';
 import {setupNickname} from './profile/nickname.js?v=20260926-edit';
 import {setupBugReports} from './support/tickets.js?v=20260926-preview-titles';
 import {previewThemeClass,layoutBoardPreviewObjects,createMiniObject,createBoardPreview} from './boards/preview.js?v=20261202-meter-layout';
@@ -3377,6 +3377,12 @@ function nextBoardName() {
 }
 
 function showBoardLimitPopup() {
+  if (membershipBoardLimit() === 2 && window.TeacherTilesShop?.requestMembership) {
+    return window.TeacherTilesShop.requestMembership({
+      title: 'Board Limit Reached',
+      message: 'Basic includes two saved boards. Upgrade to Premium to save up to 20 boards.'
+    });
+  }
   let popup = document.getElementById("board-limit-popup");
   if (!popup) {
     popup = document.createElement("div");

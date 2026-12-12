@@ -65,11 +65,21 @@ canvas._snapMove=(objects,dx,dy,options)=>snapping.move(canvas,objects,slide().e
 canvas._clearSnap=()=>snapping.clear(canvas);
 
 function missingCosmetics(document){const state=window.TeacherTilesAccount?.state||{};return cosmetics.missing(cosmetics.requirements(document),state.ownedProductIds,subscriber());}
-const accessDialog=document.createElement('dialog');accessDialog.className='pres-access-dialog';accessDialog.setAttribute('aria-label','Presentation locked');accessDialog.innerHTML='<h2>Presentation Locked</h2><p>This presentation uses cosmetics you do not own. Subscription access to those cosmetics is no longer active.</p><p>Buy the required cosmetics or renew your subscription to use it again. Your slides and progress are still saved.</p><ul></ul><footer><button data-access-close>Close</button><button data-access-shop>View in Shop</button></footer>';root.append(accessDialog);
-let lockedProducts=[];
-function showAccess(products=[]){const groups=products.map(p=>Array.isArray(p)?p:[p]);lockedProducts=[...new Set(groups.flat())];const list=accessDialog.querySelector('ul');list.replaceChildren();const name=product=>transitions.catalog.find(t=>t.productId===product)?.name||window.TeacherTilesPresentationThemes.catalog.find(t=>t.productId===product)?.name||product.replace(/^(presentation-theme-|presentation-transition-|sticker-)/,'').replaceAll('-',' ');for(const group of groups){const li=document.createElement('li');li.textContent=group.map(name).join(' or ');list.append(li);}if(!accessDialog.open){(document.fullscreenElement||document.body).append(accessDialog);accessDialog.showModal();}}
-
-accessDialog.querySelector('[data-access-close]').onclick=()=>accessDialog.close();accessDialog.querySelector('[data-access-shop]').onclick=()=>{accessDialog.close();if(document.fullscreenElement===root)void document.exitFullscreen();window.TeacherTilesShop?.openProduct(lockedProducts[0]||'membership-monthly');};
+async function showAccess(products=[]){
+ const groups=products.map(product=>Array.isArray(product)?product:[product]);
+ const name=product=>transitions.catalog.find(t=>t.productId===product)?.name||
+   window.TeacherTilesPresentationThemes.catalog.find(t=>t.productId===product)?.name||
+   product.replace(/^(presentation-theme-|presentation-transition-|sticker-)/,'').replaceAll('-',' ');
+ const choice=await window.TeacherTilesShop?.requestMembership({
+   title:'Presentation Locked',
+   message:'Premium unlocks the cosmetics used in this presentation. Your slides and progress are still saved.',
+   products:groups.map(group=>group.map(name).join(' or '))
+ });
+ if(choice==='shop'){
+   if(document.fullscreenElement===root)await document.exitFullscreen();
+   window.TeacherTilesShop.openProduct(groups[0][0]);
+ }
+}
 function checkAccess(document,popup=true){const missing=missingCosmetics(document);if(missing.length&&popup)showAccess(missing);return !missing.length;}
 const transitionDialog=document.createElement('div');transitionDialog.className='pres-transitions-dialog';transitionDialog.hidden=true;transitionDialog.setAttribute('role','dialog');transitionDialog.setAttribute('aria-label','Slide transitions');root.append(transitionDialog);
 function transitionPicker(){

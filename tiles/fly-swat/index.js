@@ -351,9 +351,10 @@
     }
 
     function finishIfCleared() {
-      if (remainingFlies() !== 0) return;
+      if (state.ended || remainingFlies() !== 0) return;
       state.ended = true;
       updateHud();
+      celebrateGameWin(moduleElement);
       markChanged('flyswat-complete');
     }
 

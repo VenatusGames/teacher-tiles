@@ -21,6 +21,14 @@ function launchConfetti(m){
   window.TeacherTilesTileEffects.launch(layer);
 }
 
+function celebrateGameWin(tile){
+  if(!tile.isConnected)return;
+  // Launch first so random effects and sounds use the same selection for this tile.
+  launchConfetti(tile);
+  playUiSfx('tile-effect',1,tile);
+  playUiSfx('confetti-celebration',1,tile);
+}
+
 function timerSyncType(m){return m.classList.contains('interactive-module')?'interactive':'visual'}
 
 function timerSyncPeers(m){if(m.dataset.presentationEmbedded==='true')return [m];return [...workspace.querySelectorAll(timerSyncType(m)==='interactive'?'.interactive-module':'.timer-module')].filter(tile=>typeof tile._boardTimerGetState==='function')}

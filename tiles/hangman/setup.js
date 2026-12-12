@@ -139,7 +139,7 @@ function setupHangman(m){
       status.textContent='YOU WON!';
       resultLabel.textContent='YOU WON!';
       resultMessage.textContent=`The word was ${secret}!`;
-      launchConfetti(m);
+      celebrateGameWin(m);
     }else{
       status.textContent='TRY AGAIN!';
       resultLabel.textContent='TRY AGAIN!';
@@ -201,6 +201,7 @@ function setupHangman(m){
     e.stopPropagation();
     if(result.hidden)return;
     openSetup();
+    notifyBoardChanged('hangman-new-game');
   });
 
   bgButton.addEventListener('click',()=>{
