@@ -32,16 +32,18 @@ const gif='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAE
   if(url.pathname==='/index.html')return route.fulfill({contentType:'text/html',body:fs.readFileSync(file,'utf8').replace(/<script[^>]+src="(?:firebase-auth|sandbox\/board-gate)[^"]*"[^>]*><\/script>/g,'')});
   return route.fulfill({path:file});
  });
- const teacher=await context.newPage();pages.push(teacher);teacher.on('pageerror',e=>errors.push('Teacher: '+e.message));await teacher.addInitScript(()=>{window.TeacherTilesAccount={state:{subscriptionActive:true}};window.TeacherTilesAuth={user:{uid:'owner',getIdToken:async()=>'test-owner-token'},call:async(name,data)=>({data:await window.__api(name,data)})};});
+ const teacher=await context.newPage();pages.push(teacher);teacher.on('pageerror',e=>errors.push('Teacher: '+e.message));await teacher.addInitScript(()=>{window.TeacherTilesAccount={state:{subscriptionActive:false}};window.TeacherTilesAuth={user:{uid:'owner',getIdToken:async()=>'test-owner-token'},call:async(name,data)=>({data:await window.__api(name,data)})};});
  await teacher.goto(base+'index.html');await teacher.waitForFunction(()=>window.TeacherTilesPresentations&&window.TeacherTilesBoardSessions);await teacher.evaluate(()=>{document.getElementById('teachertiles-intro')?.remove();document.getElementById('profile-modal').hidden=true;window.readClassRosters=()=>[{id:'class',name:'Owls',logo:'🦉',students:['Alice']}];TeacherTilesClassConnectUI.ensureLink=async()=>({active:true});TeacherTilesBoard.load(TeacherTilesBoard.blank());Object.assign(boardCamera,{x:0,y:0,scale:1});applyBoardCamera();const m=createModule('presentation',500,150,{record:false});m._boardSetState({presentationId:'lesson'});});
  const tile=teacher.locator('.presentation-module');
  await teacher.waitForFunction(()=>document.querySelector('.presentation-tile-count')?.textContent==='1 / 3');
- await teacher.evaluate(()=>{TeacherTilesAccount.state.subscriptionActive=false;window.dispatchEvent(new Event('teachertiles:accountchange'));});
- await tile.locator('.halloween-locked').click();
- const gate=teacher.locator('.halloween-subscription-dialog');
- await gate.getByRole('heading',{name:'Subscription Required'}).waitFor();
- await gate.getByRole('button',{name:'Back'}).click();
- await teacher.evaluate(()=>TeacherTilesConnectAccess.requireAccess());
+ // Basic users can place and play a presentation. Only the live session is gated.
+ assert.equal(await tile.locator('.halloween-locked').count(),0);
+ await tile.hover();
+ await tile.locator('[data-player=next]').click();
+ assert.equal(await tile.locator('.presentation-tile-count').textContent(),'2 / 3');
+ await tile.locator('[data-player=previous]').click();
+ assert.equal(await tile.locator('.presentation-tile-count').textContent(),'1 / 3');
+ await tile.getByRole('button',{name:'ClassConnect presentation',exact:true}).click();
  const paywall=teacher.locator('.halloween-subscription-dialog');
  await paywall.getByText('ClassConnect is for subscribers only at this time. This is subject to change in the future!',{exact:true}).waitFor();
  await paywall.getByRole('button',{name:'Back'}).click();
