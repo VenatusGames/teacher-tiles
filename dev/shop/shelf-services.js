@@ -72,6 +72,10 @@ function applyMaterialThemeArtwork(){
   }
 }
 
+function usesDarkThemeUI(next){
+  return window.TeacherTilesMotionScenes.choices.some(v=>v.id===next&&v.dark)||["autumn-forest","feast","leaves","webbed", "haunted-house", "fireplace", "campfire", "fireflies", "beach", "christmas-tree"].includes(next)||next==='outer-space'||next==='frosted-window'||next==='underwater-ocean'||next==='rainy-window'||next==='dark'||next.startsWith('deep-')||next.startsWith('programmer-')||next.startsWith('cosmos-')||next.startsWith('metal-');
+}
+
 function applyTeacherTheme(theme,{persist=true,presentation=false}={}){
   const requested=TEACHERTILES_THEMES.has(theme)?theme:'light';
   let next=themeChoiceIsOwned(requested)?requested:'light';if(!presentation)activeBoardTheme=next;if(document.body.classList.contains('boards-screen-open'))next='light';
@@ -80,7 +84,7 @@ function applyTeacherTheme(theme,{persist=true,presentation=false}={}){
   else if(next==='gray')document.body.classList.add('theme-gray');
   else if(next!=='light')document.body.classList.add(`theme-${next}`);
   document.body.dataset.theme=next;
-  const darkTheme=window.TeacherTilesMotionScenes.choices.some(v=>v.id===next&&v.dark)||["autumn-forest","feast","leaves","webbed", "haunted-house", "fireplace", "campfire", "fireflies", "beach", "christmas-tree"].includes(next)||next==='outer-space'||next==='frosted-window'||next==='underwater-ocean'||next==='rainy-window'||next==='dark'||next.startsWith('deep-')||next.startsWith('programmer-')||next.startsWith('cosmos-')||next.startsWith('metal-');
+  const darkTheme=usesDarkThemeUI(next);
   if(darkTheme&&next!=='dark')document.body.classList.add('dark');
   document.documentElement.style.colorScheme=darkTheme?'dark':'light';
   applyMaterialThemeArtwork(next);
@@ -542,7 +546,7 @@ function setupCollectionShelf(){
   syncCollectionOwnership();
   syncCosmeticEntitlements();
   renderCursorShelf();
-  themePicker=window.createThemePicker({panel:themePanel,packs,owns:ownsCosmetic,entitlement:shelfEntitlement,requestAccess:requireCosmetic,apply:applyTeacherTheme,crown:markSubscriptionAccess});
+  themePicker=window.createThemePicker({panel:themePanel,packs,usesDarkThemeUI,owns:ownsCosmetic,entitlement:shelfEntitlement,requestAccess:requireCosmetic,apply:applyTeacherTheme,crown:markSubscriptionAccess});
   stickerPicker=window.createStickerPicker({panel:stickerPanel,packs:stickerPacks,search:stickerSearch,clear:stickerSearchClear,status:stickerSearchStatus,shell:shelfShell,bindDrag:setupShelfStickerDrag,owns:ownsCosmetic,require:requireCosmetic,entitlement:shelfEntitlement,place:createStickerModule});
   shelf.inert=true;
 }

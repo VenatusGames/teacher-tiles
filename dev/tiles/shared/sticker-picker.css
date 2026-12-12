@@ -64,6 +64,9 @@
 .sticker-picker-art i:nth-child(2),.sticker-picker-art i:only-child{position:relative;z-index:1;font-size:40px;width:40px;transform:translateY(-3px)}
 .sticker-picker-art i.letter{font-family:Inter,system-ui,sans-serif;font-weight:800;color:#3578df}
 .sticker-picker-art img{display:block;width:125%;height:100%;min-width:0;object-fit:contain;place-self:center}
+.sticker-picker-section+.sticker-picker-section{margin-top:20px}
+.sticker-picker-section h3{display:flex;align-items:center;gap:12px;margin:0 0 10px;color:var(--text);font-size:14px;font-weight:700;letter-spacing:-.025em}
+.sticker-picker-section h3::after{content:'';flex:1;height:1px;background:var(--border)}
 .sticker-picker-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
 .sticker-picker-recent .sticker-picker-grid{margin-top:10px;grid-template-columns:repeat(6,minmax(0,1fr))}
 .sticker-picker-cell{position:relative;min-width:0;aspect-ratio:1;border-radius:14px;background:color-mix(in srgb,var(--surface-soft) 60%,var(--surface-solid));border:1px solid color-mix(in srgb,var(--border) 50%,transparent)}
