@@ -1,0 +1,161 @@
+/* Support uses the same surfaces, sizing and theme tokens as the menu. */
+.support-desk, .ticket-thread--user {
+  --desk-blue: #316de4;
+  --desk-ink: color-mix(in srgb, var(--desk-blue) 71%, var(--text));
+  --desk-secondary: color-mix(in srgb, var(--muted) 72%, var(--text));
+  --desk-edge: 0 4px 0 color-mix(in srgb, var(--border) 64%, transparent);
+  --desk-tint: color-mix(in srgb, var(--desk-blue) 8%, var(--surface-solid));
+}
+#settings-modal .support-desk { max-width: 960px; container-type: inline-size }
+.support-desk [hidden] { display: none !important }
+.support-desk svg {
+  box-sizing: border-box; flex: none; width: 19px; height: 19px; fill: none;
+  stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+}
+.support-desk button, #support-my-tickets button, .ticket-thread--user button {
+  display: inline-flex; justify-content: center; align-items: center; gap: 9px;
+  border: 1px solid var(--border); color: var(--text); border-radius: 13px;
+  background: var(--surface-solid); font: inherit; font-size: 14px; font-weight: 700;
+  padding: 10px 15px; cursor: pointer; transition: background .16s, border-color .16s, transform .16s;
+}
+.support-desk button:hover, #support-my-tickets button:hover, .ticket-thread--user button:hover {
+  border-color: var(--desk-blue); background: var(--desk-tint);
+}
+.support-desk button:disabled, #support-my-tickets button:disabled { opacity: .55; cursor: wait }
+.support-desk :is(button,input,textarea,select):focus-visible, .ticket-thread--user :focus-visible {
+  outline: 3px solid color-mix(in srgb,var(--desk-blue) 45%,transparent); outline-offset: 2px;
+}
+.desk-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px }
+.support-desk .desk-tabs button {
+  justify-content: start; text-align: left; padding: 18px 20px; gap: 14px;
+  font-size: 19px; font-weight: 800; letter-spacing: -.035em;
+  border-radius: 21px; box-shadow: var(--desk-edge); line-height: 1.3;
+}
+.desk-tabs button[data-support-tab=tickets] { --desk-blue: #098775; --desk-tint: color-mix(in srgb,var(--desk-blue) 8%,var(--surface-solid)) }
+.support-desk .desk-tabs [aria-pressed=true] {
+  border-color: var(--desk-blue);
+  box-shadow: inset 0 0 0 1px var(--desk-blue), 0 4px 0 color-mix(in srgb,var(--desk-blue) 28%, transparent);
+}
+.desk-tabs button svg {
+  width: 48px; height: 48px; padding: 11px; border-radius: 16px;
+  background: color-mix(in srgb, var(--desk-blue) 12%, transparent);
+  color: color-mix(in srgb,var(--desk-blue) 87%,var(--text));
+}
+.desk-tabs [aria-pressed=true] svg { background: var(--desk-blue); color: white }
+.desk-tabs small { display: block; font-size: 13px; font-weight: 500; letter-spacing: 0; margin-top: 3px; color: var(--desk-secondary) }
+.desk-tabs b, .desk-new { background: var(--desk-blue); color: white; padding: 4px 9px; font-size: 13px; border-radius: 20px; margin-left: auto }
+.desk-card {
+  background: var(--surface-solid); border-radius: 22px; border: 1px solid var(--border);
+  box-shadow: var(--desk-edge); padding: clamp(16px,3cqw,28px);
+}
+.desk-card h2 { font-size: clamp(21px,3cqw,26px); letter-spacing: -.04em; margin: 0 0 22px }
+#bug-report-form { display: grid; gap: 20px 16px; grid-template-columns: minmax(0, .95fr) minmax(0, 1.65fr) }
+#bug-report-form label { display: grid; gap: 8px; min-width: 0; font-size: 14px; font-weight: 750 }
+.desk-message,.desk-hint,.desk-actions { grid-column: 1/-1 }
+#bug-report-form :is(input,select,textarea), .desk-tools input, .ticket-thread--user textarea {
+  box-sizing: border-box; background: var(--surface-soft); color: var(--text);
+  font: inherit; font-weight: 450; font-size: 15px; padding: 12px 14px; min-height: 46px;
+  border: 1px solid var(--border); border-radius: 13px; width: 100%; min-width: 0;
+}
+#bug-report-form textarea { resize: vertical; min-height: clamp(135px,21dvh,250px); line-height: 1.5 }
+.support-desk :is(input,textarea)::placeholder, .ticket-thread--user textarea::placeholder { color: var(--muted) }
+.desk-hint,.desk-actions,.desk-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.desk-hint { margin-top: -11px; font-size: 13px; color: var(--desk-secondary); flex-wrap: wrap; gap: 6px }
+.desk-actions { border-top: 1px solid var(--border); padding-top: 18px; font-size: 14px }
+.desk-actions [role=status] { line-height: 1.6; overflow-wrap: anywhere }
+.desk-actions [role=status] button { color: var(--desk-ink); margin-inline-start: 8px; padding: 6px 10px }
+.desk-actions button[type=submit],.ticket-thread--user button[type=submit] {
+  background: var(--desk-blue); color: white; border-color: #235eca; min-height: 44px; padding-inline: 20px;
+  box-shadow: 0 3px 0 #2051b3; flex: none; font-size: 15px;
+}
+.desk-actions button[type=submit]:hover,.ticket-thread--user button[type=submit]:hover { background: #245dce }
+.desk-tools label { position: relative; flex: 1 }
+.desk-tools label svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted) }
+.desk-tools input { padding-inline-start: 43px }
+#support-my-tickets #desk-refresh { width: 46px; height: 46px; padding: 0 }
+.desk-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px }
+#support-my-tickets .desk-filters button { padding: 7px 11px; gap: 7px; border-radius: 20px; font-size: 13px }
+.desk-filters span { font-variant-numeric: tabular-nums; font-size: 12px; opacity: .85 }
+#support-my-tickets .desk-filters [aria-pressed=true] { color: white; background: var(--desk-blue); border-color: var(--desk-blue) }
+.desk-notice { font-size: 13px; color: var(--desk-secondary); margin-bottom: 12px }
+.desk-notice[data-error=true] { color: color-mix(in srgb,#e54646 74%,var(--text)) }
+.desk-results { display: grid; gap: 10px }
+#support-my-tickets .desk-ticket {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; text-align: left;
+  padding: 16px 18px; border-radius: 16px; gap: 16px; background: var(--surface-soft);
+}
+#support-my-tickets .desk-ticket:has(.desk-new) { background: var(--desk-tint); border-color: color-mix(in srgb,var(--desk-blue) 40%,transparent) }
+.desk-copy,.desk-detail { display: grid; gap: 6px; min-width: 0 }
+.desk-copy strong,.desk-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.desk-copy strong { font-size: 17px; letter-spacing: -.025em }
+.desk-new { display: inline-block; font-size: 11px; vertical-align: 2px; margin-right: 8px; letter-spacing: 0; padding: 2px 7px }
+.desk-preview { font-size: 14px; font-weight: 500 }
+.desk-detail { justify-items: end; gap: 10px }
+.desk-copy small,.desk-detail time { color: var(--desk-secondary); font-size: 12px; font-weight: 550 }
+.desk-empty { display: grid; justify-items: center; padding: 36px 0; text-align: center; gap: 12px; color: var(--desk-secondary) }
+.desk-empty strong { font-size: 20px; color: var(--text) }
+#support-my-tickets #desk-more { margin: 16px auto 0; display: flex }
+@container (max-width: 590px) {
+  .desk-tabs { gap: 10px; margin-bottom: 16px }
+  .support-desk .desk-tabs button { padding: 13px 8px; gap: 7px; font-size: 15px; justify-content: center; border-radius: 16px }
+  .desk-tabs small { display: none }
+  .desk-tabs button svg { width: 30px; height: 30px; padding: 6px; border-radius: 10px }
+  .desk-tabs b { margin: 0; font-size: 11px; padding: 3px 6px }
+  #bug-report-form { grid-template-columns: minmax(0,1fr); gap: 16px }
+  .desk-actions { flex-direction: column; align-items: stretch }
+  .desk-actions [role=status]:empty { display: none }
+  #support-my-tickets .desk-ticket { grid-template-columns: minmax(0,1fr); gap: 10px; padding: 13px }
+  .desk-detail { display: flex; justify-content: space-between; align-items: center }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .support-desk .desk-tabs button:hover, .desk-actions [type=submit]:hover { transform: translateY(-2px) }
+  .desk-card { animation: menu-page-in .18s ease-out }
+}
+
+@container (max-width: 450px) {
+  .desk-filters { display: grid; grid-template-columns: 1fr 1fr }
+  #support-my-tickets .desk-filters button { padding-inline: 5px }
+}
+.ticket-thread--user[open] {
+  display: flex; flex-direction: column; width: min(700px,94vw); max-height: 90dvh; padding: 0;
+  border-color: var(--border); border-radius: 24px;
+}
+.ticket-thread--user header { gap: 10px; padding: 20px 22px 0 }
+.ticket-thread--user h2 {
+  flex: 1; font-size: 21px; overflow-wrap: anywhere; letter-spacing: -.035em;
+  max-height: 15dvh; overflow: auto; line-height: 1.25;
+}
+.ticket-thread--user .ticket-thread-close { width: 36px; height: 36px; font-size: 23px; font-weight: 500 }
+.ticket-thread--user .ticket-thread-meta {
+  margin: 0; color: var(--desk-secondary); padding: 10px 22px 16px; font-size: 13px; gap: 9px;
+}
+.ticket-thread--user .ticket-thread-meta span:last-child { margin-left: auto; font-weight: 700 }
+.ticket-thread-history {
+  min-height: 110px; overflow: auto; overflow-anchor: none; overscroll-behavior: contain; scrollbar-width: thin;
+  background: var(--surface-soft); padding: 18px 22px; border-block: 1px solid var(--border);
+}
+.ticket-thread-history article {
+  width: fit-content; min-width: min(180px,100%); max-width: 90%; box-sizing: border-box; padding: 12px 16px;
+  border: 1px solid var(--border); border-radius: 16px 16px 4px 16px;
+  margin: 0 0 0 auto; background: var(--surface-solid); font-size: 15px;
+}
+.ticket-thread-history small { color: var(--desk-secondary); font-weight: 650 }
+.ticket-thread-history .ticket-thread-entry { margin-top: 14px }
+.ticket-thread-history .ticket-thread-entry[data-role=developer] {
+  margin-left: 0; background: var(--desk-tint); border-color: color-mix(in srgb,var(--desk-blue) 24%,transparent);
+  border-radius: 16px 16px 16px 4px;
+}
+.ticket-thread-history [data-role=developer] small { color: var(--desk-ink) }
+.ticket-thread-history .ticket-thread-change { color: var(--desk-secondary); border-color: var(--border); font-weight: 650 }
+.ticket-thread-history .ticket-thread-tools { justify-content: center }
+.ticket-thread-history .ticket-thread-tools button { margin-top: 14px; font-size: 13px }
+.ticket-thread--user form { flex: none; padding: 16px 22px 20px; margin: 0; align-items: center }
+.ticket-thread--user textarea { order: -1; resize: vertical; max-height: 23dvh; line-height: 1.4 }
+.ticket-thread--user [role=status] { flex: 1 1 145px; margin: 0; font-size: 13px; color: var(--desk-secondary) }
+.ticket-thread--user [role=status]:empty { display: none }
+@media(max-width: 550px){
+  .ticket-thread--user :is(header,form,.ticket-thread-meta,.ticket-thread-history) { padding-inline: 14px }
+  .ticket-thread--user header { padding-top: 14px }
+  .ticket-thread--user h2 { font-size: 18px }
+  .ticket-thread-history article { max-width: 97% }
+}

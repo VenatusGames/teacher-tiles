@@ -771,9 +771,10 @@ function applyMenuTileAccess(item,metadata){
   const featured=metadata?.featured??(item.dataset.featuredDefault==='true');
   const premium=metadata?.premium??!item.dataset.basicOrder;
   const locked=premium&&!featured;
-  const changed=item.dataset.subscriberOnly!==String(locked)||item.dataset.featured!==String(featured);
+  const changed=item.dataset.premium!==String(premium)||item.dataset.subscriberOnly!==String(locked)||item.dataset.featured!==String(featured);
   item.dataset.subscriberOnly=String(locked);
   item.dataset.featured=String(featured);
+  item.dataset.premium=String(premium);
   let crown=item.querySelector('.holiday-subscriber-crown');
   if(!premium||window.ClassConnectPolicy)crown?.remove();
   else{
