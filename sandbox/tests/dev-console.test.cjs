@@ -57,6 +57,18 @@ const root=path.resolve(__dirname,'../..');
       assert.deepEqual(balances,[expected,expected.toLocaleString(),expected.toLocaleString()]);
     }
     await loadBoard();
+    const homepage=panel.getByRole('link',{name:'Preview Dev Homepage'});
+    assert.equal(await homepage.getAttribute('href'),'./home.html');
+    assert.equal(await homepage.getAttribute('target'),'_blank');
+    assert(await homepage.evaluate(link=>link.previousElementSibling.matches('.sandbox-portal-return')));
+    // The preview opens a new tab. Keep its requests within this fixture.
+    await page.context().route('**/*',route=>route.request().url()==='https://tiles.test/home.html'
+      ? route.fulfill({path:path.join(root,'home-site/index.html')}) : route.abort());
+    const [preview]=await Promise.all([page.waitForEvent('popup'),homepage.click()]);
+    await preview.waitForURL('https://tiles.test/home.html',{waitUntil:'domcontentloaded'});
+    assert(await preview.locator('.hero-brand-art').count());
+    assert(await panel.isVisible());
+    await preview.close();
     await balance(2710);
     await page.click('#sandbox-reset-coins');
     await balance(0);
@@ -89,7 +101,11 @@ const root=path.resolve(__dirname,'../..');
     for(const [width,height] of [[390,750],[320,540],[780,380]]){
       await page.setViewportSize({width,height});
       assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-      await panel.locator('.sandbox-portal-return').scrollIntoViewIfNeeded();
+      await homepage.scrollIntoViewIfNeeded();
+      const portalBox=await panel.locator('.sandbox-portal-return').boundingBox();
+      const homepageBox=await homepage.boundingBox();
+      assert(homepageBox.y>=portalBox.y+portalBox.height);
+      assert.equal(homepageBox.width,portalBox.width);
     }
     await page.click('.sandbox-dev-console__close');
     await page.setViewportSize({width:1280,height:900});

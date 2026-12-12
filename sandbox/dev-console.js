@@ -14,7 +14,7 @@ if(window.TeacherTilesAdminAccess?.required&&window.TeacherTilesAdminAccess.deve
   const stylesheet=document.createElement('link');
   stylesheet.rel='stylesheet';
   const stylesheetUrl=new URL('./dev-console.css',import.meta.url);
-  stylesheetUrl.searchParams.set('v','20261211-wallet');
+  stylesheetUrl.searchParams.set('v','20261211-home-preview');
   stylesheet.href=stylesheetUrl.href;
   document.head.appendChild(stylesheet);
   document.body.classList.add('sandbox-mode');
@@ -90,7 +90,12 @@ if(window.TeacherTilesAdminAccess?.required&&window.TeacherTilesAdminAccess.deve
         </div>
         <div id="sandbox-dev-console-status" role="status" aria-live="polite"></div>
       </div>
-      <footer><a href="./" class="sandbox-portal-return">${icon('M20 12H4m7-7-7 7 7 7')}Developer Portal</a></footer>
+      <footer>
+        <a href="./" class="sandbox-portal-return">${icon('M20 12H4m7-7-7 7 7 7')}Developer Portal</a>
+        <a href="./home.html" target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+          ${icon('M3 10l9-7 9 7M5 9v12h5v-7h4v7h5V9')}Preview Dev Homepage
+        </a>
+      </footer>
     </div>`;
   document.body.appendChild(consoleRoot);
   const coinsToggle=consoleRoot.querySelector('#sandbox-unlimited-coins');
