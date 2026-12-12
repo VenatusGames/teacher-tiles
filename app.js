@@ -1982,7 +1982,7 @@ window.addEventListener('teachertiles:collectionpreferences',()=>{
 });
 
 // Keep the original catalog elements, including those currently hidden or cloned.
-window.TeacherTilesTileMenu = {element:menu, items:menuItems, applyAccess:applyMenuTileAccess, available:menuItemAvailable, refresh(){applyMenuView();}};
+window.TeacherTilesTileMenu = {element:menu, items:menuItems, applyAccess:applyMenuTileAccess, hasSubscription:menuHasSubscription, available:menuItemAvailable, refresh(){applyMenuView();}};
 
 // Shared native tile appearance and settings initialization for board and slide hosts.
 function setupTilePresentationControls(m,type){

@@ -49,7 +49,7 @@
 .tile-filter-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px;padding-bottom:3px}
 .tile-filter-grades{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tile-filter-options button{min-height:40px;padding:7px 4px;box-shadow:0 2px 0 var(--border)}
-.tile-filter-options [data-sort]:last-child{grid-column:1/-1}
+.tile-filter-options [data-sort="favorites"]:has(+ [data-sort="free"][hidden]){grid-column:1/-1}
 .tile-filter-panel button:enabled:hover{background:var(--surface-soft)}
 .tile-filter-options button[aria-pressed=true]{
   background:color-mix(in srgb,var(--surface-solid) 92%,var(--text));border-color:currentColor;box-shadow:none;
