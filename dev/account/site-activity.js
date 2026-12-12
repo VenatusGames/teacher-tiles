@@ -27,9 +27,9 @@ export function quietTracker(onSecond) {
 }
 
 // One lightweight activity update per account per five minutes, shared across tabs.
-export function startSiteActivity(getUser,call) {
+export function startSiteActivity(getUser,call,profile) {
   let pending=false;
-  const queue = 'indexedDB' in window ? import('./tile-usage-queue.js?v=20261211-periods').catch(()=>null) : Promise.resolve(null);
+  const queue = 'indexedDB' in window ? import('./tile-usage-queue.js?v=20261211-placements').catch(()=>null) : Promise.resolve(null);
   const track=(action,boardId,createdAt)=>{
     const uid=getUser()?.uid;
     if(!uid || window.ClassConnectPolicy || document.hidden)return;
@@ -49,6 +49,67 @@ export function startSiteActivity(getUser,call) {
   };
   window.TeacherTilesPbisAward = award;
   window.TeacherTilesQuietSample = listen;
+  let milestoneTimer;
+  let importedUid;
+  function importHistory() {
+    const uid = getUser()?.uid;
+    if (!uid || uid === importedUid || window.ClassConnectPolicy) return;
+    importedUid = uid;
+    queue.then(store => store?.importMenuHistory(uid)).catch(() => { importedUid = null; });
+  }
+  window.addEventListener('teachertiles:authchange', importHistory);
+  importHistory();
+  const place = (tiles, stickers) => {
+    const uid = getUser()?.uid;
+    if (!uid || window.ClassConnectPolicy) return;
+    importHistory();
+    queue.then(async store => {
+      const counts = await store?.recordProfilePlacement(uid, tiles, stickers);
+      const saved = profile?.totals(uid);
+      if (!counts || !saved || uid !== getUser()?.uid) return;
+      if ((saved.tiles < 100 && saved.tiles + counts.tiles >= 100) ||
+          (saved.stickers < 1000 && saved.stickers + counts.stickers >= 1000)) {
+        clearTimeout(milestoneTimer);
+        milestoneTimer = setTimeout(() => flush(uid).catch(() => {}), 300);
+      }
+    }).catch(() => {});
+  };
+  window.TeacherTilesPlacement = place;
+
+  // Share an in-flight check-in with the dialog. Only send an extra request
+  // when there are unsynced additions at a milestone or when viewing the profile.
+  let sending;
+  async function sendActivity(uid, heartbeat) {
+    const store = await queue;
+    let batch, additions;
+    try {
+      additions = await store?.pendingProfilePlacements(uid);
+      if (heartbeat) batch = await store?.pendingPlacements(uid);
+    } catch {}
+    if ((!heartbeat && !additions) || getUser()?.uid !== uid) return;
+    const data = {};
+    if (batch) data.placements = batch;
+    if (additions) data.profilePlacements = additions;
+    const result = await call('recordSiteActivity', data);
+    const response = result?.data;
+    if (response?.profileTotals && getUser()?.uid === uid) profile?.update(uid, response);
+    if (batch && response) await store.finishPlacementBatch(uid, batch.id, response);
+    if (additions) {
+      if (response?.profileAck !== additions.id) throw new Error('Placement sync pending');
+      await store.finishProfilePlacements(uid, additions.id);
+    }
+    return !!additions;
+  }
+  function flush(uid, heartbeat = false) {
+    const next = async () => {
+      const sent = await sendActivity(uid, heartbeat);
+      // Include any additions queued behind an earlier failed attempt.
+      if (sent && !heartbeat) await sendActivity(uid, false);
+    };
+    sending = (sending || Promise.resolve()).then(next, next);
+    return sending;
+  }
+  profile?.connect(flush);
   const tick=async()=>{
     const user=getUser();if(!user||document.hidden||pending)return;
     const store=await queue;
@@ -66,12 +127,7 @@ export function startSiteActivity(getUser,call) {
       if(Date.now()-last<300000)return;
       // Reserve the interval before sending, including failures, to avoid retry storms.
       try{localStorage.setItem(key,String(Date.now()))}catch{}
-      let batch;
-      try { batch = await store?.pendingPlacements(user.uid); } catch {}
-      try {
-        const result = await call('recordSiteActivity',batch ? {placements:batch} : {});
-        if (batch && result?.data) await store.finishPlacementBatch(user.uid,batch.id,result.data);
-      } catch {}
+      try { await flush(user.uid, true); } catch {}
     };
     pending=true;
     try{if(navigator.locks)await navigator.locks.request(key,{ifAvailable:true},lock=>lock?send():undefined);else await send();}finally{pending=false;}
@@ -81,6 +137,9 @@ export function startSiteActivity(getUser,call) {
   window.addEventListener('teachertiles:authchange',tick);
   void tick();
   return ()=>{
+    window.removeEventListener('teachertiles:authchange', importHistory);
+    clearTimeout(milestoneTimer);
+    if(window.TeacherTilesPlacement===place)delete window.TeacherTilesPlacement;
     if(window.TeacherTilesImpact===track)delete window.TeacherTilesImpact;
     if(window.TeacherTilesPbisAward===award)delete window.TeacherTilesPbisAward;
     if(window.TeacherTilesQuietSample===listen)delete window.TeacherTilesQuietSample;

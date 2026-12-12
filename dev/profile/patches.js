@@ -1,4 +1,4 @@
-import {newPatches, manualPatchIds, getPatchName} from './patch-catalog.js?v=20261105-patch-names';
+import {newPatches, manualPatchIds, getPatchName} from './patch-catalog.js?v=20261212-beloved';
 const grid = document.querySelector('.profile-badge-grid');
 const tabs = document.querySelector('.profile-patch-tabs');
 
@@ -6,13 +6,13 @@ const plannedPatches = [
   ...newPatches,
   {
     id: 'template-creator',
-    comingSoon: true,
+    comingSoon: false,
     requirement: 'Upload your first template!',
     icon: '<svg viewBox="0 0 48 48"><path d="M12 7h17l7 7v27H12V7Z"/><path d="M29 7v8h7M24 33V20M18.5 25.5 24 20l5.5 5.5"/></svg>'
   },
   {
     id: 'template-artist',
-    comingSoon: true,
+    comingSoon: false,
     requirement: 'Create and Upload 10 Templates!',
     icon: '<svg viewBox="0 0 48 48"><path d="M24 7C14.6 7 7 13.9 7 22.3 7 31.5 14.6 39 24 39h3.6c2.7 0 3.8-3.3 1.7-4.9-1.8-1.4-.8-4.2 1.5-4.2h3.1c4.4 0 7.1-3.4 7.1-7.7C41 13.8 33.4 7 24 7Z"/><path d="M16 19h.1M22 14h.1M29 16h.1M14 26h.1"/></svg>'
   }
@@ -42,10 +42,6 @@ ensurePlannedPatches();
 
 if (grid && tabs && grid.dataset.patchInspectorInitialized !== 'true') {
   grid.dataset.patchInspectorInitialized = 'true';
-  for (const id of ['stickerer', 'tile-layer', 'template-creator', 'template-artist']) {
-    grid.querySelector(`.profile-badge--${id}`)?.classList.add('profile-badge--coming-soon');
-  }
-
   if (!document.getElementById('template-patch-styles')) {
     const style = document.createElement('style');
     style.id = 'template-patch-styles';

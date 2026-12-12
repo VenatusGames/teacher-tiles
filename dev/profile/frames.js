@@ -1,9 +1,13 @@
+import {setupProfilePhoto} from './photo.js?v=20261211-photo';
+
 (() => {
   const frames=window.TeacherTilesProfileFrames,card=document.querySelector('.profile-account-card');
   if(!frames||!card)return;
   const button=document.createElement('button');button.type='button';button.className='profile-frames-button';button.title='Profile Frames';button.setAttribute('aria-label','Choose Profile Frame');button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');
   button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="13" height="13" rx="3"/><path d="M8 20h9a3 3 0 0 0 3-3V8"/><rect x="8" y="8" width="5" height="5" rx="1"/></svg>';card.append(button);
   let uid='',sdk,db,selected='',loading=false,saving=false,generation=0,lastRead=0,closeDrawer=null,message='';
+  const appearanceRef=()=>sdk.doc(db,'users',uid,'private','profileAppearance');
+  const photo=setupProfilePhoto(value=>sdk.setDoc(appearanceRef(),{picture:value||sdk.deleteField()},{merge:true}));
   const cacheKey=id=>'teachertiles.profile-frame.v1.'+id;
   const normalize=id=>frames.find(id)?id:'';
   const account=()=>window.TeacherTilesAccount?.state;
@@ -12,11 +16,21 @@
   function render(){frames.decorate(card,uid?equipped():'');button.disabled=!uid||loading||saving;}
   async function read(){
     if(!uid||loading||saving)return;const token=generation,user=uid;loading=true;render();
-    try{const doc=await sdk.getDoc(sdk.doc(db,'users',user,'private','profileAppearance'));if(token!==generation)return;selected=normalize(doc.exists()?doc.data().frameId:'');try{localStorage.setItem(cacheKey(user),selected);}catch{}message='';lastRead=Date.now();}
+    const revision=photo.revision;
+    try{
+      const doc=await sdk.getDoc(appearanceRef());
+      if(token!==generation)return;
+      const data=doc.exists()?doc.data():{};
+      selected=normalize(data.frameId);
+      photo.restore(data.picture,revision);
+      try{localStorage.setItem(cacheKey(user),selected);}catch{}
+      message='';lastRead=Date.now();
+    }
     catch{if(token===generation)message='Using your saved frame. Changes will sync when your connection is available.';}
     finally{if(token===generation){loading=false;render();}}
   }
-  function setUser(id,firestore,database){
+  function setUser(id,firestore,database,defaultPhoto){
+    photo.setUser(id,defaultPhoto);
     if(id===uid)return;generation++;closeDrawer?.();uid=id||'';sdk=firestore;db=database;loading=saving=false;message='';lastRead=0;
     selected='';if(uid)try{selected=normalize(localStorage.getItem(cacheKey(uid)));}catch{}
     render();if(uid)void read();
@@ -24,7 +38,7 @@
   async function equip(id,status){
     if(saving||loading||!uid||!accessible(frames.find(id)))return;
     const token=generation,user=uid;const previous=selected;saving=true;selected=id;render();status.textContent='Saving frame…';
-    try{await sdk.setDoc(sdk.doc(db,'users',user,'private','profileAppearance'),{frameId:id},{merge:true});if(token!==generation)return;try{localStorage.setItem(cacheKey(user),id);}catch{}lastRead=Date.now();closeDrawer?.(true);}
+    try{await sdk.setDoc(appearanceRef(),{frameId:id},{merge:true});if(token!==generation)return;try{localStorage.setItem(cacheKey(user),id);}catch{}lastRead=Date.now();closeDrawer?.(true);}
     catch{if(token===generation){selected=previous;status.textContent='Could not save your frame. Check your connection and try again.';}}
     finally{if(token===generation){saving=false;render();}}
   }

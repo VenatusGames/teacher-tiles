@@ -12,9 +12,10 @@ import {setupNickname} from './profile/nickname.js?v=20260926-edit';
 import {setupBugReports} from './support/tickets.js?v=20261211-inbox';
 import {previewThemeClass,layoutBoardPreviewObjects,createMiniObject,createBoardPreview} from './boards/preview.js?v=20261202-meter-layout';
 import {createTemplateLibrary} from './templates/ui.js?v=20261202-meter-layout';
-import {syncAwardedPatches} from './profile/awards.js?v=20261105-patch-names';
+import {syncAwardedPatches} from './profile/awards.js?v=20261212-artist';
 import {setupImpactSurvey} from './account/impact-survey.js?v=20261211-gallery';
-import {startSiteActivity} from './account/site-activity.js?v=20261211-periods';
+import {startSiteActivity} from './account/site-activity.js?v=20261211-placements';
+import {setupProfileStats} from './profile/stats.js?v=20261212-artist';
 import { firebaseConfig } from './firebase-config.js';
 
 
@@ -787,8 +788,13 @@ function publishShopAccount(patch = {}) {
 async function callShopFunction(name, data = {}) {
   if (!currentUser) throw new Error("Sign in to use the TeacherTiles shop.");
   if (!cloudFunctions || !functionsSdk) throw new Error("The TeacherTiles shop is still loading. Try again in a moment.");
+  const uid = currentUser.uid;
   const callable = functionsSdk.httpsCallable(cloudFunctions, name, name==='boardTemplates'&&data.action==='submit'?{timeout:300000}:{});
-  return (await callable(data)).data || {};
+  const result = (await callable(data)).data || {};
+  if (name === 'boardTemplates' && (data.action === 'submit' || data.action === 'delete')) {
+    profileStats.applyTemplateAwards(uid, result);
+  }
+  return result;
 }
 
 const subscriberCoinNotice=createSubscriberCoinNotice({call:callShopFunction,getUid:()=>currentUser?.uid||"",canShow:()=>!boardLoading});
@@ -805,6 +811,13 @@ async function refreshShopAccount() {
   try {
     const account = await callShopFunction("getShopAccount");shopAccessCheckedAt=Date.now();
     if (currentUser?.uid === uid) {
+      // A placement or template like can unlock a patch while this read is in flight.
+      // Explicit manual revocations from the server always take precedence.
+      const patchAwards = {...account.patchAwards};
+      for (const id of ['tile-layer', 'stickerer', 'beloved', 'template-creator', 'template-artist']) {
+        const award = shopAccountState.patchAwards[id];
+        if (award?.awardedAt && !patchAwards[id]) patchAwards[id] = award;
+      }
       publishShopAccount({
         ready: true,
         loading: false,
@@ -813,12 +826,13 @@ async function refreshShopAccount() {
         impactSurveyWeek: account.impactSurveyWeek,
         coinBalance: account.coinBalance,
         ownedProductIds: account.ownedProductIds,
-        patchAwards: account.patchAwards || {},
+        patchAwards,
         patchCatalog: account.patchCatalog || {},
         subscriptionActive: Boolean(account.subscriptionActive),
         subscriptionOverride: Boolean(account.subscriptionOverride),
         districtPremium: Boolean(account.districtPremium)
       });
+      if (account.profileTotals) profileStats.update(uid, account);
       subscriberCoinNotice.update(uid,account.subscriptionCoinNotice,account.coinBalance);
     }
     return account;
@@ -3889,7 +3903,11 @@ async function renderUser(user) {
   if(currentUser?.uid!==user?.uid){lockedCosmeticBoard=null;shopAccessCheckedAt=0;shopAccessRequest=null;Object.assign(shopAccountState,{ready:false,accessVerified:false,impactSurveyWeek:null,patchAwards:{},patchCatalog:{},ownedProductIds:[],subscriptionActive:false,subscriptionOverride:false,districtPremium:false});document.getElementById('workspace').inert=false;document.querySelectorAll('.board-access-dialog').forEach(d=>d.close());}
   window.TeacherTilesCollectionPreferences?.setUser(user?.uid||'',firestoreSdk,db);
   subscriberCoinNotice.reset(user?.uid||"");
-  currentUser = user || null;window.TeacherTilesProfileFrames?.setUser(user?.uid||'',firestoreSdk,db);if(!user)window.TeacherTilesTheme?.hideBoard();
+  currentUser = user || null;
+  if(!user){
+    window.TeacherTilesProfileFrames?.setUser('',firestoreSdk,db);
+    window.TeacherTilesTheme?.hideBoard();
+  }
   window.dispatchEvent(new CustomEvent("teachertiles:authchange", { detail: { userId: currentUser?.uid || "" } }));
   if (!user && previousUser?.uid) {
     try {
@@ -3941,9 +3959,10 @@ async function renderUser(user) {
     profileDisplayName.textContent = name;
     profileEmail.textContent = user.email || "Google account";
     profileAvatar.src = photo;
-    profileAvatar.alt = `${name}'s Google profile picture`;
+    profileAvatar.alt = `${name}'s profile picture`;
     launchAvatar.src = photo;
     launchAvatar.hidden = false;
+    window.TeacherTilesProfileFrames?.setUser(user.uid,firestoreSdk,db,photo);
     toggle.classList.add("is-signed-in");
     toggle.setAttribute("aria-label", "Open Profile & Tools");
     boardsToggle?.setAttribute("aria-label", "Open boards");
@@ -4136,7 +4155,7 @@ async function initializeFirebaseAuth() {
       call:(name,data={})=>functionsSdk.httpsCallable(cloudFunctions,name,{timeout:15000})(data)
     });
     window.dispatchEvent(new Event('teachertiles:authready'));
-    startSiteActivity(()=>auth.currentUser,(name,data)=>window.TeacherTilesAuth.call(name,data));
+    startSiteActivity(()=>auth.currentUser,(name,data)=>window.TeacherTilesAuth.call(name,data),profileStats);
     authModule.onIdTokenChanged(auth, user => {
       handleAccountAuthChange(user).catch(error => {
         console.error("TeacherTiles account initialization failed", error);
@@ -4573,6 +4592,11 @@ window.TeacherTilesCloudBoards = {
   load: loadBoard
 };
 
+const profileStats = setupProfileStats(() => currentUser, callShopFunction, earned => {
+  Object.assign(shopAccountState.patchAwards, earned);
+  syncAwardedPatches(currentUser, shopAccountState.patchAwards, shopAccountState.patchCatalog);
+  syncProfileBadgeCount();
+}, id => Boolean(shopAccountState.patchAwards[id]));
 initializeFirebaseAuth();
 
 const profileCall=async(name,data)=>{if(!currentUser)throw new Error('Sign in to use Support.');if(!functionsSdk||!cloudFunctions)throw new Error('The reporting service is still loading. Please try again.');return (await functionsSdk.httpsCallable(cloudFunctions,name)(data)).data;};

@@ -114,3 +114,61 @@ export function finishPlacementBatch(uid,id,reply) {
     return {save:true};
   });
 }
+
+// Profile counts measure explicit additions, even when the same type is added twice.
+// A retry keeps its original ID and counts. New additions wait for the next batch.
+export function recordProfilePlacement(uid, tiles, stickers) {
+  return update(uid, state => {
+    const counts = state.profilePending ||= {tiles: 0, stickers: 0};
+    counts.tiles += tiles;
+    counts.stickers += stickers;
+    return {save: true, value: {...counts}};
+  });
+}
+
+// The Add Tile menu already stores successful additions for this account and browser.
+// Freeze the pre-update total before the first new placement can change it.
+export function importMenuHistory(uid) {
+  let tiles = 0;
+  try {
+    const history = JSON.parse(localStorage.getItem('teacherTiles.placements.v1.' + uid) || '{}');
+    for (const entry of Object.values(history)) {
+      if (Number.isSafeInteger(entry?.count) && entry.count > 0) tiles += entry.count;
+    }
+  } catch {}
+  return update(uid, state => {
+    if (state.profileStarted) return;
+    state.profileStarted = true;
+    const pending = state.profilePending ||= {tiles: 0, stickers: 0};
+    pending.tiles += Math.min(tiles, 999000);
+    pending.initial = true;
+    return {save: true};
+  });
+}
+
+export function pendingProfilePlacements(uid) {
+  return update(uid, state => {
+    if (state.profileFlight) return {value: state.profileFlight};
+    const pending = state.profilePending;
+    if (!pending?.initial && !pending?.tiles && !pending?.stickers) return;
+    const batch = {id: crypto.randomUUID(), tiles: Math.min(pending.tiles, 5000), stickers: Math.min(pending.stickers, 5000)};
+    if (pending.initial) {
+      batch.initial = true;
+      batch.tiles = Math.min(1000000, pending.tiles);
+      delete pending.initial;
+    }
+    pending.tiles -= batch.tiles;
+    pending.stickers -= batch.stickers;
+    state.profileFlight = batch;
+    return {save: true, value: batch};
+  });
+}
+
+export function finishProfilePlacements(uid, ack) {
+  return update(uid, state => {
+    if (ack && state.profileFlight?.id === ack) {
+      delete state.profileFlight;
+      return {save: true};
+    }
+  });
+}
