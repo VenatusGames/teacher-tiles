@@ -881,8 +881,8 @@ function menuCategoryGrid(items){
   return nav;
 }
 function syncMenuResetSize(){
-  const width=parseFloat(menu.style.getPropertyValue('--tile-menu-width'))||620,height=parseFloat(menu.style.getPropertyValue('--tile-menu-height'))||530;
-  menuResetSize.hidden=Math.abs(width-620)<1&&Math.abs(height-530)<1;
+  const width=parseFloat(menu.style.getPropertyValue('--tile-menu-width'))||620,height=parseFloat(menu.style.getPropertyValue('--tile-menu-height'))||620;
+  menuResetSize.hidden=Math.abs(width-620)<1&&Math.abs(height-620)<1;
 }
 
 function sizeTileMenu(width,height){
@@ -928,7 +928,7 @@ function applyMenuView(){
   if(window.ClassConnectPolicy?.student){
     const query=normalizeMenuSearch(menuSearch?.value),grid=document.createElement('div');grid.className='context-menu__tile-grid';
     menu.classList.toggle('is-searching',Boolean(query));menuSearchClear?.classList.toggle('is-visible',Boolean(query));
-    const matches=menuItems.filter(item=>ClassConnectPolicy.allowed.includes(item.dataset.module)&&item.dataset.comingSoon!=='true'&&!item.disabled&&menuItemPassesFilters(item)&&normalizeMenuSearch(item.textContent).includes(query));
+    const matches=menuItems.filter(item=>ClassConnectPolicy.allowed.includes(item.dataset.module)&&item.dataset.comingSoon!=='true'&&!item.disabled&&menuItemPassesFilters(item)&&normalizeMenuSearch([item.textContent,item.dataset.searchAliases].join(' ')).includes(query));
     orderMenuTiles(matches,query);
     for(const item of matches){item.hidden=false;grid.append(item);}
     menuNoResults.hidden=matches.length>0;menuNoResults.querySelector('strong').textContent='No matching tiles';menuNoResults.querySelector('small').textContent='Try another search.';

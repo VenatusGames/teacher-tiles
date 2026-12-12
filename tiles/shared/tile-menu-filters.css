@@ -16,6 +16,19 @@
   color:var(--text);box-shadow:0 14px 40px #172c4b26;font:inherit;text-align:left
 }
 .tile-filter-panel::backdrop{background:transparent}
+/* A preview only. The buttons also carry native disabled state. */
+#tile-filter-panel #filter-use {position:relative;isolation:isolate}
+#tile-filter-panel #filter-use:has([inert]) :is(h3,.tile-filter-options) {filter:grayscale(1);opacity:.55}
+#tile-filter-panel #filter-use button:disabled {opacity:1;cursor:default;background:var(--surface-soft)}
+#tile-filter-panel [data-use]:not([inert]) + .tile-filter-soon {display:none}
+#tile-filter-panel .tile-filter-soon {
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-13deg);
+  white-space:nowrap;padding:10px 20px;border-radius:14px;border:4px solid white;
+  background:linear-gradient(120deg,#ffedab,#ffcb63);color:#633806;
+  box-shadow:0 3px 0 #20293833,0 6px 16px #1a24351f;
+  font-size:19px;font-weight:850;letter-spacing:-.025em;pointer-events:none
+}
+
 .tile-filter-panel [hidden]{display:none!important}
 .tile-filter-panel header,.tile-filter-panel h3{display:flex;align-items:center;gap:10px}
 .tile-filter-panel header strong{font-size:17px;letter-spacing:-.025em;margin-right:auto}
