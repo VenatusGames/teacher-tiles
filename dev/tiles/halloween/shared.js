@@ -30,22 +30,9 @@
   }
   const hasAccess=()=>hasCosmeticSubscription()||(window.TeacherTilesAdminAccess?.developer===true&&window.TeacherTilesSandbox?.subscriptionEnabled===true);
   function requestAccess(holiday='Halloween',message){
-    let dialog=document.querySelector('.halloween-subscription-dialog');
-    if(dialog?.open)return;
-    dialog?.remove();
-    dialog=document.createElement('dialog');dialog.className='halloween-subscription-dialog';
-    dialog.innerHTML='<svg class="halloween-crown" viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg#crown"/></svg><h2>Subscription Required</h2><p>You need a TeacherTiles subscription to use Halloween tiles.</p><div><button type="button" data-back>Back</button><button type="button" class="primary" data-subscribe>Subscribe</button></div>';
-    dialog.querySelector('p').textContent=message||`You need a TeacherTiles subscription to use ${holiday} tiles.`;dialog.setAttribute('aria-label',holiday+' Tiles Subscription');document.body.append(dialog);
-    dialog.querySelector('[data-back]').onclick=()=>dialog.close();
-    dialog.querySelector('[data-subscribe]').onclick=async()=>{
-      dialog.close();
-      if(holiday==='ClassConnect'){
-        for(const modal of document.querySelectorAll('dialog.cs-modal[open],#profile-classes-panel[open]'))modal.close();
-        if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});
-      }
-      window.TeacherTilesShop?.openMembership();
-    };
-    dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+    return window.TeacherTilesShop?.requestMembership({
+      message:message||('Unlock '+holiday+' tiles and the entire tile library with TeacherTiles Premium.')
+    });
   }
   function guard(m,holiday='Halloween',access=hasAccess,prompt=()=>requestAccess(holiday)){
     // Leave unlocked tile DOM untouched. Only undo inert states set by this guard.

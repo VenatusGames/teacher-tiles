@@ -1,7 +1,7 @@
 import './portal-sidebar.js?v=20261211-periods';
 import {createNewsPanel} from './news.js?v=20261103-news-captions';
 import {createOrganizationsPanel} from './organizations.js?v=20261025-district-seats';
-import {createAnnouncementsPanel} from './announcements.js?v=20261211-layout';
+import {createAnnouncementsPanel} from './announcements.js?v=20261211-audience';
 import {createCommunityPanel} from './community.js?v=20261031-delete';
 import {createSplashScreensPanel} from './splash-screens.js?v=20261020-season-motion';
 import {createProductManagementPanel} from './product-management.js?v=20261211-split';

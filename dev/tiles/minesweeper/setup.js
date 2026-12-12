@@ -158,7 +158,7 @@ function setupMinesweeper(m){
     stopTimer();
     if(!won)cells.forEach(cell=>{if(cell.mine)cell.revealed=true});
     updateAllCells();
-    if(won)launchConfetti(m);
+    if(won)celebrateGameWin(m);
   }
 
   function reveal(index,{notify=true}={}){

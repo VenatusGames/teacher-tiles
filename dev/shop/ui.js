@@ -763,27 +763,132 @@ function setupTeacherTilesShop(){
       redeemStatus.classList.add('is-error');redeemStatus.textContent=errorMessage(error,'That code could not be redeemed.');
     }finally{if(button)button.disabled=false}
   });
-  membershipCard?.querySelectorAll('[data-plan]').forEach(choice=>choice.onclick=()=>{
-    for(const option of membershipCard.querySelectorAll('[data-plan]'))option.setAttribute('aria-pressed',String(option===choice));
+  // Keep the same plan choice and checkout safeguards in the shop and in access prompts.
+  function selectPlan(plan){
+    for(const option of membershipCard.querySelectorAll('[data-plan]'))option.setAttribute('aria-pressed',String(option.dataset.plan===plan));
     syncMembership();
-  });
-  subscribePreview?.addEventListener('click',async()=>{
-    if(accountState().subscriptionActive||accountState().subscriptionOverride){syncMembership();showToast('Your subscription is already active.');return}
-    if(membershipCheckoutBusy||accountState().loading||!accountState().ready)return;
-    if(!window.TeacherTilesAccount?.createSubscriptionCheckout){showToast('The subscription store is still loading.');return}
+  }
+  async function startMembershipCheckout(report=showToast){
+    const state=accountState();
+    if(state.subscriptionActive||state.subscriptionOverride){syncMembership();report('Your subscription is already active.');return}
+    if(membershipCheckoutBusy)return;
+    if(state.loading||!state.ready||!window.TeacherTilesAccount?.createSubscriptionCheckout){report('The subscription store is still loading. Please try again.');return}
+    if(!state.signedIn){report('Sign in to TeacherTiles to subscribe.');return}
     membershipCheckoutBusy=true;syncMembership();
     try{
       const {url}=await window.TeacherTilesAccount.createSubscriptionCheckout(selectedPlan());
       if(!accountState().subscriptionActive&&!accountState().subscriptionOverride)window.location.assign(url);
     }catch(error){
-      showToast(errorMessage(error,'Subscription checkout could not be opened.'));
+      report(errorMessage(error,'Subscription checkout could not be opened.'));
     }finally{membershipCheckoutBusy=false;syncMembership()}
-  });
+  }
+  membershipCard?.querySelectorAll('[data-plan]').forEach(choice=>choice.onclick=()=>selectPlan(choice.dataset.plan));
+  subscribePreview?.addEventListener('click',()=>startMembershipCheckout());
+
+  const donate=modal.querySelector('.shop-donate');
+  const heart=donate.querySelector('.shop-donate-heart').outerHTML;
+  const crown=membershipCard.querySelector('.shop-membership-crown svg').outerHTML;
+  function supportDialog(kind,title,message){
+    const gift=kind==='donation';
+    const dialog=document.createElement('dialog');
+    dialog.className='entrance-dialog shop-support-dialog '+(gift?'shop-donation-dialog':'halloween-subscription-dialog');
+    dialog.setAttribute('aria-labelledby','shop-support-title');
+    dialog.setAttribute('aria-describedby','shop-support-copy');
+    dialog.innerHTML=`<article class="entrance-card" data-color="${gift?'berry':'blue'}">
+      <div class="entrance-art"><span>${gift?heart:crown}</span></div>
+      <button type="button" class="support-close" data-back aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      <div class="entrance-copy"><h2 id="shop-support-title"></h2><p id="shop-support-copy"></p></div>
+      <div class="support-options"></div>
+      <footer><button type="button" class="support-action"></button><small role="status"></small></footer>
+    </article>`;
+    dialog.querySelector('h2').textContent=title;
+    dialog.querySelector('p').textContent=message;
+    dialog.querySelector('[data-back]').onclick=()=>dialog.close('back');
+    dialog.onkeydown=event=>{if(event.key==='Escape')event.stopPropagation()};
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    document.body.append(dialog);
+    return {dialog,options:dialog.querySelector('.support-options'),action:dialog.querySelector('.support-action'),status:dialog.querySelector('[role=status]')};
+  }
+  function requestMembership({title='Subscription Required',message,board=false,recovery=false,products=[]}={}){
+    if(document.querySelector('.shop-support-dialog[open]'))return Promise.resolve('back');
+    const {dialog,options,action,status}=supportDialog('membership',title,message);
+    if(board)dialog.classList.add('board-access-dialog');
+    const plans=membershipCard.querySelector('.plan-options').cloneNode(true);
+    const summer=membershipCard.querySelector('.free-summer').cloneNode(true);
+    summer.hidden=false;
+    if(products.length){
+      const list=document.createElement('ul');list.className='support-products';
+      for(const product of products){
+        const item=document.createElement('li');item.textContent=product;list.append(item);
+      }
+      options.append(list);
+    }
+    options.append(plans,summer);
+    action.dataset.subscribe='';
+    const refresh=()=>{
+      for(const choice of plans.querySelectorAll('[data-plan]')){
+        choice.setAttribute('aria-pressed',String(choice.dataset.plan===selectedPlan()));
+        choice.disabled=membershipCheckoutBusy;
+      }
+      action.disabled=membershipCheckoutBusy;
+      action.textContent=subscribePreview.textContent;
+    };
+    for(const choice of plans.querySelectorAll('[data-plan]'))choice.onclick=()=>{
+      selectPlan(choice.dataset.plan);status.textContent='';refresh();
+    };
+    action.onclick=async()=>{
+      status.textContent='';
+      const checkout=startMembershipCheckout(text=>{status.textContent=text});
+      refresh();
+      await checkout;
+      refresh();
+    };
+    function addOption(value,label){
+      const button=document.createElement('button');button.type='button';button.className='support-secondary';
+      button.textContent=label;button.onclick=()=>dialog.close(value);action.parentElement.append(button);
+    }
+    if(recovery||products.length)addOption('shop','Shop Cosmetics');
+    if(recovery)addOption('remove','Remove Unowned Paid Items');
+    syncMembership();refresh();
+    dialog.showModal();
+    return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue||'back'),{once:true}));
+  }
+  const drawerDonate=document.createElement('button');
+  drawerDonate.type='button';
+  drawerDonate.className='shop-donate-link';
+  drawerDonate.setAttribute('aria-haspopup','dialog');
+  drawerDonate.innerHTML=heart+'Donate'+icon('m9 6 6 6-6 6');
+  buyCoins.after(drawerDonate);
+  drawerDonate.onclick=donate.onclick=()=>{
+    closeCoins(false);
+    stopBannerTimer();
+    const {dialog,options,action,status}=supportDialog('donation','Help Keep the Lights On','Your donation helps keep TeacherTiles running and lets us offer more tools for free to teachers and their students.');
+    options.innerHTML='<fieldset><legend>One-Time Donation</legend><div class="donation-amounts"></div></fieldset>';
+    const amounts=options.querySelector('.donation-amounts');
+    for(const amount of [3,5,10,25]){
+      const label=document.createElement('label');
+      label.innerHTML=`<input type="radio" name="donation" value="${amount}"><span>$${amount}</span>`;
+      amounts.append(label);
+    }
+    const updateAmount=()=>{
+      const amount=amounts.querySelector('input:checked').value;
+      action.textContent='Donate $'+amount;
+      action.dataset.amountCents=String(Number(amount)*100);
+    };
+    dialog.addEventListener('close',startBannerTimer,{once:true});
+    amounts.querySelector('[value="5"]').checked=true;
+    amounts.onchange=updateAmount;
+    updateAmount();
+    // Visual preview only. Connect a separate donation checkout here before enabling.
+    action.dataset.donate='';action.disabled=true;
+    status.textContent='Donations are coming soon. Thank you for your support!';
+    dialog.showModal();
+  };
   modal.querySelector('.shop-banner')?.addEventListener('pointerenter',stopBannerTimer);
   modal.querySelector('.shop-banner')?.addEventListener('pointerleave',startBannerTimer);
   document.addEventListener('keydown',event=>{
     if(event.key!=='Escape'||modal.hidden||document.querySelector('.impact-question[open]'))return;
-    if(redeemDialog.open)return;
+    if(redeemDialog.open||document.querySelector('.shop-support-dialog[open]'))return;
     if(coinMenu&&!coinMenu.hidden){closeCoins();return}
     if(compact.matches&&!navigation.inert){setDrawer(false,true);return}
     closeShop();
@@ -796,6 +901,7 @@ function setupTeacherTilesShop(){
   syncStickerShopPackCounts();
   window.TeacherTilesShop={
     open:openShop,
+    requestMembership,
     openMembership:()=>{activeHoliday='';homeSearch.value='';resetHomeSort();openShop();closeProduct();closeCoins(false);requestAnimationFrame(()=>{membershipCard?.scrollIntoView({block:'center',behavior:'smooth'});(subscribePreview&&!subscribePreview.disabled&&!subscribePreview.hidden?subscribePreview:membershipCard)?.focus({preventScroll:true});});},
     openProduct,
     openCoins:()=>{openShop();openCoins()},

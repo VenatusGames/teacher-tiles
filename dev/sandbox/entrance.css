@@ -124,3 +124,36 @@
 .popup-block-list :is(input,textarea) {width:100%;margin-top:8px}
 .popup-manager [data-height] {color:var(--portal-muted);font-size:13px}
 .popup-manager [data-design-pane=layout] input[type=range]{width:100%;accent-color:var(--portal-blue)}
+
+/* Entrance pop-up recipients */
+.popup-manager .popup-audience-summary,.popup-audience-badge,.popup-picked button {
+  display:inline-flex;align-items:center;padding:6px 11px;border:0;box-shadow:none;border-radius:20px;
+  font-size:12px;font-weight:700;background:var(--portal-soft,#eef4ff);color:var(--portal-blue,#205fc5)
+}
+.popup-audience-badge {margin:12px auto 0}
+.popup-audiences {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.popup-audiences button,.popup-users button,.popup-user-search :is(input,button) {
+  min-width:0;border:1px solid var(--border);border-radius:13px;background:var(--surface-solid);
+  box-shadow:none;color:inherit;font:inherit;font-size:13px;font-weight:650;padding:12px 7px
+}
+.popup-audiences button[aria-pressed=true],.popup-users button[aria-pressed=true] {
+  background:color-mix(in srgb,#2670e8 9%,var(--surface-solid));border-color:#538aec;color:var(--portal-blue,#175cca)
+}
+.popup-directory p:empty {display:none}
+.popup-picked {display:flex;gap:6px;flex-wrap:wrap;max-height:110px;overflow:auto}
+.popup-picked button {max-width:100%;overflow-wrap:anywhere}
+.popup-user-search {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:14px 0}
+.popup-user-search input {padding-inline:12px;font-weight:450;width:100%}
+.popup-user-search button {background:#2265cd;color:#fff;padding-inline:14px}
+.popup-users {display:grid;gap:6px;margin-bottom:10px}
+.popup-users button {display:grid;grid-template-columns:34px minmax(0,1fr) 22px;align-items:center;gap:10px;text-align:left;padding:9px}
+.popup-users :is(strong,small) {display:block;overflow-wrap:anywhere}
+.popup-users small {opacity:.8;font-weight:450;font-size:12px;margin-top:3px}
+.popup-user-initial {display:grid;place-items:center;background:var(--portal-soft,#edf2f9);border-radius:50%;height:34px}
+.popup-users button::after {content:'+';font-size:18px;text-align:center}
+.popup-users button[aria-pressed=true]::after {content:'✓';color:#2265cd}
+@media(max-width:780px) {
+  .popup-tools nav button {min-width:0;font-size:11px;padding-inline:1px}
+  .popup-manager .popup-toolbar:last-child p:empty {display:none}
+  .popup-manager .popup-toolbar:last-child p:not(:empty) {order:1;flex-basis:100%;text-align:left}
+}

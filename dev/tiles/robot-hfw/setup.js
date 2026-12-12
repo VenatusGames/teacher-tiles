@@ -315,6 +315,7 @@ function setupRobotHfw(m){
     if(!queue.length){
       started=false;
       phase='won';
+      celebrateGameWin(m);
       setStatus('You cleared the whole pack!');
       showEndcard('Pack complete!','Every robot in this pack has been popped.',{showStart:true,startLabel:'Play Again',showReset:true});
       return;

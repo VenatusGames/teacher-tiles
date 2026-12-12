@@ -1,3 +1,4 @@
+import {createPopupAudience, audienceLabel} from './popup-audience.js?v=20261211-audience';
 import {el} from '../community/shared.js?v=20261021-banner-library';
 import {popupCard} from '../support/entrance.js?v=20261211-layout';
 import {createDesigner} from './popup-designer.js?v=20261211-layout';
@@ -27,6 +28,7 @@ export function entrancePanel(request) {
               <button type="button" data-design-tab="content">Message &amp; Gallery</button>
               <button type="button" data-design-tab="layout">Layout</button>
               <button type="button" data-design-tab="graphics">Graphics</button>
+              <button type="button" data-design-tab="audience">Audience</button>
             </nav>
             <div class="popup-inspector" hidden>
               <label>Size <output data-size></output><input type="range" name="graphicSize" min="4" max="65"></label>
@@ -39,6 +41,7 @@ export function entrancePanel(request) {
               </div>
             </div>
             <div class="popup-fields">
+              <section data-design-pane="audience" hidden></section>
               <section data-design-pane="content">
                 <label>Pop-Up Title<input name="heading" maxlength="90"></label>
                 <label>Description<textarea name="message" maxlength="1200" rows="4"></textarea></label>
@@ -81,7 +84,7 @@ export function entrancePanel(request) {
             <div class="popup-preview"></div>
           </div>
         </div>
-        <div class="popup-toolbar"><label class="popup-switch"><input name="active" type="checkbox" role="switch"> Active</label><p role="status"></p><button class="primary" type="submit">Save Pop-Up</button></div>
+        <div class="popup-toolbar"><label class="popup-switch"><input name="active" type="checkbox" role="switch"> Active</label><button class="popup-audience-summary" type="button" title="Edit Audience"></button><p role="status"></p><button class="primary" type="submit">Save Pop-Up</button></div>
       </form>
     </dialog>`;
   const grid = element.querySelector('.popup-library');
@@ -91,6 +94,7 @@ export function entrancePanel(request) {
   const feedback = form.querySelector('[role=status]');
   const fields = form.elements;
   const colors = {berry:'#c33563',violet:'#7043cc',mint:'#087769',ocean:'#1465c4',honey:'#a9520a'};
+  const audience = createPopupAudience(form,request);
   const designer = createDesigner(form, preview);
   let items = [], draft, busy = false, epoch = 0, retry;
 
@@ -110,7 +114,7 @@ export function entrancePanel(request) {
     element.querySelector('.popup-starters').append(button);
   }
   function values() {
-    return {...draft, title:fields.heading.value, message:fields.message.value,
+    return {...draft, audience:audience.value(), title:fields.heading.value, message:fields.message.value,
       ...designer.values(), color:fields.color.value, active:fields.active.checked};
   }
   function preview() {
@@ -133,6 +137,7 @@ export function entrancePanel(request) {
     fields.message.value = item.message;
     fields.color.value = item.color;
     fields.active.checked = item.active;
+    audience.open(item.audience);
     designer.open(item);
     dialog.showModal();
     dialog.scrollTop = 0;
@@ -156,7 +161,7 @@ export function entrancePanel(request) {
           if (confirm('Delete “'+(item.title || item.message.slice(0,50) || 'this pop-up')+'” permanently?')) save(item,true);
         };
         actions.append(edit,toggle,remove);
-        widget.append(popupCard(item),actions);
+        widget.append(popupCard(item),el('div','popup-audience-badge',audienceLabel(item.audience)),actions);
         cards.append(widget);
       }
       grid.append(cards);
@@ -171,7 +176,14 @@ export function entrancePanel(request) {
     const token = epoch;
     const output = dialog.open ? feedback : status;
     const {id,revision,title,message,color,kind,image,active} = item;
-    const input = {action:remove?'deletePopup':'savePopup',id,expectedRevision:revision,title,message,color,kind,image,active,...artFor(item)};
+    const audience = item.audience || {type:'everyone'};
+    if (!remove && audience.type === 'selected' && !audience.uids.length) {
+      form.querySelector('[data-design-tab=audience]').click();
+      output.textContent = 'Select at least one user.';
+      return;
+    }
+    const action = remove ? 'deletePopup' : audience.type === 'everyone' ? 'savePopup' : 'saveAudiencePopup';
+    const input = {action,audience,id,expectedRevision:revision,title,message,color,kind,image,active,...artFor(item)};
     const visible = input.layout.blocks.some(block =>
       block.text?.trim() || (block.visible && ['title','message'].includes(block.type) && input[block.type].trim()));
     if (!remove && !visible && !input.gallery.length && !input.graphics.length) {
@@ -231,6 +243,7 @@ export function entrancePanel(request) {
   return {element,load,reset() {
     epoch++;
     dialog.close();
+    audience.open();
     items = [];
     retry = null;
     grid.replaceChildren();

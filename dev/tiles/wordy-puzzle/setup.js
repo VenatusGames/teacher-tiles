@@ -198,7 +198,6 @@ function setupWordyPuzzle(m){
 
     setTimeout(()=>{
       if(version!==roundVersion||!m.isConnected)return;
-      revealing=false;
       tiles.forEach(tile=>tile.classList.remove('is-flipping'));
       renderKeyboard();
 
@@ -211,6 +210,7 @@ function setupWordyPuzzle(m){
       }else if(lost){
         finishRound(false);
       }else{
+        revealing=false;
         current='';
         message.textContent='';
         renderCurrent();
@@ -270,7 +270,7 @@ function setupWordyPuzzle(m){
     resultWord.textContent=secret;
     result.hidden=false;
 
-    if(won)launchConfetti(m);
+    if(won)celebrateGameWin(m);
   }
 
   function startGame(){
@@ -352,6 +352,7 @@ function setupWordyPuzzle(m){
   playAgain.addEventListener('click',event=>{
     event.stopPropagation();
     openSetup();
+    notifyBoardChanged('wordy-new-game');
   });
 
   m.addEventListener('pointerdown',event=>{

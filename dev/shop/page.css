@@ -303,7 +303,7 @@ body.dark #shop-modal .shop-discovery .shop-category::before { opacity: .26; }
 #shop-drawer .shop-buy-coins svg {margin-left:auto;color:inherit}
 #shop-drawer .shop-buy-coins:hover {background:linear-gradient(108deg,#ffe58c,#ffbf39)}
 #shop-modal .shop-membership-grid {row-gap:18px}
-#shop-modal .shop-add-coins {
+#shop-modal :is(.shop-add-coins,.shop-donate) {
   box-sizing:border-box;position:relative;display:flex;align-items:center;gap:13px;
   text-align:left;width:100%;padding:20px 18px;cursor:pointer;
   border:1px solid #f0bc55;border-radius:22px;overflow:hidden;
@@ -311,9 +311,9 @@ body.dark #shop-modal .shop-discovery .shop-category::before { opacity: .26; }
   color:#603404;box-shadow:0 4px 0 #e3a439,0 8px 20px #b36e0018;
   font:inherit;line-height:1.2;transition:transform .16s;
 }
-#shop-modal .shop-add-coins strong {display:block;font-size:22px;letter-spacing:-.035em;font-weight:800}
-#shop-modal .shop-add-coins small {display:block;font-size:13px;font-weight:600;margin-top:4px}
-#shop-modal .shop-add-coins svg {
+#shop-modal :is(.shop-add-coins,.shop-donate) strong {display:block;font-size:22px;letter-spacing:-.035em;font-weight:800}
+#shop-modal :is(.shop-add-coins,.shop-donate) small {display:block;font-size:13px;font-weight:600;margin-top:4px}
+#shop-modal :is(.shop-add-coins svg,.shop-donate .donate-arrow) {
   width:35px;height:35px;flex:none;box-sizing:border-box;margin-left:auto;
   color:#633505;background:#fff9e6;border-radius:12px;padding:7px;box-shadow:0 2px 0 #8e50042b
 }
@@ -322,8 +322,90 @@ body.dark #shop-modal .shop-discovery .shop-category::before { opacity: .26; }
 .shop-add-coins__art img:nth-child(1) {width:38px;right:0;top:0;transform:rotate(18deg)}
 .shop-add-coins__art img:nth-child(2) {width:50px;left:0;bottom:0;transform:rotate(-12deg)}
 .shop-add-coins__art::after {content:'✦';position:absolute;right:3px;bottom:-4px;color:#fff;font-size:20px}
-@media (max-height:840px){#shop-modal .shop-membership-grid{position:static}}
+
 @media (prefers-reduced-motion:no-preference){
-  #shop-modal .shop-add-coins:hover {transform:translateY(-2px)}
-  #shop-modal :is(.shop-add-coins,.shop-buy-coins):active {transform:translateY(2px)}
+  #shop-modal :is(.shop-add-coins,.shop-donate):hover {transform:translateY(-2px)}
+  #shop-modal :is(.shop-add-coins,.shop-donate,.shop-buy-coins):active {transform:translateY(2px)}
+}
+
+/* Support cards and dialogs share the entrance cards' motion and art. */
+#shop-modal .shop-donate {
+  border-color:#f4acc1;color:#822444;
+  background:radial-gradient(ellipse at 8% 20%,#fff5fa,transparent 62%),linear-gradient(115deg,#ffdbe6,#ffb4c8);
+  box-shadow:0 4px 0 #ed8fab,0 8px 20px #b3326018;
+}
+.shop-donate-heart {filter:drop-shadow(0 3px 1px #8e25432b);transform:rotate(-9deg)}
+#shop-modal .shop-donate-heart {width:72px;height:56px;flex:none}
+#shop-modal .shop-donate .donate-arrow {background:#fff4f7;color:#992851}
+@media (max-height:980px){#shop-modal .shop-membership-grid{position:static}}
+.shop-support-dialog {width:min(460px,94vw);font:inherit;overflow:auto}
+.shop-support-dialog .entrance-art {min-height:119px}
+.shop-support-dialog .entrance-art span {margin:0;border:none}
+.shop-support-dialog .entrance-art svg {width:52px;height:52px}
+.shop-support-dialog .support-close {
+  position:absolute;top:14px;right:14px;display:grid;place-items:center;border:1px solid #233d6512;
+  width:34px;height:34px;padding:0;border-radius:12px;background:#fff;color:#43536a;
+  box-shadow:0 2px 4px #17346712;cursor:pointer
+}
+.shop-support-dialog .support-close:hover {color:#101928;transform:translateY(-1px)}
+.shop-support-dialog .entrance-copy {padding:18px 25px}
+.shop-support-dialog .entrance-copy h2 {margin:0 0 8px}
+.shop-support-dialog .entrance-copy p {font-size:15px;line-height:1.45;text-wrap:pretty}
+.shop-support-dialog .support-options {padding:0 24px 12px}
+.shop-support-dialog .plan-options,.donation-amounts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.shop-support-dialog .plan-options button,.donation-amounts span {
+  box-sizing:border-box;position:relative;display:grid;gap:3px;width:100%;place-items:center;
+  padding:13px 4px;background:var(--surface-solid);color:inherit;border:1px solid var(--border);
+  border-radius:16px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:background .15s,box-shadow .15s
+}
+.shop-support-dialog .plan-options strong {font-size:25px;letter-spacing:-.04em;color:inherit}
+.shop-support-dialog .plan-options span {font-size:12px;font-weight:500;color:inherit}
+.shop-support-dialog .plan-options button[aria-pressed=true],.donation-amounts input:checked+span {
+  background:var(--wash);color:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)
+}
+.shop-support-dialog .plan-options button[aria-pressed=true]::after {
+  content:'✓';position:absolute;right:8px;top:8px;width:17px;line-height:17px;border-radius:50%;background:var(--ink);color:white;font-size:12px
+}
+.shop-support-dialog .free-summer {margin:12px 0 0;color:inherit;font-size:13px;line-height:1.45;text-wrap:balance}
+.shop-support-dialog .free-summer strong {color:inherit}
+.shop-support-dialog footer {position:static;gap:8px;padding:6px 24px 24px}
+.shop-support-dialog footer .support-action {
+  min-height:50px;border-radius:15px;background:radial-gradient(ellipse at 95% 145%,#72ceff,transparent 60%),linear-gradient(125deg,#205cca,#316ed5);
+  box-shadow:0 3px 0 #1648a0,0 6px 14px #1853ba26;transition:transform .15s
+}
+.shop-support-dialog footer .support-action:enabled:hover {transform:translateY(-2px)}
+.shop-support-dialog footer .support-action:disabled {cursor:default;filter:none}
+.shop-support-dialog footer .support-secondary {color:var(--text);background:var(--surface);font-size:14px;border:1px solid var(--border);padding:9px}
+.shop-support-dialog footer small:empty {display:none}
+.shop-support-dialog footer small {color:var(--text);font-size:13px;margin-top:6px}
+.shop-donation-dialog fieldset {border:0;padding:0;margin:0;min-width:0}
+.shop-donation-dialog legend {margin:0 auto 10px;font-size:14px;font-weight:700}
+.donation-amounts {grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.donation-amounts label {position:relative}
+.donation-amounts input {position:absolute;opacity:0;width:1px;height:1px}
+.donation-amounts span {font-size:19px}
+.donation-amounts input:focus-visible+span {outline:2px solid var(--ink);outline-offset:2px}
+.shop-donation-dialog footer .support-action {background:#ba3b66;box-shadow:0 3px 0 #96234b;opacity:.7}
+@media(max-width:400px){
+  .shop-support-dialog .plan-options button[aria-pressed=true]::after {display:none}
+  .shop-support-dialog .support-options,.shop-support-dialog footer {padding-inline:16px}
+}
+@media(max-height:600px){
+  .shop-support-dialog .entrance-art {min-height:76px}
+  .shop-support-dialog .entrance-art span {width:54px;height:54px}
+}
+
+#shop-drawer > button.shop-donate-link {
+  margin-top:6px;padding:11px 14px;gap:10px;font-weight:750;
+  color:#822444;background:linear-gradient(108deg,#ffe2ed,#ffb5cb);
+  box-shadow:inset 0 0 0 1px #df699444,0 3px 0 #eb8bab;
+}
+#shop-drawer .shop-donate-link:hover {background:linear-gradient(108deg,#ffd5e5,#ffa1bf)}
+#shop-drawer .shop-donate-link .shop-donate-heart {width:26px;height:26px}
+#shop-drawer .shop-donate-link svg:last-child {margin-left:auto;color:inherit}
+.shop-support-dialog .support-products {
+  margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;list-style:none
+}
+.shop-support-dialog .support-products li {
+  padding:5px 10px;border-radius:12px;color:var(--ink);background:var(--wash);font-size:13px
 }
