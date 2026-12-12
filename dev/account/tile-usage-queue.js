@@ -58,7 +58,11 @@ export function recordImpact(uid, action, boardId, createdAt, now=Date.now()) {
     }
     state.impact ||= {};
     const counts=state.impact[week] ||= {};
-    counts[action]=Math.min(5000,(counts[action]||0)+1);
+    if((counts[action]||0)>=5000)return;
+    counts[action]=(counts[action]||0)+1;
+    state.impactDays ||= {};
+    const daily=state.impactDays[day] ||= {};
+    daily[action]=(daily[action]||0)+1;
     return {save:true};
   });
 }
@@ -96,6 +100,7 @@ export function pendingPlacements(uid) {
       state.flight.classroomDays = state.classroomDays;
       delete state.classroomDays;
     }
+    if(state.impactDays){state.flight.impactDays=state.impactDays;delete state.impactDays;}
     if(state.impact){state.flight.impact=state.impact;delete state.impact;}
     state.days = {};
     return {save:true,value:state.flight};

@@ -21,63 +21,100 @@ function svg(tag,attributes,text) {
 const valid = value => Number.isFinite(value) && value>=0;
 export const count = value => valid(value) ? value.toLocaleString() : '—';
 
-export function snapshotSeries(data,key,days) {
-  const end=data.asOf, start=end-days*dayMs;
-  const buckets=days===1 ? 24 : days===7 ? 28 : 30;
-  const step=(end-start)/buckets;
-  const slots=Array.from({length:buckets},(_,i)=>({at:start+(i+.5)*step,value:null}));
-  const samples=(data.history || []).filter(p=>p && Number.isFinite(p.at) && p.at>=start && p.at<=end && valid(p[key])).sort((a,b)=>a.at-b.at);
-  for (const p of samples) {
-    const index=Math.min(buckets-1,Math.floor((p.at-start)/step));
-    slots[index]={...slots[index],value:p[key],label:stamp(p.at)};
+// Build chart buckets on Eastern calendar boundaries, including 23- and 25-hour days.
+const hourFormat=new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',hourCycle:'h23'});
+function midnight(day) {
+  const noon=Date.parse(day+'T12:00:00Z');
+  const estimate=noon-Number(hourFormat.format(noon))*3600000;
+  const correction=Number(hourFormat.format(estimate));
+  return estimate-(correction>12?correction-24:correction)*3600000;
+}
+const dateAt = day=>Date.parse(day+'T12:00:00Z');
+const dateKey = at=>new Date(at).toISOString().slice(0,10);
+const monthFormat=format({month:'short',year:'numeric'});
+
+export function snapshotSeries(data,key,period) {
+  const {from,through}=period;
+  const start=midnight(from);
+  const until=midnight(dateKey(dateAt(through)+dayMs));
+  const end=Math.max(start+1,Math.min(data.asOf,until));
+  const hourly=from===through;
+  const monthly=dateAt(through)-dateAt(from)>90*dayMs;
+  const step=hourly?3600000:monthly?31*dayMs:dayMs;
+  const slots=[];
+  for(let at=start;at<end;){
+    let next=at+step;
+    if(!hourly){
+      const day=calendarDate.format(at);
+      const following=new Date(dateAt(day));
+      if(monthly)following.setUTCMonth(following.getUTCMonth()+1,1);
+      else following.setUTCDate(following.getUTCDate()+1);
+      next=midnight(dateKey(following));
+    }
+    slots.push({at:(at+Math.min(next,end))/2,until:next,value:null});
+    at=next;
   }
-  // Show individual readings on the line when available. Bars summarize each interval.
-  const line=samples.length<=120 ? samples.map(p=>({at:p.at,value:p[key],label:stamp(p.at)})) : slots;
-  return {start,end,step,slots,line,tick:at=>(days===1 ? timeFormat : dateFormat).format(at),
-    note:'Eastern Time',barNote:'Latest reading per '+(days===1?'hour':days===7?'6 hours':'day')};
+  const samples=(data.history||[]).filter(p=>p?.at>=start && p.at<until && p.at<=data.asOf && valid(p[key]))
+    .sort((a,b)=>a.at-b.at);
+  let index=0;
+  for(const p of samples){
+    while(index<slots.length-1 && p.at>=slots[index].until)index++;
+    slots[index].value=p[key];
+    slots[index].label=stamp(p.at);
+  }
+  const line=samples.length<=120?samples.map(p=>({at:p.at,value:p[key],label:stamp(p.at)})):slots;
+  const fmt=hourly?timeFormat:monthly?monthFormat:dateFormat;
+  return {start,end,step,slots,line,tick:at=>fmt.format(Math.min(at,end-1)),
+    note:'Eastern Time · Recorded snapshots only.',barNote:'Latest reading per '+(hourly?'hour':monthly?'month':'day')};
 }
 
-export function dailySeries(data,days) {
-  const today=calendarDate.format(data.asOf);
-  const last=Date.parse(today+'T12:00:00Z'),first=last-(days-1)*dayMs;
-  const rows=new Map((data.dailyOnline || []).map(row=>[row.day,row]));
-  const slots=Array.from({length:days},(_,i)=>{
-    const at=first+i*dayMs,day=new Date(at).toISOString().slice(0,10),row=rows.get(day);
-    const partial=row?.partial || day===today;
-    return {at,value:valid(row?.users)?row.users:null,label:dateFormat.format(at)+(partial?' · Partial Day':''),partial};
-  });
-  return {slots,line:slots,start:first-dayMs/2,end:last+dayMs/2,step:dayMs,tick:at=>dateFormat.format(at),
-    daily:true,note:'Eastern Time · Today is a partial day.'};
-}
-// One cohort per Eastern signup day, grouped monthly for longer histories.
-export function accountSeries(data, range) {
-  const today = calendarDate.format(data.asOf);
-  const entries = Object.entries(data.registrations || {}).sort(([a],[b])=>a.localeCompare(b));
-  const monthly = range === 'all' && entries.length && entries[0][0] < today.slice(0,7)+'-01' &&
-    Date.parse(today)-Date.parse(entries[0][0]) > 90*dayMs;
-  const first = range === 'month' ? today.slice(0,7)+'-01' : entries[0]?.[0] || today;
-  const start = new Date((monthly ? first.slice(0,7)+'-01' : first)+'T12:00:00Z');
-  const end = Date.parse(today+'T12:00:00Z');
-  const fmt = format(monthly ? {month:'short',year:'numeric'} : {month:'short',day:'numeric'});
-  let running = 0, index = 0, added = 0;
-  const slots = [];
-  for (const date = start; date.getTime() <= end; ) {
-    const at = date.getTime();
-    if (monthly) date.setUTCMonth(date.getUTCMonth()+1);
-    else date.setUTCDate(date.getUTCDate()+1);
-    const until = date.toISOString().slice(0,10);
-    while (index < entries.length && entries[index][0] < until) {
-      const [day,n] = entries[index++];
-      running += n;
-      if (day >= first) added += n;
-    }
-    if (data.registrations) slots.push({at,value:running,label:fmt.format(at)});
-  }
-  const step = (monthly ? 31 : 1)*dayMs;
-  const note = !data.registrations ? 'Refresh after the Functions update.' :
-    'Current accounts by signup date · '+count(added)+(range==='month'?' joined this month':' all time');
+function calendarSeries(slots,monthly,note){
+  const step=(monthly?31:1)*dayMs;
+  const fmt=monthly?monthFormat:dateFormat;
   return {slots,line:slots,start:slots[0]?.at-step/2,end:slots.at(-1)?.at+step/2,step,
     daily:true,tick:at=>fmt.format(at),note};
+}
+export function dailySeries(data,{from,through}) {
+  const rows=(data.dailyOnline||[]).filter(row=>row.day>=from && row.day<=through);
+  const monthly=dateAt(through)-dateAt(from)>90*dayMs;
+  const groups=new Map();
+  for(const row of rows){
+    const day=monthly?row.day.slice(0,7)+'-01':row.day;
+    if(!groups.has(day))groups.set(day,{at:dateAt(day),sum:0,n:0});
+    const group=groups.get(day);
+    if(valid(row.users)){group.sum+=row.users;group.n++;}
+    if(row.partial)group.partial=true;
+  }
+  const slots=[...groups.values()].sort((a,b)=>a.at-b.at).map(({at,sum,n,partial})=>({
+    at,value:n?Math.round(10*sum/n)/10:null,partial,
+    label:(monthly?monthFormat:dateFormat).format(at)+(partial?' · Partial':'')
+  }));
+  return calendarSeries(slots,monthly,monthly?'Average daily users per month · Recorded days only':'Unique users per Eastern day · Today is partial.');
+}
+
+// Include earlier registrations in the opening balance for each window.
+export function accountSeries(data,{from,through,range}) {
+  const entries=Object.entries(data.registrations||{}).sort(([a],[b])=>a.localeCompare(b));
+  const monthly=dateAt(through)-dateAt(from)>90*dayMs;
+  const start=new Date(dateAt(monthly?from.slice(0,7)+'-01':from));
+  const fmt=monthly?monthFormat:dateFormat;
+  let running=0,index=0,added=0;
+  const slots=[];
+  for(const date=start; date.getTime()<=dateAt(through);){
+    const at=date.getTime();
+    if(monthly)date.setUTCMonth(date.getUTCMonth()+1);
+    else date.setUTCDate(date.getUTCDate()+1);
+    const until=dateKey(date);
+    while(index<entries.length && entries[index][0]<until && entries[index][0]<=through){
+      const [day,n]=entries[index++];
+      running+=n;
+      if(day>=from)added+=n;
+    }
+    if(data.registrations)slots.push({at,value:running,label:fmt.format(at)});
+  }
+  const note=!data.registrations?'Refresh after the Functions update.':
+    'Current accounts by signup date · '+count(added)+(range==='all'?' all time':' joined in this period');
+  return calendarSeries(slots,monthly,note);
 }
 
 function axis(low,high) {
@@ -145,7 +182,7 @@ export function drawChart(host,{series,style,label,loaded,failed}) {
     for(let i=0;i<ticks;i++){
       const fraction=ticks===1 ? .5 : i/(ticks-1);
       const at=series.daily?series.slots[Math.round(fraction*(series.slots.length-1))].at:series.start+fraction*(series.end-series.start);
-      chart.append(svg('text',{x:x(at),y:184,'text-anchor':i===0?'start':i===ticks-1?'end':'middle',class:'overview-axis'},series.tick(at)));
+      chart.append(svg('text',{x:x(at),y:184,'text-anchor':ticks===1?'middle':i===0?'start':i===ticks-1?'end':'middle',class:'overview-axis'},series.tick(at)));
     }
     const caption=points.length===1?'1 recorded reading':hasGap?'Dotted segments span gaps in recorded history.':bars?series.barNote:'';
     host.replaceChildren(chart,tip);

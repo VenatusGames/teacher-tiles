@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="sandbox/portal.css?v=20261028-sort-position">
 <link rel="stylesheet" href="templates/style.css?v=20261020-product-polish">
 <link rel="stylesheet" href="support/ticket-thread.css?v=20260926-ticket-actions">
-  <link rel="stylesheet" href="sandbox/portal-appearance.css?v=20261025-people-groups">
+  <link rel="stylesheet" href="sandbox/portal-appearance.css?v=20261211-periods">
   <link rel="stylesheet" href="sandbox/tile-management.css?v=20261020-availability">
   <link rel="stylesheet" href="sandbox/portal-theme.css?v=20261025-preview-trials">
 <link rel="stylesheet" href="shop/storefront.css?v=20261211-split">
@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="tiles/shared/formatting-toolbar.css?v=20261020-controls-followup">
 <link rel="stylesheet" href="sandbox/news.css?v=20261103-news-captions">
 <link rel="stylesheet" href="sandbox/overview.css?v=20261203-user-days">
-<link rel="stylesheet" href="sandbox/impact.css?v=20261211-overview">
+<link rel="stylesheet" href="sandbox/impact.css?v=20261211-periods">
 <link rel="stylesheet" href="support/entrance.css?v=20261211-gallery">
 <link rel="stylesheet" href="sandbox/entrance.css?v=20261211-gallery">
 </head>
@@ -45,7 +45,7 @@
       </section>
   </main>
   <div class="portal-shell" hidden inert>
-    <aside class="portal-sidebar">
+    <aside class="portal-sidebar" id="portal-sidebar">
       <a class="portal-brand" href="./"><img src="assets/profile/teachertiles-profile-logo.png" alt=""><span>TeacherTiles<small>Developer Portal</small></span></a>
       <div class="portal-environment"><i></i> Developer Workspace</div>
       <nav aria-label="Developer portal"><a data-portal-view="overview" class="selected" href="./" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Overview</a>
@@ -59,7 +59,9 @@
       <div class="portal-sidebar-footer"><button id="portal-theme-toggle" class="quiet portal-theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Dark Mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z"/></svg><span>Dark Mode</span><i aria-hidden="true"></i></button><a class="public-site" href="/">Open TeacherTiles <span aria-hidden="true">↗</span></a></div>
     </aside>
     <main>
-      <header class="portal-topbar"><div class="portal-breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong id="portal-current-view">Overview</strong></div><div class="portal-topbar-actions"><time id="portal-clock" class="portal-clock"><span class="portal-clock-date"></span><span class="portal-clock-time"></span></time><button id="portal-signout" class="quiet" hidden>Sign Out</button></div></header>
+      <header class="portal-topbar"><button id="portal-sidebar-toggle" type="button" aria-controls="portal-sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M9 4v16"/><path d="m17 9-3 3 3 3"/></svg>
+      </button><div class="portal-breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong id="portal-current-view">Overview</strong></div><div class="portal-topbar-actions"><time id="portal-clock" class="portal-clock"><span class="portal-clock-date"></span><span class="portal-clock-time"></span></time><button id="portal-signout" class="quiet" hidden>Sign Out</button></div></header>
 
       <section id="portal-home" hidden aria-labelledby="portal-heading">
         <header class="overview-masthead">
@@ -98,7 +100,7 @@
       </section>
     </main>
   </div>
-  <script type="module" src="sandbox/portal.js?v=20261211-gallery"></script>
+  <script type="module" src="sandbox/portal.js?v=20261211-periods"></script>
 </body>
 </html>
 

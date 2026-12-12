@@ -130,3 +130,17 @@
 #people-groups-submenu :is(a,button){font-size:12px;min-height:38px;padding:9px 12px}
 #people-groups-toggle[aria-expanded=true] .nav-chevron{transform:rotate(180deg)}
 @media(max-width:700px){#people-groups-submenu{position:absolute;top:100%;left:0;width:200px;margin:5px 0 0;padding:6px;z-index:20;border:1px solid var(--portal-line,#e0e7f3);border-radius:12px;background:var(--pt-surface,#fff);box-shadow:0 12px 30px #24344b18}#people-groups-submenu :is(a,button){width:100%;font-size:12px;text-align:left}}
+
+.portal-sidebar[hidden]{display:none!important}
+.portal-topbar .portal-breadcrumb{margin-right:auto}
+.portal-topbar .portal-topbar-actions{margin-left:auto}
+#portal-sidebar-toggle {
+  display:grid;place-items:center;width:38px;height:38px;flex:none;margin-right:10px;
+  background:var(--pt-surface,#fff);color:var(--portal-ink);border:1px solid var(--portal-line);
+  border-radius:11px;padding:0;cursor:pointer;
+}
+#portal-sidebar-toggle:hover {color:#427ef0;border-color:currentColor}
+#portal-sidebar-toggle svg {width:22px;height:22px}
+#portal-sidebar-toggle[aria-expanded=false] path:last-child {transform:scaleX(-1);transform-origin:center;transform-box:fill-box}
+@media(min-width:1440px){.portal-sidebar[hidden]+main{max-width:1668px}}
+@media(max-width:700px){#portal-sidebar-toggle{margin:0}}

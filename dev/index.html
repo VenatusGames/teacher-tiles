@@ -4,36 +4,36 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>TeacherTiles · Developer Portal</title>
-  <script src="sandbox/portal-theme.js?v=1797038077656"></script>
-  <script src="sandbox/portal-clock.js?v=1797038077656" defer></script>
+  <script src="sandbox/portal-theme.js?v=1797038684183"></script>
+  <script src="sandbox/portal-clock.js?v=1797038684183" defer></script>
   <link rel="preload" href="sandbox/assets/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="sandbox/assets/fonts/inter/inter.css?v=1797038077656">
+  <link rel="stylesheet" href="sandbox/assets/fonts/inter/inter.css?v=1797038684183">
   <link rel="icon" href="assets/profile/teachertiles-profile-logo.png">
-  <link rel="stylesheet" href="sandbox/portal.css?v=1797038077656">
-<link rel="stylesheet" href="templates/style.css?v=1797038077656">
-<link rel="stylesheet" href="support/ticket-thread.css?v=1797038077656">
-  <link rel="stylesheet" href="sandbox/portal-appearance.css?v=1797038077656">
-  <link rel="stylesheet" href="sandbox/tile-management.css?v=1797038077656">
-  <link rel="stylesheet" href="sandbox/portal-theme.css?v=1797038077656">
-<link rel="stylesheet" href="shop/storefront.css?v=1797038077656">
-<link rel="stylesheet" href="sandbox/product-management.css?v=1797038077656">
-<link rel="stylesheet" href="shop/banners.css?v=1797038077656">
-<link rel="stylesheet" href="sandbox/splash-screens.css?v=1797038077656">
-<link rel="stylesheet" href="app/splash/styles.css?v=1797038077656">
-<link rel="stylesheet" href="sandbox/product-picker.css?v=1797038077656">
-<link rel="stylesheet" href="community/styles.css?v=1797038077656"><link rel="stylesheet" href="sandbox/community.css?v=1797038077656">
-<link rel="stylesheet" href="sandbox/banner-picker.css?v=1797038077656">
-<link rel="stylesheet" href="sandbox/organizations.css?v=1797038077656">
-<link rel="stylesheet" href="profile/district-badge.css?v=1797038077656">
-<link rel="stylesheet" href="sandbox/portal-dropdowns.css?v=1797038077656">
-<link rel="stylesheet" href="news/runtime/styles.css?v=1797038077656">
-<link rel="stylesheet" href="tiles/rich-text/styles.css?v=1797038077656">
-<link rel="stylesheet" href="tiles/shared/formatting-toolbar.css?v=1797038077656">
-<link rel="stylesheet" href="sandbox/news.css?v=1797038077656">
-<link rel="stylesheet" href="sandbox/overview.css?v=1797038077656">
-<link rel="stylesheet" href="sandbox/impact.css?v=1797038077656">
-<link rel="stylesheet" href="support/entrance.css?v=1797038077656">
-<link rel="stylesheet" href="sandbox/entrance.css?v=1797038077656">
+  <link rel="stylesheet" href="sandbox/portal.css?v=1797038684183">
+<link rel="stylesheet" href="templates/style.css?v=1797038684183">
+<link rel="stylesheet" href="support/ticket-thread.css?v=1797038684183">
+  <link rel="stylesheet" href="sandbox/portal-appearance.css?v=1797038684183">
+  <link rel="stylesheet" href="sandbox/tile-management.css?v=1797038684183">
+  <link rel="stylesheet" href="sandbox/portal-theme.css?v=1797038684183">
+<link rel="stylesheet" href="shop/storefront.css?v=1797038684183">
+<link rel="stylesheet" href="sandbox/product-management.css?v=1797038684183">
+<link rel="stylesheet" href="shop/banners.css?v=1797038684183">
+<link rel="stylesheet" href="sandbox/splash-screens.css?v=1797038684183">
+<link rel="stylesheet" href="app/splash/styles.css?v=1797038684183">
+<link rel="stylesheet" href="sandbox/product-picker.css?v=1797038684183">
+<link rel="stylesheet" href="community/styles.css?v=1797038684183"><link rel="stylesheet" href="sandbox/community.css?v=1797038684183">
+<link rel="stylesheet" href="sandbox/banner-picker.css?v=1797038684183">
+<link rel="stylesheet" href="sandbox/organizations.css?v=1797038684183">
+<link rel="stylesheet" href="profile/district-badge.css?v=1797038684183">
+<link rel="stylesheet" href="sandbox/portal-dropdowns.css?v=1797038684183">
+<link rel="stylesheet" href="news/runtime/styles.css?v=1797038684183">
+<link rel="stylesheet" href="tiles/rich-text/styles.css?v=1797038684183">
+<link rel="stylesheet" href="tiles/shared/formatting-toolbar.css?v=1797038684183">
+<link rel="stylesheet" href="sandbox/news.css?v=1797038684183">
+<link rel="stylesheet" href="sandbox/overview.css?v=1797038684183">
+<link rel="stylesheet" href="sandbox/impact.css?v=1797038684183">
+<link rel="stylesheet" href="support/entrance.css?v=1797038684183">
+<link rel="stylesheet" href="sandbox/entrance.css?v=1797038684183">
 </head>
 <body class="developer-portal">
   <main id="portal-access-screen">
@@ -45,7 +45,7 @@
       </section>
   </main>
   <div class="portal-shell" hidden inert>
-    <aside class="portal-sidebar">
+    <aside class="portal-sidebar" id="portal-sidebar">
       <a class="portal-brand" href="./"><img src="assets/profile/teachertiles-profile-logo.png" alt=""><span>TeacherTiles<small>Developer Portal</small></span></a>
       <div class="portal-environment"><i></i> Developer Workspace</div>
       <nav aria-label="Developer portal"><a data-portal-view="overview" class="selected" href="./" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Overview</a>
@@ -59,7 +59,9 @@
       <div class="portal-sidebar-footer"><button id="portal-theme-toggle" class="quiet portal-theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Dark Mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z"/></svg><span>Dark Mode</span><i aria-hidden="true"></i></button><a class="public-site" href="/">Open TeacherTiles <span aria-hidden="true">↗</span></a></div>
     </aside>
     <main>
-      <header class="portal-topbar"><div class="portal-breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong id="portal-current-view">Overview</strong></div><div class="portal-topbar-actions"><time id="portal-clock" class="portal-clock"><span class="portal-clock-date"></span><span class="portal-clock-time"></span></time><button id="portal-signout" class="quiet" hidden>Sign Out</button></div></header>
+      <header class="portal-topbar"><button id="portal-sidebar-toggle" type="button" aria-controls="portal-sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M9 4v16"/><path d="m17 9-3 3 3 3"/></svg>
+      </button><div class="portal-breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong id="portal-current-view">Overview</strong></div><div class="portal-topbar-actions"><time id="portal-clock" class="portal-clock"><span class="portal-clock-date"></span><span class="portal-clock-time"></span></time><button id="portal-signout" class="quiet" hidden>Sign Out</button></div></header>
 
       <section id="portal-home" hidden aria-labelledby="portal-heading">
         <header class="overview-masthead">
@@ -98,7 +100,7 @@
       </section>
     </main>
   </div>
-  <script type="module" src="sandbox/portal.js?v=1797038077656"></script>
+  <script type="module" src="sandbox/portal.js?v=1797038684183"></script>
 </body>
 </html>
 

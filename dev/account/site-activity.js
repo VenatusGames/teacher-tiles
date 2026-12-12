@@ -29,7 +29,7 @@ export function quietTracker(onSecond) {
 // One lightweight activity update per account per five minutes, shared across tabs.
 export function startSiteActivity(getUser,call) {
   let pending=false;
-  const queue = 'indexedDB' in window ? import('./tile-usage-queue.js?v=20261211-classroom').catch(()=>null) : Promise.resolve(null);
+  const queue = 'indexedDB' in window ? import('./tile-usage-queue.js?v=20261211-periods').catch(()=>null) : Promise.resolve(null);
   const track=(action,boardId,createdAt)=>{
     const uid=getUser()?.uid;
     if(!uid || window.ClassConnectPolicy || document.hidden)return;
