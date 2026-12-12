@@ -21,67 +21,67 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
   });
   const library=catalog.flatMap(p=>p.items);
   const byKey=new Map(library.map(item=>[item.key,item]));
-  const topics=[
-    ['Faces','emoji more-faces faces-happy faces-silly faces-worried faces-big-reactions','😄 😎 🥳','emotions feelings reactions smileys'],
-    ['Food','food food-fruit food-vegetables food-meals food-sweet-treats','🍉 🍕 🍦','snacks eating lunch'],
-    ['Animals','animal-emojis quiet-critters','🦊 quiet-critters 🐼','pets creatures'],
-    ['Nature','nature-emojis weather-emojis','🌻 🌈 ☀️','outdoors'],
-    ['Hearts','colored-hearts decorative-hearts','💙 💖 💜','love'],
-    ['Holidays','jack-o-lanterns snowmen-faces christmas-lights presents thankful-turkeys thanksgiving-pies','jack-o-lanterns snowmen-faces presents','seasonal'],
-    ['Letters & Numbers','letters-uppercase letters-lowercase numbers-1-25','A b 3','abc alphabet 123'],
-    ['Symbols','default symbols','💯 ⭐ ✅','signs'],
-    ['Flags','country-flags','🏳️ 🚩 🏁','countries geography']
-  ].map(([name,ids,art,tags])=>{
-    const members=ids.split(' ');
-    const items=library.filter(item=>members.includes(item.pack.id)||(name==='Holidays'&&item.pack.holiday));
-    return {name,items,art,tags};
-  });
-  // The introductory Emoji pack spans several topics.
-  for(const item of catalog.find(p=>p.id==='emoji')?.items||[]){
-    const name=({'❤️':'Hearts','👍':'Symbols','🎉':'Symbols','⭐':'Symbols'})[item.key];
-    if(!name)continue;
-    const faces=topics.find(t=>t.name==='Faces');
-    faces.items=faces.items.filter(i=>i!==item);
-    topics.find(t=>t.name===name).items.push(item);
-  }
-  const foods=[
-    ['Fruit',/apple|strawberry|food-fruit/],['Veggies',/food-vegetables/],
-    ['Meals',/pizza|hamburger|fries|food-meals/],['Treats',/doughnut|cookie|cupcake|food-sweet-treats|thanksgiving-pies/]
-  ].map(([name,match])=>({name,items:library.filter(i=>match.test(i.pack.id+' '+normalize(i.name)))}));
-  const food=topics.find(t=>t.name==='Food');
-  food.items=[...new Set([...food.items,...foods.flatMap(g=>g.items)])];
-  food.filters=foods;
-  const holidays=topics.find(t=>t.name==='Holidays');
-  const holidaySections=new Map();
-  for(const item of holidays.items){
-    const key=item.pack.holiday||item.pack.name;
-    const name=key.replace(/[-_]/g,' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
-    if(!holidaySections.has(key))holidaySections.set(key,{name,items:[]});
-    holidaySections.get(key).items.push(item);
-  }
-  holidays.filters=[...holidaySections.values()];
-  const flags=topics.find(t=>t.name==='Flags');
-  flags.filters=['A-D','E-H','I-L','M-P','Q-T','U-Z'].map(range=>{
-    const initial=new RegExp('^['+range+']','i');
-    return {name:range,items:flags.items.filter(item=>initial.test(item.name))};
-  });
-  for(const topic of topics){
-    const sections=topic.filters||catalog;
-    const remaining=new Set(topic.items);
-    topic.sections=[];
-    const addSection=(name,items)=>{
-      const section={name,items:new Set(items)};
-      topic.sections.push(section);
-      for(const item of items)remaining.delete(item);
-    };
-    for(const section of sections){
-      const items=section.items.filter(item=>remaining.has(item));
-      if(items.length)addSection(section.name,items);
+  const organizer=window.TeacherTilesShelfCategories;
+  const originalText=new Map(library.map(item=>[item,item.text]));
+  function getTopics(){
+    const defaults=organizer.defaults('sticker',catalog);
+    const topics=organizer.rows('sticker',catalog).map(({id,name,packs})=>{
+      const {cover,tags}=organizer.artwork('sticker',id);
+      const original=defaults.find(row=>row.id===id);
+      const unchanged=original&&original.packs.length===packs.length&&packs.every(p=>original.packs.includes(p));
+      const art=unchanged?cover:packs.slice(0,3).join(' ');
+      const items=library.filter(item=>{
+        if(!packs.includes(item.pack.id))return false;
+        // Only the built-in topics split the mixed introductory emoji pack.
+        if(id==='food'&&item.pack.id==='default')return item.name==='Apple';
+        if(item.pack.id==='emoji'&&['faces','symbols','hearts'].includes(id)){
+          return (({'❤️':'hearts','👍':'symbols','🎉':'symbols','⭐':'symbols'})[item.key]||'faces')===id;
+        }
+        return true;
+      });
+      return {topicId:id,name,items,art,tags};
+    });
+    for(const item of library)item.text=originalText.get(item);
+    const foods=[
+      ['Fruit',/apple|strawberry|food-fruit/],['Veggies',/food-vegetables/],
+      ['Meals',/pizza|hamburger|fries|food-meals/],['Treats',/doughnut|cookie|cupcake|food-sweet-treats|thanksgiving-pies/]
+    ].map(([name,match])=>({name,items:library.filter(i=>match.test(i.pack.id+' '+normalize(i.name)))}));
+    const food=topics.find(t=>t.topicId==='food');
+    if(food)food.filters=foods;
+    const holidays=topics.find(t=>t.topicId==='holidays');
+    const holidaySections=new Map();
+    for(const item of holidays?.items||[]){
+      const key=item.pack.holiday||item.pack.name;
+      const name=key.replace(/[-_]/g,' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
+      if(!holidaySections.has(key))holidaySections.set(key,{name,items:[]});
+      holidaySections.get(key).items.push(item);
     }
-    if(remaining.size)addSection('Other', [...remaining]);
-  }
-  for(const t of [...topics,...foods])for(const item of t.items)item.text+=' '+normalize(t.name+' '+(t.tags||''));
+    if(holidays)holidays.filters=[...holidaySections.values()];
+    const flags=topics.find(t=>t.topicId==='flags');
+    if(flags)flags.filters=['A-D','E-H','I-L','M-P','Q-T','U-Z'].map(range=>{
+      const initial=new RegExp('^['+range+']','i');
+      return {name:range,items:flags.items.filter(item=>initial.test(item.name))};
+    });
+    for(const topic of topics){
+      const sections=topic.filters||catalog;
+      const remaining=new Set(topic.items);
+      topic.sections=[];
+      const addSection=(name,items)=>{
+        const section={name,items:new Set(items)};
+        topic.sections.push(section);
+        for(const item of items)remaining.delete(item);
+      };
+      for(const section of sections){
+        const items=section.items.filter(item=>remaining.has(item));
+        if(items.length)addSection(section.name,items);
+      }
+      if(remaining.size)addSection('Other', [...remaining]);
+    }
+    for(const t of [...topics,...foods])for(const item of t.items)item.text+=' '+normalize(t.name+' '+(t.tags||''));
 
+    return topics;
+  }
+  let topics=getTopics();
   const icon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
   const arrows={next:icon('m9 6 6 6-6 6'),back:icon('M20 12H4m7-7-7 7 7 7')};
   const create=(tag,cls,text)=>{
@@ -218,7 +218,7 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     const title=create('div','sticker-picker-heading');
     const all=button('','All Stickers',()=>go('all'));all.insertAdjacentHTML('beforeend',arrows.next);
     title.append(create('h3','','Browse by Category'),all);
-    results.replaceChildren(row,title,cards([...topics,{name:'All Packs',view:'packs',items:library,art:'quiet-critters presents ☀️'}]));
+    results.replaceChildren(row,title,cards([{name:'All',view:'all',items:library,art:'😄 🍉 🌈'},...topics,{name:'All Packs',view:'packs',items:library,art:'quiet-critters presents ☀️'}]));
   }
   function render(){
     access.clear();
@@ -309,6 +309,16 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     if(frame)return;
     frame=requestAnimationFrame(()=>{frame=0;if(!panel.hidden)render()});
   }
+  window.addEventListener('teachertiles:shelfcategories',event=>{
+    if(event.detail!=='sticker')return;
+    topics=getTopics();
+    if(view==='topic'){
+      group=topics.find(t=>t.topicId===group?.topicId);
+      if(!group)view='browse';
+      sub=null;
+    }
+    schedule();
+  });
   window.addEventListener('storage',e=>{
     if([storageKey,usageKey,recentKey()].includes(e.key)){favorites=new Set(readList(storageKey));usage=readUsage();schedule()}
   });

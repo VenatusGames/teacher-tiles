@@ -461,6 +461,7 @@ function setupCollectionShelf(){
 
   const openShelf=type=>{
     if(activeShelf===type)return;
+    window.TeacherTilesShelfCategories.refresh();
     themePicker?.close();
     cursorPicker.close();
     effectPicker.close();

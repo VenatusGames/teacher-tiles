@@ -1,16 +1,6 @@
 window.createThemePicker=function({panel,packs,usesDarkThemeUI,owns,entitlement,requestAccess,apply,crown}){
   panel.querySelector('.asset-shelf__scroll').hidden=true;
   const favoriteKey='teacherTilesThemeFavorites';
-  const categories=[
-    ['Nature','beach fireflies clouds underwater autumn-forest leaves frosted-window rainy-window campfire','beach-light fireflies-light clouds'],
-    ['Colors','pastel pastels2 basic deep','pastel-red pastel-yellow pastel-green pastel-blue pastel-lilac'],
-    ['Patterns','flowers stripes polka-dot drifting-dots soap-bubbles','flowers-rose stripes-sage polka-sky'],
-    ['Space & Sky','aurora cosmos outer-space','aurora-borealis cosmos-nebula'],
-    ['Materials','wood corkboard bamboo cardboard metal notebook','wood-oak corkboard-blue bamboo-green'],
-    ['Holidays','','outdoor-christmas-tree pumpkin-orange menorah-window'],
-    ['Digital','matrix screensaver programmer','matrix-green matrix-purple'],
-    ['Cozy','fireplace campfire rainy-window','fireplace-light rainy-window-light']
-  ];
   // Match dominant artwork colors by variation ID, independent of pack order.
   const palette={
     neutral:'light gray pastels2-mint wood-spruce notebook-black cardboard-white metal-iron',
@@ -49,9 +39,9 @@ window.createThemePicker=function({panel,packs,usesDarkThemeUI,owns,entitlement,
     el.setAttribute('aria-hidden','true');
     const slug=item.group.slug;
     if(['default','pastel','pastels2','deep','basic'].includes(slug))el.classList.add('th-dots');
-    if(slug==='basic')el.classList.add('board-preview-theme-'+item.id);
-    else if(['bamboo','wood','corkboard','cosmos','cardboard','metal'].includes(slug)){
-      el.style.background='url("assets/themes/previews/'+item.id+'.webp") center / cover';
+    if(slug==='basic'||slug==='bamboo')el.classList.add('board-preview-theme-'+item.id);
+    else if(['wood','corkboard','cosmos','cardboard','metal'].includes(slug)){
+      el.classList.add('th-material');
     }else if(!el.classList.contains('th-dots')&&slug!=='flowers'){
       const preview=item.source.querySelector('.theme-card__preview');
       if(preview)el.append(preview.cloneNode(slug==='programmer'));
@@ -68,7 +58,7 @@ window.createThemePicker=function({panel,packs,usesDarkThemeUI,owns,entitlement,
     return cover;
   }
   return window.createCollectionPicker({
-    panel,groups,categories,favoriteKey,owns,apply,crown,requestAccess,art,packCover,
+    panel,groups,favoriteKey,owns,apply,crown,requestAccess,art,packCover,
     type:'theme',name:'Theme',page:'themes',defaultId:'light',active:()=>document.body.dataset.theme,
     defaultLabel:'Default Themes',
     setupBoard(board){
