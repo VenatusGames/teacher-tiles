@@ -66,7 +66,6 @@
   --columns:3;--space:14px;
   display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:16px var(--space)
 }
-#context-menu .context-menu__tile-grid {--space:10px;row-gap:10px}
 #context-menu :is(.tile-browser-choice,.context-menu__card-wrap),
 #context-menu .context-menu__tile-grid>.context-menu__item {
   flex:0 0 calc((100% + var(--space))/var(--columns) - var(--space));min-width:0
@@ -96,22 +95,67 @@
   box-shadow:inset 0 2px 3px #0000000d
 }
 #context-menu .tile-browser-symbol svg {
-  width:86%;height:86%;transform:rotate(-6deg);
-  filter:drop-shadow(1.5px 2px 0 #24283a38) drop-shadow(0 0 1px #24283a26)
+  width:92%;height:92%;overflow:visible;transform:rotate(-5deg);
+  filter:drop-shadow(1px 2px 0 #24283a38) drop-shadow(0 0 .7px #24283a26)
 }
-#context-menu .tile-browser-choice:nth-child(even) .tile-browser-symbol svg {transform:rotate(5deg)}
-#context-menu .tile-browser-choice [data-category-favorite] {
-  position:absolute;right:4px;top:4px;display:grid;place-items:center;
-  padding:6px;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer
-}
-#context-menu .tile-browser-choice [data-category-favorite] svg {width:17px;height:17px;}
-#context-menu .tile-browser-choice [aria-pressed=true] svg {fill:#e5c271;color:#997126}
-#context-menu .tile-browser-choice [data-category-favorite]:hover,#context-menu .tile-browser-back:hover {background:var(--surface-soft)}
+#context-menu .tile-browser-choice:nth-child(even) .tile-browser-symbol svg {transform:rotate(4deg)}
+#context-menu .tile-browser-back:hover {background:var(--surface-soft)}
 #context-menu .tile-browser-button:hover {transform:translateY(-2px);box-shadow:0 5px 0 var(--border),0 7px 12px #0000000d}
 #context-menu .tile-browser-button:active {transform:translateY(3px);box-shadow:none}
-#context-menu :is(.tile-browser-button,.tile-browser-back,[data-category-favorite]):focus-visible {outline:3px solid #5183ed;outline-offset:1px}
-#context-menu .context-menu__card-wrap>.context-menu__item {border-radius:14px;background-color:var(--surface-solid);box-shadow:0 2px 0 var(--border)}
-#context-menu .context-menu__card-wrap>.context-menu__item:hover {border-color:#719ded;background-color:color-mix(in srgb,#6394ef 9%,var(--surface-solid))}
+
+/* The corner itself is the hover target. Keep the button focusable while hidden. */
+#context-menu :is(.tile-browser-choice,.context-menu__card-wrap)>button:is([data-category-favorite],[data-tile-favorite]) {
+  position:absolute;z-index:3;right:7px;top:7px;left:auto;width:28px;height:28px;display:grid;
+  place-items:center;cursor:pointer;padding:0;opacity:0;color:var(--muted);
+  border-radius:10px;border:1px solid var(--border);background:var(--surface-solid);
+  box-shadow:0 2px 0 var(--border),0 3px 5px #17243a0a;transition:opacity .12s,transform .15s
+}
+#context-menu :is([data-category-favorite],[data-tile-favorite]) svg {width:17px;height:17px}
+#context-menu :is(.tile-browser-choice,.context-menu__card-wrap)>button:is([data-category-favorite],[data-tile-favorite]):is(:hover,:focus-visible),
+#context-menu .context-menu__card-wrap>button[data-tile-favorite][aria-pressed=true] {opacity:1}
+#context-menu :is([data-category-favorite],[data-tile-favorite])[aria-pressed=true] svg {fill:#efcc77;color:#996815}
+#context-menu :is([data-category-favorite],[data-tile-favorite]):hover svg {color:#a97724}
+#context-menu :is([data-category-favorite],[data-tile-favorite]):active {transform:translateY(2px)}
+#context-menu :is(.tile-browser-button,.tile-browser-back,[data-category-favorite],[data-tile-favorite]):focus-visible {outline:3px solid #5183ed;outline-offset:1px}
+@media (hover:none), (pointer:coarse){
+  #context-menu :is(.tile-browser-choice,.context-menu__card-wrap)>button:is([data-category-favorite],[data-tile-favorite]){
+    opacity:1;width:32px;height:32px
+  }
+}
+
+#context-menu .context-menu__tile-grid {--space:13px;row-gap:15px}
+#context-menu .context-menu__tile-grid .context-menu__item {
+  border-radius:19px;background:var(--surface-solid);box-shadow:0 3px 0 var(--border),0 5px 9px #00000009;
+  min-height:146px;padding:14px 11px;gap:9px;overflow-wrap:anywhere
+}
+#context-menu .context-menu__tile-grid .context-menu__item:has(.holiday-badge,.context-menu__connect-badge,.context-menu__tracking-badge) {padding-bottom:28px}
+#context-menu .context-menu__tile-grid .context-menu__item:enabled:hover {
+  border-color:color-mix(in srgb,var(--text) 26%,var(--border));
+  transform:translateY(-2px);box-shadow:0 5px 0 var(--border),0 7px 12px #0000000d
+}
+#context-menu .context-menu__tile-grid .context-menu__item:enabled:active {transform:translateY(3px);box-shadow:none}
+#context-menu .context-menu__tile-grid .context-menu__icon {
+  width:48px;height:48px;border-radius:15px;color:#3f485e;background:color-mix(in srgb,var(--text) 6%,var(--surface-solid));
+  box-shadow:inset 0 2px 3px #0000000d;font-size:26px
+}
+#context-menu .context-menu__tile-grid .context-menu__icon svg {
+  width:29px;height:29px;overflow:visible;filter:url(#tile-icon-sticker)
+}
+#context-menu .context-menu__tile-grid .context-menu__item strong {
+  font-size:clamp(14px,2.65cqw,16px);line-height:1.18;letter-spacing:-.025em;text-wrap:balance
+}
+#context-menu .context-menu__tile-grid .context-menu__item small {
+  margin-top:5px;font-size:12px;font-weight:500;line-height:1.32;text-wrap:pretty;
+  color:color-mix(in srgb,var(--text) 73%,var(--surface-solid))
+}
+#context-menu .context-menu__tile-grid .context-menu__item--coming-soon {
+  background:color-mix(in srgb,var(--text) 5%,var(--surface-solid))
+}
+@container(max-width:435px){
+  #context-menu .context-menu__tile-grid .context-menu__item {padding-inline:7px;border-radius:15px}
+  #context-menu .context-menu__tile-grid .context-menu__icon {width:41px;height:41px;border-radius:13px}
+  #context-menu .context-menu__tile-grid .context-menu__icon svg {width:25px;height:25px}
+}
 @media(prefers-reduced-motion:no-preference){
   #context-menu .tile-browser-grid {animation:tile-browser-in .16s ease-out}
 }

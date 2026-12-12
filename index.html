@@ -143,7 +143,7 @@
 <link rel="stylesheet" href="presentations/transitions.css?v=20261017-shop-effects-polish">
 <link rel="stylesheet" href="presentations/styles.css?v=20261119-voting">
 <link rel="stylesheet" href="tiles/presentations/styles.css?v=20261119-voting">
-<link rel="stylesheet" href="tiles/shared/tile-menu-filters.css?v=20261211-categories">
+<link rel="stylesheet" href="tiles/shared/tile-menu-filters.css?v=20261211-stickers">
 <link rel="stylesheet" href="tiles/shared/formatting-toolbar.css?v=20261020-controls-followup">
 <link rel="stylesheet" href="assets/themes/extra-packs.css?v=20261020-pack-preview-fix">
 <link rel="stylesheet" href="tiles/draw/styles.css?v=20261029-compact-palette"><link rel="stylesheet" href="community/styles.css?v=20261105-scroll-idle">
@@ -2181,7 +2181,18 @@
 
 
 
-  <div id="context-menu" class="context-menu" role="dialog" aria-label="Add Tile" aria-hidden="true">
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
+  <defs>
+    <filter id="tile-icon-sticker" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="2" result="edge"/>
+      <feFlood flood-color="white"/>
+      <feComposite in2="edge" operator="in" result="paper"/>
+      <feDropShadow dx=".75" dy="1.25" stdDeviation=".4" flood-color="#252b42" flood-opacity=".26"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+</svg>
+<div id="context-menu" class="context-menu" role="dialog" aria-label="Add Tile" aria-hidden="true">
     <div class="context-menu__header">
       <div class="context-menu__title-row">
         <button type="button" class="tile-browser-back" hidden aria-label="Back to categories"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
@@ -5051,7 +5062,7 @@
 <script src="profile/class-connect.js?v=20261119-voting"></script>
 <script src="profile/classes-students.js?v=20261211-classroom"></script>
 <script src="account/interface-services.js?v=20261211-menu"></script>
-<script src="boards/navigation.js?v=20261211-categories"></script>
+<script src="boards/navigation.js?v=20261211-stickers"></script>
 <script src="shop/cosmetic-services.js?v=20261112-controlled-inputs"></script>
 <script src="tiles/shared/control-services.js?v=20261028-pbis-hill-actions"></script>
 <script src="boards/tile-lifecycle.js?v=20261211-categories"></script>
@@ -5084,7 +5095,7 @@
 <script src="account/collection-preferences.js?v=20261029-theme-favorites"></script>
 <script src="tiles/shared/math-controls.js?v=20261029-shared-hover"></script>
 <script src="tiles/respond/choices.js?v=20261119-vote"></script>
-<script src="app.js?v=20261211-categories"></script>
+<script src="app.js?v=20261211-stickers"></script>
 <script type="module" src="tiles/shared/tile-menu-filters.js?v=20261211-categories"></script>
 <script type="module" src="tiles/shared/tile-menu-metadata.js?v=20261020-availability"></script>
 <script src="tiles/shared/cursor-effects.js?v=20260928-unified"></script>
