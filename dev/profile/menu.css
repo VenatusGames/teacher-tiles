@@ -97,12 +97,20 @@
 #settings-modal .settings-pane[data-settings-pane=settings].is-active {display:grid;align-items:start;gap:18px}
 #settings-modal .settings-pane[data-settings-pane=settings]>.settings-page-heading {display:none}
 #settings-modal .support-tabs {gap:8px;flex-wrap:wrap}
-#settings-modal .contact-field :is(input,textarea,select) {border-radius:13px;background:var(--surface-soft)}
+#settings-modal .settings-language-card .settings-row {grid-template-columns:auto minmax(0,1fr) auto;gap:12px;min-height:0;padding:16px;border:0}
+#settings-modal .settings-language-card .language-copy {display:grid;gap:3px;overflow-wrap:anywhere}
+#settings-modal .settings-language-card .language-copy strong {font-size:16px}
+#settings-modal .settings-language-card .language-copy small {font-size:12px;line-height:1.4;color:var(--muted)}
+#settings-modal .settings-language-card select {max-width:100%}
+@media(max-width:600px) {
+  #settings-modal .settings-language-card .settings-row {display:grid;grid-template-columns:auto minmax(0,1fr)}
+  #settings-modal .settings-language-card select {grid-column:1/-1;width:100%}
+}
 #settings-modal .help-section {margin:0 0 18px}
 @media(min-width:1250px){
   #settings-modal .settings-pane[data-settings-pane=settings].is-active {grid-template-columns:repeat(2,minmax(0,1fr))}
   #settings-modal .settings-pane[data-settings-pane=settings]>:not(.settings-card) {grid-column:1/-1;margin:0}
-  #settings-modal .settings-pane[data-settings-pane=settings]>.settings-card {align-self:stretch}
+  #settings-modal .settings-pane[data-settings-pane=settings]>.settings-card:not(.settings-language-card) {align-self:stretch}
   #settings-modal .settings-pane[data-settings-pane=settings]>.settings-card:not([hidden]) {display:flex;flex-direction:column}
   #settings-modal .settings-card .settings-row {flex:1}
   #settings-modal .settings-row--range {display:grid;grid-template-columns:1fr;gap:8px}

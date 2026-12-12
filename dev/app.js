@@ -1247,6 +1247,7 @@ function setupModuleByType(m,type){
   if(type==='noise')window.TeacherTilesNoiseMeter.setup(m);
   if(type==='classroomjobs')window.TeacherTilesClassroomJobs.setup(m);
   if(type==='countdown')window.TeacherTilesCountdown.setup(m);
+  if(type==='soundboxes')window.TeacherTilesSoundBoxes.setup(m);
   if(type==='counters')setupCounters(m);
   if(type==='tenssticks')window.TeacherTilesTensSticks.setup(m);
   if(type==='tensblock')window.TeacherTilesTensSticks.setupBlock(m);
@@ -1417,7 +1418,7 @@ const EDITABLE_TILE_HEADINGS={
   noise:'.nm-heading',
   squishy:'.squishy-heading',
   countdown:'.countdown-heading',
-  tenssticks:'.tens-heading',counters:'.counter-title',
+  soundboxes:'.soundboxes-title',tenssticks:'.tens-heading',counters:'.counter-title',
   lavalamp:'.lava-heading',
   pumpkincarving:'.halloween-heading',pumpkinpatch:'.halloween-heading',trickortreat:'.halloween-heading',
   adventcalendar:'.advent-heading',dreidel:'.hanukkah-heading',menorah:'.hanukkah-heading',
