@@ -265,12 +265,66 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v6
 
+      # Only the upload copy changes. Keep the published branch self-contained
+      # so subsequent builds can still replace each folder independently.
+      - name: Prepare compact Pages upload
+        if: github.ref_name == 'dev'
+        run: |
+          python - <<'PY'
+          import filecmp, hashlib, json, os, shutil
+          from pathlib import Path
+
+          out = Path(os.environ['RUNNER_TEMP']) / 'pages-site'
+          shutil.copytree('.', out, ignore=shutil.ignore_patterns('.git', '.github'))
+          saved = 0
+          for folder in ('', 'sandbox', 'dev'):
+              site = out / folder
+              # Portable news sources have already been compiled to JSON + images.
+              manifest = site / 'news/generated/posts.json'
+              if manifest.exists():
+                  versions = {item['version'] for item in json.loads(manifest.read_bytes())['files']}
+                  for source in (site / 'news/posts').glob('*.ttn'):
+                      if hashlib.sha256(source.read_bytes()).hexdigest() in versions:
+                          saved += source.stat().st_size
+                          source.unlink()
+
+              if not folder:
+                  continue
+              # Both players use literal document-relative paths. Reuse the root
+              # recording only when the two files in this exact upload match.
+              for tile, script in [('soundscapes', 'index.js'), ('christmas-carols', 'tracks.js')]:
+                  player = site / 'tiles' / tile / script
+                  if not player.exists():
+                      continue
+                  text = player.read_text(encoding='utf-8')
+                  original = text
+                  for track in (player.parent / 'assets').glob('*'):
+                      if track.suffix.lower() not in {'.mp3', '.ogg'}:
+                          continue
+                      path = track.relative_to(site).as_posix()
+                      shared = out / path
+                      if not shared.is_file() or not filecmp.cmp(track, shared, shallow=False):
+                          continue
+                      updated = text.replace(f"'{path}'", f"'/{path}'").replace(f'"{path}"', f'"/{path}"')
+                      if updated != text:
+                          text = updated
+                          saved += track.stat().st_size
+                          track.unlink()
+                  if text != original:
+                      player.write_text(text, encoding='utf-8')
+
+          size = sum(f.stat().st_size for f in out.rglob('*') if f.is_file())
+          print(f'Pages content: {size:,} bytes. Omitted {saved:,} redundant bytes.')
+          if size > 1_000_000_000:
+              print('::warning::Combined site exceeds the 1 GB GitHub Pages limit.')
+          PY
+
       # A rerun must not collide with an artifact from an earlier attempt.
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-          path: .
+          path: ${{ github.ref_name == 'dev' && format('{0}/pages-site', runner.temp) || '.' }}
 
       # Retry delayed artifact discovery without another upload, keeping the
       # Pages concurrency lock. A failed final attempt still fails the job.

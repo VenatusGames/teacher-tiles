@@ -17,6 +17,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       if (url.hostname !== 'tiles.test') return route.abort();
       if (url.pathname === '/firebase-auth.js') {
         return route.fulfill({contentType: 'text/javascript', body: auth + `
+          window.setAnnouncements = items => entrance.update(items, {first:1,second:2});
           window.showTestAccount = (subscriptionActive) => {
             currentUser = {uid: 'fixture'};
             document.getElementById('profile-auth-loading').hidden = true;
@@ -46,6 +47,22 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     const boards = await page.locator('#boards-toggle').boundingBox();
     assert(launch.y === boards.y && launch.x + launch.width <= boards.x);
     await profile.click();
+    await page.evaluate(() => window.setAnnouncements([
+      {id:'first',active:true,createdAt:1,title:'First announcement',message:'One'},
+      {id:'second',active:true,createdAt:2,title:'Second announcement',message:'Two'}
+    ]));
+    await page.click('#profile-announcements');
+    for (const title of ['First announcement','Second announcement']) {
+      assert.equal(await page.innerText('.entrance-dialog h2'),title);
+      assert(await page.isVisible('#profile-modal'));
+      await page.click('.entrance-dialog footer button');
+    }
+    assert(await page.isHidden('.entrance-dialog'));
+    assert(await page.isVisible('#profile-modal'));
+    await page.evaluate(() => window.setAnnouncements([]));
+    await page.click('#profile-announcements');
+    await page.click('.entrance-dialog footer button');
+    assert(await page.isVisible('#profile-modal'));
     const rows = await page.locator('.profile-tools .profile-tool-button').evaluateAll(buttons => buttons.map(b => b.offsetTop));
     assert.deepEqual(rows, [rows[0], rows[0], rows[0], rows[3], rows[3], rows[3]]);
     assert(rows[0] < rows[3]);
