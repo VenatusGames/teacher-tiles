@@ -97,6 +97,14 @@ function finalizeHistoryAction(action){
 
 function recordHistory(action){
   if(applyingHistory||!action)return;
+  if(action.type==='add' && !window.ClassConnectPolicy){
+    let tiles=0,stickers=0;
+    for(const element of action.elements){
+      if(element.dataset.type==='sticker')stickers++;
+      else if(element.dataset.type && element.classList.contains('module'))tiles++;
+    }
+    if(tiles||stickers)window.TeacherTilesPlacement?.(tiles,stickers);
+  }
   undoStack.push(action);
   while(undoStack.length>HISTORY_LIMIT)finalizeHistoryAction(undoStack.shift());
   while(redoStack.length)finalizeHistoryAction(redoStack.pop());

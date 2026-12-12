@@ -1,12 +1,12 @@
-import {manualPatchIds, getPatchName} from './patch-catalog.js?v=20261105-patch-names';
-import {ensurePlannedPatches} from './patches.js?v=20261105-patch-names';
+import {manualPatchIds, getPatchName} from './patch-catalog.js?v=20261212-beloved';
+import {ensurePlannedPatches} from './patches.js?v=20261212-artist';
 
 export function syncAwardedPatches(user, awards = {}, catalog = {}) {
   ensurePlannedPatches(catalog);
   const created = Date.parse(user?.metadata?.creationTime || '');
   const legacyBeta = !!user && Number.isFinite(created)
     && created <= Date.parse('2026-08-29T04:00:00Z');
-  const comingSoon = new Set(['beloved', 'connected', 'stickerer', 'tile-layer', 'template-creator', 'template-artist']);
+  const comingSoon = new Set(['connected']);
 
   for (const id of manualPatchIds) {
     const patch = document.querySelector(`.profile-badge-grid .profile-badge--${id}`);

@@ -949,21 +949,49 @@ function setupTeacherTilesShop(){
     closeCoins(false);
     stopBannerTimer();
     const {dialog,options,action,status}=supportDialog('donation','Help Keep the Lights On','Your donation helps keep TeacherTiles running and lets us offer more tools for free to teachers and their students.');
-    options.innerHTML='<fieldset><legend>One-Time Donation</legend><div class="donation-amounts"></div></fieldset>';
+    options.innerHTML=`<fieldset>
+      <legend>One-Time Donation</legend>
+      <div class="donation-amounts"></div>
+      <label class="donation-custom">
+        <span>Custom Amount</span>
+        <span class="donation-money"><span aria-hidden="true">$</span><input type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="donation-error"></span>
+      </label>
+      <small id="donation-error" role="status"></small>
+    </fieldset>`;
     const amounts=options.querySelector('.donation-amounts');
     for(const amount of [3,5,10,25]){
       const label=document.createElement('label');
       label.innerHTML=`<input type="radio" name="donation" value="${amount}"><span>$${amount}</span>`;
       amounts.append(label);
     }
+    const custom=options.querySelector('.donation-money input');
+    const error=options.querySelector('#donation-error');
     const updateAmount=()=>{
-      const amount=amounts.querySelector('input:checked').value;
-      action.textContent='Donate $'+amount;
-      action.dataset.amountCents=String(Number(amount)*100);
+      const preset=amounts.querySelector('input:checked');
+      const value=preset?.value??custom.value.trim();
+      // Parse directly into cents to avoid rounding a typed amount.
+      const match=/^\$?(\d*)(?:[.,](\d{0,2}))?$/.exec(value);
+      const cents=match?Number(match[1]+(match[2]||'').padEnd(2,'0')):0;
+      const valid=Number.isSafeInteger(cents)&&cents>0;
+      const invalid=!valid&&value!=='';
+      custom.setAttribute('aria-invalid',String(invalid));
+      error.textContent=invalid?'Enter a positive amount with up to two decimal places.':'';
+      if(!valid){
+        delete action.dataset.amountCents;
+        action.textContent='Donate';
+        return;
+      }
+      action.dataset.amountCents=String(cents);
+      action.textContent='Donate $'+(cents/100).toLocaleString('en-US',{minimumFractionDigits:cents%100?2:0,maximumFractionDigits:2});
     };
     dialog.addEventListener('close',startBannerTimer,{once:true});
     amounts.querySelector('[value="5"]').checked=true;
-    amounts.onchange=updateAmount;
+    amounts.onchange=()=>{custom.value='';updateAmount()};
+    custom.oninput=()=>{
+      const selected=amounts.querySelector('input:checked');
+      if(selected)selected.checked=false;
+      updateAmount();
+    };
     updateAmount();
     // Visual preview only. Connect a separate donation checkout here before enabling.
     action.dataset.donate='';action.disabled=true;

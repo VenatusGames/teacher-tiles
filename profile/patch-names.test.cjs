@@ -68,6 +68,8 @@ test('backend names update locked, earned, legacy beta, aria and open inspector 
   assert.equal(patches.get('tiktok').dataset.awarded, '2026-09-01');
   assert.equal(patches.get('beloved').classList.contains('profile-badge--locked'), true);
   assert.match(patches.get('beloved').attributes['aria-label'], /^Backend locked label patch\. Locked/);
+  assert.doesNotMatch(patches.get('beloved').attributes['aria-label'], /Coming Soon/);
+  assert.equal(patches.get('beloved').classList.contains('profile-badge--coming-soon'), false);
   assert.equal(inspector.title.textContent, 'Backend beta label');
   assert.doesNotMatch(patches.get('tiktok').innerHTML, /<b>Backend patch/);
   context.catalog.beta = 'Renamed by backend';
@@ -148,5 +150,16 @@ test('account changes discard stale responses and reset catalog with ownership s
   resolve({ patchCatalog: { beta: 'Old account label' } });
   await pending;
   assert.equal(fixture.context.shopAccountState.patchCatalog.beta, undefined);
-  assert.match(source('firebase-auth.js'), /Object\.assign\(shopAccountState,\{ready:false,patchAwards:\{\},patchCatalog:\{\}/);
+  assert.match(source('firebase-auth.js'), /Object\.assign\(shopAccountState,\{ready:false,accessVerified:false,impactSurveyWeek:null,patchAwards:\{\},patchCatalog:\{\}/);
+});
+
+test('a slow account read keeps a placement award but honors an explicit revocation', async () => {
+  const fixture = accountFixture();
+  const pending = vm.runInContext('refreshShopAccount()', fixture.context);
+  fixture.context.shopAccountState.patchAwards.stickerer = {awardedAt: 123};
+  await pending;
+  assert.equal(fixture.context.shopAccountState.patchAwards.stickerer.awardedAt, 123);
+  fixture.setResponse({patchAwards: {stickerer: {revoked: true}}});
+  await vm.runInContext('refreshShopAccount()', fixture.context);
+  assert.equal(fixture.context.shopAccountState.patchAwards.stickerer.revoked, true);
 });

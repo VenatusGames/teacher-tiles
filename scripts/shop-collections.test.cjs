@@ -22,7 +22,23 @@ async function checkShop(){
     const dialog=page.locator('.shop-donation-dialog[open]');
     await dialog.getByText('$10',{exact:true}).click();
     assert(await dialog.getByRole('button',{name:'Donate $10'}).isDisabled());
-    assert.equal(await dialog.locator('[data-donate]').getAttribute('data-amount-cents'),'1000');
+    const donateAction=dialog.locator('[data-donate]');
+    const custom=dialog.getByRole('textbox',{name:'Custom Amount'});
+    assert.equal(await donateAction.getAttribute('data-amount-cents'),'1000');
+    await custom.fill('12.34');
+    assert.equal(await donateAction.getAttribute('data-amount-cents'),'1234');
+    assert.equal(await donateAction.textContent(),'Donate $12.34');
+    assert(await donateAction.isDisabled());
+    assert.equal(await dialog.locator('input:checked').count(),0);
+    for(const invalid of ['0','-2','1.234','abc','']){
+      await custom.fill(invalid);
+      assert.equal(await donateAction.getAttribute('data-amount-cents'),null);
+    }
+    await custom.fill('0.29');
+    assert.equal(await donateAction.getAttribute('data-amount-cents'),'29');
+    await dialog.getByText('$5',{exact:true}).click();
+    assert.equal(await custom.inputValue(),'');
+    assert.equal(await donateAction.getAttribute('data-amount-cents'),'500');
     await page.keyboard.press('Escape');
     await dialog.waitFor({state:'hidden'});
     assert(await page.locator('#shop-modal').isVisible());

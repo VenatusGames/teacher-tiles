@@ -161,8 +161,8 @@
 <link rel="stylesheet" href="class-connect/boards.css?v=20261119-voting">
 <link rel="stylesheet" href="tiles/word-cloud/styles.css?v=20261119-split">
 <link rel="stylesheet" href="tiles/respond/styles.css?v=20261119-voting"><link rel="stylesheet" href="tiles/shared/board-action.css?v=20261119-slide-controls"><link rel="stylesheet" href="account/impact.css?v=20261211-gallery">
-  <link rel="stylesheet" href="profile/dashboard.css?v=20261211-periods">
-  <link rel="stylesheet" href="shop/page.css?v=20261211-unlock">
+  <link rel="stylesheet" href="profile/dashboard.css?v=20261211-placements">
+  <link rel="stylesheet" href="shop/page.css?v=20261211-donation">
   <link rel="stylesheet" href="support/entrance.css?v=20261211-layout">
   <link rel="stylesheet" href="profile/menu.css?v=20261211-gallery">
   <link rel="stylesheet" href="support/desk.css?v=20261211-controls">
@@ -318,6 +318,53 @@
     </div>
   </section>
 
+  <dialog id="profile-stats" aria-labelledby="profile-stats-name">
+    <form method="dialog"><button aria-label="Close Profile Details" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
+    <header>
+      <img alt="" width="94" height="94">
+      <h2 id="profile-stats-name"></h2>
+      <p data-nickname></p>
+      <p data-joined></p>
+    </header>
+    <dl aria-live="polite">
+      <div class="profile-stat-likes">
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-3 5 6 0 12 6c6-6 15-1 9 6Z"/></svg>Total Likes</dt>
+        <dd data-likes>…</dd>
+      </div>
+      <div class="profile-stat-tiles">
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Tiles Placed</dt>
+        <dd data-tiles>…</dd>
+      </div>
+      <div class="profile-stat-stickers">
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 0-8 8l8-8Zm-8 8v-5a3 3 0 0 1 3-3h5M8 10h.1M14 10h.1M8 14q1 1 2 1"/></svg>Stickers Placed</dt>
+        <dd data-stickers>…</dd>
+      </div>
+    </dl>
+    <p data-sync role="status"></p>
+  </dialog>
+
+  <dialog id="profile-photo-dialog" aria-labelledby="profile-photo-title">
+    <header>
+      <h2 id="profile-photo-title">Profile Picture</h2>
+      <button type="button" data-close aria-label="Close Profile Picture">×</button>
+    </header>
+    <div class="photo-stage">
+      <img alt="Profile picture preview">
+      <canvas width="320" height="320" hidden tabindex="0" aria-label="Drag or use the arrow keys to position your picture"></canvas>
+    </div>
+    <label class="photo-zoom" hidden>Zoom<input type="range" min="1" max="3" step="0.01" value="1"></label>
+    <p role="status"></p>
+    <input type="file" accept="image/jpeg,image/png,image/webp" hidden>
+    <button type="button" data-upload>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      Upload Picture
+    </button>
+    <button type="button" data-default>Use Google Photo</button>
+    <footer>
+      <button type="button" data-close>Cancel</button>
+      <button type="button" data-save disabled>Save Picture</button>
+    </footer>
+  </dialog>
   <section id="profile-modal" class="profile-modal" hidden aria-hidden="true">
     <button class="profile-modal__backdrop" type="button" data-profile-close tabindex="-1" aria-label="Close profile"></button>
     <div class="profile-panel" role="dialog" aria-modal="true" aria-labelledby="profile-title">
@@ -382,13 +429,18 @@
           <div class="profile-overview">
             <div class="profile-account-card">
               <span class="profile-avatar-wrap">
-                <img id="profile-avatar" class="profile-avatar" alt="Google profile picture">
+                <img id="profile-avatar" class="profile-avatar" alt="Profile picture">
+                <button type="button" id="profile-photo-edit" aria-label="Change Profile Picture" aria-haspopup="dialog" title="Change Profile Picture" disabled>
+                  <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></span>
+                </button>
                 <span id="profile-avatar-subscriber-crown" class="subscriber-crown subscriber-crown--profile" title="TeacherTiles subscriber" aria-hidden="true" hidden><svg viewBox="0 0 48 48"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg></span>
               </span>
               <div class="profile-account-copy">
                 <div class="profile-name-row"><h2 id="profile-display-name">Teacher</h2><span id="profile-nickname"></span><button id="profile-nickname-edit" type="button" aria-label="Edit nickname" title="Edit nickname">✎</button></div>
                 <p id="profile-email"></p><form id="profile-nickname-form" hidden><label>Nickname<input name="nickname" aria-label="Nickname" required minlength="3" maxlength="32" autocomplete="off"></label><button type="submit">Save</button><button type="button" data-cancel>Cancel</button><small role="status" aria-live="polite"></small></form>
-                <div class="profile-account-meta"><span class="profile-connected-badge"><i aria-hidden="true"></i> Google</span></div>
+                <div class="profile-account-meta"><span class="profile-connected-badge"><i aria-hidden="true"></i> Google</span>
+                  <button type="button" id="profile-stats-open" aria-haspopup="dialog">View Profile <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+                </div>
               </div>
             </div>
             <button id="profile-manage-subscription" class="profile-link" type="button" aria-haspopup="dialog">
@@ -413,6 +465,10 @@
           </div>
           <section class="profile-tools" aria-labelledby="profile-tools-title">
             <div class="profile-tools__head"><h3 id="profile-tools-title">Tools</h3>
+              <a id="profile-homepage" href="https://teachertiles.com/" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2Z"/></svg>
+                TeacherTiles Homepage
+              </a>
               <button type="button" class="impact-invite" hidden aria-haspopup="dialog"><span>Weekly Survey</span><b><img src="assets/shop/coin.png" alt="">Earn 25 Coins</b></button>
               <button type="button" id="profile-redeem-code" aria-haspopup="dialog">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6zM14 8v1m0 3v1m0 3v.5"/></svg>
@@ -5130,7 +5186,7 @@
 <script src="tiles/hangman/setup.js?v=20261211-game-replay"></script>
 <script src="tiles/spinner/carnival.js?v=20261006-carnival"></script>
 <script src="tiles/spinner/setup.js?v=20261211-impact"></script>
-<script src="boards/interaction-helpers.js?v=20261112-controlled-inputs"></script>
+<script src="boards/interaction-helpers.js?v=20261211-placements"></script>
 <script src="profile/class-grades.js"></script>
 <script src="profile/classroom-services.js?v=20261211-classroom"></script>
 <script src="profile/class-connect.js?v=20261119-voting"></script>
@@ -5156,7 +5212,7 @@
 <script src="tiles/lesson-planner/skins.js?v=20261126-winter"></script>
 <script src="profile/frames-art.js?v=20261013-frame-performance"></script>
 <script src="profile/frames-catalog.js?v=20261126-winter"></script>
-<script src="profile/frames.js?v=20261014-subscription-override"></script>
+<script type="module" src="profile/frames.js?v=20261211-photo"></script>
 <script src="presentations/catalog.js?v=20261126-winter"></script>
 <script src="presentations/transitions.js?v=20261017-shop-effects-polish"></script>
 <script src="presentations/themes.js?v=20261017-layout-backgrounds"></script>
@@ -5164,7 +5220,7 @@
 <script src="shop/tile-effects.js?v=20261127-winter-crystal"></script>
 <script src="shop/extras.js?v=20261126-winter"></script>
 <script src="shop/featured-library.js?v=20261211-room"></script>
-<script src="shop/ui.js?v=20261211-unlock"></script>
+<script src="shop/ui.js?v=20261211-donation"></script>
 <script src="account/site-appearance.js?v=20261002-sidebar-restore"></script>
 <script src="account/collection-preferences.js?v=20261029-theme-favorites"></script>
 <script src="tiles/shared/math-controls.js?v=20261029-shared-hover"></script>
@@ -5179,8 +5235,8 @@
 <script src="tiles/lesson-planner/tools.js?v=20261103-display-settings"></script>
 <script src="tiles/lesson-planner.js?v=20261211-library"></script>
   <script src="tiles/shared/firestore-read-metrics.js?v=20260926-1"></script>
-<script type="module" src="firebase-auth.js?v=20261211-expiry"></script>
-<script type="module" src="profile/patches.js?v=20261105-patch-names"></script>
+<script type="module" src="firebase-auth.js?v=20261212-artist"></script>
+<script type="module" src="profile/patches.js?v=20261212-artist"></script>
 
 
   <template id="ruler-template">

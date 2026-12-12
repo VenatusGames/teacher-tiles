@@ -11,15 +11,38 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     // Exercise the real auth UI and dialog, replacing only Firebase startup and billing.
     const auth = fs.readFileSync('firebase-auth.js', 'utf8')
       .replace(/^initializeFirebaseAuth\(\);/m, '')
+      .replace('setupProfileStats(() => currentUser, callShopFunction,',
+        "setupProfileStats(() => currentUser, async (name,data) => {window.likesCalls.push([name,data]);return {likes:1234,earnedPatches:{beloved:{awardedAt:Date.now()}}}},")
       .replace('setupSubscriptionManagement(callShopFunction,', 'setupSubscriptionManagement(async () => ({subscriptions: []}),');
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
       if (url.hostname !== 'tiles.test') return route.abort();
       if (url.pathname === '/firebase-auth.js') {
         return route.fulfill({contentType: 'text/javascript', body: auth + `
+          window.submitTemplate = async (patch = 'template-creator') => {
+            const original = {functionsSdk, cloudFunctions};
+            functionsSdk = {httpsCallable: () => async () => ({data: {
+              status:'pending', earnedPatches:{[patch]:{awardedAt:Date.now()}}
+            }})};
+            cloudFunctions = {};
+            try { await callShopFunction('boardTemplates', {action:'submit'}); }
+            finally { ({functionsSdk,cloudFunctions} = original); }
+          };
+          window.likesCalls=[];
+          window.batches=[];
+          window.startProfileFixture=()=>startSiteActivity(()=>currentUser,async(name,data)=>{
+            if(name!=='recordSiteActivity')throw Error(name);
+            const batch=data.profilePlacements;
+            if(!batch)return {data:{}};
+            if(!batch.tiles && !batch.stickers)return {data:{profileAck:batch.id}};
+            window.batches.push(batch);
+            return {data:{profileTotals:{tiles:100,stickers:1000},profileAck:batch.id,
+              earnedPatches:{'tile-layer':{awardedAt:Date.now()},stickerer:{awardedAt:Date.now()}}}};
+          },profileStats);
           window.setAnnouncements = items => entrance.update(items, {first:1,second:2});
           window.showTestAccount = (subscriptionActive) => {
-            currentUser = {uid: 'fixture'};
+            currentUser = {uid: 'fixture',metadata:{creationTime:'2025-03-01T12:00:00Z'}};
+            profileStats.update('fixture',{profileTotals:{tiles:99,stickers:999}});
             document.getElementById('profile-auth-loading').hidden = true;
             signedInState.hidden = false;
             profileCoinCard.hidden = false;
@@ -59,6 +82,133 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     }
     assert(await page.isHidden('.entrance-dialog'));
     assert(await page.isVisible('#profile-modal'));
+    const creator = page.locator('.profile-badge--template-creator');
+    assert.doesNotMatch(await creator.getAttribute('class'), /coming-soon/);
+    assert.match(await creator.getAttribute('aria-label'), /Locked/);
+    await page.evaluate(() => window.submitTemplate());
+    assert.match(await creator.getAttribute('aria-label'), /Earned/);
+    const artist = page.locator('.profile-badge--template-artist');
+    assert.doesNotMatch(await artist.getAttribute('class'), /coming-soon/);
+    assert.doesNotMatch(await artist.getAttribute('aria-label'), /Coming Soon/);
+    assert.match(await artist.getAttribute('aria-label'), /Locked/);
+    await page.evaluate(() => window.submitTemplate('template-artist'));
+    assert.match(await artist.getAttribute('aria-label'), /Earned/);
+    await page.click('#profile-display-name');
+    const stats = page.locator('#profile-stats');
+    assert.equal(await stats.locator('[data-likes]').innerText(), '1,234');
+    assert.equal(await stats.locator('[data-tiles]').innerText(), '99');
+    assert.equal(await stats.locator('[data-stickers]').innerText(), '999');
+    assert.match(await stats.locator('[data-joined]').innerText(), /March 1, 2025/);
+    await page.keyboard.press('Escape');
+    assert(await page.isVisible('#profile-modal'));
+    await page.evaluate(()=>{
+      window.stopProfileFixture=window.startProfileFixture();
+      createModule('clock',110,110);
+      createStickerModule({emoji:'⭐'},120,120);
+      undoBoardAction();
+      redoBoardAction();
+    });
+    await page.waitForFunction(()=>window.batches.length);
+    assert.deepEqual(await page.evaluate(()=>window.batches.map(b=>[b.tiles,b.stickers])),[[1,1]]);
+    await page.click('#profile-avatar');
+    assert.equal(await stats.locator('[data-tiles]').innerText(), '100');
+    assert.equal(await stats.locator('[data-stickers]').innerText(), '1,000');
+    assert.deepEqual(await page.evaluate(()=>window.likesCalls),[['boardTemplates',{action:'profile-likes',hasTemplateCreator:true,hasTemplateArtist:true}]]);
+    for (const patch of ['tile-layer','stickerer','beloved','template-creator','template-artist']) {
+      const badge = page.locator('.profile-badge--'+patch);
+      assert.doesNotMatch(await badge.getAttribute('class'), /locked|coming-soon/);
+      assert.match(await badge.getAttribute('aria-label'), /Earned/);
+    }
+    await stats.locator('button').click();
+    await page.evaluate(()=>window.stopProfileFixture());
+    // Exercise the shared appearance document without making network requests.
+    const original=await page.evaluate(async()=>{
+      const initial=document.querySelector('#profile-avatar').src;
+      const docs={fixture:{frameId:'ruby'}};
+      window.photoStore={docs,reads:0,writes:0,offline:false};
+      const sdk={
+        doc:(_,collection,id,scope,name)=>[collection,id,scope,name].join('/'),
+        async getDoc(path){
+          photoStore.reads++;
+          const data=docs[path.split('/')[1]];
+          return {exists:()=>!!data,data:()=>data};
+        },
+        deleteField:()=>null,
+        async setDoc(path,patch,options){
+          if(path!=='users/fixture/private/profileAppearance'||!options.merge)throw Error('Wrong photo target');
+          if(photoStore.offline)throw Error('offline');
+          photoStore.writes++;
+          if(patch.picture===null)delete docs.fixture.picture;
+          else Object.assign(docs.fixture,patch);
+        }
+      };
+      window.loadAppearance=id=>TeacherTilesProfileFrames.setUser(id,sdk,{},initial);
+      loadAppearance('fixture');
+      return initial;
+    });
+    const photo=page.locator('#profile-photo-dialog');
+    const edit=page.locator('#profile-photo-edit');
+    const file=photo.locator('input[type=file]');
+    const savePhoto=photo.locator('[data-save]');
+    const avatars=()=>page.locator('#profile-avatar,#profile-launch-avatar').evaluateAll(nodes=>nodes.map(node=>node.src));
+    await edit.click();
+    await file.setInputFiles({name:'broken.png',mimeType:'image/png',buffer:Buffer.from('invalid')});
+    await photo.getByText(/Could not open/).waitFor();
+    assert(await savePhoto.isDisabled());
+    const sample=await page.evaluate(()=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=720;canvas.height=400;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='teal';ctx.fillRect(0,0,360,400);
+      ctx.fillStyle='salmon';ctx.fillRect(360,0,360,400);
+      return canvas.toDataURL().split(',')[1];
+    });
+    const upload=()=>file.setInputFiles({name:'picture.png',mimeType:'image/png',buffer:Buffer.from(sample,'base64')});
+    await upload();
+    const crop=photo.locator('canvas');
+    await crop.waitFor();
+    await photo.locator('input[type=range]').fill('1.5');
+    const pixels=()=>crop.evaluate(el=>el.toDataURL());
+    const before=await pixels();
+    await crop.press('ArrowRight');
+    assert.notEqual(await pixels(),before);
+    await photo.getByText('Cancel').click();
+    assert.deepEqual(await avatars(),[original,original]);
+    await edit.click();
+    await upload();
+    await crop.waitFor();
+    await page.evaluate(()=>photoStore.offline=true);
+    await savePhoto.click();
+    await photo.getByText(/Could not save/).waitFor();
+    assert.deepEqual(await avatars(),[original,original]);
+    await page.evaluate(()=>photoStore.offline=false);
+    await savePhoto.click();
+    await photo.waitFor({state:'hidden'});
+    const store=await page.evaluate(()=>photoStore);
+    assert.equal(store.reads,1);
+    assert.equal(store.writes,1);
+    assert.equal(store.docs.fixture.frameId,'ruby');
+    const picture=store.docs.fixture.picture;
+    assert.match(picture,/^data:image\/(webp|jpeg);base64,/);
+    assert(picture.length<=131072);
+    assert.deepEqual(await avatars(),[picture,picture]);
+    assert.deepEqual(await page.locator('#profile-avatar').evaluate(async el=>{await el.decode();return [el.naturalWidth,el.naturalHeight]}),[320,320]);
+    await page.evaluate(()=>loadAppearance('other'));
+    assert.deepEqual(await avatars(),[original,original]);
+    await page.evaluate(()=>loadAppearance('fixture'));
+    assert.deepEqual(await avatars(),[picture,picture]);
+    await page.setViewportSize({width:360,height:740});
+    await edit.click();
+    assert(await photo.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await photo.getByRole('button',{name:'Use Default Picture'}).click();
+    await savePhoto.click();
+    await photo.waitFor({state:'hidden'});
+    assert.deepEqual(await avatars(),[original,original]);
+    assert.deepEqual(await page.evaluate(()=>photoStore.docs.fixture),{frameId:'ruby'});
+    await page.setViewportSize({width:1280,height:900});
+    const homepage=page.getByRole('link',{name:'TeacherTiles Homepage'});
+    assert.equal(await homepage.getAttribute('href'),'https://teachertiles.com/');
+    assert.equal(await homepage.getAttribute('target'),'_blank');
     await page.evaluate(() => window.setAnnouncements([]));
     await page.click('#profile-announcements');
     await page.click('.entrance-dialog footer button');
@@ -105,8 +255,12 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.click('#shop-close');
     await profile.hover();
     await profile.click();
-    for (const width of [2560, 960, 781, 620, 390, 320]) {
+    const survey=page.locator('#profile-signed-in .impact-invite');
+    await survey.evaluate(button=>button.hidden=false);
+    for (const width of [2560, 960, 781, 720, 621, 620, 531, 390, 320]) {
       await page.setViewportSize({width, height: 800});
+      const [homeBox,surveyBox]=await Promise.all([homepage.boundingBox(),survey.boundingBox()]);
+      assert(homeBox.x+homeBox.width<=surveyBox.x && Math.abs(homeBox.y-surveyBox.y)<5,'Homepage left of survey at '+width+'px');
       const overflow = await page.locator('.profile-panel__header,.profile-panel__body,.profile-tools,.profile-account-card,.profile-tool-button,.profile-link')
         .evaluateAll(nodes => nodes.filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className));
       assert.deepEqual(overflow, [], 'Profile overflow at ' + width + 'px');
