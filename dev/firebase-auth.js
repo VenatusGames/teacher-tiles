@@ -4579,10 +4579,7 @@ const supportUi=setupBugReports(profileCall);
 ticketInbox=createTicketNotifications(profileCall,()=>currentUser?.uid,renderNotificationInbox);
 
 const entrance = createEntrance(profileCall, () => currentUser?.uid);
-document.getElementById('profile-announcements')?.addEventListener('click', () => {
-  closeProfile();
-  entrance.replay();
-});
+document.getElementById('profile-announcements')?.addEventListener('click', () => entrance.replay());
 announcementInbox=createAnnouncementNotifications(profileCall,()=>currentUser?.uid,renderNotificationInbox,{
   entrance,
   subscribe:(next,error)=>firestoreSdk.onSnapshot(firestoreSdk.doc(db,'_siteConfig','announcements'),
