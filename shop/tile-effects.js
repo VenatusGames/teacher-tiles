@@ -155,12 +155,6 @@
   const visibility=new MutationObserver(()=>{if(root.hidden||root.closest('[aria-hidden="true"]'))stopPreview();});visibility.observe(root,{attributes:true,attributeFilter:['hidden']});const shelf=root.closest('#asset-shelf');if(shelf)visibility.observe(shelf,{attributes:true,attributeFilter:['aria-hidden']});
  }
  function picker(panel,unlock){
-  const categories=[
-    ['Celebrations','confetti fireworks','rainbow rainbow-fireworks gold-confetti'],
-    ['Nature & Weather','lightning rain-drops windy-leaves frost','lightning windy-leaves frost'],
-    ['Playful','special-effects smoke-poof slime-explosions','green-slime explosion purple-smoke'],
-    ['Holidays','','christmas-lights-red christmas-lights-green christmas-lights-gold']
-  ];
   // These groups are for browsing only. Each effect keeps its own product ID.
   const families=new Map();
   const hues={ocean:'blue',sunset:'orange',berry:'pink',aurora:'purple',ice:'blue',ember:'red',
@@ -196,7 +190,7 @@
   }
   bindPreviews(panel);
   return window.createCollectionPicker({
-    panel,groups:[...families.values()],categories,art,packCover:art,showPreview,stopPreview:stop,
+    panel,groups:[...families.values()],art,packCover:art,showPreview,stopPreview:stop,
     type:'effect',name:'Tile Effect',page:'tile-effects',defaultId:'rainbow',defaultLabel:'Default Effect',
     favoriteKey:'teacherTilesEffectFavorites',active:()=>selected().id,apply:equip,
     owns:product=>cosmeticIsAccessible(product),crown:markSubscriptionAccess,

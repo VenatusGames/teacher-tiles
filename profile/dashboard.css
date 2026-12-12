@@ -326,3 +326,34 @@
   #profile-photo-edit {transition:opacity .16s ease, background-color .16s ease}
   #profile-photo-dialog[open] {animation:entrance-in .2s ease-out}
 }
+
+.tt-social{display:inline-grid;place-items:center;flex:none;width:39px;height:39px;border:1px solid;border-radius:14px;transition:transform .16s ease,box-shadow .16s ease}
+.tt-social svg{width:22px;height:22px}
+.tt-social.tt-instagram{background:linear-gradient(145deg,#f8edff,#ffe4ed 56%,#ffefdc);border-color:#f4c7dd;color:#ba2773}
+.tt-social.tt-tiktok{background:#202331;color:white;border-color:#131626}
+.tt-tiktok svg{filter:drop-shadow(-1px 0 #25f4ee) drop-shadow(1px 0 #fe2c55)}
+.tt-social:hover{transform:translateY(-2px);box-shadow:0 4px 9px #1b234522}
+
+.profile-web-links{display:flex;align-items:center;gap:8px}
+@media(max-width:920px){
+  #profile-signed-in .profile-tools__head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+  #profile-signed-in .profile-tools__head h3{grid-column:1/-1}
+  #profile-signed-in .profile-tools__head .impact-invite{justify-content:center;gap:3px 8px}
+  #profile-redeem-code{grid-column:3}
+}
+@media(max-width:810px){
+  .profile-web-links #profile-homepage{font-size:0;gap:0;width:39px;padding:0;height:39px}
+}
+@media(max-width:620px){
+  .profile-web-links{gap:5px}
+  .profile-web-links :is(.tt-social,#profile-homepage){width:34px;height:34px;border-radius:12px}
+}
+@media(max-width:530px){
+  #profile-signed-in .profile-tools__head{grid-template-columns:auto minmax(0,1fr);align-items:center}
+  #profile-signed-in .profile-tools__head #profile-redeem-code{grid-column:2}
+  #profile-signed-in .profile-tools__head .impact-invite:not([hidden]) + #profile-redeem-code{grid-column:1/-1}
+}
+@media(max-width:380px){
+  #profile-signed-in .profile-tools__head .impact-invite{padding-block:4px;row-gap:0;line-height:1.15}
+  .profile-web-links :is(.tt-social,#profile-homepage){height:39px}
+}

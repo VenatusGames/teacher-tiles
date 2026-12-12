@@ -18,7 +18,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  const favorite=root=>root.locator('.th-actions .cosmetic-favorite');
  const style=el=>{const css=getComputedStyle(el);return [css.width,css.height,css.borderRadius,css.boxShadow]};
  await allow(false);
- assert.equal(await cursors.locator('.th-category').count(),4);
+ assert.equal(await cursors.locator('.th-category').count(),5);
  await cursors.locator('.th-defaults').click();
  assert.equal(await page.evaluate(()=>document.body.dataset.appCursor),'default');
  assert(!(await cursors.locator('.th-fan').isVisible()));

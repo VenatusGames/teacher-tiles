@@ -56,7 +56,7 @@ export function setupManagedShop({modal,products,catalogProducts,bindProduct,syn
  async function refresh(force=false){
   if(pending)return pending;if(!force&&Date.now()-lastFetch<30000){apply();ready();return}
   banner.classList.add('is-loading');banner.setAttribute('aria-busy','true');
-  pending=(async()=>{try{const response=await fetch(`https://us-central1-${firebaseConfig.projectId}.cloudfunctions.net/shopManagement`,{signal:AbortSignal.timeout(10000),cache:'no-cache'});if(!response.ok)throw Error('Shop management unavailable');const data=await response.json();if(!Number.isSafeInteger(data.revision)||!data.products||!data.bundles||!data.banners)throw Error('Invalid shop configuration');settings=data;offset=Number(data.serverTime)-Date.now()||0;lastFetch=Date.now();apply()}catch(e){console.warn('Live shop settings could not load',e);if(!settings)banner.hidden=true;}finally{ready();pending=null}})();return pending;
+  pending=(async()=>{try{const response=await fetch(`https://us-central1-${firebaseConfig.projectId}.cloudfunctions.net/shopManagement`,{signal:AbortSignal.timeout(10000),cache:'no-cache'});if(!response.ok)throw Error('Shop management unavailable');const data=await response.json();if(!Number.isSafeInteger(data.revision)||!data.products||!data.bundles||!data.banners)throw Error('Invalid shop configuration');settings=data;window.TeacherTilesShelfCategories?.update(data);offset=Number(data.serverTime)-Date.now()||0;lastFetch=Date.now();apply()}catch(e){console.warn('Live shop settings could not load',e);if(!settings)banner.hidden=true;}finally{ready();pending=null}})();return pending;
  }
  return {refresh,setPage};
 }

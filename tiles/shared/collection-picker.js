@@ -1,6 +1,6 @@
 // Shared category → pack → variation navigation. Each catalog owns its art and entitlement rules.
 window.createCollectionPicker=function({
-  panel,groups,categories,favoriteKey,owns,apply,crown,requestAccess,art,packCover,
+  panel,groups,favoriteKey,owns,apply,crown,requestAccess,art,packCover,
   type,name,page,defaultId,active,defaultLabel,setupBoard,showPreview,stopPreview,random
 }){
   const controls=window.TeacherTilesCollectionControls;
@@ -13,13 +13,19 @@ window.createCollectionPicker=function({
   const all=groups.flatMap(group=>group.items);
   const galleryItems=type==='cursor'?all.filter(item=>item.id!==defaultId):all;
   const byId=new Map(all.map(item=>[item.id,item]));
-  const collections=categories.map(([name,slugs,cover])=>{
-    const keys=slugs.split(' ');
-    const items=all.filter(({group})=>name==='Holidays'?group.holiday:keys.includes(group.slug));
-    return {name,items,cover:cover.split(' ').map(id=>byId.get(id)).filter(Boolean)};
-  }).filter(section=>section.items.length);
-  const other=all.filter(item=>item.group.slug!=='default'&&!collections.some(c=>c.items.includes(item)));
-  if(other.length)collections.push({name:'More '+plural,items:other,cover:other.slice(0,3)});
+  const organizer=window.TeacherTilesShelfCategories;
+  const packChoices=groups.filter(g=>g.slug!=='default').map(g=>({id:g.slug,holiday:g.holiday}));
+  function getCollections(){
+    const rows=organizer.rows(type,packChoices);
+    return [{id:'all',name:'All'},...rows].map(({id,name,packs})=>{
+      const items=packs?all.filter(item=>packs.includes(item.group.slug)):galleryItems;
+      const samples=organizer.artwork(type,id).cover.split(' ').map(k=>byId.get(k)).filter(item=>items.includes(item));
+      const firsts=[...new Set(items.map(item=>item.group))].map(group=>group.items[0]);
+      const cover=samples.length?samples:firsts.slice(0,3);
+      return {id,name,items,cover};
+    }).filter(section=>section.items.length);
+  }
+  let collections=getCollections();
 
   function element(tag,cls,text){
     const el=document.createElement(tag);
@@ -182,6 +188,7 @@ window.createCollectionPicker=function({
     const grid=element('div','th-categories');
     for(const category of collections){
       const card=button('th-category','',()=>navigate('browse',category));
+      card.dataset.category=category.id;
       const cover=element('span','th-cover');
       cover.append(...category.cover.map(art));
       const caption=element('span','th-caption',category.name);
@@ -244,9 +251,9 @@ window.createCollectionPicker=function({
         search.value='';resetFilters();render(true);
       }));
       results.append(empty);
-    }else if(sort==='organized'&&(section?.name==='Holidays'||kind==='holiday')&&view==='browse'){
+    }else if(sort==='organized'&&(section?.id==='holidays'||kind==='holiday')&&view==='browse'){
       for(const holiday of new Set(list.map(item=>item.group.holiday))){
-        results.append(element('h4','th-holiday',holiday[0].toUpperCase()+holiday.slice(1)));
+        results.append(element('h4','th-holiday',holiday?holiday[0].toUpperCase()+holiday.slice(1):'Other'));
         grid(list.filter(item=>item.group.holiday===holiday));
       }
     }else grid(list);
@@ -284,7 +291,7 @@ window.createCollectionPicker=function({
       el.setAttribute('aria-label',el.title);el.append(art(option));
       return el;
     }));
-    const category=section?.cover&&section.items.includes(item)?section:collections.find(c=>c.items.includes(item));
+    const category=section?.cover&&section.id!=='all'&&section.items.includes(item)?section:collections.find(c=>c.id!=='all'&&c.items.includes(item));
     const suggestions=category?.items.filter(t=>t.group!==item.group)||[];
     related.replaceChildren();
     if(suggestions.length){
@@ -384,6 +391,12 @@ window.createCollectionPicker=function({
       (target||tabs.querySelector('[aria-pressed=true]'))?.focus({preventScroll:true});
     }
   }
+  window.addEventListener('teachertiles:shelfcategories',event=>{
+    if(event.detail!==type)return;
+    collections=getCollections();
+    if(section?.id)section=collections.find(c=>c.id===section.id)||null;
+    refresh();
+  });
   function refresh(){if(!panel.hidden)render()}
   document.addEventListener('pointerdown',event=>{
     if(!options.hidden&&!options.contains(event.target)&&!filter.contains(event.target))setFilters(false);

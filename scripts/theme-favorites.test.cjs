@@ -7,7 +7,7 @@ const tab=name=>root.locator('[data-theme-view='+name+']');
 const id=()=>page.evaluate(()=>document.body.dataset.theme);
 const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('teacherTilesThemeFavorites')));
 assert.equal(await search.evaluate(el=>el===document.activeElement),false);
-assert.equal(await root.locator('.th-category').count(),8);
+assert.equal(await root.locator('.th-category').count(),9);
 assert.equal(await root.locator('.th-category .cosmetic-favorite').count(),0);
 await root.locator('.th-category').filter({hasText:'Holidays'}).click();
 assert.deepEqual((await root.locator('.th-holiday').allTextContents()).sort(),['Christmas','Halloween','Hanukkah','Thanksgiving']);

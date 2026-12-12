@@ -22,7 +22,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     await page.waitForTimeout(450);
     const box=await page.locator('.asset-shelf__shell').boundingBox();assert(box.x<20&&box.width<=421&&box.height>700);
     page.setDefaultTimeout(5000);
-    assert.equal(await page.locator('.sticker-picker-category').count(),10);
+    assert.equal(await page.locator('.sticker-picker-category').count(),11);
     const browse=page.locator('.sticker-picker-views [data-view=browse]');
     const all=page.getByRole('button',{name:'All Stickers',exact:true});
     const sections=page.locator('.sticker-picker-section');

@@ -1,12 +1,6 @@
 (()=>{'use strict';
 function create({panel,catalog,packs,owned,active,apply,unlock}){
   panel.replaceChildren();
-  const categories=[
-    ['Colors & Styles','color soft fluid','blue soft-rose fluid-lime'],
-    ['Playful','pixel toon pickaxe gauntlet','pixel-grape toon-honey pickaxe-diamond'],
-    ['Nature','leaf veggie','leaf-amber veggie-carrot leaf-green'],
-    ['Holidays','','cookie-ghost candy-corn-classic christmas-santa-glove']
-  ];
   const palettes={
     default:'dark',color:'blue red green purple yellow',pixel:'red green blue purple yellow',
     soft:'purple pink green blue neutral',fluid:'orange pink blue green purple',toon:'pink blue green purple yellow',
@@ -67,7 +61,7 @@ function create({panel,catalog,packs,owned,active,apply,unlock}){
     board.replaceChildren(primary,states);
   }
   return window.createCollectionPicker({
-    panel,groups,categories,active,apply,art,packCover,showPreview,
+    panel,groups,active,apply,art,packCover,showPreview,
     type:'cursor',name:'Cursor',page:'cursors',defaultId:'default',defaultLabel:'Default Cursor',
     favoriteKey:'teacherTilesCursorFavorites',owns:owned,crown:markSubscriptionAccess,
     requestAccess:button=>unlock(button.dataset.entitlement)

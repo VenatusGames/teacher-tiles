@@ -1,20 +1,41 @@
 import {createBannerPicker,bannerUrl} from './banner-picker.js?v=20261021';
 import {createProductPicker} from './product-picker.js?v=20261015-picker';
-import {readShopCatalog} from '../shop/catalog-reader.js?v=20261211-split';
+import {readShopCatalog} from '../shop/catalog-reader.js?v=20261212-categories';
+import {createShelfEditor} from './shelf-editor.js?v=20261212-categories';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const group=id=>id.startsWith('tile-effect-')?'Tile Effects':id.startsWith('presentation-transition-')?'Presentation Transitions':id.startsWith('presentation-theme-')?'Presentation Themes':id.startsWith('profile-frame')?'Profile Cosmetics':id.startsWith('planner-')?'Planner Skins':id.startsWith('theme-')?'Themes':id.startsWith('sticker-')?'Stickers':id.startsWith('cursor-')?'Cursors':'Tile Skins';
 export function createProductManagementPanel(call){
  const element=el('section','product-management');element.hidden=true;
- element.innerHTML='<header class="tm-heading"><div><p class="eyebrow">LIVE APP</p><h1>Product Management</h1></div><button type="button" class="quiet" data-refresh>Refresh</button></header><div class="pm-tabs"><button class="quiet" data-tab="products">Cosmetics</button><button class="quiet" data-tab="bundles">Bundles</button><button class="quiet" data-tab="sales">Sales</button><button class="quiet" data-tab="banners">Shop Banners</button></div><div class="pm-toolbar"><input type="search" placeholder="Search Products" aria-label="Search Products"><select aria-label="Product Category"><option value="">All Categories</option></select><button class="primary" data-add hidden></button></div><p class="pm-status" role="status"></p><div class="pm-grid"></div><dialog class="pm-editor"><header><h2></h2><button type="button" class="quiet" data-close aria-label="Close Editor">×</button></header><form><div class="pm-fields"></div><p class="pm-editor-status" role="status"></p><footer><button class="primary" type="submit">Save Changes</button></footer></form></dialog>';
+ element.innerHTML='<header class="tm-heading"><div><p class="eyebrow">LIVE APP</p><h1>Product Management</h1></div><button type="button" class="quiet" data-refresh>Refresh</button></header><div class="pm-tabs"><button class="quiet" data-tab="products">Cosmetics</button><button class="quiet" data-tab="bundles">Bundles</button><button class="quiet" data-tab="sales">Sales</button><button class="quiet" data-tab="banners">Shop Banners</button><button class="quiet" data-tab="shelves">Shelf Categories</button></div><div class="pm-toolbar"><input type="search" placeholder="Search Products" aria-label="Search Products"><select aria-label="Product Category"><option value="">All Categories</option></select><button class="primary" data-add hidden></button></div><p class="pm-status" role="status"></p><div class="pm-grid"></div><dialog class="pm-editor"><header><h2></h2><button type="button" class="quiet" data-close aria-label="Close Editor">×</button></header><form><div class="pm-fields"></div><p class="pm-editor-status" role="status"></p><footer><button class="primary" type="submit">Save Changes</button></footer></form></dialog>';
  const grid=element.querySelector('.pm-grid'),status=element.querySelector('.pm-status'),search=element.querySelector('input'),category=element.querySelector('select'),add=element.querySelector('[data-add]'),dialog=element.querySelector('dialog'),form=dialog.querySelector('form'),fields=dialog.querySelector('.pm-fields'),message=dialog.querySelector('.pm-editor-status');
  for(const name of ['Themes','Tile Skins','Stickers','Cursors','Planner Skins','Presentation Themes','Profile Cosmetics']){const o=el('option','',name);o.value=name;category.append(o)}
- let config,catalog=[],defaults=new Map(),defaultBanners=[],tab='products',loaded=false,busy=false,epoch=0,saveAction=null,draggedBanner=null;
+ let shelves,config,catalog=[],defaults=new Map(),defaultBanners=[],tab='products',loaded=false,busy=false,epoch=0,saveAction=null,draggedBanner=null;
  const request=async data=>{const r=await call('developerProductManagement',data);return r?.data??r};
  const effective=p=>({...p,...config.products[p.id],tags:defaults.get(p.id)?.tags||'',description:config.products[p.id]?.description??defaults.get(p.id)?.description??p.description??''});
  const live=p=>p.sale&&p.sale.endsAt>Date.now()&&p.sale.startsAt<=Date.now();
+ const shelfEditor=createShelfEditor({el,grid,status,add,fields,begin,input,render,
+  canEdit:()=>!busy,submit:fn=>{saveAction=fn},
+  async save(change){
+   if(busy)return;
+   busy=true;
+   const token=epoch;
+   status.textContent='Saving…';
+   try{
+    const result=await request(change);
+    if(token!==epoch)return;
+    config=result;
+    render();
+    status.textContent='Shelf categories saved.';
+   }catch(error){if(token===epoch)status.textContent=error.message}
+   finally{if(token===epoch)busy=false}
+  }
+ });
  function render(){
+  search.closest('.pm-toolbar').hidden=tab==='shelves';
+  shelfEditor.tabs.hidden=tab!=='shelves';
   grid.replaceChildren();add.hidden=tab==='products';add.textContent=tab==='bundles'?'Create Bundle':tab==='sales'?'Create Sale':'Add Banner';category.hidden=tab!=='products';search.placeholder=tab==='banners'?'Search Banners':tab==='sales'?'Search Sales':'Search Products';
   element.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));if(!config)return;
+  if(tab==='shelves'){shelfEditor.show(shelves,config);return}
   let rows=tab==='products'?catalog.map(effective):tab==='bundles'?Object.entries(config.bundles).map(([id,p])=>({id,...p})):tab==='sales'?Object.entries(config.sales||{}).map(([id,s])=>({id,...s})):defaultBanners.filter(b=>!(config.banners.removed||[]).includes(b.id)).map(b=>({...b,disabled:config.banners.hidden.includes(b.id)})).concat(config.banners.custom.map(b=>({...b,disabled:b.active===false})));
   if(tab==='banners'){const order=new Map((config.banners.order||[]).map((id,i)=>[id,i]));rows.sort((a,b)=>(order.get(a.id)??Infinity)-(order.get(b.id)??Infinity));}
   rows=rows.filter(p=>(tab!=='products'||!category.value||group(p.id)===category.value)&&`${p.name||p.title} ${p.id} ${p.description||''}`.toLowerCase().includes(search.value.trim().toLowerCase()));
@@ -44,7 +65,7 @@ export function createProductManagementPanel(call){
   }
  }
  async function load(force=false){if(busy||loaded&&!force)return;const token=++epoch;busy=true;status.textContent='Loading Products…';try{
-  const [result,local]=await Promise.all([request({action:'list'}),readShopCatalog()]);if(token!==epoch)return;defaults=local.defaults;defaultBanners=local.banners;
+  const [result,local]=await Promise.all([request({action:'list'}),readShopCatalog()]);if(token!==epoch)return;shelves=local.shelves;defaults=local.defaults;defaultBanners=local.banners;
   config=result.config;catalog=result.catalog.map(p=>({...p,name:(defaults.get(p.id)?.name||p.name).replaceAll('â€”','—').replaceAll('â€“','–').replaceAll('â€™','’')})).sort((a,b)=>a.name.localeCompare(b.name));loaded=true;render();
  }catch(e){if(token===epoch)status.textContent=e.message||'Unable to load products.'}finally{if(token===epoch)busy=false}}
  function input(label,name,value,type='text'){const wrap=el('label','',label),field=el(type==='textarea'?'textarea':'input');if(type!=='textarea')field.type=type;field.name=name;field.value=value??'';if(type==='number'){field.min='1';field.max='100000';field.step='1'}if(type==='textarea'){field.rows=3;field.maxLength=1000}wrap.append(field);fields.append(wrap);return field}
@@ -107,7 +128,7 @@ export function createProductManagementPanel(call){
   saveAction=()=>({action:'saveBanner',id,expectedRevision:revision,title:form.elements.title.value,target:select.value,image:picker.value()});
  }
 
- form.onsubmit=async e=>{e.preventDefault();if(busy||!saveAction)return;busy=true;const token=epoch;form.querySelector('[type=submit]').disabled=true;message.textContent='Saving…';try{const input=await saveAction();if(token!==epoch)return;const result=await request(input);if(token!==epoch)return;config=result;dialog.close();render();status.textContent='Saved. Shop changes appear when users reopen the shop after its short cache refresh.'}catch(err){if(token===epoch)message.textContent=err.message||'Unable to save.'}finally{if(token===epoch){busy=false;form.querySelector('[type=submit]').disabled=false}}};
+ form.onsubmit=async e=>{e.preventDefault();if(busy||!saveAction)return;busy=true;const token=epoch;form.querySelector('[type=submit]').disabled=true;message.textContent='Saving…';try{const input=await saveAction();if(token!==epoch)return;const result=await request(input);if(token!==epoch)return;config=result;dialog.close();render();status.textContent=tab==='shelves'?'Saved. Shelves update after the settings cache refreshes.':'Saved. Shop changes appear when users reopen the shop after its short cache refresh.'}catch(err){if(token===epoch)message.textContent=err.message||'Unable to save.'}finally{if(token===epoch){busy=false;form.querySelector('[type=submit]').disabled=false}}};
  dialog.querySelector('[data-close]').onclick=()=>{if(!busy)dialog.close()};dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
  search.oninput=render;category.onchange=render;add.onclick=()=>tab==='bundles'?edit({},true):tab==='sales'?editSale():addBanner();element.querySelector('[data-refresh]').onclick=()=>load(true);element.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;search.value='';render()});
  return {element,load,reset(){epoch++;busy=false;loaded=false;config=null;catalog=[];if(dialog.open)dialog.close();grid.replaceChildren();element.hidden=true}};
