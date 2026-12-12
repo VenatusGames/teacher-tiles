@@ -88,7 +88,7 @@
   <link rel="stylesheet" href="templates/style.css?v=20261020-product-polish">
 <link rel="stylesheet" href="support/ticket-thread.css?v=20261211-inbox" data-ticket-thread-style>
   <link rel="stylesheet" href="profile/subscription.css?v=20261211-plan">
-  <link rel="stylesheet" href="tiles/lesson-planner/styles.css?v=20261103-display-settings">
+  <link rel="stylesheet" href="tiles/lesson-planner/styles.css?v=20261211-library">
   <link rel="stylesheet" href="profile/tools.css?v=20261023-tool-navigation">
 <link rel="stylesheet" href="profile/organizations.css?v=20261028-tool-logo">
 <link rel="stylesheet" href="profile/district-badge.css?v=20261025">
@@ -468,27 +468,44 @@
           <section id="lesson-planner-panel" class="lesson-planner-panel" hidden aria-hidden="true" aria-label="Lesson Planner">
             <div class="lesson-planner-backdrop" aria-hidden="true"></div>
             <section id="lesson-planner-library" class="lesson-planner-library" role="dialog" aria-modal="true" aria-labelledby="lesson-planner-library-title">
-              <header class="planner-library-header">
-                <button id="lesson-planner-library-back" class="planner-library-back profile-tool-back" type="button" aria-label="Back to profile"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg><strong>Profile</strong></button>
-                <div class="planner-library-brand">
-                  <span class="planner-library-brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.75" width="15" height="18.5" rx="2.5"/><path d="M3 6h4M3 10h4M3 14h4M3 18h4M10 8h6M10 11h6"/></svg></span>
-                  <div><h2 id="lesson-planner-library-title">Your Planners<span class="profile-tool-beta">BETA</span></h2></div>
+              <header class="cs-topbar">
+                <div class="cs-top-brand">
+                  <button id="lesson-planner-library-back" class="profile-tool-back" type="button" aria-label="Back to profile"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg><strong>Profile</strong></button>
+                  <div class="cs-brand">
+                    <span class="planner-library-brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.75" width="15" height="18.5" rx="2.5"/><path d="M3 6h4M3 10h4M3 14h4M3 18h4M10 8h6M10 11h6"/></svg></span>
+                    <strong id="lesson-planner-library-title">Lesson Planner</strong><span class="profile-tool-beta">BETA</span>
+                  </div>
                 </div>
-                <div class="planner-library-header__actions">
+                <div class="cs-top-actions">
                   <div class="pres-limit planner-library-entitlement"><strong id="lesson-planner-library-limit" aria-live="polite"></strong><span id="lesson-planner-library-plan" class="pres-plan"></span><span id="lesson-planner-library-upgrade" class="pres-upgrade"></span></div>
-                  <button id="lesson-planner-create" class="planner-library-create" type="button" aria-label="Create a new planner" title="Create planner"><span aria-hidden="true">+</span></button>
-                  <button id="lesson-planner-library-close" class="planner-library-close profile-tool-exit" type="button">Back to Board</button>
+                  <button id="lesson-planner-library-close" class="profile-tool-exit" type="button">Back to Board</button>
                 </div>
               </header>
-              <main class="planner-library-body">
-                <div class="planner-library-shortcuts" aria-label="Shared planning tools">
-                  <button id="lesson-planner-library-scheduling" class="planner-library-shortcut" type="button">Scheduling</button>
-                  <button id="lesson-planner-library-templates" class="planner-library-shortcut" type="button">Templates</button>
+              <main class="cs-content">
+                <div class="cs-list-heading">
+                  <h1 tabindex="-1">Your Planners</h1>
+                  <div class="planner-library-tools">
+                    <button id="lesson-planner-library-scheduling" class="cs-button" type="button">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M7 14h3m4 0h3M7 17h3"/></svg>
+                      Scheduling
+                    </button>
+                    <button id="lesson-planner-library-templates" class="cs-button" type="button">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M10 9v12"/></svg>
+                      Templates
+                    </button>
+                    <label class="cs-search">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                      <input id="lesson-planner-search" type="search" placeholder="Search planners" aria-label="Search planners" aria-controls="lesson-planner-library-grid">
+                    </label>
+                  </div>
                 </div>
-                <section class="planner-library-intro">
-                  <div><span>PLANNER LIBRARY</span><h3>Choose a Planner</h3></div>
-                </section>
-                <div id="lesson-planner-library-grid" class="planner-library-grid" aria-live="polite"></div>
+                <div id="lesson-planner-library-grid" class="cs-grid" aria-live="polite">
+                  <button id="lesson-planner-create" class="cs-add-card" type="button" aria-label="Create a new planner" title="Create planner">
+                    <svg class="cs-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+                    <span>New Planner</span>
+                  </button>
+                </div>
+                <p id="lesson-planner-no-results" role="status" hidden>No planners match your search.</p>
               </main>
             </section>
             <div class="lesson-planner-window" role="dialog" aria-modal="true" aria-labelledby="lesson-planner-title" hidden aria-hidden="true">
@@ -5149,7 +5166,7 @@
 <script src="tiles/lesson-planner/calendar-core.js?v=20261103-school-year"></script>
 <script src="tiles/lesson-planner/print.js?v=20261103-school-year"></script>
 <script src="tiles/lesson-planner/tools.js?v=20261103-display-settings"></script>
-<script src="tiles/lesson-planner.js?v=20261103-display-settings"></script>
+<script src="tiles/lesson-planner.js?v=20261211-library"></script>
   <script src="tiles/shared/firestore-read-metrics.js?v=20260926-1"></script>
 <script type="module" src="firebase-auth.js?v=20261211-expiry"></script>
 <script type="module" src="profile/patches.js?v=20261105-patch-names"></script>
