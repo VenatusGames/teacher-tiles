@@ -8,7 +8,7 @@ function css(path){
   document.head.append(link);
   return ready;
 }
-const styles=Promise.all([css('../../profile/classes-students.css'),css('tour.css?v=1')]);
+const styles=Promise.all([css('../../profile/classes-students.css'),css('tour.css?v=2')]);
 document.body.classList.add('showcase');
 function node(cls,html=''){
   const el=document.createElement('div');
@@ -48,57 +48,6 @@ function point(t,keys,clicks){
     ripple.style.opacity=1-(t-hit)/.48;
   }
 }
-const schedule=tile('visualschedule'),clock=tile('clock'),timer=tile('timer');
-schedule.querySelector('.visual-schedule-title').value='Our Morning';
-schedule._boardSetState({segments:[
-  {title:'Arrival',time:'8:00 AM',iconIndex:7,size:63},
-  {title:'Morning Work',time:'8:15 AM',iconIndex:6,size:63},
-  {title:'Reading',time:'9:00 AM',iconIndex:2,size:63}
-]});
-const done=schedule.querySelector('.visual-schedule-complete');
-clock.dataset.bg='cream';
-// Keep the example clock at the transition to morning work.
-for(const [cls,textContent] of [['clock-main','8:15'],['clock-period','AM']]){
-  clock.querySelector('.'+cls).replaceWith(Object.assign(document.createElement('span'),{className:cls,textContent}));
-}
-const color=node('tour-swatches','<i></i><i></i><i></i><i></i>');
-const add=node('tour-add','<svg width="38" height="38" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M16 16V3A13 13 0 0 1 29 16Z" fill="currentColor"/></svg> Visual Timer');
-const go=node('tour-start','▶ &nbsp; Start');
-const handle=node('tour-handle');
-let timerLeft;
-function board(t,mobile){
-  const x=mobile?30:82,w=mobile?660:508;
-  const sx=mix(mobile?30:346,x,ease(t,.65,.85));
-  place(schedule,sx,mobile?30:43,w,332);
-  place(clock,mobile?30:sx,mobile?496:397,mobile?243:w,mobile?207:180);
-  const rise=ease(t,1.72,.62),grow=ease(t,3.22,1);
-  const tx=mobile?285:619,ty=mobile?398:43;
-  place(add,tx+22,ty+105,266,90);
-  add.style.opacity=ease(t,.55,.45)*(1-ease(t,1.72,.18));
-  const tw=mix(310,mobile?405:500,grow),th=mix(365,mobile?410:534,grow);
-  place(timer,tx,ty,tw,th);
-  timer.style.opacity=rise;
-  timer.style.transform='translateY('+(1-rise)*35+'px) scale('+(.88+.12*rise)+')';
-  place(handle,tx+tw-19,ty+th-19,20,20);
-  handle.hidden=t<2.45||t>4.5;
-  timer.classList.toggle('tour-resizing',!handle.hidden);
-  const mid=tx+tw/2;
-  place(color,mid-110,ty+20,220,54);
-  color.hidden=t<4.4||t>=6.18;
-  const shade=t<5.58?'blue':'teal';
-  if(timer.dataset.shapeColor!==shade)timer.dataset.shapeColor=shade;
-  place(go,mid-70,ty+th-64,140,44);
-  go.hidden=t<6.18||t>=7.22;
-  const left=300-Math.floor(Math.max(0,t-7.22));
-  if(timerLeft!==left){
-    timerLeft=left;
-    timer._boardTimerSetState({total:420,left,running:false});
-  }
-  write(timer.querySelector('.timer-status'),t<7.22?'Ready':'Running');
-  if((done.getAttribute('aria-pressed')==='true')!==(t>=8.65))done.click();
-  point(t,[[0,380,180],[1.72,tx+145,ty+150],[2.22,tx+145,ty+150],[3.22,tx+301,ty+356],[4.22,tx+(mobile?405:500)-9,ty+(mobile?410:534)-9],
-    [5.5,mid+25,ty+47],[5.9,mid+25,ty+47],[7.13,mid,ty+th-42],[7.4,mid,ty+th-42],[8.58,...center(done)]],[1.72,3.22,5.58,7.22,8.65]);
-}
 const planner=$('#lesson-planner-panel');
 planner.classList.remove('demo-chrome');
 document.body.append(planner);
@@ -106,7 +55,7 @@ planner.inert=true;
 TeacherTilesLessonPlanner.open(TeacherTilesLessonPlanner.getPlanners()[0].id);
 const ghost=node('tour-lesson','Lesson Block');
 const source=planner.querySelector('.lesson-planner-drag-source');
-const block=planner.querySelector('[data-lesson-block="d0b1"].lesson-schedule-block').cloneNode(true);
+const block=planner.querySelector('[data-lesson-block="d0b2"].lesson-schedule-block').cloneNode(true);
 planner.querySelectorAll('.lesson-planner-day-column')[1].append(block);
 block.removeAttribute('data-lesson-block');
 block.querySelector('.lesson-block-delete')?.remove();
@@ -125,8 +74,8 @@ function planning(t,mobile){
   ghost.hidden=t<2.36||t>=4.01;
   if(!ghost.hidden)place(ghost,mix(from[0],target[0],drag)-w/2,mix(from[1],target[1],drag)-h/2,w,h);
   block.style.opacity=t<4.01?0:1;
-  write(label,'Forest Habitats'.slice(0,Math.floor(15*clamp((t-4.4)/1.25)))||'Lesson Block');
-  const notes='Draw a food web with a partner.';
+  write(label,'Forest Life'.slice(0,Math.floor(11*clamp((t-4.4)/1.25)))||'Lesson Block');
+  const notes='List three plants or animals that live in a forest.';
   write(description,notes.slice(0,Math.floor(notes.length*clamp((t-5.9)/2.25))));
   const focus=ease(t,4.02,.88)*(1-ease(t,9.32,1.28));
   const zoom=1+focus*(mobile?2.05:1.25);
@@ -185,14 +134,17 @@ function classConnect(t){
     count=next;
     const totals=new Map();
     for(const word of responses.slice(0,count))totals.set(word,(totals.get(word)||0)+1);
+    // Animate only words that already have positions. A new label would
+    // otherwise fly in from the SVG origin, outside the cloud.
+    for(const word of words.querySelectorAll('text'))word.classList.add('placed');
     TeacherTilesWordCloud.render(words,[...totals].map(([text,count])=>({text,count})));
     connect.querySelector('small').textContent=count+' responses';
   }
   const entry=center(connect.querySelector('.tc-field'));
   point(t,[[0,340,155],[1.25,...entry],[3.75,...entry],[4.9,...center(send)],[5.4,...center(send)],[7.7,...center(words)]],[1.25,4.98]);
 }
-const chapters={board,planning,class:classView,connect:classConnect};
-const layers={board:[schedule,clock,timer,add,color,go,handle],planning:[planner,ghost],class:[classes,classroom,profile,chart],connect:[connect]};
+const chapters={planning,class:classView,connect:classConnect};
+const layers={planning:[planner,ghost],class:[classes,classroom,profile,chart],connect:[connect]};
 let current;
 window.renderTour=(chapter,time,paused)=>{
   if(current!==chapter){
@@ -202,6 +154,12 @@ window.renderTour=(chapter,time,paused)=>{
     }
   }
   document.body.classList.toggle('tour-paused',paused);
+  // The Board chapter plays a capture of the production controls in the parent.
+  if(chapter==='board'){
+    cursor.style.opacity=0;
+    ripple.hidden=true;
+    return;
+  }
   chapters[chapter](time,innerWidth<900);
 };
 await styles;

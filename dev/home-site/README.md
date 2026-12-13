@@ -4,7 +4,7 @@ The reviewed homepage source lives here. Main builds install this page at the si
 
 Board links, the Add Tile catalog source, and the shared catalog reader resolve within the current deployment. The tile strip and searchable library refresh from the current board menu, with catalog-fallback.json available if the live source cannot load.
 
-The guided tour uses home-site/tour.js for playback and demo/tour.js for the four scripted examples. It runs in the memory-only demo board with a sample roster, a sample week of lessons, and simulated ClassConnect responses. It pauses offscreen and starts on a still frame for reduced motion. Run node scripts/home-tour.test.cjs with Playwright and Edge to check the player on desktop and mobile.
+The guided tour uses home-site/tour.js for playback and demo/tour.js for the four scripted examples. The Board chapter plays a silent recording of the actual app, with separate landscape and portrait files in home-site/assets. Refresh both recordings when the board UI changes. The remaining chapters run in the memory-only demo with a sample roster, a sample week of lessons, and simulated ClassConnect responses. It pauses offscreen and starts on a still frame for reduced motion. Run node scripts/home-tour.test.cjs with Playwright and Edge to check the player on desktop and mobile.
 
 The hands-on Planning and PBIS demonstrations reset after 20 seconds out of view. The review-only banner, approval dialog, and local preview launcher are not part of this deployment. Reduced-motion preferences disable decorative motion; highlighted headings sweep into view during normal motion.
 

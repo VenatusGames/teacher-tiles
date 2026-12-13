@@ -1,49 +1,53 @@
-// One playback clock for all four examples, including pointer movement and tile state.
+// The Board is a recording. The other chapters are seekable, memory-only examples.
 const stage=document.querySelector('.tour-stage');
 const tabs=[...document.querySelectorAll('[data-chapter]')];
 const play=document.querySelector('.tour-play');
 const progress=document.querySelector('.tour-controls input');
-const caption=document.querySelector('.tour-caption');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const steps=[
-  [[0,'Arrange a clock and visual schedule for the morning routine.'],[3,'Resize a visual timer and choose a color students can spot.'],[7,'Start the countdown and check off the first activity.']],
-  [[0,'See the whole week in your lesson planner.'],[2,'Drag a lesson block into an open time on Tuesday.'],[6,'Give the lesson a title and add instructions for the class.']],
-  [[0,'Open a class to find your students in Class View.'],[3,'Select a student to see their progress.'],[6,'Award a star for helping a classmate and see the new total.']],
-  [[0,'Ask the class a question with a ClassConnect Word Cloud.'],[3,'Students send an answer from their own devices.'],[6,'Watch repeated words grow as more students respond.']]
-];
-const duration=11;
+const narrow=matchMedia('(max-width:680px)');
+const board=document.createElement('video');
+board.muted=true;
+board.playsInline=true;
+board.disablePictureInPicture=true;
+board.setAttribute('aria-hidden','true');
+const duration=()=>chapter===0?(board.duration||18):11;
 let chapter=0,time=0,paused=reduced.matches,visible=false,frame,draw,raf,previous;
+const playing=()=>visible&&!paused&&!document.hidden;
 function resize(){
   if(!frame)return;
-  const compact=matchMedia('(max-width:680px)').matches;
-  const width=compact?720:1200;
+  const width=narrow.matches?720:1200;
   if(Number(frame.width)!==width){
     frame.width=width;
-    frame.height=compact?840:620;
+    frame.height=narrow.matches?840:620;
+    board.src=new URL(narrow.matches?'assets/tour-board-portrait.mp4':'assets/tour-board.mp4',import.meta.url);
   }
   frame.style.transform='scale('+stage.clientWidth/width+')';
   paint();
 }
 function paint(){
-  const text=steps[chapter].filter(([start])=>start<=time).at(-1)[1];
-  if(caption.textContent!==text)caption.textContent=text;
-  progress.value=Math.round(time/duration*1000);
-  const position=Math.floor(time)+' of '+duration+' seconds';
+  progress.value=Math.round(time/duration()*1000);
+  const position=Math.floor(time)+' of '+Math.ceil(duration())+' seconds';
   if(progress.getAttribute('aria-valuetext')!==position)progress.setAttribute('aria-valuetext',position);
-  draw?.(tabs[chapter].dataset.chapter,time,paused||!visible||document.hidden);
+  if(chapter!==0)draw?.(tabs[chapter].dataset.chapter,time,!playing());
 }
 function select(index){
   chapter=index;
-  time=paused?duration:0;
+  time=paused?duration():0;
   tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===index)));
-  previous=0;
-  paint();
+  board.hidden=index!==0;
+  if(frame)frame.style.visibility=index===0?'hidden':'visible';
+  if(index===0)draw?.('board',0,true);
+  sync();
 }
 function tick(now){
-  time+=previous?Math.min(.1,(now-previous)/1000):0;
+  if(chapter===0){
+    time=board.currentTime;
+  }else{
+    time+=previous?Math.min(.1,(now-previous)/1000):0;
+    if(time>=duration())return select((chapter+1)%tabs.length);
+  }
   previous=now;
-  if(time>=duration)select((chapter+1)%tabs.length);
-  else paint();
+  paint();
   raf=requestAnimationFrame(tick);
 }
 function sync(){
@@ -53,24 +57,36 @@ function sync(){
   play.title=label;
   play.setAttribute('aria-label',label);
   play.querySelector('path').setAttribute('d',paused?'M7 4v16l13-8Z':'M6 5h4v14H6zm8 0h4v14h-4z');
+  if(chapter!==0||!playing())board.pause();
+  if(chapter===0&&board.readyState>=1){
+    time=Math.min(time,duration());
+    if(Math.abs(time-board.currentTime)>.02)board.currentTime=time;
+    if(playing()&&board.paused)board.play().catch(error=>{
+      if(error.name==='NotAllowedError'&&chapter===0){paused=true;sync()}
+    });
+  }
   paint();
-  if(draw&&visible&&!paused&&!document.hidden)raf=requestAnimationFrame(tick);
+  if(playing()&&(chapter===0||draw))raf=requestAnimationFrame(tick);
 }
+board.onloadedmetadata=sync;
+board.onended=()=>{if(chapter===0&&playing())select(1)};
+board.onerror=()=>{if(chapter===0)select(1)};
 tabs.forEach((tab,i)=>tab.addEventListener('click',()=>select(i)));
 play.onclick=()=>{
-  if(paused&&time>=duration)time=0;
+  if(paused&&time>=duration()-.02)time=0;
   paused=!paused;
   sync();
 };
 document.querySelector('.tour-replay').onclick=()=>{time=0;paused=false;sync()};
-progress.oninput=()=>{time=progress.valueAsNumber*duration/1000;paused=true;sync()};
-reduced.onchange=()=>{paused=reduced.matches;select(chapter);sync()};
+progress.oninput=()=>{time=progress.valueAsNumber*duration()/1000;paused=true;sync()};
+reduced.onchange=()=>{paused=reduced.matches;select(chapter)};
 document.addEventListener('visibilitychange',sync);
 document.addEventListener('home-motion',event=>{
   paused=event.detail.paused;
   sync();
 });
 new ResizeObserver(resize).observe(stage);
+narrow.addEventListener('change',resize);
 new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting&&entry.intersectionRatio>=.45;
   sync();
@@ -80,10 +96,11 @@ function mount(){
   frame.title='TeacherTiles classroom examples';
   frame.tabIndex=-1;
   frame.inert=true;
+  frame.style.visibility=chapter===0?'hidden':'visible';
   frame.setAttribute('sandbox','allow-scripts allow-same-origin');
   frame.src=new URL('demo/index.html?mode=tour',import.meta.url);
   resize();
-  stage.append(frame);
+  stage.append(frame,board);
 }
 window.addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==frame?.contentWindow)return;
@@ -100,4 +117,3 @@ new IntersectionObserver(([entry],observer)=>{
   if(entry.isIntersecting){observer.disconnect();mount()}
 },{rootMargin:'450px'}).observe(stage);
 select(0);
-sync();
