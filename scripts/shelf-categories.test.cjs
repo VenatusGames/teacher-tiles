@@ -63,8 +63,15 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    const cards=root.locator(type==='sticker'?'.sticker-picker-category':'.th-category');
    await cards.filter({hasText:type==='theme'?'Grain':'Custom '+type}).first().waitFor();
    assert.equal(await cards.first().locator(type==='sticker'?':scope > span:last-child':'.th-caption').evaluate(el=>el.firstChild.textContent),'All');
+   const covers=type==='sticker'?cards.filter({hasText:/All/}):cards.first();
+   assert.equal(await covers.count(),type==='sticker'?2:1);
+   for(const card of await covers.all()){
+    assert.equal(await card.locator(type==='sticker'?'.sticker-picker-art i':'.th-cover .th-art').count(),3);
+    assert.doesNotMatch(await card.innerHTML(),/christmas|menorah|halloween|thanksgiving|presents|pumpkin|candy-corn|snowmen|jack-o-lantern/i);
+   }
    if(type==='theme'){
     await cards.first().click();
+    assert(await root.locator('[data-pack-id="menorah-window"]').isVisible());
     const media=await root.locator('.th-card').evaluateAll(async cards=>{
      const urls=[];
      for(const card of cards){

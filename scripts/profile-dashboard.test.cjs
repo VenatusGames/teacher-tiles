@@ -278,6 +278,12 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       await page.setViewportSize({width, height: 800});
       const [homeBox,surveyBox]=await Promise.all([homepage.boundingBox(),survey.boundingBox()]);
       assert(homeBox.x+homeBox.width<=surveyBox.x && Math.abs(homeBox.y-surveyBox.y)<5,'Homepage left of survey at '+width+'px');
+      const links=await page.locator('.profile-web-links > *').evaluateAll(nodes=>nodes.map(n=>{
+        const r=n.getBoundingClientRect();
+        return {id:n.id||n.hostname,left:r.left,right:r.right,center:r.y+r.height/2};
+      }));
+      assert.deepEqual(links.map(link=>link.id),['profile-redeem-code','www.instagram.com','www.tiktok.com']);
+      assert(links.slice(1).every((link,i)=>link.left>=links[i].right&&Math.abs(link.center-links[0].center)<2&&link.right<=width),'Social buttons follow Redeem Code at '+width+'px');
       const overflow = await page.locator('.profile-panel__header,.profile-panel__body,.profile-tools,.profile-account-card,.profile-tool-button,.profile-link')
         .evaluateAll(nodes => nodes.filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className));
       assert.deepEqual(overflow, [], 'Profile overflow at ' + width + 'px');

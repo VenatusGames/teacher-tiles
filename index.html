@@ -163,7 +163,7 @@
 <link rel="stylesheet" href="class-connect/boards.css?v=20261119-voting">
 <link rel="stylesheet" href="tiles/word-cloud/styles.css?v=20261119-split">
 <link rel="stylesheet" href="tiles/respond/styles.css?v=20261119-voting"><link rel="stylesheet" href="tiles/shared/board-action.css?v=20261119-slide-controls"><link rel="stylesheet" href="account/impact.css?v=20261211-gallery">
-  <link rel="stylesheet" href="profile/dashboard.css?v=20261212-categories">
+  <link rel="stylesheet" href="profile/dashboard.css?v=20261212-profile-links">
   <link rel="stylesheet" href="shop/page.css?v=20261212-unlock-count">
   <link rel="stylesheet" href="support/entrance.css?v=20261212-scroll">
   <link rel="stylesheet" href="profile/menu.css?v=20261212-language">
@@ -467,21 +467,23 @@
           </div>
           <section class="profile-tools" aria-labelledby="profile-tools-title">
             <div class="profile-tools__head"><h3 id="profile-tools-title">Tools</h3>
-              <div class="profile-web-links"><a class="tt-social tt-instagram" href="https://www.instagram.com/teachertiles/" aria-label="TeacherTiles on Instagram" title="Instagram @teachertiles" target="_blank" rel="noopener noreferrer">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.45" cy="6.65" r="1.2" fill="currentColor" stroke="none"/></svg>
-              </a>
-              <a class="tt-social tt-tiktok" href="https://www.tiktok.com/@teachertiles" aria-label="TeacherTiles on TikTok" title="TikTok @teachertiles" target="_blank" rel="noopener noreferrer">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2h3.5a5.4 5.4 0 0 0 5.2 5.35V11a8.9 8.9 0 0 1-5.2-1.73v6.1A6.65 6.65 0 1 1 10.66 8.8v3.7a3 3 0 1 0 2.34 2.94Z"/></svg>
-              </a>
               <a id="profile-homepage" aria-label="TeacherTiles Homepage" title="TeacherTiles Homepage" href="https://teachertiles.com/" target="_blank" rel="noopener noreferrer">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2Z"/></svg>
                 TeacherTiles Homepage
-              </a></div>
+              </a>
               <button type="button" class="impact-invite" hidden aria-haspopup="dialog"><span>Weekly Survey</span><b><img src="assets/shop/coin.png" alt="">Earn 25 Coins</b></button>
-              <button type="button" id="profile-redeem-code" aria-haspopup="dialog">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6zM14 8v1m0 3v1m0 3v.5"/></svg>
-                Redeem Code
-              </button>
+              <div class="profile-web-links">
+                <button type="button" id="profile-redeem-code" aria-haspopup="dialog">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6zM14 8v1m0 3v1m0 3v.5"/></svg>
+                  Redeem Code
+                </button>
+                <a class="tt-social tt-instagram" href="https://www.instagram.com/teachertiles/" aria-label="TeacherTiles on Instagram" title="Instagram @teachertiles" target="_blank" rel="noopener noreferrer">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.45" cy="6.65" r="1.2" fill="currentColor" stroke="none"/></svg>
+                </a>
+                <a class="tt-social tt-tiktok" href="https://www.tiktok.com/@teachertiles" aria-label="TeacherTiles on TikTok" title="TikTok @teachertiles" target="_blank" rel="noopener noreferrer">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2h3.5a5.4 5.4 0 0 0 5.2 5.35V11a8.9 8.9 0 0 1-5.2-1.73v6.1A6.65 6.65 0 1 1 10.66 8.8v3.7a3 3 0 1 0 2.34 2.94Z"/></svg>
+                </a>
+              </div>
             </div>
             <button id="profile-organizations-button" class="profile-tool-button" type="button" aria-expanded="false" aria-controls="profile-organizations-panel">
               <span class="profile-tool-button__icon profile-tool-button__icon--organization" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V7.5L12 4v16M12 9h8v11M7.5 9.5h1M7.5 13h1M7.5 16.5h1M15.5 12.5h1M15.5 16h1M2.5 20h19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -5089,11 +5091,11 @@
 <script src="tiles/rich-text/index.js?v=20261020-product-polish"></script>
 <script src="tiles/fly-swat/index.js?v=20261211-game-replay"></script>
 <script src="shop/preview-images.js?v=20261028-scroll"></script>
-<script src="tiles/shared/sticker-picker.js?v=20261212-categories"></script>
+<script src="tiles/shared/sticker-picker.js?v=20261212-year-round"></script>
 <script src="tiles/glitter-jar/index.js?v=20260922-2"></script>
 <script src="tiles/spreadsheet/index.js?v=20261020-ui-fixes"></script>
 <script src="tiles/reminders/index.js?v=20260922-refine-3"></script>
-<script src="tiles/shared/collection-picker.js?v=20261212-categories"></script>
+<script src="tiles/shared/collection-picker.js?v=20261212-year-round"></script>
 <script src="tiles/shared/theme-picker.js?v=20261212-categories"></script>
 <script src="tiles/noise-meter/index.js?v=20261211-classroom"></script>
 <script src="tiles/squishy/gel-cube.js?v=20261010-squishy-audio"></script>

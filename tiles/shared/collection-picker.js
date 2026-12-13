@@ -15,13 +15,22 @@ window.createCollectionPicker=function({
   const byId=new Map(all.map(item=>[item.id,item]));
   const organizer=window.TeacherTilesShelfCategories;
   const packChoices=groups.filter(g=>g.slug!=='default').map(g=>({id:g.slug,holiday:g.holiday}));
+  const allSamples={
+    theme:['aurora-borealis','stripes-sage','flowers-rose'],
+    cursor:['blue','pixel-grape','toon-honey'],
+    effect:['rainbow','lightning','purple-smoke']
+  };
   function getCollections(){
     const rows=organizer.rows(type,packChoices);
     return [{id:'all',name:'All'},...rows].map(({id,name,packs})=>{
       const items=packs?all.filter(item=>packs.includes(item.group.slug)):galleryItems;
-      const samples=organizer.artwork(type,id).cover.split(' ').map(k=>byId.get(k)).filter(item=>items.includes(item));
-      const firsts=[...new Set(items.map(item=>item.group))].map(group=>group.items[0]);
-      const cover=samples.length?samples:firsts.slice(0,3);
+      // All keeps every pack in its results, but only year-round art on its cover.
+      const pool=id==='all'?items.filter(item=>!item.group.holiday&&item.group.slug!=='default'):items;
+      const ids=id==='all'?allSamples[type]:organizer.artwork(type,id).cover.split(' ');
+      const samples=ids.map(k=>byId.get(k)).filter(item=>pool.includes(item));
+      const firsts=[...new Set(pool.map(item=>item.group))].map(group=>group.items[0]);
+      const cover=id==='all'?[...samples,...firsts.filter(item=>!samples.some(s=>s.group===item.group))].slice(0,3)
+        :samples.length?samples:firsts.slice(0,3);
       return {id,name,items,cover};
     }).filter(section=>section.items.length);
   }
