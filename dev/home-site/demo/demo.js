@@ -6,6 +6,10 @@ for(const child of document.body.children){if(!['SCRIPT','STYLE','LINK','TEMPLAT
 // Demo-only: no skin picker is registered, including on duplicated tiles.
 window.TeacherTilesSkins.setup=()=>{};
 document.querySelectorAll('#workspace>.module').forEach(m=>{m._cleanup?.();m.remove()});
+if(key==='tour'){
+ import('./tour.js?v=1').catch(error=>{console.error(error);parent.postMessage({type:'tour-error'},location.origin)});
+ return;
+}
 for(const [type,x,y] of modes[selected]){
  const m=createModule(type,1000,1000,{record:false});m.style.left=x+'px';m.style.top=y+'px';m.querySelectorAll('[data-native-src]').forEach(image=>image.src=image.dataset.nativeSrc);
  if(type==='attendance')m._boardSetState({className:'Our Class',students:['Alex','Avery','Charlie','Jordan','Morgan','Riley','Sam','Taylor'],assignments:{Alex:'present',Avery:'present',Charlie:'present',Jordan:'present',Morgan:'present',Riley:'present',Sam:'default',Taylor:'present'}});
