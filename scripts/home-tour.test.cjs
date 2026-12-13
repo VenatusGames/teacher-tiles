@@ -16,17 +16,27 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
       const file=url.pathname==='/dev/home.html'?'home-site/index.html':
         decodeURIComponent(url.pathname.replace(/^\/dev\//,'/')).replace('/board.html','/index.html');
       const local=path.join(process.cwd(),file);
+      // Serve byte ranges as the static site does so the browser can seek.
+      if(url.hostname==='tiles.test'&&file.endsWith('.mp4')&&route.request().headers().range){
+        const data=fs.readFileSync(local);
+        const start=Number(route.request().headers().range.match(/\d+/)[0]);
+        return route.fulfill({status:206,headers:{
+          'Content-Range':'bytes '+start+'-'+(data.length-1)+'/'+data.length,
+          'Accept-Ranges':'bytes','Content-Type':'video/mp4'
+        },body:data.subarray(start)});
+      }
       if(url.hostname==='tiles.test'&&fs.existsSync(local)&&fs.statSync(local).isFile())return route.fulfill({path:local});
       errors.push('Unexpected request '+url.pathname);
       return route.abort();
     });
     await page.goto('https://tiles.test/dev/home.html');
     await page.locator('.hero-actions a[href="#board-demo"]').click();
-    await page.locator('.tour-stage iframe.ready').waitFor();
+    await page.locator('.tour-stage iframe.ready').waitFor({state:'attached'});
     const tour=page.frameLocator('.tour-stage iframe');
     const progress=page.locator('.tour-controls input');
     const seek=seconds=>progress.evaluate((input,t)=>{
-      input.value=Math.round(t*1000/11);
+      const video=document.querySelector('.tour-stage video');
+      input.value=Math.round(t*1000/(video.hidden?11:video.duration));
       input.dispatchEvent(new Event('input'));
     },seconds);
     const select=id=>page.locator('[data-chapter="'+id+'"]').click();
@@ -38,21 +48,24 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
       await select('board');
       const controls=await page.locator('.tour-controls').boundingBox();
       assert.ok(controls.y+controls.height<=viewport.height+1,'Controls fit after the tour jump');
-      await seek(2.6);
-      const timer=tour.locator('.module[data-type="timer"]');
-      const before=await timer.boundingBox();
-      await seek(10);
-      assert.ok((await timer.boundingBox()).width>before.width);
-      assert.equal(await timer.getAttribute('data-shape-color'),'teal');
-      const done=tour.locator('.visual-schedule-complete').first();
-      assert.equal(await done.getAttribute('aria-pressed'),'true');
-      await seek(1);
-      assert.equal(await done.getAttribute('aria-pressed'),'false');
+      await page.waitForFunction(width=>{
+        const video=document.querySelector('.tour-stage video');
+        return video.readyState>=2&&video.videoWidth===width;
+      },viewport.width<680?900:1440);
+      assert.ok(await page.locator('.tour-stage video').isVisible());
+      assert.equal(await page.locator('.tour-caption').count(),0);
+      for(const t of [6,10,1]){
+        await seek(t);
+        await page.waitForFunction(t=>{
+          const video=document.querySelector('.tour-stage video');
+          return video.paused&&!video.seeking&&Math.abs(video.currentTime-t)<.05;
+        },t);
+      }
       await select('planning');
       await seek(3);
       assert.ok(await tour.locator('.tour-lesson').isVisible());
       await seek(9);
-      assert.ok(await tour.getByText('Forest Habitats',{exact:true}).isVisible());
+      assert.ok(await tour.getByText('Forest Life',{exact:true}).isVisible());
       await select('class');
       await seek(3);
       assert.equal(await tour.locator('.tc-grid .cs-student-card').count(),8);
@@ -62,6 +75,16 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
         assert.equal(await tour.locator('[aria-label="Award a star to Avery"] b').textContent(),String(total));
       }
       await select('connect');
+      for(let i=0;i<=13;i++){
+        await seek(5+i/3);
+        assert.ok(await tour.locator('.tc-words').evaluate(host=>{
+          const area=host.getBoundingClientRect();
+          return [...host.querySelectorAll('text')].every(word=>{
+            const r=word.getBoundingClientRect();
+            return r.left>=area.left&&r.right<=area.right&&r.top>=area.top&&r.bottom<=area.bottom;
+          });
+        }),'Each word fits within the cloud');
+      }
       await seek(10);
       assert.equal(await tour.locator('text[data-word="foxes"]').getAttribute('data-count'),'6');
       await seek(1);

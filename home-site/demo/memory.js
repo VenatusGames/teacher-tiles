@@ -11,16 +11,30 @@ if(new URLSearchParams(location.search).get('mode')==='tour'){
   const monday=new Date();
   monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
   const blocks=[];
+  // Grade 3. Tuesday's science block is added during the walkthrough.
   const lessons=[
-    ['Reading','sun','Read in pairs.','08:30','09:15'],
-    ['Math Groups','sky','Build equal groups.','09:15','10:00'],
-    ['Habitats','mint','Sketch a forest habitat.','10:00','10:45']
+    ['Reading','sun','08:30','09:15',[
+      'Preview a forest field guide.', 'Use captions to identify trees.',
+      'Find the main idea in a passage about owls.', 'Compare two texts about foxes.',
+      'Share a favorite forest fact.'
+    ]],
+    ['Math','sky','10:00','10:45',[
+      'Sort leaves by shape.', 'Tally each leaf type.', 'Make a bar graph of the tallies.',
+      'Compare the tallest and shortest bars.', 'Write two questions about the graph.'
+    ]],
+    ['Science','mint','09:15','10:00',[
+      ['Habitats','What do living things need?'], null,
+      ['Animal Needs','Match each animal to food and shelter.'],
+      ['Food Chains','Trace a chain from acorn to mouse to owl.'],
+      ['Forest Models','Label food, water and shelter in a forest.']
+    ]]
   ];
   for(let day=0;day<5;day++){
     const d=new Date(monday);
     d.setDate(d.getDate()+day);
-    for(const [i,[label,color,description,start,end]] of lessons.entries()){
-      if(day===1&&i===1)continue;
+    for(const [i,[subject,color,start,end,week]] of lessons.entries()){
+      if(!week[day])continue;
+      const [label,description]=Array.isArray(week[day])?week[day]:[subject,week[day]];
       blocks.push({id:'d'+day+'b'+i,label,color,description,start,end,date:[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')});
     }
   }

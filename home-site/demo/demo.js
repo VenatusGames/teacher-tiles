@@ -7,7 +7,7 @@ for(const child of document.body.children){if(!['SCRIPT','STYLE','LINK','TEMPLAT
 window.TeacherTilesSkins.setup=()=>{};
 document.querySelectorAll('#workspace>.module').forEach(m=>{m._cleanup?.();m.remove()});
 if(key==='tour'){
- import('./tour.js?v=1').catch(error=>{console.error(error);parent.postMessage({type:'tour-error'},location.origin)});
+ import('./tour.js?v=2').catch(error=>{console.error(error);parent.postMessage({type:'tour-error'},location.origin)});
  return;
 }
 for(const [type,x,y] of modes[selected]){
