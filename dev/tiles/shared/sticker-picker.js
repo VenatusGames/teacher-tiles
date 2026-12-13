@@ -218,7 +218,7 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     const title=create('div','sticker-picker-heading');
     const all=button('','All Stickers',()=>go('all'));all.insertAdjacentHTML('beforeend',arrows.next);
     title.append(create('h3','','Browse by Category'),all);
-    results.replaceChildren(row,title,cards([{name:'All',view:'all',items:library,art:'😄 🍉 🌈'},...topics,{name:'All Packs',view:'packs',items:library,art:'quiet-critters presents ☀️'}]));
+    results.replaceChildren(row,title,cards([{name:'All',view:'all',items:library,art:'😄 🍉 🌈'},...topics,{name:'All Packs',view:'packs',items:library,art:'quiet-critters ⭐ ☀️'}]));
   }
   function render(){
     access.clear();

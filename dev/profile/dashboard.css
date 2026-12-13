@@ -214,8 +214,7 @@
 }
 @media(max-width:530px) {
   #profile-signed-in .profile-tools__head {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
-  #profile-signed-in .profile-tools__head h3,
-  #profile-signed-in .impact-invite:not([hidden]) + #profile-redeem-code {grid-column:1/-1}
+  #profile-signed-in .profile-tools__head h3 {grid-column:1/-1}
   #profile-signed-in .impact-invite {justify-content:center;gap:2px 6px}
   #profile-homepage {padding-inline:6px;text-align:center}
 }
@@ -339,21 +338,22 @@
   #profile-signed-in .profile-tools__head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
   #profile-signed-in .profile-tools__head h3{grid-column:1/-1}
   #profile-signed-in .profile-tools__head .impact-invite{justify-content:center;gap:3px 8px}
-  #profile-redeem-code{grid-column:3}
+  .profile-web-links{grid-column:3}
 }
 @media(max-width:810px){
-  .profile-web-links #profile-homepage{font-size:0;gap:0;width:39px;padding:0;height:39px}
+  #profile-homepage{font-size:0;gap:0;width:39px;padding:0;height:39px}
 }
 @media(max-width:620px){
   .profile-web-links{gap:5px}
-  .profile-web-links :is(.tt-social,#profile-homepage){width:34px;height:34px;border-radius:12px}
+  .profile-web-links .tt-social,#profile-homepage{width:34px;height:34px;border-radius:12px}
 }
 @media(max-width:530px){
   #profile-signed-in .profile-tools__head{grid-template-columns:auto minmax(0,1fr);align-items:center}
-  #profile-signed-in .profile-tools__head #profile-redeem-code{grid-column:2}
-  #profile-signed-in .profile-tools__head .impact-invite:not([hidden]) + #profile-redeem-code{grid-column:1/-1}
+  .profile-web-links{grid-column:2}
+  .profile-web-links #profile-redeem-code{flex:1}
+  #profile-signed-in .profile-tools__head .impact-invite:not([hidden]) + .profile-web-links{grid-column:1/-1}
 }
 @media(max-width:380px){
   #profile-signed-in .profile-tools__head .impact-invite{padding-block:4px;row-gap:0;line-height:1.15}
-  .profile-web-links :is(.tt-social,#profile-homepage){height:39px}
+  .profile-web-links .tt-social,#profile-homepage{height:39px}
 }
