@@ -1,0 +1,11 @@
+/* Keep board tools and tile popovers, without account or shop navigation. */
+#profile-toggle,#boards-toggle,#profile-modal,#signed-out-save-warning,
+.workspace-controls,.workspace-control,.tile-skins-toggle,.tile-skins-drawer,
+.presentation-classconnect-button,[data-player="choose"],.presentation-tile-empty,
+#context-menu .tile-browser-back,#teachertiles-intro,.teachertiles-intro{display:none!important}
+#context-menu .tile-browser-heading{padding-left:4px}
+#context-menu:not(.is-searching) .tile-browser-heading:after{content:" Tiles"}
+#context-menu .context-menu__item[data-tile-disabled="true"]{display:none!important}
+#workspace-empty-hint{display:none!important}
+/* Moving to the parent toolbar puts the embedded board into idle mode. */
+body.is-board-idle:has(#context-menu.is-open)::before{display:none!important}

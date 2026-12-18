@@ -335,7 +335,13 @@ window.createCollectionPicker=function({
       apply(item.id);
       if(isCurrent(item)){
         try{localStorage.setItem(recentKey(),JSON.stringify([item.id,...recent().map(t=>t.id).filter(id=>id!==item.id)].slice(0,18)))}catch{}
-        close(true);
+        if(type==='theme'){
+          // Keep the pack, scroll position and selected swatch while the board updates.
+          footer.querySelector('.th-art')?.replaceWith(art(item));
+          footer.querySelector('strong').textContent=item.title;
+          if(actions.querySelector('.th-use')===use)updatePreview();
+        }
+        else close(true);
       }
     });
     use.dataset.entitlement=item.product||'';

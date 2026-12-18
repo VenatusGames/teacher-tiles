@@ -42,9 +42,9 @@ window.createThemePicker=function({panel,packs,usesDarkThemeUI,owns,entitlement,
     if(slug==='basic'||slug==='bamboo')el.classList.add('board-preview-theme-'+item.id);
     else if(['wood','corkboard','cosmos','cardboard','metal'].includes(slug)){
       el.classList.add('th-material');
-    }else if(!el.classList.contains('th-dots')&&slug!=='flowers'){
+    }else if(!el.classList.contains('th-dots')&&slug!=='flowers'&&slug!=='programmer'){
       const preview=item.source.querySelector('.theme-card__preview');
-      if(preview)el.append(preview.cloneNode(slug==='programmer'));
+      if(preview)el.append(preview.cloneNode(false));
     }
     if(slug==='corkboard')el.classList.add('th-pin');
     if(item.group.animated&&item.label==='Dark'&&item.group.items[0]!==item)el.classList.add('th-night');
@@ -57,17 +57,104 @@ window.createThemePicker=function({panel,packs,usesDarkThemeUI,owns,entitlement,
     for(const sample of samples)cover.append(art(sample));
     return cover;
   }
+  // A script-free document keeps the preview's body theme independent of the
+  // current board. Only the display portions of the two templates are needed.
+  function makeBoard(board){
+    const frame=document.createElement('iframe');
+    frame.tabIndex=-1;
+    frame.title='Theme preview';
+    frame.inert=true;
+    board.append(frame);
+    const doc=frame.contentDocument;
+    const width=1092,height=560;
+    frame.width=width;frame.height=height;
+    function fit(){frame.style.transform='scale('+board.clientWidth/width+')'}
+    new ResizeObserver(fit).observe(board);
+    fit();
+    for(const link of document.querySelectorAll('link[rel="stylesheet"][href]')){
+      const path=link.getAttribute('href').split('?')[0];
+      if(path==='styles.css'||path.startsWith('assets/themes/')||
+        /^tiles\/shared\/(appearance|controls|skins|.*-themes)\.css$/.test(path)){
+        doc.head.append(link.cloneNode(false));
+      }
+    }
+    const canvas=doc.createElement('canvas');
+    canvas.className='animated-board-backdrop';
+    const workspace=doc.createElement('main');
+    workspace.id='workspace';workspace.className='workspace';
+    Object.assign(workspace.style,{width:'100%',height:'100%',overflow:'hidden'});
+    doc.body.append(canvas,workspace);
+    function sample(type,display,x,y){
+      const tile=document.getElementById(type+'-template').content.firstElementChild.cloneNode(true);
+      tile.replaceChildren(tile.querySelector(display));
+      tile.style.left=x+'px';tile.style.top=y+'px';
+      workspace.append(tile);
+      return tile;
+    }
+    const clock=sample('clock','.clock-display',76,165);
+    clock.style.setProperty('--clock-size','140px');
+    clock.querySelector('.clock-main').textContent='9:15';
+    clock.querySelector('.clock-period').textContent='AM';
+    const timer=sample('timer','.timer-stage',646,55);
+    timer.style.height='450px';
+    timer.dataset.timerShape='circle';
+    timer.classList.add('timer-paused');
+    timer.querySelector('.timer-visual').style.setProperty('--timer-visual-size','302px');
+    timer.querySelector('.timer-remaining').textContent='05:00';
+    timer.querySelector('.timer-status').textContent='PAUSED';
+    timer.querySelector('.shape-clip').id='sample-circle';
+    timer.querySelector('.shape-foreign').setAttribute('clip-path','url(#sample-circle)');
+    for(const path of timer.querySelectorAll('.timer-shape-svg path'))path.setAttribute('d',shapePaths.circle);
+    timer.querySelector('.shape-fill').style.setProperty('--progress','120deg');
+    return {doc,canvas,renderer:TeacherTilesThemePreview.create(canvas)};
+  }
+
+  let sampleBoard,selected,animation,revision=0;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  function stopPreview(){
+    ++revision;
+    cancelAnimationFrame(animation);
+    selected=null;
+  }
+  function showPreview(board,item){
+    if(selected===item)return;
+    stopPreview();
+    const {doc,canvas,renderer}=sampleBoard??=makeBoard(board);
+    const dark=usesDarkThemeUI(item.id);
+    doc.body.className=dark?'dark':'';
+    if(!['light','dark'].includes(item.id))doc.body.classList.add('theme-'+item.id);
+    doc.body.dataset.theme=item.id;
+    doc.documentElement.style.colorScheme=dark?'dark':'light';
+    const scene=renderer.sceneFor(item.id);
+    canvas.hidden=true;
+    selected=item;
+    if(!scene)return;
+    const version=revision,start=performance.now();
+    let last=0;
+    function draw(now){
+      if(version!==revision)return;
+      if(!last||now-last>=40){
+        renderer.render(scene,720,369,(now-start)/1000);
+        canvas.hidden=false;
+        last=now;
+      }
+      if(!reduced.matches)animation=requestAnimationFrame(draw);
+    }
+    renderer.prepare(scene).then(()=>draw(performance.now())).catch(()=>{
+      if(version===revision)draw(performance.now());
+    });
+  }
+  reduced.addEventListener('change',()=>{
+    if(!selected)return;
+    const item=selected;
+    stopPreview();
+    showPreview(panel.querySelector('.th-board'),item);
+  });
+
   return window.createCollectionPicker({
     panel,groups,favoriteKey,owns,apply,crown,requestAccess,art,packCover,
     type:'theme',name:'Theme',page:'themes',defaultId:'light',active:()=>document.body.dataset.theme,
     defaultLabel:'Default Themes',
-    setupBoard(board){
-      board.innerHTML='<div class="th-sample-clock"><small>Tuesday</small>9:15</div><div><span>5:00</span></div>';
-      board.setAttribute('aria-hidden','true');
-    },
-    showPreview(board,item){
-      board.classList.toggle('th-board-dark',usesDarkThemeUI(item.id));
-      board.querySelector('.th-art')?.remove();board.prepend(art(item));
-    }
+    showPreview,stopPreview
   });
 };

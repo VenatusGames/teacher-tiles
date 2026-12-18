@@ -7,11 +7,12 @@
   <meta name="description" content="Meet your classroom needs, all in one place. Classroom tools, lesson planning, PBIS, and purposeful screen time with TeacherTiles.">
   <meta name="tt-catalog-source" content="board.html"><meta name="tt-catalog-reader" content="tiles/shared/tile-catalog.js">
   <title>TeacherTiles — All in One Place</title>
-  <link rel="icon" href="home-site/assets/teacher-tiles-logo.png"><link rel="stylesheet" href="home-site/assets/fonts/fonts.css?v=1797128219135"><link rel="stylesheet" href="home-site/assets/native/icons.css?v=1797128219135"><link rel="stylesheet" href="home-site/styles.css?v=1797128219135">
-  <link rel="stylesheet" href="home-site/tour.css?v=1797128219135">
-  <script type="module" src="home-site/script.js?v=1797128219135"></script>
-  <script type="module" src="home-site/tour.js?v=1797128219135"></script>
-  <script type="module" src="home-site/testimonials.js?v=1797128219135"></script>
+  <link rel="icon" href="home-site/assets/teacher-tiles-logo.png"><link rel="stylesheet" href="home-site/assets/fonts/fonts.css?v=1797633117835"><link rel="stylesheet" href="home-site/assets/native/icons.css?v=1797633117835"><link rel="stylesheet" href="home-site/styles.css?v=1797633117835">
+  <link rel="stylesheet" href="home-site/tour.css?v=1797633117835">
+  <script type="module" src="home-site/script.js?v=1797633117835"></script>
+  <script type="module" src="home-site/tour.js?v=1797633117835"></script>
+  <script type="module" src="home-site/playground.js?v=1797633117835"></script>
+  <script type="module" src="home-site/testimonials.js?v=1797633117835"></script>
 </head>
 <body>
   <!-- Add Tile sticker outline for the scrolling catalog and library. -->
@@ -75,6 +76,18 @@
           <input type="range" min="0" max="1000" value="0" aria-label="Chapter progress">
         </div>
       </div>
+      <button type="button" class="button demo-launch" aria-haspopup="dialog" aria-controls="tile-playground">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><path d="M14 17.5h7M17.5 14v7" stroke-linecap="round"/></svg>
+        Demo the Tiles
+      </button>
+      <dialog id="tile-playground" aria-label="Demo the Tiles">
+        <div class="demo-bar">
+          <strong><img src="home-site/assets/teacher-tiles-logo.png" alt="">Tile Demo</strong>
+          <button type="button" class="button demo-plus" disabled><span aria-hidden="true">+</span> Add Tile</button>
+          <button type="button" class="demo-exit" autofocus>Exit Demo <span aria-hidden="true">×</span></button>
+        </div>
+        <div class="demo-canvas"><p role="status">Loading tiles…</p></div>
+      </dialog>
       <noscript>Use the board to display a daily schedule and timer. Plan lessons, recognize students in Class View, and collect live responses with ClassConnect.</noscript>
     </section>
 
