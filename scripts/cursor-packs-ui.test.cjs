@@ -19,6 +19,7 @@ await favorite.click();
 assert.equal(await favorite.getAttribute('aria-pressed'),'true');
 assert.equal(await picker.locator('.th-actions strong').innerText(),'Electric Blue');
 assert.equal(await picker.locator('.th-swatch').count(),5);
+assert.equal(await picker.locator('.th-board img').count(),1);
 assert((await picker.locator('.th-board .cursor-art img').boundingBox()).height>=56);
 await page.screenshot({path:'C:/Users/Jack/.codex/visualizations/2026/09/21/01a0c154-6a92-74e3-80e0-b301d930cec6/compact-cursor-shelf.png'});
 await page.evaluate(()=>document.getElementById('asset-shelf-close').click());

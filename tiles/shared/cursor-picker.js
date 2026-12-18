@@ -49,16 +49,7 @@ function create({panel,catalog,packs,owned,active,apply,unlock}){
     holder.append(copy);return holder;
   }
   function showPreview(board,item){
-    const primary=art(item);
-    if(item.id==='default'){board.replaceChildren(primary);return}
-    const states=document.createElement('div');
-    states.className='cursor-states';
-    for(const [state,label] of [['point','Point'],['open','Open'],['grab','Grab']]){
-      const cell=document.createElement('span'),img=new Image();
-      img.src='assets/cursors/'+(item.cursor.runtimeDirectory||'')+item.id+'-'+state+'.png?v='+(item.cursor.assetVersion||'20260928-unified');
-      img.draggable=false;img.alt='';cell.append(img,label);states.append(cell);
-    }
-    board.replaceChildren(primary,states);
+    board.replaceChildren(art(item));
   }
   return window.createCollectionPicker({
     panel,groups,active,apply,art,packCover,showPreview,

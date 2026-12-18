@@ -4,14 +4,22 @@ for(const key of ['localStorage','sessionStorage'])Object.defineProperty(window,
 Object.defineProperty(window,'indexedDB',{value:undefined,configurable:false});
 localStorage.setItem('teachertiles-class-rosters-v1:local',JSON.stringify([{id:'demo-class',name:'Our Class',students:['Alex','Avery','Charlie','Jordan','Morgan','Riley','Sam','Taylor'],starChart:{studentStars:{Alex:4,Avery:3,Charlie:5,Jordan:2,Morgan:4,Riley:3,Sam:2,Taylor:5}},classMeter:{fill:65,wins:2}}]));
 const date=new Date().toLocaleDateString('en-CA');localStorage.setItem('teachertiles-lesson-planner-v1',JSON.stringify([{id:'reading',label:'Reading Workshop',date,start:'09:00',end:'09:45',description:'Read together, discuss the big idea, and write a response.'},{id:'math',label:'Math Groups',date,start:'10:00',end:'10:45',description:'Build numbers with manipulatives. Practice and share strategies.'},{id:'science',label:'Science Exploration',date,start:'11:00',end:'11:45',description:'Observe, ask questions, and record what you discover.'}]));
-if(new URLSearchParams(location.search).get('mode')==='tour'){
+const mode=new URLSearchParams(location.search).get('mode');
+if(mode==='tour'||mode==='stars'){
   const [roster]=JSON.parse(localStorage.getItem('teachertiles-class-rosters-v1:local'));
   roster.name='Room 12';
+  roster.logo='🌱';
+  roster.gradeLevel='3';
+  const icons=['🦊','🐼','🐸','🐯','🐝','🐨','🐙','🦁'];
+  roster.studentProfiles=Object.fromEntries(roster.students.map((name,i)=>['student:'+name.toLowerCase(),{emoji:icons[i]}]));
   localStorage.setItem('teachertiles-class-rosters-v1:local',JSON.stringify([roster]));
+}
+if(mode==='tour'){
+  if(innerWidth<900)localStorage.setItem('teachertiles-planner-drawer-collapsed','true');
   const monday=new Date();
   monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
   const blocks=[];
-  // Grade 3. Tuesday's science block is added during the walkthrough.
+  // Grade 3. Tuesday's science block is edited during the walkthrough.
   const lessons=[
     ['Reading','sun','08:30','09:15',[
       'Preview a forest field guide.', 'Use captions to identify trees.',
@@ -23,7 +31,7 @@ if(new URLSearchParams(location.search).get('mode')==='tour'){
       'Compare the tallest and shortest bars.', 'Write two questions about the graph.'
     ]],
     ['Science','mint','09:15','10:00',[
-      ['Habitats','What do living things need?'], null,
+      ['Habitats','What do living things need?'], ['Forest Life','List three plants or animals that live in a forest.'],
       ['Animal Needs','Match each animal to food and shelter.'],
       ['Food Chains','Trace a chain from acorn to mouse to owl.'],
       ['Forest Models','Label food, water and shelter in a forest.']

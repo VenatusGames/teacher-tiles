@@ -691,7 +691,7 @@ function menuCategoryLabel(category){
 }
 
 function normalizeMenuSearch(value=''){
-  return value.toLowerCase().replace(/[-‐‑–—]/g,' ').trim().replace(/\s+/g,' ');
+  return value.toLowerCase().replace(/^\s*noise[\s-]+meters\s*$/,'noise meter').replace(/[-‐‑–—]/g,' ').trim().replace(/\s+/g,' ');
 }
 
 function menuItemPassesFilters(item){return item.dataset.tileDisabled!=='true'&&(window.TeacherTilesTileFilters?.matches(item)??true);}

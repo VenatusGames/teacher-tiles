@@ -12,7 +12,7 @@ board.disablePictureInPicture=true;
 board.setAttribute('aria-hidden','true');
 const duration=()=>chapter===0?(board.duration||18):11;
 let chapter=0,time=0,paused=reduced.matches,visible=false,frame,draw,raf,previous;
-const playing=()=>visible&&!paused&&!document.hidden;
+const playing=()=>visible&&!paused&&!document.hidden&&!document.querySelector("#tile-playground").open;
 function resize(){
   if(!frame)return;
   const width=narrow.matches?720:1200;
@@ -81,6 +81,7 @@ document.querySelector('.tour-replay').onclick=()=>{time=0;paused=false;sync()};
 progress.oninput=()=>{time=progress.valueAsNumber*duration()/1000;paused=true;sync()};
 reduced.onchange=()=>{paused=reduced.matches;select(chapter)};
 document.addEventListener('visibilitychange',sync);
+document.addEventListener('playground-change',sync);
 document.addEventListener('home-motion',event=>{
   paused=event.detail.paused;
   sync();
@@ -98,7 +99,7 @@ function mount(){
   frame.inert=true;
   frame.style.visibility=chapter===0?'hidden':'visible';
   frame.setAttribute('sandbox','allow-scripts allow-same-origin');
-  frame.src=new URL('demo/index.html?mode=tour',import.meta.url);
+  frame.src=new URL('../tile-demo.html?mode=tour',import.meta.url);
   resize();
   stage.append(frame,board);
 }

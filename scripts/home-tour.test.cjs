@@ -13,6 +13,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     page.on('pageerror',error=>errors.push(error.message));
     await page.route('**/*',route=>{
       const url=new URL(route.request().url());
+      if(url.pathname==='/dev/tile-demo.html')return route.fulfill({contentType:'text/html',body:require('./build-site.cjs').buildTileDemo(fs.readFileSync('index.html','utf8'))});
+      if(url.pathname==='/dev/firebase-config.js')return route.fulfill({contentType:'text/javascript',body:'export const firebaseConfig={projectId:"sample"}'});
+      if(url.pathname==='/tileMetadata')return route.fulfill({json:{revision:1,tiles:{}}});
+      if(url.hostname!=='tiles.test')return route.abort();
       const file=url.pathname==='/dev/home.html'?'home-site/index.html':
         decodeURIComponent(url.pathname.replace(/^\/dev\//,'/')).replace('/board.html','/index.html');
       const local=path.join(process.cwd(),file);
@@ -63,16 +67,18 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
       }
       await select('planning');
       await seek(3);
-      assert.ok(await tour.locator('.tour-lesson').isVisible());
+      assert.ok(await tour.locator('#lesson-planner-editor .planner-notes-input').isVisible());
       await seek(9);
       assert.ok(await tour.getByText('Forest Life',{exact:true}).isVisible());
       await select('class');
       await seek(3);
-      assert.equal(await tour.locator('.tc-grid .cs-student-card').count(),8);
-      for(const [t,total] of [[6,3],[9,4],[5,3]]){
+      assert.equal(await tour.locator('.cs-student-card').count(),8);
+      await seek(4.6);
+      assert.ok(await tour.locator('.cs-detail[open]').isVisible());
+      for(const [t,total] of [[7.5,3],[9,4],[7.1,3]]){
         await seek(t);
-        assert.equal(await tour.locator('.tc-profile strong').textContent(),String(total));
-        assert.equal(await tour.locator('[aria-label="Award a star to Avery"] b').textContent(),String(total));
+        const stars=tour.locator('.starchart-star-stage[aria-label$="earned by Avery"]');
+        assert.equal(await stars.getAttribute('data-total'),String(total));
       }
       await select('connect');
       for(let i=0;i<=13;i++){
@@ -90,6 +96,26 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
       await seek(1);
       assert.equal(await tour.locator('text[data-word="foxes"]').getAttribute('data-count'),'1');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
+      await page.locator('.demo-launch').click();
+      await page.locator('.demo-canvas iframe.loaded').waitFor({state:'attached',timeout:15000});
+      const demo=page.frameLocator('.demo-canvas iframe');
+      assert.equal(await demo.locator('[data-module][data-tile-disabled=true]:visible').count(),0);
+      assert.equal(await demo.locator('#workspace>.module').count(),0);
+      await demo.locator('[data-module=calculator]').click();
+      await demo.locator('.module[data-type=calculator]').waitFor();
+      await page.locator('.demo-plus').click();
+      await demo.locator('[data-module=clock]').click();
+      await demo.locator('.module[data-type=clock]').waitFor();
+      for(const type of ['visualdirections','starchart']){
+        await page.locator('.demo-plus').click();
+        await demo.locator('[data-module="'+type+'"]').click();
+        const tile=demo.locator('.module[data-type="'+type+'"]');
+        await tile.waitFor();
+        const bounds=await tile.boundingBox();
+        assert.ok(bounds.x>=0&&bounds.x+bounds.width<=viewport.width,type+' fits on the board');
+      }
+      await page.locator('.demo-exit').click();
+      await page.locator('.demo-canvas iframe').waitFor({state:'detached'});
     }
     await page.locator('.tour-replay').click();
     await page.waitForFunction(()=>Number(document.querySelector('.tour-controls input').value)>10);

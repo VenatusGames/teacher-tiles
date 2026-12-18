@@ -1,5 +1,5 @@
 // The tour runs inside the memory-only board. Its only input is the parent player's clock.
-import '../../tiles/word-cloud/index.js';
+TeacherTilesBoard.load(TeacherTilesBoard.blank());
 const $=s=>document.querySelector(s);
 function css(path){
   const link=document.createElement('link');
@@ -8,7 +8,7 @@ function css(path){
   document.head.append(link);
   return ready;
 }
-const styles=Promise.all([css('../../profile/classes-students.css'),css('tour.css?v=2')]);
+const styles=css(new URL('./tour.css?v=3',import.meta.url));
 document.body.classList.add('showcase');
 function node(cls,html=''){
   const el=document.createElement('div');
@@ -19,9 +19,6 @@ function node(cls,html=''){
 }
 function write(el,text){if(el.textContent!==text)el.textContent=text}
 function tile(type){return createModule(type,1000,1000,{record:false})}
-function place(el,x,y,w,h){
-  Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
-}
 function center(el){
   const r=el.getBoundingClientRect();
   return [r.x+r.width/2,r.y+r.height/2];
@@ -48,78 +45,102 @@ function point(t,keys,clicks){
     ripple.style.opacity=1-(t-hit)/.48;
   }
 }
+// Use the current app's own planner, class dialogs and Star Chart. The only
+// data in this board is the sample week and roster initialized by memory.js.
 const planner=$('#lesson-planner-panel');
-planner.classList.remove('demo-chrome');
-document.body.append(planner);
-planner.inert=true;
-TeacherTilesLessonPlanner.open(TeacherTilesLessonPlanner.getPlanners()[0].id);
-const ghost=node('tour-lesson','Lesson Block');
-const source=planner.querySelector('.lesson-planner-drag-source');
-const block=planner.querySelector('[data-lesson-block="d0b2"].lesson-schedule-block').cloneNode(true);
-planner.querySelectorAll('.lesson-planner-day-column')[1].append(block);
-block.removeAttribute('data-lesson-block');
-block.querySelector('.lesson-block-delete')?.remove();
-block.style.setProperty('--lesson-color','#ad88dd');
-block.style.setProperty('--lesson-ink','#46216c');
-const label=block.querySelector('strong'),description=block.querySelector('p');
+const editor=$('#lesson-planner-editor');
+const notes='List three plants or animals that live in a forest.';
+let editing=false;
 function planning(t,mobile){
-  // Zoom with the lesson while the teacher writes. Measure at the original scale
-  // so seeking or changing orientation always lands on the same block.
-  planner.style.transform='none';
-  const from=center(source);
+  const toggle=$('#lesson-planner-drawer-toggle');
+  if(toggle.getAttribute('aria-expanded')===String(mobile))toggle.click();
+  const block=$('.lesson-schedule-block[data-lesson-block="d1b2"]');
+  if(!block){cursor.style.opacity=0;ripple.hidden=true;return}
   const target=center(block);
-  const drag=ease(t,2.36,1.65);
-  const rect=block.getBoundingClientRect();
-  const w=mix(source.offsetWidth,rect.width,drag),h=mix(source.offsetHeight,rect.height,drag);
-  ghost.hidden=t<2.36||t>=4.01;
-  if(!ghost.hidden)place(ghost,mix(from[0],target[0],drag)-w/2,mix(from[1],target[1],drag)-h/2,w,h);
-  block.style.opacity=t<4.01?0:1;
-  write(label,'Forest Life'.slice(0,Math.floor(11*clamp((t-4.4)/1.25)))||'Lesson Block');
-  const notes='List three plants or animals that live in a forest.';
-  write(description,notes.slice(0,Math.floor(notes.length*clamp((t-5.9)/2.25))));
-  const focus=ease(t,4.02,.88)*(1-ease(t,9.32,1.28));
-  const zoom=1+focus*(mobile?2.05:1.25);
-  planner.style.transformOrigin=target[0]+'px '+target[1]+'px';
-  planner.style.transform='translate('+(innerWidth/2-target[0])*focus+'px,'+(innerHeight/2-target[1])*focus+'px) scale('+zoom+')';
-  block.style.boxShadow=focus?'0 0 0 3px #8462ba,0 8px 22px #37226a45':'';
-  point(t,[[0,460,245],[2.1,...from],[2.36,...from],[4.01,...target],[5,innerWidth/2+180,innerHeight/2+95],[7,innerWidth/2+185,innerHeight/2+106]],[2.36,4.02]);
-}
-
-// The class and student screens use fictional names and the demo board's local roster.
-const roster=readClassRosters().find(c=>c.id==='demo-class');
-const avatars=['🦊','🐼','🐸','🐯','🐝','🐨','🐙','🦁'];
-const avatar=i=>'<span class="cs-avatar" style="--avatar-hue:'+([26,212,102,48,44,188,334,26][i])+'">'+avatars[i]+'</span>';
-const classroom=node('tour-class','<div class="tc-head"><div class="cs-class-info"><span class="cs-avatar">🌱</span><div><h2>Room 12</h2><p>8 students</p></div></div><b>ClassConnect</b><b>PBIS</b></div><div class="tc-grid">'+roster.students.map((name,i)=>'<div class="cs-student-card">'+avatar(i)+'<strong>'+name+'</strong></div>').join('')+'</div>');
-const classes=node('tour-library','<h2>Your Classes</h2><div><span>🌱</span>Room 12<small>8 students</small></div><div><span>🎨</span>Art Club<small>12 students</small></div>');
-const profile=node('tc-focus','<div class="tc-profile">'+avatar(1)+'<h2>Avery</h2><span>Room 12</span><div><b>★</b> <strong>3</strong> Stars</div></div>');
-const chart=tile('starchart');
-chart._boardSetState({classId:'demo-class',showAllStudents:true});
-let awarded;
-function classView(t,mobile){
-  const open=ease(t,1.62,.4),detail=ease(t,4.25,.5),award=t>=7.3;
-  classes.style.opacity=1-open;
-  classroom.style.opacity=open*(1-detail);
-  profile.style.opacity=detail;
-  chart.style.opacity=detail;
-  chart.style.transformOrigin='top left';
-  chart.style.transform='scale('+(mobile ? .93:1)+')';
-  place(chart,mobile?44:450,mobile?252:30,680,560);
-  if(awarded!==award){
-    awarded=award;
-    writeClassStarChart('demo-class',{studentStars:{...roster.starChart.studentStars,[starChartStudentKey('Avery')]:award?4:3}});
-    profile.querySelector('strong').textContent=award?'4':'3';
+  const open=t>=1.85&&t<8.65;
+  if(open!==editing){
+    if(open)block.click();
+    else $('#lesson-planner-editor-close').click();
+    editing=open;
   }
-  profile.querySelector('.tc-profile div').style.transform='scale('+(1+.14*Math.sin(Math.PI*clamp((t-7.3)/.7)))+')';
-  const first=center(classes.querySelector('div'));
-  const second=center(classroom.querySelectorAll('.cs-student-card .cs-avatar')[1]);
-  const row=chart.querySelector('[aria-label="Award a star to Avery"]');
-  const star=center(row);
-  row.closest('.starchart-student-row').classList.toggle('tour-highlight',t>=6.6);
-  if(award)row.nextElementSibling.lastElementChild.style.transform='scale('+(1+.55*Math.sin(Math.PI*clamp((t-7.3)/.55)))+')';
-  point(t,[[0,320,200],[1.5,...first],[1.95,...first],[4,...second],[4.8,...second],[7.15,...star]],[1.62,4.25,7.3]);
+  const field=editor.querySelector('.planner-notes-input');
+  const save=editor.querySelector('.lesson-planner-save');
+  if(open){
+    const value=notes.slice(0,Math.floor(notes.length*clamp((t-3.2)/3.6)));
+    if(field.textContent!==value){
+      field.textContent=value;
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    const card=editor.querySelector('form');
+    card.scrollTop=ease(t,2.25,.65)*Math.max(0,card.scrollHeight-card.clientHeight);
+  }
+  const from=[innerWidth*.29,innerHeight*.33];
+  if(t<1.85)point(t,[[0,...from],[1.65,...target]],[1.85]);
+  else if(open)point(t,[[1.85,...target],[3.1,...center(field)],[6.9,...center(field)],[8.35,...center(save)]],[3.1]);
+  else point(t,[[8.65,...target]],[]);
 }
+const roster=readClassRosters().find(c=>c.id==='demo-class');
+const classes=$('#profile-classes-panel'),profile=$('.cs-detail');
+const chart=tile('starchart');
+chart._boardSetState({classId:roster.id,showAllStudents:true});
+let step='',awarded;
+function closeClasses(){
+  if(profile.open)profile.close();
+  if(classes.open)classes.close();
+  document.body.append(cursor,ripple);
+  step='';
+}
+function classView(t){
+  const next=t<1.65?'library':t<3.9?'roster':t<5.25?'student':t<6.95?'rewards':'chart';
+  if(step!==next){
+    if(next!=='chart'&&awarded){
+      writeClassStarChart(roster.id,roster.starChart);
+      awarded=false;
+    }
+    if(next==='chart')closeClasses();
+    else{
+      if(!classes.open||next==='library'){
+        closeClasses();
+        $('#profile-classes-button').click();
+      }
+      if(next!=='library'&&!classes.querySelector('.cs-student-card'))classes.querySelector('.cs-class-open').click();
+      if(next==='roster'&&profile.open)profile.close();
+      if(next==='student'||next==='rewards'){
+        if(!profile.open)classes.querySelectorAll('.cs-student-card')[1].click();
+        if(next==='rewards')profile.querySelector('.cs-profile-section')?.click();
+        else profile.querySelector('.cs-profile-back')?.click();
+      }
+      (profile.open?profile:classes).append(cursor,ripple);
+    }
+    step=next;
+  }
+  if(step==='library'){
+    point(t,[[0,innerWidth*.55,170],[1.5,...center(classes.querySelector('.cs-class-open'))]],[1.65]);
+  }else if(step==='roster'){
+    point(t,[[1.65,180,212],[3.7,...center(classes.querySelectorAll('.cs-student-card')[1])]],[1.65]);
+  }else if(step==='student'){
+    point(t,[[3.9,innerWidth*.3,innerHeight*.55],[5,...center(profile.querySelector('.cs-profile-section'))]],[3.9]);
+  }else if(step==='rewards'){
+    point(t,[[5.25,innerWidth*.5,innerHeight*.55],[6.5,innerWidth*.77,innerHeight*.76]],[5.25]);
+  }else{
+    const scale=Math.min(1,(innerWidth-50)/chart.offsetWidth,(innerHeight-50)/chart.offsetHeight);
+    chart.style.transformOrigin='top left';
+    chart.style.transform='scale('+scale+')';
+    const w=chart.offsetWidth*scale,h=chart.offsetHeight*scale;
+    chart.style.left=(innerWidth-w)/2+'px';
+    chart.style.top=(innerHeight-h)/2+'px';
+    const award=t>=8.55;
+    if(awarded!==award){
+      awarded=award;
+      writeClassStarChart(roster.id,{studentStars:{...roster.starChart.studentStars,[starChartStudentKey('Avery')]:award?4:3}});
+    }
+    const row=chart.querySelector('[aria-label="Award a star to Avery"]');
+    point(t,[[6.95,innerWidth*.68,innerHeight*.76],[8.4,...center(row)]],[8.55]);
+  }
+}
+const avatar='<span class="cs-avatar" style="--avatar-hue:212">🐼</span>';
 
-const connect=node('tour-connect','<section class="tc-device"><div class="tc-kicker"><i></i>Student View</div>'+avatar(1)+'<h2>What lives in a forest?</h2><div class="tc-field"></div><div class="tc-send">Send</div></section><section class="tc-cloud"><div class="tc-kicker"><i></i>Teacher Board</div><h2>What lives in a forest?</h2><div class="tc-words"></div><small></small></section>');
+const connect=node('tour-connect','<section class="tc-device"><div class="tc-kicker"><i></i>Student View</div>'+avatar+'<h2>What lives in a forest?</h2><div class="tc-field"></div><div class="tc-send">Send</div></section><section class="tc-cloud"><div class="tc-kicker"><i></i>Teacher Board</div><h2>What lives in a forest?</h2><div class="tc-words"></div><small></small></section>');
 const words=connect.querySelector('.tc-words'),send=connect.querySelector('.tc-send');
 const responses=['trees','foxes','owls','bears','foxes','moss','deer','trees','foxes','ferns','owls','foxes','rabbits','trees','foxes','owls','foxes'];
 let count;
@@ -144,10 +165,13 @@ function classConnect(t){
   point(t,[[0,340,155],[1.25,...entry],[3.75,...entry],[4.9,...center(send)],[5.4,...center(send)],[7.7,...center(words)]],[1.25,4.98]);
 }
 const chapters={planning,class:classView,connect:classConnect};
-const layers={planning:[planner,ghost],class:[classes,classroom,profile,chart],connect:[connect]};
+const layers={planning:[planner],class:[chart],connect:[connect]};
 let current;
 window.renderTour=(chapter,time,paused)=>{
   if(current!==chapter){
+    if(current==='class')closeClasses();
+    if(current==='planning'){TeacherTilesLessonPlanner.close();editing=false}
+    if(chapter==='planning')TeacherTilesLessonPlanner.open(TeacherTilesLessonPlanner.getPlanners()[0].id);
     current=chapter;
     for(const [id,nodes] of Object.entries(layers)){
       for(const el of nodes)el.classList.toggle('offstage',id!==chapter);

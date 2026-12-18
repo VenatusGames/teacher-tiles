@@ -13085,16 +13085,20 @@ body.theme-programmer-blue .workspace{
   background-size:420px 210px;
   background-repeat:repeat;
 }
-body.theme-programmer-green .workspace{
+body.theme-programmer-green .workspace,
+.th-art.theme-card--programmer-green{
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='210' viewBox='0 0 420 210'%3E%3Cg fill='%2358ff83' fill-opacity='.065' font-family='monospace' font-size='11'%3E%3Ctext x='12' y='20'%3Econst tiles = board.map(render);%3C/text%3E%3Ctext x='94' y='49'%3Eif (ready) deploy();%3C/text%3E%3Ctext x='26' y='78'%3Efunction createModule(type) %7B%3C/text%3E%3Ctext x='144' y='107'%3Ereturn theme.accent;%3C/text%3E%3Ctext x='8' y='136'%3Efor (let i = 0; i %26lt; data.length; i++) %7B%3C/text%3E%3Ctext x='76' y='165'%3Econsole.log('TeacherTiles');%3C/text%3E%3Ctext x='188' y='194'%3E%7D // system ready_%3C/text%3E%3C/g%3E%3C/svg%3E");
 }
-body.theme-programmer-red .workspace{
+body.theme-programmer-red .workspace,
+.th-art.theme-card--programmer-red{
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='210' viewBox='0 0 420 210'%3E%3Cg fill='%23ff5e68' fill-opacity='.06' font-family='monospace' font-size='11'%3E%3Ctext x='12' y='20'%3Econst tiles = board.map(render);%3C/text%3E%3Ctext x='94' y='49'%3Eif (ready) deploy();%3C/text%3E%3Ctext x='26' y='78'%3Efunction createModule(type) %7B%3C/text%3E%3Ctext x='144' y='107'%3Ereturn theme.accent;%3C/text%3E%3Ctext x='8' y='136'%3Efor (let i = 0; i %26lt; data.length; i++) %7B%3C/text%3E%3Ctext x='76' y='165'%3Econsole.log('TeacherTiles');%3C/text%3E%3Ctext x='188' y='194'%3E%7D // system ready_%3C/text%3E%3C/g%3E%3C/svg%3E");
 }
-body.theme-programmer-yellow .workspace{
+body.theme-programmer-yellow .workspace,
+.th-art.theme-card--programmer-yellow{
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='210' viewBox='0 0 420 210'%3E%3Cg fill='%23ffe45c' fill-opacity='.055' font-family='monospace' font-size='11'%3E%3Ctext x='12' y='20'%3Econst tiles = board.map(render);%3C/text%3E%3Ctext x='94' y='49'%3Eif (ready) deploy();%3C/text%3E%3Ctext x='26' y='78'%3Efunction createModule(type) %7B%3C/text%3E%3Ctext x='144' y='107'%3Ereturn theme.accent;%3C/text%3E%3Ctext x='8' y='136'%3Efor (let i = 0; i %26lt; data.length; i++) %7B%3C/text%3E%3Ctext x='76' y='165'%3Econsole.log('TeacherTiles');%3C/text%3E%3Ctext x='188' y='194'%3E%7D // system ready_%3C/text%3E%3C/g%3E%3C/svg%3E");
 }
-body.theme-programmer-blue .workspace{
+body.theme-programmer-blue .workspace,
+.th-art.theme-card--programmer-blue{
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='210' viewBox='0 0 420 210'%3E%3Cg fill='%2358b8ff' fill-opacity='.06' font-family='monospace' font-size='11'%3E%3Ctext x='12' y='20'%3Econst tiles = board.map(render);%3C/text%3E%3Ctext x='94' y='49'%3Eif (ready) deploy();%3C/text%3E%3Ctext x='26' y='78'%3Efunction createModule(type) %7B%3C/text%3E%3Ctext x='144' y='107'%3Ereturn theme.accent;%3C/text%3E%3Ctext x='8' y='136'%3Efor (let i = 0; i %26lt; data.length; i++) %7B%3C/text%3E%3Ctext x='76' y='165'%3Econsole.log('TeacherTiles');%3C/text%3E%3Ctext x='188' y='194'%3E%7D // system ready_%3C/text%3E%3C/g%3E%3C/svg%3E");
 }
 body.theme-programmer-green .workspace-control,

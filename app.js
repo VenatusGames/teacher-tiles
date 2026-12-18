@@ -794,7 +794,6 @@ const menuHeading=menu.querySelector('.tile-browser-heading');
 const menuHolidays=['Christmas','Hanukkah','Halloween','Valentine’s Day','St. Patrick’s Day','Thanksgiving'];
 const menuGroups=[
   {id:'favorites',label:'Favorites'},
-  {id:'featured',label:'Featured'},
   {id:'basic',label:'Basic',children:['basics','accessibility','audio','classconnect','media','sel','text','time','tools']},
   {id:'plan',label:'Planning',children:['basics','planning','tools','misc']},
   {id:'academics',label:'Academics',children:['art','classconnect','geography','language','literacy','math','music','pbis','science','sel']},
@@ -802,7 +801,7 @@ const menuGroups=[
   {id:'activities',label:'Misc & Activities',children:['misc','games','sel']},
 ];
 const menuCategoryOrder=[...new Set(menuGroups.flatMap(group=>group.children||[]))];
-menuGroups.unshift({id:'all',label:'All',children:menuCategoryOrder});
+menuGroups.unshift({id:'featured',label:'Featured'},{id:'all',label:'All',children:menuCategoryOrder});
 let menuGroup=null, activeMenuCategory='all';
 const menuScrollPositions=new Map();
 const menuFavoritesStorageKey='teacherTiles.tileFavorites.v1';
@@ -897,6 +896,28 @@ menuBack.addEventListener('click',backInMenu);
 window.addEventListener('teachertiles:accountchange',()=>{
   if(menu.classList.contains('is-open')&&!window.ClassConnectPolicy?.student)applyMenuView();
 });
+// Cycle only while the open picker is idle. Keep the real value and accessible name stable.
+(()=>{
+  const examples=['noise meters','PBIS','Math'];
+  let timer,index=0;
+  function hint(){
+    const language=document.documentElement.lang;
+    const base=translateAppText('context.search');
+    const prefix=language.startsWith('es')?'Prueba buscar':language.startsWith('en')?'Try searching':'';
+    menuSearch.placeholder=index&&prefix?prefix+' - "'+examples[index-1]+'"':base;
+  }
+  function sync(){
+    clearInterval(timer);
+    index=0;
+    hint();
+    if(menu.classList.contains('is-open')&&!document.hidden&&!menuSearch.value&&!menuSearch.matches(':focus')){
+      timer=setInterval(()=>{index=(index+1)%(examples.length+1);hint()},3500);
+    }
+  }
+  new MutationObserver(sync).observe(menu,{attributes:true,attributeFilter:['class']});
+  for(const event of ['focus','blur','input'])menuSearch.addEventListener(event,sync);
+  document.addEventListener('visibilitychange',sync);
+})();
 menuSearch?.addEventListener('input',applyMenuView);
 menuSearch?.addEventListener('pointerdown',e=>e.stopPropagation());
 menuSearch?.addEventListener('keydown',e=>{

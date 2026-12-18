@@ -1,15 +1,11 @@
 (()=>{
 const modes={morning:[['attendance',36,100],['visualschedule',924,100],['timer',1332,40],['clock',1332,568]],lesson:[['abc',40,40],['writinglines',550,40],['progressbar',40,690],['visualdirections',1150,40]],mindfulness:[['fishtank',40,40],['sleepymonster',670,40],['butterflygarden',1300,40],['chime',40,560],['transitionbell',1300,435]],planningboard:[['calendar',40,40],['sticky',690,40],['todo',690,380],['reminders',1120,40]],planning:[['lessonplannertile',28,28]],stars:[['starchart',16,16]],meter:[['classmeter',28,28]]};
-const layouts={morning:[1742,838],lesson:[1950,960],mindfulness:[1820,950],planningboard:[1590,850],planning:[706,696],stars:[712,592],meter:[476,666]};
+const layouts={morning:[1742,838],lesson:[1950,960],mindfulness:[1820,950],planningboard:[1590,850],planning:[706,696],stars:[1032,520],meter:[476,666]};
 const key=new URLSearchParams(location.search).get('mode')||'morning';const selected=modes[key]?key:'morning';let actualSize=false;let wasCompact=null;let dimensions=layouts[selected];
 for(const child of document.body.children){if(!['SCRIPT','STYLE','LINK','TEMPLATE'].includes(child.tagName)&&child.id!=='workspace')child.classList.add('demo-chrome')}
 // Demo-only: no skin picker is registered, including on duplicated tiles.
 window.TeacherTilesSkins.setup=()=>{};
 document.querySelectorAll('#workspace>.module').forEach(m=>{m._cleanup?.();m.remove()});
-if(key==='tour'){
- import('./tour.js?v=2').catch(error=>{console.error(error);parent.postMessage({type:'tour-error'},location.origin)});
- return;
-}
 for(const [type,x,y] of modes[selected]){
  const m=createModule(type,1000,1000,{record:false});m.style.left=x+'px';m.style.top=y+'px';m.querySelectorAll('[data-native-src]').forEach(image=>image.src=image.dataset.nativeSrc);
  if(type==='attendance')m._boardSetState({className:'Our Class',students:['Alex','Avery','Charlie','Jordan','Morgan','Riley','Sam','Taylor'],assignments:{Alex:'present',Avery:'present',Charlie:'present',Jordan:'present',Morgan:'present',Riley:'present',Sam:'default',Taylor:'present'}});
