@@ -13,6 +13,45 @@ function showDialog(dialog){dialog.showModal();document.documentElement.style.ov
 $$('dialog:not(#tile-playground)').forEach(dialog=>{dialog.querySelector('.dialog-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();dialog.close()}});dialog.addEventListener('close',()=>{document.documentElement.style.overflow=''});dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const b=dialog.getBoundingClientRect();if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)dialog.close()})});
 $('#year').textContent=new Date().getFullYear();
 
+const featureTabs=$$('.classroom-tabs [role="tab"]');
+function selectFeature(selected){
+  for(const tab of featureTabs){
+    const active=tab===selected;
+    tab.setAttribute('aria-selected',String(active));
+    tab.tabIndex=active?0:-1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden=!active;
+  }
+}
+featureTabs.forEach((tab,index)=>{
+  tab.addEventListener('click',()=>{
+    selectFeature(tab);
+    history.replaceState(history.state,'','#'+tab.id);
+  });
+  tab.addEventListener('keydown',event=>{
+    const count=featureTabs.length;
+    const next={ArrowLeft:(index+count-1)%count,ArrowRight:(index+1)%count,Home:0,End:count-1}[event.key];
+    if(next===undefined)return;
+    event.preventDefault();
+    featureTabs[next].focus();
+    featureTabs[next].click();
+  });
+});
+
+// Old section links still open the right panel with its tabs in view.
+function followFeatureLink(){
+  const target=document.getElementById(location.hash.slice(1));
+  if(featureTabs.includes(target)){
+    selectFeature(target);
+    return;
+  }
+  const panel=target?.closest('#features [role="tabpanel"]');
+  if(!panel)return;
+  selectFeature(document.getElementById(panel.getAttribute('aria-labelledby')));
+  target.scrollIntoView();
+}
+followFeatureLink();
+addEventListener('hashchange',followFeatureLink);
+
 // Mount real, memory-only app demos near the viewport, and dispose them after 20s away.
 const demoRoots=$$('[data-demo]'),timers=new Map();
 function mountDemo(root,force=false){if(root.querySelector('iframe')&&!force)return;clearTimeout(timers.get(root));const iframe=document.createElement('iframe');iframe.title=`Interactive TeacherTiles ${root.dataset.demo} example`;iframe.setAttribute('sandbox','allow-scripts allow-same-origin');iframe.setAttribute('allow','fullscreen');iframe.src=root.dataset.demo==="stars"?new URL("../tile-demo.html?mode=stars",import.meta.url):new URL(`demo/index.html?mode=${encodeURIComponent(root.dataset.demo)}`,import.meta.url);root.replaceChildren(iframe)}
