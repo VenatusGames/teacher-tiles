@@ -103,7 +103,24 @@ window.createCollectionPicker=function({
     options.querySelector('select').value=sort;
     options.querySelector('input').checked=false;
   }
+  let effectFamily=null;
+  let familyScroll=0;
+  function openEffectFamily(group){
+    if(!effectFamily)familyScroll=results.scrollTop;
+    close();
+    effectFamily=group;
+    render(true);
+    results.querySelector('.th-back')?.focus({preventScroll:true});
+  }
+  function leaveEffectFamily(){
+    const group=effectFamily;
+    effectFamily=null;
+    render();
+    results.scrollTop=familyScroll;
+    results.querySelector('[data-pack-id="'+group.slug+'"]')?.focus({preventScroll:true});
+  }
   function navigate(next,category=null){
+    effectFamily=null;
     close();
     section=category;view=next;search.value='';
     resetFilters();render(true);
@@ -142,10 +159,10 @@ window.createCollectionPicker=function({
     return el;
   }
   function galleryCard(item){
-    const pack=view==='browse';
+    const pack=view==='browse'&&!effectFamily;
     const group=item.group;
     const cell=element('div','th-cell '+type+'-picker-cell');
-    const card=button('th-card','',()=>preview(item));
+    const card=button('th-card','',()=>pack&&type==='effect'?openEffectFamily(group):preview(item));
     const label=pack?'Open '+group.name+' '+noun+' pack':'Preview '+item.title;
     card.setAttribute('aria-label',label);
     if(pack)card.dataset.packId=group.slug;
@@ -159,7 +176,8 @@ window.createCollectionPicker=function({
     }
     const copy=element('span','th-copy');
     const description=pack?packSize(group):item.label;
-    copy.append(element('strong','',group.name),element('small','',description||(group.animated?'Animated':'Still')));
+    if(!pack&&type==='effect')copy.append(element('strong','',item.title));
+    else copy.append(element('strong','',group.name),element('small','',description||(group.animated?'Animated':'Still')));
     card.append(picture,copy);
     if(group.holiday&&type!=='theme'){
       const badge=element('span','holiday-badge th-holiday-badge','Holiday');
@@ -208,7 +226,8 @@ window.createCollectionPicker=function({
   }
 
   function gallery(terms){
-    const base=view==='recent'?recent():view==='favorites'?[...favorites].map(id=>byId.get(id)).filter(Boolean):section?.items||galleryItems;
+    const showPacks=view==='browse'&&!effectFamily;
+    const base=effectFamily?effectFamily.items:view==='recent'?recent():view==='favorites'?[...favorites].map(id=>byId.get(id)).filter(Boolean):section?.items||galleryItems;
     const matches=base.filter(item=>
       (!owned||canUse(item))&&terms.every(term=>item.text.includes(term))&&
       (kind==='all'||(kind==='animated'&&item.group.animated)||(kind==='solid'&&!item.group.animated)||(kind==='standard'&&!item.group.holiday)||(kind==='holiday'&&item.group.holiday)));
@@ -225,7 +244,7 @@ window.createCollectionPicker=function({
     const filtered=matches.filter(item=>!color||item.color===color||item.colors?.includes(color));
     // Match variations first so a color search opens the pack on the right swatch.
     const packsByGroup=new Map();
-    if(view==='browse'){
+    if(showPacks){
       const applied=current();
       // Prefer an exact color over a multicolor match, then the current or an owned option.
       const rank=item=>(color&&item.color===color?4:0)+(item===applied?2:0)+(canUse(item)?1:0);
@@ -234,18 +253,18 @@ window.createCollectionPicker=function({
         if(!previous||rank(item)>rank(previous))packsByGroup.set(item.group,item);
       }
     }
-    const list=view==='browse'?[...packsByGroup.values()]:filtered;
-    const name=view==='favorites'?'Favorites':view==='recent'?'Recent':section?.name||'All '+plural;
+    const list=showPacks?[...packsByGroup.values()]:filtered;
+    const name=effectFamily?effectFamily.name:view==='favorites'?'Favorites':view==='recent'?'Recent':section?.name||'All '+plural;
     const row=heading(name);
     if(view==='browse'){
-      const back=button('th-back','',()=>navigate('browse'),'back');
-      back.setAttribute('aria-label','Back to Categories');row.prepend(back);
+      const back=button('th-back','',effectFamily?leaveEffectFamily:()=>navigate('browse'),'back');
+      back.setAttribute('aria-label',effectFamily?'Back to Effect Groups':'Back to Categories');row.prepend(back);
     }
-    if(view!=='favorites')row.append(element('small','',list.length+(view==='browse'?(list.length===1?' Pack':' Packs'):'')));
+    if(view!=='favorites')row.append(element('small','',list.length+(showPacks?(list.length===1?' Pack':' Packs'):'')));
     row.append(button('th-link th-sort',options.querySelector('select').selectedOptions[0].textContent,
       ()=>{setFilters(true);options.querySelector('select').focus()},'sort'));
     results.append(typeRow,dots,row);
-    const sortName=item=>view==='browse'?item.group.name:item.title;
+    const sortName=item=>showPacks?item.group.name:item.title;
     const az=(a,b)=>sortName(a).localeCompare(sortName(b),undefined,{numeric:true});
     if(sort==='az')list.sort(az);
     if(sort==='owned')list.sort((a,b)=>Number(canUse(b))-Number(canUse(a)));
@@ -289,12 +308,13 @@ window.createCollectionPicker=function({
     if(random)options.append(randomLabel);
     footer.classList.remove('th-default-banner');
     footer.querySelector('.th-pack-cover')?.remove();
-    packName.textContent=item.group.name;
+    packName.textContent=type==='effect'?item.title:item.group.name;
     if(item.group.holiday&&type!=='theme'){
       const badge=element('span','holiday-badge','Holiday');
       packName.append(badge);
     }
-    swatches.replaceChildren(...item.group.items.map(option=>{
+    swatches.hidden=type==='effect';
+    swatches.replaceChildren(...(swatches.hidden?[]:item.group.items).map(option=>{
       const el=choice('th-swatch','',()=>{selected=option;updatePreview()},option===item);
       el.dataset.variation=option.id;el.title=option.label||option.title;
       el.setAttribute('aria-label',el.title);el.append(art(option));
@@ -303,7 +323,7 @@ window.createCollectionPicker=function({
     const category=section?.cover&&section.id!=='all'&&section.items.includes(item)?section:collections.find(c=>c.id!=='all'&&c.items.includes(item));
     const suggestions=category?.items.filter(t=>t.group!==item.group)||[];
     related.replaceChildren();
-    if(suggestions.length){
+    if(type!=='effect'&&suggestions.length){
       related.append(heading('More in '+category.name));
       for(const group of new Set(suggestions.map(t=>t.group))){
         const row=button('th-pack','',()=>preview(group.items[0]));
@@ -377,7 +397,7 @@ window.createCollectionPicker=function({
     for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.view===view));
     options.querySelector('.th-types').replaceChildren(...typeButtons());
     results.replaceChildren();
-    const browsing=!terms.length&&!section&&view==='browse'&&!filtered;
+    const browsing=!effectFamily&&!terms.length&&!section&&view==='browse'&&!filtered;
     if(browsing)home();
     else gallery(terms);
     const applied=current();
@@ -420,6 +440,7 @@ window.createCollectionPicker=function({
     if(event.key!=='Escape')return;
     if(!options.hidden){setFilters(false);filter.focus()}
     else if(selected)close(true);
+    else if(effectFamily)leaveEffectFamily();
     else if(!search.value&&(section||view!=='browse'))navigate('browse');
     else return;
     event.stopPropagation();event.preventDefault();
