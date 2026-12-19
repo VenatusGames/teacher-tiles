@@ -159,6 +159,29 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     await planning.locator('.lesson-plan-tile__edit').click();
     await planning.locator('#lesson-planner-panel').waitFor();
     await planning.locator('#lesson-planner-close').click();
+    const planningFrame=await page.locator('#planning-preview iframe').elementHandle();
+    for(const width of [390,1366]){
+      await page.setViewportSize({width,height:820});
+      for(const step of ['planningboard','lesson']){
+        await page.locator('[data-planning='+step+']').click();
+        const options=page.locator('.planning-tools:not([hidden]) button');
+        assert.equal(await options.count(),4);
+        for(const option of await options.all()){
+          await option.click();
+          const type=await option.getAttribute('data-example');
+          const tile=planning.locator('#workspace>.module:not([hidden])');
+          assert.equal(await tile.getAttribute('data-type'),type);
+          await page.waitForFunction(()=>{
+            const win=document.querySelector('#planning-preview iframe').contentWindow;
+            const box=win.document.querySelector('#workspace>.module:not([hidden])').getBoundingClientRect();
+            return box.width>=win.innerWidth*.78&&box.left>=-1&&box.top>=-1&&box.right<=win.innerWidth+1&&box.bottom<=win.innerHeight+1;
+          });
+        }
+      }
+      await page.locator('[data-planning=planning]').click();
+      assert.ok(await planning.locator('.lesson-plan-tile__edit').isVisible());
+    }
+    assert.ok(await planningFrame.evaluate(el=>el.isConnected&&el.src.includes('/tile-demo.html?mode=planning')));
     await page.locator('#pbis').click();
     const pbis=page.frameLocator('#pbis-preview iframe');
     const award=pbis.locator('[aria-label="Award a star to Avery"]');
@@ -175,6 +198,13 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     assert.ok(await page.locator('#pbis-panel').isVisible());
     await page.keyboard.press('ArrowLeft');
     assert.ok(await page.locator('#effective-practices-panel').isVisible());
+    const link=page.locator('#navigation').getByRole('link',{name:'Effective Practices',exact:true});
+    await link.click();
+    assert.equal(new URL(page.url()).hash,'#effective-practices');
+    assert.equal(await page.locator('.classroom-launch').count(),3);
+    assert.equal(await page.locator('.demo-launch').evaluate(el=>getComputedStyle(el).animationName),'none');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.demo-launch')).animationName==='demo-invite');
     assert.deepEqual(errors,[]);
     console.log('Homepage tour passed on desktop and mobile.');
   }finally{await browser.close()}

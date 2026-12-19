@@ -254,3 +254,59 @@ dialog{border:1px solid var(--line);border-radius:20px;padding:34px;color:var(--
 
 .footer-socials{display:flex;gap:8px}
 @media(max-width:600px){.footer-bottom>span:last-child{width:100%}}
+
+/* The main actions share a raised blue face and a distinct arrow target. */
+.button.classroom-launch,.tour .button.demo-launch{
+  --lift:4px;
+  color:white;border:1px solid #1a5bd2;
+  background:linear-gradient(135deg,#2977ee,#1c59cf);
+  box-shadow:inset 0 1px 0 #ffffff52,0 var(--lift) 0 #103f9f,0 9px 19px #175cd62e;
+  font-weight:700;gap:12px;padding-right:14px;
+}
+.nav-shell .button.classroom-launch{--lift:3px;padding-right:9px;gap:9px;white-space:nowrap}
+.button.classroom-launch>span,.tour .demo-launch>span{
+  display:inline-grid;place-items:center;width:1.65em;aspect-ratio:1;font-size:1.15em;line-height:1;
+  border-radius:50%;background:#ffffff30;transition:transform .2s var(--ease)
+}
+.button.classroom-launch:hover,.tour .button.demo-launch:hover{
+  --lift:6px;background:linear-gradient(135deg,#226dea,#164cbb);
+  box-shadow:inset 0 1px 0 #ffffff50,0 var(--lift) 0 #103f9f,0 13px 22px #165dd73b
+}
+.button.classroom-launch:hover>span{transform:translate(1px,-1px)}
+.tour .button.demo-launch{padding:16px 23px;gap:17px}
+.tour .demo-launch:hover>span{transform:translateX(3px)}
+.button.classroom-launch:active,.tour .button.demo-launch:active{--lift:1px;transform:translateY(2px)}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.motion-paused):not(:has(#tile-playground[open])) .demo-launch:not(:hover,:focus-visible,:active){
+    animation:demo-invite 5s ease-in-out infinite;
+  }
+  @keyframes demo-invite{
+    0%,76%,90%,100%{rotate:0deg;scale:1}
+    79%,85%{rotate:-2deg;scale:1.035}
+    82%{rotate:2deg;scale:1.04}
+    88%{rotate:1deg;scale:1.015}
+  }
+}
+.nav-shell nav a{white-space:nowrap}
+#effective-practices{scroll-margin-top:88px}
+#planning-panel :is(.stage-caption,.planning-tools)[hidden]{display:none}
+.planning-tools{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:14px;
+}
+.planning-tools button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  color:#465973;font-size:clamp(11px,1vw,13px);font-weight:650;border:1px solid transparent;
+  padding:9px 2px;border-radius:13px;transition:background .18s,box-shadow .18s
+}
+.planning-tools [data-tool-icon],.planning-tools [data-tool-icon] :is(svg,img,span){display:block;width:24px;height:24px;object-fit:contain}
+.planning-tools button:hover{background:#ffffff9c}
+.planning-tools button[aria-pressed=true]{color:#174fb0;background:white;border-color:#c9dbf6;box-shadow:0 3px 0 #c9dbf6}
+#planning-preview:not([data-example=lessonplannertile]){height:clamp(400px,40vw,530px)}
+#planning-preview[data-example=progressbar]{height:clamp(260px,24vw,330px)}
+#planning-preview[data-example=writinglines]{height:clamp(320px,34vw,470px)}
+@media(max-width:600px){
+  .planning-tools{gap:2px}
+  .planning-tools button{font-size:10px}
+  .button.classroom-launch{gap:7px;padding-inline:11px}
+  .tour .button.demo-launch{min-width:min(95%,320px);gap:11px}
+}
