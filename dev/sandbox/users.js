@@ -14,38 +14,79 @@ export function createUsersPanel(rawCall,getUid=()=>'') {
   function setSelectionMode(enabled){element.classList.toggle('is-selecting-users',enabled);selectionToggle.setAttribute('aria-pressed',String(enabled));selectionToggle.textContent=enabled?'Cancel Selection':'Select Users';if(!enabled){selected.clear();list.querySelectorAll('.user-select').forEach(input=>input.checked=false);}bulk.update();}
   selectionToggle.onclick=()=>setSelectionMode(!element.classList.contains('is-selecting-users'));
   const bulk=createBulkPatches(document.getElementById('bulk-patch-tool'),call,selected,()=>{client.invalidate();if(!element.hidden){clear();void load();}},()=>setSelectionMode(true));
-  sort.onchange=online.onchange=subscribers.onchange=()=>{clear();void load();};
-  const details=createUserDetails(call,()=>{clear();void load();});
-  const searchButton=document.getElementById('users-search-submit');
-  let query='';
-  let nextPageToken=null,loaded=false,busy=false,generation=0;
-  function clear(){details.close();generation++;loaded=false;busy=false;nextPageToken=null;list.replaceChildren();status.textContent='';more.hidden=true;refresh.disabled=false;bulk.setCatalog({});}
+  const previous=document.getElementById('users-prev'), range=document.getElementById('users-range');
+  const clearFilters=document.getElementById('users-clear');
+  const pageSize=25;
+  let records=[], page=0, query='', token=null, loaded=false, busy=false, generation=0;
+  const details=createUserDetails(call,()=>restart(),(uid,key,value)=>{
+    const user=records.find(entry=>entry.uid===uid);
+    if(user){
+      user[key]=value;
+      const card=Array.from(list.children).find(item=>item.dataset.uid===uid);
+      if(card)card.replaceWith(row(user));
+    }
+  });
+  function updateControls(){
+    previous.disabled=busy||page===0;
+    more.disabled=busy||(loaded&&!token&&(page+1)*pageSize>=records.length);
+    refresh.disabled=busy;
+    clearFilters.hidden=!(query||online.checked||subscribers.checked);
+  }
+  function clear(){
+    details.close();generation++;loaded=false;busy=false;token=null;page=0;records=[];
+    list.replaceChildren();status.textContent='';range.textContent='';
+    bulk.setCatalog({});updateControls();
+  }
+  function restart(){
+    setSelectionMode(false);clear();void load();
+  }
   function row(user){
     const item=createUserCard(user);
-    item.insertAdjacentHTML('beforeend','<div class="user-access-toggles"><label class="beta-toggle"><span>Has Beta Access</span><input class="user-beta-access" type="checkbox" role="switch"><i aria-hidden="true"></i></label><label class="beta-toggle subscription-override-toggle" title="Free Permanent Subscription"><svg class="subscription-override-crown" viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg#crown"/></svg><input class="user-subscription-override" type="checkbox" role="switch"><i aria-hidden="true"></i></label></div>');
-    const input=item.querySelector('.user-beta-access');input.checked=user.betaAccess;input.setAttribute('aria-label','Has Beta access: '+(user.email||user.uid));
-    if(user.developer){input.disabled=true;input.closest('label').title='Developer accounts already have sandbox access.';item.querySelector('.beta-toggle span').textContent='Developer Access';input.checked=true;}
-    input.onchange=async()=>{const before=!input.checked,enabled=input.checked,attempt=generation;input.disabled=true;status.textContent='Saving beta access…';try{await call('setUserBetaAccess',{uid:user.uid,enabled});if(attempt===generation)status.textContent=enabled?'Beta access granted.':'Beta access removed. Open sandbox sessions recheck approximately every 5 minutes.';}catch(error){input.checked=before;if(attempt===generation)status.textContent='Could not save beta access. '+(error.message||'Please try again.');}finally{if(!user.developer)input.disabled=false;}};
-    const subscriptionOverride=item.querySelector('.user-subscription-override');subscriptionOverride.checked=!!user.subscriptionOverride;subscriptionOverride.disabled=!!user.disabled;subscriptionOverride.setAttribute('aria-label','Free Permanent Subscription: '+(user.email||user.uid));
-    subscriptionOverride.onchange=async()=>{const before=!subscriptionOverride.checked,enabled=subscriptionOverride.checked,attempt=generation;subscriptionOverride.disabled=true;status.textContent='Saving subscription override…';try{await call('setSubscriptionOverride',{uid:user.uid,enabled});if(attempt===generation){user.subscriptionOverride=enabled;item.replaceWith(row(user));status.textContent=enabled?'Free permanent subscription enabled.':'Free permanent subscription removed.';}}catch(error){subscriptionOverride.checked=before;if(attempt===generation)status.textContent='Could not save subscription override. '+(error.message||'Please try again.');}finally{subscriptionOverride.disabled=false;}};
-    const select=document.createElement('input');select.type='checkbox';select.className='user-select';select.checked=selected.has(user.uid);select.disabled=!!user.disabled;select.setAttribute('aria-label','Select '+(user.email||user.uid));select.onchange=()=>{if(select.checked)selected.add(user.uid);else selected.delete(user.uid);bulk.update();};item.prepend(select);
-    const open=document.createElement('button');open.className='user-details-open';open.type='button';open.textContent='View Details';open.setAttribute('aria-label','View details for '+(user.email||user.uid));open.onclick=()=>details.open(user.uid);item.append(open);
-    item.addEventListener('click',event=>{if(!event.target.closest('button,input,label'))details.open(user.uid);});
+    item.dataset.uid=user.uid;
+    const name=item.querySelector('strong'), open=document.createElement('button');
+    open.type='button';open.className='directory-name';open.append(...name.childNodes);
+    open.onclick=()=>details.open(user.uid);name.append(open);
+    const select=document.createElement('input');
+    select.type='checkbox';select.className='user-select';select.checked=selected.has(user.uid);
+    select.disabled=!!user.disabled;select.setAttribute('aria-label','Select '+(user.email||user.uid));
+    select.onchange=()=>{if(select.checked)selected.add(user.uid);else selected.delete(user.uid);bulk.update();};
+    item.prepend(select);
+    item.append(item.querySelector('.user-presence'));
+    item.addEventListener('click',event=>{if(!event.target.closest('button,input'))open.click();});
     return item;
   }
-  async function load(append=false){
-    if(busy||(!append&&loaded))return;
-    const attempt=generation;busy=true;refresh.disabled=more.disabled=true;status.textContent='Loading users…';
-    try{const response=await call('listDeveloperUsers',{query,sort:sort.value,onlineOnly:online.checked,subscribersOnly:subscribers.checked,...(append&&nextPageToken?{pageToken:nextPageToken}:{})});if(attempt!==generation)return;
-      bulk.setCatalog(response.data.patchCatalog);
-      for(const user of response.data.users){if(online.checked&&(!user.lastSeen||Date.now()-user.lastSeen>15*60*1000))continue;list.append(row(user));}
-      loaded=true;nextPageToken=response.data.nextPageToken;more.hidden=!nextPageToken;status.textContent=list.children.length+' users loaded'+(nextPageToken?' · more available':'');
-    }catch(error){if(attempt===generation)bulk.setCatalog({});if(attempt===generation)status.textContent='Could not load users. '+(error.message||'Please try again.');}
-    finally{if(attempt===generation){busy=false;refresh.disabled=more.disabled=false;}}
+  function render(){
+    const start=page*pageSize, users=records.slice(start,start+pageSize);
+    list.replaceChildren(...users.map(row));list.scrollTop=0;
+    range.textContent=users.length?(start+1)+'–'+(start+users.length)+' of '+records.length+(token?'+':''):'0 users';
+    status.textContent=users.length?'':'No matching users.';
+    bulk.update();updateControls();
   }
-  const submitSearch=()=>{query=search.value.trim().toLowerCase();clear();void load();};
-  searchButton.onclick=submitSearch;search.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();submitSearch();}};
+  async function showPage(target){
+    if(busy)return;
+    const attempt=generation;
+    busy=true;updateControls();
+    try{
+      while((!loaded||token)&&records.length<(target+1)*pageSize){
+        status.textContent='Loading users…';
+        const response=await call('listDeveloperUsers',{query,sort:sort.value,onlineOnly:online.checked,subscribersOnly:subscribers.checked,...(token?{pageToken:token}:{})});
+        if(attempt!==generation)return;
+        bulk.setCatalog(response.data.patchCatalog);
+        records.push(...response.data.users.filter(user=>!online.checked||(user.lastSeen&&Date.now()-user.lastSeen<=900000)));
+        token=response.data.nextPageToken;loaded=true;
+      }
+      page=Math.min(target,Math.max(0,Math.ceil(records.length/pageSize)-1));render();
+    }catch(error){if(attempt===generation)status.textContent='Could not load users. '+(error.message||'Please try again.');}
+    finally{if(attempt===generation){busy=false;updateControls();}}
+  }
+  function load(){if(!loaded)return showPage(0);}
+  function submitSearch(){query=search.value.trim().toLowerCase();restart();}
+  document.getElementById('users-search-submit').onclick=submitSearch;
+  search.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();submitSearch();}};
   search.addEventListener('search',()=>{if(!search.value)submitSearch();});
-  refresh.onclick=()=>{client.invalidate();clear();void load();};more.onclick=()=>load(true);
-  return {element,load,clear,reset(){setSelectionMode(false);bulk.reset();online.checked=subscribers.checked=false;client.clearSession();clear();query='';search.value='';sort.value='default';sortMenu.reset();}};
+  sort.onchange=online.onchange=subscribers.onchange=restart;
+  clearFilters.onclick=()=>{online.checked=subscribers.checked=false;search.value=query='';restart();};
+  refresh.onclick=()=>{client.invalidate();restart();};
+  previous.onclick=()=>showPage(page-1);more.onclick=()=>showPage(loaded?page+1:0);
+  return {element,load,clear,reset(){setSelectionMode(false);bulk.reset();online.checked=subscribers.checked=false;query=search.value='';sort.value='default';sortMenu.reset();client.clearSession();clear();}};
 }

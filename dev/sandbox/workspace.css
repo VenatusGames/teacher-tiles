@@ -113,3 +113,29 @@
   from { opacity: .5; translate: 0 4px; }
   to { opacity: 1; translate: 0 0; }
 }
+
+#portal-users .users-toolbar { display:flex; flex-flow:row wrap; justify-content:flex-start; align-items:center; padding:10px 12px; gap:8px 12px; margin:0 0 10px; }
+#portal-users .users-search { display:flex; align-items:center; gap:6px; flex:1 1 360px; min-width:0; margin:0; }
+#portal-users .users-search input { min-width:0; padding:9px 10px; }
+#portal-users .user-filters { display:flex; align-items:center; gap:10px; }
+#portal-users #users-status:empty, #portal-users:not(.is-selecting-users) #bulk-patch-tool, #portal-users [hidden] { display:none; }
+#portal-users #users-list { display:block; max-height:min(48dvh, 26rem); overflow:auto; margin:0; border:1px solid var(--portal-line); border-radius:12px; background:var(--workspace-paper); }
+#portal-users #users-list:empty { display:none; }
+#users-list .user-card { display:flex; flex-flow:row nowrap; align-items:center; gap:10px; padding:5px 12px; min-height:44px; margin:0; border:0; border-radius:0; box-shadow:none; }
+#users-list .user-card + .user-card { border-top:1px solid var(--portal-line); }
+#users-list .user-card:is(:hover,:focus-within) { background:var(--workspace-hover); }
+#users-list .user-avatar { width:30px; height:30px; flex:0 0 30px; font-size:13px; }
+#users-list .user-info { flex:1; min-width:0; gap:1px; }
+#users-list .directory-name { display:block; max-width:100%; font:inherit; color:var(--portal-blue); cursor:pointer; text-align:left; background:transparent; border:0; padding:0; }
+#users-list :is(.directory-name,.user-email) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#users-list .user-presence { flex:0 1 auto; max-width:40%; font-size:11px; color:var(--portal-muted); }
+.directory-pager { display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:8px 0; }
+#users-range { margin-right:auto; color:var(--portal-muted); font-size:12px; }
+.directory-access { display:flex; flex-wrap:wrap; gap:8px 18px; padding:10px 12px; border:1px solid var(--portal-line); border-radius:10px; font-size:13px; }
+.directory-access[hidden] { display:none; }
+.directory-access label { display:inline-flex; align-items:center; gap:5px; }
+@media(max-width:540px) {
+  #users-list .user-card { gap:6px; padding-inline:8px; }
+  #users-list .user-avatar { display:none; }
+  #users-list .user-presence { max-width:32%; }
+}
