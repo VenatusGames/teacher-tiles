@@ -18762,12 +18762,13 @@ function createAdditionalStickerPackUi(){
   const sampleClasses=['one','two','three','four'];
   ADDITIONAL_STICKER_PACKS.forEach(pack=>{
     const isImagePack=pack.items.some(item=>Boolean(item.src));
+    const isTextPack=pack.items.every(item=>/^[A-Za-z0-9]+$/.test(item.emoji || ''));
     if(shelfRow&&!document.getElementById(`${pack.id}-sticker-pack`)){
       const wrap=document.createElement('div');
       wrap.className='sticker-pack-wrap';
       const button=document.createElement('button');
       button.id=`${pack.id}-sticker-pack`;
-      button.className=`theme-pack sticker-pack ${isImagePack?'sticker-pack--image-collection':'sticker-pack--emoji sticker-pack--emoji-collection'}${pack.category==='learning'?' sticker-pack--text':''}`;
+      button.className=`theme-pack sticker-pack ${isImagePack?'sticker-pack--image-collection':'sticker-pack--emoji sticker-pack--emoji-collection'}${isTextPack?' sticker-pack--text':''}`;
       button.type='button';
       button.dataset.stickerPack='';
       if(pack.holiday)button.dataset.holiday=pack.holiday;
@@ -18798,7 +18799,7 @@ function createAdditionalStickerPackUi(){
       wrap.appendChild(button);
       const drawer=document.createElement('div');
       drawer.id=`${pack.id}-sticker-drawer`;
-      drawer.className=`sticker-pack-drawer${pack.items.length>8?' sticker-pack-drawer--scrollable':''}${pack.category==='learning'?' sticker-pack-drawer--text':''}`;
+      drawer.className=`sticker-pack-drawer${pack.items.length>8?' sticker-pack-drawer--scrollable':''}${isTextPack?' sticker-pack-drawer--text':''}`;
       drawer.setAttribute('aria-hidden','true');
       drawer.setAttribute('role','group');
       drawer.setAttribute('aria-label',`${pack.name} sticker pack`);
@@ -18820,7 +18821,7 @@ function createAdditionalStickerPackUi(){
       article.dataset.shopPrice=String(pack.price);
       if(pack.holiday)article.dataset.shopHoliday=pack.holiday;
       const preview=document.createElement('div');
-      preview.className=`shop-product__preview ${isImagePack?'shop-product__preview--image-stickers':'shop-product__preview--emoji'}${pack.category==='learning'?' shop-product__preview--text-stickers':''}`;
+      preview.className=`shop-product__preview ${isImagePack?'shop-product__preview--image-stickers':'shop-product__preview--emoji'}${isTextPack?' shop-product__preview--text-stickers':''}`;
       preview.setAttribute('aria-hidden','true');
       pack.items.slice(0,4).forEach(item=>{
         const sample=document.createElement(isImagePack?'img':'span');
