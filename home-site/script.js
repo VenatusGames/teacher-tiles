@@ -13,16 +13,17 @@ function showDialog(dialog){dialog.showModal();document.documentElement.style.ov
 $$('dialog:not(#tile-playground)').forEach(dialog=>{dialog.querySelector('.dialog-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();dialog.close()}});dialog.addEventListener('close',()=>{document.documentElement.style.overflow=''});dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const b=dialog.getBoundingClientRect();if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)dialog.close()})});
 $('#year').textContent=new Date().getFullYear();
 
-const featureTabs=$$('.classroom-tabs [role="tab"]');
+const tabsFor=tab=>[...tab.closest('.classroom-tabs').querySelectorAll('[role=tab]')];
 function selectFeature(selected){
-  for(const tab of featureTabs){
+  for(const tab of tabsFor(selected)){
     const active=tab===selected;
     tab.setAttribute('aria-selected',String(active));
     tab.tabIndex=active?0:-1;
     document.getElementById(tab.getAttribute('aria-controls')).hidden=!active;
   }
 }
-featureTabs.forEach((tab,index)=>{
+$$('.classroom-tabs [role=tab]').forEach(tab=>{
+  const featureTabs=tabsFor(tab),index=featureTabs.indexOf(tab);
   tab.addEventListener('click',()=>{
     selectFeature(tab);
     history.replaceState(history.state,'','#'+tab.id);
@@ -40,11 +41,11 @@ featureTabs.forEach((tab,index)=>{
 // Old section links still open the right panel with its tabs in view.
 function followFeatureLink(){
   const target=document.getElementById(location.hash.slice(1));
-  if(featureTabs.includes(target)){
+  if(target?.matches('.classroom-tabs [role=tab]')){
     selectFeature(target);
     return;
   }
-  const panel=target?.closest('#features [role="tabpanel"]');
+  const panel=target?.closest(':is(#features,#effective-practices) [role=tabpanel]');
   if(!panel)return;
   selectFeature(document.getElementById(panel.getAttribute('aria-labelledby')));
   target.scrollIntoView();
@@ -54,13 +55,62 @@ addEventListener('hashchange',followFeatureLink);
 
 // Mount real, memory-only app demos near the viewport, and dispose them after 20s away.
 const demoRoots=$$('[data-demo]'),timers=new Map();
-function mountDemo(root,force=false){if(root.querySelector('iframe')&&!force)return;clearTimeout(timers.get(root));const iframe=document.createElement('iframe');iframe.title=`Interactive TeacherTiles ${root.dataset.demo} example`;iframe.setAttribute('sandbox','allow-scripts allow-same-origin');iframe.setAttribute('allow','fullscreen');iframe.src=root.dataset.demo==="stars"?new URL("../tile-demo.html?mode=stars",import.meta.url):new URL(`demo/index.html?mode=${encodeURIComponent(root.dataset.demo)}`,import.meta.url);root.replaceChildren(iframe)}
+function mountDemo(root,force=false){
+  if(root.querySelector('iframe')&&!force)return;
+  clearTimeout(timers.get(root));
+  const iframe=document.createElement('iframe');
+  const mode=root.dataset.demo;
+  iframe.title=root.id==='pbis-preview'?'Interactive Star Chart and Class Meter':'Interactive TeacherTiles '+mode+' example';
+  iframe.setAttribute('sandbox','allow-scripts allow-same-origin');
+  iframe.setAttribute('allow','fullscreen');
+  const entry=['stars','meter','planning'].includes(mode)?'../tile-demo.html':'demo/index.html';
+  const url=new URL(entry,import.meta.url);
+  url.searchParams.set('mode',mode);
+  iframe.src=url;
+  root.replaceChildren(iframe);
+}
 function unmountLater(root){clearTimeout(timers.get(root));timers.set(root,setTimeout(()=>root.replaceChildren(),20000))}
-const demoObserver=new IntersectionObserver(entries=>{for(const entry of entries){entry.target.dataset.visible=String(entry.isIntersecting);if(entry.isIntersecting){clearTimeout(timers.get(entry.target));mountDemo(entry.target)}else unmountLater(entry.target)}},{rootMargin:'100px',threshold:0});demoRoots.forEach(root=>demoObserver.observe(root));
+// Prepare both feature tabs before they scroll into view. A hidden tab by
+// itself never intersects, so observe their common section.
+const demoObserver=new IntersectionObserver(([entry])=>{
+  for(const root of demoRoots){
+    root.dataset.visible=String(entry.isIntersecting);
+    if(entry.isIntersecting){
+      clearTimeout(timers.get(root));
+      mountDemo(root);
+    }else unmountLater(root);
+  }
+},{rootMargin:'550px'});
+demoObserver.observe($('#features'));
 function chooseDemo(root,mode){root.dataset.demo=mode;root.style.height='';mountDemo(root,true)}
 $$('[data-planning]').forEach(button=>button.addEventListener('click',()=>{$$('[data-planning]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));chooseDemo($('#planning-preview'),button.dataset.planning)}));
-$$('[data-pbis]').forEach(button=>button.addEventListener('click',()=>{$$('[data-pbis]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));chooseDemo($('#pbis-preview'),button.dataset.pbis);$('.pbis-stage .stage-note').textContent=button.dataset.pbis==='stars'?'Click a student to celebrate a little win.':'Build toward a shared goal, one little win at a time.'}));
-addEventListener('message',event=>{if(event.origin!==location.origin)return;const root=demoRoots.find(el=>el.querySelector('iframe')?.contentWindow===event.source);if(!root)return;const data=event.data;if(data?.type==='demo-ready'){root.querySelector('iframe').classList.add('is-ready')}if(data?.type==='demo-height'&&Number.isFinite(data.height)){root.style.height=`${Math.min(2100,Math.max(300,data.height))}px`}if(data?.type==='demo-scroll'&&Number.isFinite(data.delta)&&!$('dialog[open]'))window.scrollBy({top:Math.max(-1000,Math.min(1000,data.delta)),behavior:'instant'})});
+$$('[data-pbis]').forEach(button=>button.addEventListener('click',()=>{
+  $$('[data-pbis]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  const root=$('#pbis-preview');
+  root.dataset.demo=button.dataset.pbis;
+  mountDemo(root);
+  root.querySelector('iframe').contentWindow.showPbis?.(root.dataset.demo);
+  $('.pbis-stage .stage-note').textContent=button.dataset.pbis==='stars'
+    ?'Click a student to celebrate a little win.'
+    :'Build toward a shared goal, one little win at a time.';
+}));
+addEventListener('message',event=>{
+  if(event.origin!==location.origin)return;
+  const root=demoRoots.find(el=>el.querySelector('iframe')?.contentWindow===event.source);
+  if(!root)return;
+  const data=event.data;
+  if(data?.type==='demo-ready'){
+    const iframe=root.querySelector('iframe');
+    iframe.contentWindow.showPbis?.(root.dataset.demo);
+    iframe.classList.add('is-ready');
+  }
+  if(data?.type==='demo-height'&&Number.isFinite(data.height)){
+    root.style.height=Math.min(2100,Math.max(300,data.height))+'px';
+  }
+  if(data?.type==='demo-scroll'&&Number.isFinite(data.delta)&&!$('dialog[open]')){
+    window.scrollBy({top:Math.max(-1000,Math.min(1000,data.delta)),behavior:'instant'});
+  }
+});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){demoRoots.forEach(unmountLater)}else demoRoots.filter(root=>root.dataset.visible==='true').forEach(root=>{clearTimeout(timers.get(root));mountDemo(root)})});
 
 // Both moving strips and the searchable library are rebuilt from the same current catalog.

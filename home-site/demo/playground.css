@@ -9,3 +9,5 @@
 #workspace-empty-hint{display:none!important}
 /* Moving to the parent toolbar puts the embedded board into idle mode. */
 body.is-board-idle:has(#context-menu.is-open)::before{display:none!important}
+
+#theme-shelf-content,#asset-shelf,#shop-modal{display:none!important}

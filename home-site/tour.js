@@ -15,14 +15,18 @@ let chapter=0,time=0,paused=reduced.matches,visible=false,frame,draw,raf,previou
 const playing=()=>visible&&!paused&&!document.hidden&&!document.querySelector("#tile-playground").open;
 function resize(){
   if(!frame)return;
-  const width=narrow.matches?720:1200;
+  const portrait=narrow.matches;
+  const video=new URL(portrait?'assets/tour-board-portrait.mp4':'assets/tour-board.mp4',import.meta.url);
+  if(board.src!==video.href)board.src=video;
+  // Give the planner fewer logical pixels so the actual editor and week
+  // reflow at a legible size instead of shrinking a full desktop screenshot.
+  const width=tabs[chapter].dataset.chapter==='planning'?(portrait?480:1020):(portrait?720:1200);
+  const height=Math.round(width*(portrait?840/720:620/1200));
   if(Number(frame.width)!==width){
     frame.width=width;
-    frame.height=narrow.matches?840:620;
-    board.src=new URL(narrow.matches?'assets/tour-board-portrait.mp4':'assets/tour-board.mp4',import.meta.url);
+    frame.height=height;
   }
   frame.style.transform='scale('+stage.clientWidth/width+')';
-  paint();
 }
 function paint(){
   progress.value=Math.round(time/duration()*1000);
@@ -37,6 +41,7 @@ function select(index){
   board.hidden=index!==0;
   if(frame)frame.style.visibility=index===0?'hidden':'visible';
   if(index===0)draw?.('board',0,true);
+  resize();
   sync();
 }
 function tick(now){
@@ -86,8 +91,9 @@ document.addEventListener('home-motion',event=>{
   paused=event.detail.paused;
   sync();
 });
-new ResizeObserver(resize).observe(stage);
-narrow.addEventListener('change',resize);
+function resizeTour(){resize();paint()}
+new ResizeObserver(resizeTour).observe(stage);
+narrow.addEventListener('change',resizeTour);
 new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting&&entry.intersectionRatio>=.45;
   sync();

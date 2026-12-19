@@ -16,10 +16,19 @@
   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
   const random=(min,max)=>min+Math.random()*(max-min);
 
-  const preload=[SPRITES.idle,SPRITES.angry,SPRITES.wakeStand,SPRITES.wakeBack,...SPRITES.walk,...SPRITES.sleepStand,...SPRITES.sleepBack];
-  [...new Set(preload)].forEach(src=>{const image=new Image();image.src=src;});
+  // The homepage loads several boards. Defer these frames there until
+  // someone actually places this tile in the hands-on demo.
+  let preloaded=false;
+  function preloadFrames(){
+    if(preloaded)return;
+    preloaded=true;
+    const preload=[SPRITES.idle,SPRITES.angry,SPRITES.wakeStand,SPRITES.wakeBack,...SPRITES.walk,...SPRITES.sleepStand,...SPRITES.sleepBack];
+    [...new Set(preload)].forEach(src=>{const image=new Image();image.src=src;});
+  }
+  if(!window.TeacherTilesDemo)preloadFrames();
 
   function setup(m){
+    preloadFrames();
     const actor=m.querySelector('.sleepymonster-actor');
     const sprite=m.querySelector('.sleepymonster-sprite');
     const stage=m.querySelector('.sleepymonster-stage');

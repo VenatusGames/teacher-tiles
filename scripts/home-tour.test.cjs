@@ -10,12 +10,23 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     const page=await browser.newPage({reducedMotion:'reduce',viewport:{width:1366,height:768}});
     page.setDefaultTimeout(7000);
     const errors=[];
+    let tryingMonster=false;
     page.on('pageerror',error=>errors.push(error.message));
+    const bundles=new Map();
+    const demoHtml=require('./build-site.cjs').buildTileDemo(fs.readFileSync('index.html','utf8'),process.cwd(),
+      (name,body)=>bundles.set('/dev/'+name,{body,contentType:name.endsWith('.css')?'text/css':'text/javascript'}));
+    assert.ok((demoHtml.match(/<(script|link) /g)||[]).length<60,'Demo bundles local scripts and styles');
     await page.route('**/*',route=>{
       const url=new URL(route.request().url());
-      if(url.pathname==='/dev/tile-demo.html')return route.fulfill({contentType:'text/html',body:require('./build-site.cjs').buildTileDemo(fs.readFileSync('index.html','utf8'))});
+      if(bundles.has(url.pathname))return route.fulfill(bundles.get(url.pathname));
+      if(url.pathname==='/dev/tile-demo.html')return route.fulfill({contentType:'text/html',body:demoHtml});
       if(url.pathname==='/dev/firebase-config.js')return route.fulfill({contentType:'text/javascript',body:'export const firebaseConfig={projectId:"sample"}'});
       if(url.pathname==='/tileMetadata')return route.fulfill({json:{revision:1,tiles:{}}});
+      const sprite=url.pathname.match(/^\/dev\/tiles\/(sleepy-monster|quiet-critters|butterfly-garden)\/assets/);
+      const inFrame=route.request().frame()!==page.mainFrame();
+      if(url.hostname==='flagcdn.io'||(sprite&&inFrame&&!(tryingMonster&&sprite[1]==='sleepy-monster'))){
+        errors.push('Unnecessary demo preload '+url.pathname);
+      }
       if(url.hostname!=='tiles.test')return route.abort();
       const file=url.pathname==='/dev/home.html'?'home-site/index.html':
         decodeURIComponent(url.pathname.replace(/^\/dev\//,'/')).replace('/board.html','/index.html');
@@ -69,12 +80,23 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
       await seek(3);
       assert.ok(await tour.locator('#lesson-planner-editor .planner-notes-input').isVisible());
       await seek(9);
-      assert.ok(await tour.getByText('Forest Life',{exact:true}).isVisible());
+      const lesson=tour.locator('.lesson-schedule-block[data-lesson-block="d1b2"]');
+      assert.ok(await lesson.isVisible());
+      assert.equal(await lesson.locator('strong').textContent(),'Forest Life');
+      const view=viewport.width<680?'day':'week';
+      assert.equal(await tour.locator('[data-planner-view="'+view+'"]').getAttribute('aria-selected'),'true');
       await select('class');
+      await seek(1);
+      assert.ok(await tour.locator('.cs-class-open').isVisible());
       await seek(3);
       assert.equal(await tour.locator('.cs-student-card').count(),8);
       await seek(4.6);
       assert.ok(await tour.locator('.cs-detail[open]').isVisible());
+      await seek(5.5);
+      assert.ok(await tour.locator('.cs-detail[open] .cs-profile-section').first().isVisible());
+      await seek(6.3);
+      assert.equal(await tour.locator('.cs-detail[open]').count(),0);
+      assert.ok(await tour.locator('.starchart-module').isVisible());
       for(const [t,total] of [[7.5,3],[9,4],[7.1,3]]){
         await seek(t);
         const stars=tour.locator('.starchart-star-stage[aria-label$="earned by Avery"]');
@@ -97,6 +119,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
       assert.equal(await tour.locator('text[data-word="foxes"]').getAttribute('data-count'),'1');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
       await page.locator('.demo-launch').click();
+      const dialog=await page.locator('#tile-playground[open]').boundingBox();
+      assert.ok(dialog.x>0&&dialog.y>0&&dialog.width<viewport.width&&dialog.height<viewport.height);
+      assert.equal(page.context().pages().length,1);
       await page.locator('.demo-canvas iframe.loaded').waitFor({state:'attached',timeout:15000});
       const demo=page.frameLocator('.demo-canvas iframe');
       assert.equal(await demo.locator('[data-module][data-tile-disabled=true]:visible').count(),0);
@@ -114,6 +139,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
         const bounds=await tile.boundingBox();
         assert.ok(bounds.x>=0&&bounds.x+bounds.width<=viewport.width,type+' fits on the board');
       }
+      if(viewport.width<680){
+        tryingMonster=true;
+        await page.locator('.demo-plus').click();
+        await demo.locator('[data-module=sleepymonster]').click();
+        await demo.locator('.sleepymonster-sprite').evaluate(image=>image.decode());
+      }
       await page.locator('.demo-exit').click();
       await page.locator('.demo-canvas iframe').waitFor({state:'detached'});
     }
@@ -121,6 +152,29 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     await page.waitForFunction(()=>Number(document.querySelector('.tour-controls input').value)>10);
     await page.locator('.tour-play').click();
     assert.equal(await page.locator('.tour-play').getAttribute('aria-label'),'Play tour');
+    await page.locator('#features').evaluate(el=>el.scrollIntoView({behavior:'instant'}));
+    await page.locator('#planning-preview iframe.is-ready').waitFor();
+    await page.locator('#pbis-preview iframe.is-ready').waitFor({state:'attached'});
+    const planning=page.frameLocator('#planning-preview iframe');
+    await planning.locator('.lesson-plan-tile__edit').click();
+    await planning.locator('#lesson-planner-panel').waitFor();
+    await planning.locator('#lesson-planner-close').click();
+    await page.locator('#pbis').click();
+    const pbis=page.frameLocator('#pbis-preview iframe');
+    const award=pbis.locator('[aria-label="Award a star to Avery"]');
+    await award.click();
+    await pbis.locator('.starchart-star-stage[aria-label$="earned by Avery"][data-total="4"]').waitFor();
+    await page.locator('[data-pbis=meter]').click();
+    assert.ok(await pbis.locator('.classmeter-module').isVisible());
+    await page.locator('[data-pbis=stars]').click();
+    assert.ok(await pbis.locator('.starchart-star-stage[aria-label$="earned by Avery"][data-total="4"]').isVisible());
+    assert.equal(await page.locator('#features [role=tab]').count(),2);
+    assert.ok(await page.locator('#effective-practices-panel').isVisible());
+    await page.locator('#screen-time').click();
+    assert.ok(await page.locator('#purpose').isVisible());
+    assert.ok(await page.locator('#pbis-panel').isVisible());
+    await page.keyboard.press('ArrowLeft');
+    assert.ok(await page.locator('#effective-practices-panel').isVisible());
     assert.deepEqual(errors,[]);
     console.log('Homepage tour passed on desktop and mobile.');
   }finally{await browser.close()}

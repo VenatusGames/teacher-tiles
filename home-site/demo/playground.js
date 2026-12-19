@@ -2,24 +2,33 @@
 (()=>{
   const mode=new URLSearchParams(location.search).get('mode');
   if(mode==='tour'){
-    import('./tour.js?v=3').catch(error=>{console.error(error);parent.postMessage({type:'tour-error'},location.origin)});
+    import('./tour.js?v=4').catch(error=>{console.error(error);parent.postMessage({type:'tour-error'},location.origin)});
     return;
   }
-  if(mode==='stars'){
+  if(['stars','meter','planning'].includes(mode)){
+    // Only the staged examples get these two fixed tiles. The free-play
+    // menu below continues to use the public catalog.
+    const menu=window.TeacherTilesTileMenu;
+    const examples=mode==='planning'?['lessonplannertile']:['starchart','classmeter'];
+    for(const item of menu.items){
+      if(examples.includes(item.dataset.module))menu.applyAccess(item,{featured:true});
+    }
     TeacherTilesBoard.load(TeacherTilesBoard.blank());
     const css=document.createElement('link');
     css.rel='stylesheet';
     css.href='home-site/demo/demo.css';
+    css.onload=css.onerror=()=>import('./demo.js?v=4');
     document.head.append(css);
-    import('./demo.js?v=3');
     return;
   }
   const api=window.TeacherTilesTileMenu;
   const board=document.getElementById('workspace');
   const picker=api.element;
   const freeCategory='free';
+  const categories=new Map(Array.from(api.items,item=>[item,item.dataset.category]));
   function filter(tiles){
     for(const item of api.items){
+      item.dataset.category=categories.get(item);
       const metadata=tiles[item.dataset.module];
       api.applyAccess(item,metadata);
       item.dataset.tileDisabled=String(metadata?.disabled===true);
@@ -94,5 +103,10 @@
     applyBoardCamera();
     openMenu();
   }
-  window.TeacherTilesPlayground={start,openMenu};
+  function update(tiles){
+    filter(tiles);
+    if(picker.classList.contains('is-open'))api.refresh();
+  }
+  window.TeacherTilesPlayground={start,openMenu,update};
+  parent.postMessage({type:'tile-demo-ready'},location.origin);
 })();

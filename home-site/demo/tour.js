@@ -8,7 +8,7 @@ function css(path){
   document.head.append(link);
   return ready;
 }
-const styles=css(new URL('./tour.css?v=3',import.meta.url));
+const styles=css(new URL('./tour.css?v=4',import.meta.url));
 document.body.classList.add('showcase');
 function node(cls,html=''){
   const el=document.createElement('div');
@@ -50,10 +50,22 @@ function point(t,keys,clicks){
 const planner=$('#lesson-planner-panel');
 const editor=$('#lesson-planner-editor');
 const notes='List three plants or animals that live in a forest.';
-let editing=false;
+let editing=false,dayView;
 function planning(t,mobile){
+  if(dayView!==mobile){
+    if(editing)$('#lesson-planner-editor-close').click();
+    editing=false;
+    dayView=mobile;
+    if(mobile){
+      // Day view uses the current date. Move to the Tuesday of the sample week.
+      $('#lesson-planner-today').click();
+      const delta=1-(new Date().getDay()+6)%7;
+      const arrow=$(delta>0?'#lesson-planner-next':'#lesson-planner-prev');
+      for(let i=0;i<Math.abs(delta);i++)arrow.click();
+    }else $('[data-planner-view="week"]').click();
+  }
   const toggle=$('#lesson-planner-drawer-toggle');
-  if(toggle.getAttribute('aria-expanded')===String(mobile))toggle.click();
+  if(toggle.getAttribute('aria-expanded')==='true')toggle.click();
   const block=$('.lesson-schedule-block[data-lesson-block="d1b2"]');
   if(!block){cursor.style.opacity=0;ripple.hidden=true;return}
   const target=center(block);
@@ -83,15 +95,16 @@ const roster=readClassRosters().find(c=>c.id==='demo-class');
 const classes=$('#profile-classes-panel'),profile=$('.cs-detail');
 const chart=tile('starchart');
 chart._boardSetState({classId:roster.id,showAllStudents:true});
-let step='',awarded;
+setTileAudioState(chart,{enabled:false},{notify:false});
+let step='',awarded=false,classPoint,studentPoint;
 function closeClasses(){
   if(profile.open)profile.close();
   if(classes.open)classes.close();
   document.body.append(cursor,ripple);
   step='';
 }
-function classView(t){
-  const next=t<1.65?'library':t<3.9?'roster':t<5.25?'student':t<6.95?'rewards':'chart';
+function classView(t,paused){
+  const next=t<1.85?'library':t<3.9?'roster':t<5.95?'student':'chart';
   if(step!==next){
     if(next!=='chart'&&awarded){
       writeClassStarChart(roster.id,roster.starChart);
@@ -103,25 +116,29 @@ function classView(t){
         closeClasses();
         $('#profile-classes-button').click();
       }
-      if(next!=='library'&&!classes.querySelector('.cs-student-card'))classes.querySelector('.cs-class-open').click();
+      const openClass=classes.querySelector('.cs-class-open');
+      if(next!=='library'&&openClass){
+        classPoint=center(openClass);
+        openClass.click();
+      }
       if(next==='roster'&&profile.open)profile.close();
-      if(next==='student'||next==='rewards'){
-        if(!profile.open)classes.querySelectorAll('.cs-student-card')[1].click();
-        if(next==='rewards')profile.querySelector('.cs-profile-section')?.click();
-        else profile.querySelector('.cs-profile-back')?.click();
+      if(next==='student'&&!profile.open){
+        const student=classes.querySelectorAll('.cs-student-card')[1];
+        studentPoint=center(student);
+        student.click();
       }
       (profile.open?profile:classes).append(cursor,ripple);
     }
     step=next;
   }
   if(step==='library'){
-    point(t,[[0,innerWidth*.55,170],[1.5,...center(classes.querySelector('.cs-class-open'))]],[1.65]);
+    classPoint=center(classes.querySelector('.cs-class-open'));
+    point(t,[[0,innerWidth*.55,170],[1.5,...classPoint]],[1.58]);
   }else if(step==='roster'){
-    point(t,[[1.65,180,212],[3.7,...center(classes.querySelectorAll('.cs-student-card')[1])]],[1.65]);
+    studentPoint=center(classes.querySelectorAll('.cs-student-card')[1]);
+    point(t,[[2.35,...classPoint],[3.55,...studentPoint]],[1.58,3.63]);
   }else if(step==='student'){
-    point(t,[[3.9,innerWidth*.3,innerHeight*.55],[5,...center(profile.querySelector('.cs-profile-section'))]],[3.9]);
-  }else if(step==='rewards'){
-    point(t,[[5.25,innerWidth*.5,innerHeight*.55],[6.5,innerWidth*.77,innerHeight*.76]],[5.25]);
+    point(t,[[4.4,...studentPoint],[5.65,...center(profile.querySelector('.cs-detail-hero'))]],[3.63]);
   }else{
     const scale=Math.min(1,(innerWidth-50)/chart.offsetWidth,(innerHeight-50)/chart.offsetHeight);
     chart.style.transformOrigin='top left';
@@ -129,13 +146,15 @@ function classView(t){
     const w=chart.offsetWidth*scale,h=chart.offsetHeight*scale;
     chart.style.left=(innerWidth-w)/2+'px';
     chart.style.top=(innerHeight-h)/2+'px';
-    const award=t>=8.55;
+    const row=chart.querySelector('[aria-label="Award a star to Avery"]');
+    point(t,[[5.95,innerWidth*.68,innerHeight*.76],[7.85,...center(row)]],[8.1]);
+    const award=t>=8.1;
     if(awarded!==award){
       awarded=award;
-      writeClassStarChart(roster.id,{studentStars:{...roster.starChart.studentStars,[starChartStudentKey('Avery')]:award?4:3}});
+      // Play the native star flight during playback. Seeking is deterministic.
+      if(award&&!paused)row.click();
+      else writeClassStarChart(roster.id,{studentStars:{...roster.starChart.studentStars,[starChartStudentKey('Avery')]:award?4:3}});
     }
-    const row=chart.querySelector('[aria-label="Award a star to Avery"]');
-    point(t,[[6.95,innerWidth*.68,innerHeight*.76],[8.4,...center(row)]],[8.55]);
   }
 }
 const avatar='<span class="cs-avatar" style="--avatar-hue:212">🐼</span>';
@@ -164,13 +183,13 @@ function classConnect(t){
   const entry=center(connect.querySelector('.tc-field'));
   point(t,[[0,340,155],[1.25,...entry],[3.75,...entry],[4.9,...center(send)],[5.4,...center(send)],[7.7,...center(words)]],[1.25,4.98]);
 }
-const chapters={planning,class:classView,connect:classConnect};
+const chapters={planning:t=>planning(t,innerWidth<900),class:classView,connect:classConnect};
 const layers={planning:[planner],class:[chart],connect:[connect]};
 let current;
 window.renderTour=(chapter,time,paused)=>{
   if(current!==chapter){
     if(current==='class')closeClasses();
-    if(current==='planning'){TeacherTilesLessonPlanner.close();editing=false}
+    if(current==='planning'){TeacherTilesLessonPlanner.close();editing=false;dayView=undefined}
     if(chapter==='planning')TeacherTilesLessonPlanner.open(TeacherTilesLessonPlanner.getPlanners()[0].id);
     current=chapter;
     for(const [id,nodes] of Object.entries(layers)){
@@ -184,7 +203,7 @@ window.renderTour=(chapter,time,paused)=>{
     ripple.hidden=true;
     return;
   }
-  chapters[chapter](time,innerWidth<900);
+  chapters[chapter](time,paused);
 };
 await styles;
 document.body.classList.add('demo-ready');

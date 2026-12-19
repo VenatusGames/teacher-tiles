@@ -56,7 +56,15 @@
     return image;
   }
 
-  [...ALL_FRAMES,SCENERY.tree,SCENERY.stump,...SCENERY.mushrooms].forEach(imageFor);
+  // The homepage loads several boards. Defer these frames there until
+  // someone actually places this tile in the hands-on demo.
+  let preloaded=false;
+  function preloadFrames(){
+    if(preloaded)return;
+    preloaded=true;
+    [...ALL_FRAMES,SCENERY.tree,SCENERY.stump,...SCENERY.mushrooms].forEach(imageFor);
+  }
+  if(!window.TeacherTilesDemo)preloadFrames();
 
   function hexToRgb(hex){
     const value=String(hex).replace('#','');
@@ -105,6 +113,7 @@
   }
 
   function setup(moduleElement){
+    preloadFrames();
     const stage=moduleElement.querySelector('.quietcritters-stage');
     const treeLayer=moduleElement.querySelector('.quietcritters-trees');
     const propLayer=moduleElement.querySelector('.quietcritters-props');
