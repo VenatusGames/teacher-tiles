@@ -24,15 +24,19 @@
     ['Holidays','','christmas-lights-red christmas-lights-green christmas-lights-gold']
   ],
   sticker:[
-    ['Faces','emoji more-faces faces-happy faces-silly faces-worried faces-big-reactions','😄 😎 🥳','emotions feelings reactions smileys'],
-    ['Food','food food-fruit food-vegetables food-meals food-sweet-treats thanksgiving-pies default','🍉 🍕 🍦','snacks eating lunch'],
-    ['Animals','animal-emojis quiet-critters','🦊 quiet-critters 🐼','pets creatures'],
-    ['Nature','nature-emojis weather-emojis','🌻 🌈 ☀️','outdoors'],
+    ['Faces','emoji-face-smiling emoji more-faces faces-happy faces-silly faces-worried faces-big-reactions','😄 😎 🥳','emotions feelings reactions smileys'],
+    ['Food','emoji-food-fruit food food-fruit food-vegetables food-meals food-sweet-treats thanksgiving-pies default','🍉 🍕 🍦','snacks eating lunch'],
+    ['Animals','emoji-animal-mammal-1 animal-emojis quiet-critters','🦊 quiet-critters 🐼','pets creatures'],
+    ['Nature','emoji-time emoji-animal-mammal-1 nature-emojis weather-emojis','🌻 🌈 ☀️','outdoors'],
     ['Hearts','colored-hearts decorative-hearts emoji','💙 💖 💜','love'],
     ['Holidays','jack-o-lanterns snowmen-faces christmas-lights presents thankful-turkeys thanksgiving-pies','jack-o-lanterns snowmen-faces presents','seasonal'],
     ['Letters & Numbers','letters-uppercase letters-lowercase numbers-1-25','A b 3','abc alphabet 123'],
-    ['Symbols','default symbols emoji','💯 ⭐ ✅','signs'],
-    ['Flags','country-flags','🏳️ 🚩 🏁','countries geography']
+    ['Symbols','emoji-transport-sign default symbols emoji','💯 ⭐ ✅','signs'],
+    ['People & Gestures','emoji-hand-fingers-open-1 emoji-body-parts-1 emoji-person-gesture-1 emoji-person-role-1 emoji-person-fantasy-1 emoji-family-1','👋 🧑 👪'],
+    ['Activities','emoji-person-activity-1 emoji-person-sport-1 emoji-event','🏃 🏆 🎉'],
+    ['Travel & Places','emoji-place-map','🌍 🚗 🏠'],
+    ['Objects & Accessories','emoji-clothing-1 emoji-sound emoji-book-paper','👕 🎵 📚'],
+    ['Flags','emoji-flag country-flags','🏳️ 🚩 🏁','countries geography']
   ]
  };
  const labels={theme:'Themes',cursor:'Cursors',effect:'Tile Effects',sticker:'Stickers'};
@@ -48,7 +52,18 @@
    const original=defaults(type,packs);
    if(!Array.isArray(saved))return original;
    const available=new Set(packs.map(pack=>pack.id));
-   return saved.map(row=>({...row,packs:row.packs.filter(id=>available.has(id))})).filter(row=>row.packs.length);
+   const canonical=id=>type==='sticker'&&window.TeacherTilesStickerProductId?window.TeacherTilesStickerProductId('sticker-'+id).slice(8):id;
+   const rows=saved.map(row=>({...row,packs:[...new Set(row.packs.map(canonical).filter(id=>available.has(id)))]})).filter(row=>row.packs.length);
+   if(type==='sticker'){
+     const assigned=new Set(rows.flatMap(row=>row.packs));
+     for(const def of original){
+       const additions=def.packs.filter(id=>id.startsWith('emoji-')&&!assigned.has(id));
+       if(!additions.length)continue;
+       const row=rows.find(r=>r.id===def.id);
+       if(row)row.packs.push(...additions);else rows.push({...def,packs:additions});
+     }
+   }
+   return rows;
  }
  function artwork(type,id){
    const spec=builtins[type].find(([name])=>key(name)===id);
