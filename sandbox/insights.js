@@ -130,7 +130,7 @@ export function createInsights(call) {
       <article class="overview-panel overview-content" aria-label="Saved Content"></article>
     </div></div>`;
   for (const button of root.querySelectorAll('[data-destination]')) {
-    button.onclick = () => document.querySelector(`.portal-sidebar [data-portal-view="${button.dataset.destination}"]`)?.click();
+    button.onclick = () => document.querySelector(`#portal-destinations [data-portal-view="${button.dataset.destination}"]`)?.click();
   }
   const status = root.querySelector('#insights-status');
   const refresh = document.getElementById('insights-refresh');

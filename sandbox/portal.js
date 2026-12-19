@@ -1,4 +1,4 @@
-import './portal-sidebar.js?v=20261211-periods';
+import './portal-sidebar.js?v=20261219-navigation';
 import {createNewsPanel} from './news.js?v=20261103-news-captions';
 import {createOrganizationsPanel} from './organizations.js?v=20261025-district-seats';
 import {createAnnouncementsPanel} from './announcements.js?v=20261212-scroll';
@@ -9,7 +9,7 @@ import {createTileManagementPanel} from './tile-management.js?v=20261211-feature
 import {adminBoardPreview} from './board-preview.js?v=20261026-ruler-skins';
 import {createBugReports} from './bug-reports.js?v=20260930-title-case';
 import {createTemplateLibrary} from '../templates/ui.js?v=20261103-news-captions';
-import {createInsights} from './insights.js?v=20261211-inline-revenue';
+import {createInsights} from './insights.js?v=20261219-navigation';
 import {firebaseConfig} from '../firebase-config.js';
 import {verifyAccess,accessError} from './access-client.js';
 import {createUsersPanel} from './users.js?v=20261122-patch-names';
@@ -20,8 +20,6 @@ const signIn=document.getElementById('portal-signin'),retry=document.getElementB
 const shell=document.querySelector('.portal-shell'),accessScreen=document.getElementById('portal-access-screen');
 function showPortal(visible){shell.hidden=!visible;shell.inert=!visible;accessScreen.hidden=visible;if(visible)document.querySelector('.portal-topbar-actions').append(signOut);else document.querySelector('.access-actions').append(signOut);}
 const usersPanel=createUsersPanel((name,data)=>call(name,data),()=>auth?.currentUser?.uid);
-document.getElementById('people-groups-toggle').onclick=()=>{const toggle=document.getElementById('people-groups-toggle'),menu=document.getElementById('people-groups-submenu');menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden));};
-document.getElementById('community-toggle').onclick=()=>{const toggle=document.getElementById('community-toggle'),menu=document.getElementById('community-submenu');menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden));};
 const templatesElement=document.createElement('section');templatesElement.id='portal-templates';templatesElement.hidden=true;home.parentElement.append(templatesElement);
 const templates=createTemplateLibrary({element:templatesElement,call:(name,data)=>call(name,data),getUid:()=>authorized?auth?.currentUser?.uid:null,admin:true,renderPreview:adminBoardPreview});
 const bugs=createBugReports((name,data)=>call(name,data));home.parentElement.append(bugs.element);
@@ -30,7 +28,6 @@ const codes=createCodesPanel((name,data)=>call(name,data));home.parentElement.ap
 const tileManagement=createTileManagementPanel((name,data)=>call(name,data));home.parentElement.append(tileManagement.element);
 const productManagement=createProductManagementPanel((name,data)=>call(name,data));home.parentElement.append(productManagement.element);
 const splashScreens=createSplashScreensPanel((name,data)=>call(name,data));home.parentElement.append(splashScreens.element);
-document.getElementById('live-management-toggle').onclick=()=>{const menu=document.getElementById('live-management-submenu');menu.hidden=!menu.hidden;document.getElementById('live-management-toggle').setAttribute('aria-expanded',String(!menu.hidden))};
 const communityEvents=createCommunityPanel((name,data)=>call(name,data),'events'),communityPolls=createCommunityPanel((name,data)=>call(name,data),'polls');home.parentElement.append(communityEvents.element,communityPolls.element);
 const announcements=createAnnouncementsPanel((name,data)=>call(name,data));home.parentElement.append(announcements.element);
 const news=createNewsPanel((name,data)=>call(name,data));home.parentElement.append(news.element);
