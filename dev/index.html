@@ -4,45 +4,51 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>TeacherTiles · Developer Portal</title>
-  <script src="sandbox/portal-theme.js?v=1797686316519"></script>
-  <script src="sandbox/portal-clock.js?v=1797686316519" defer></script>
+  <script src="sandbox/portal-theme.js?v=1797686433997"></script>
+  <script src="sandbox/portal-clock.js?v=1797686433997" defer></script>
   <link rel="preload" href="sandbox/assets/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="sandbox/assets/fonts/inter/inter.css?v=1797686316519">
+  <link rel="stylesheet" href="sandbox/assets/fonts/inter/inter.css?v=1797686433997">
   <link rel="icon" href="assets/profile/teachertiles-profile-logo.png">
-  <link rel="stylesheet" href="sandbox/portal.css?v=1797686316519">
-<link rel="stylesheet" href="templates/style.css?v=1797686316519">
-<link rel="stylesheet" href="support/ticket-thread.css?v=1797686316519">
-  <link rel="stylesheet" href="sandbox/portal-appearance.css?v=1797686316519">
-  <link rel="stylesheet" href="sandbox/tile-management.css?v=1797686316519">
-  <link rel="stylesheet" href="sandbox/portal-theme.css?v=1797686316519">
-<link rel="stylesheet" href="shop/storefront.css?v=1797686316519">
-<link rel="stylesheet" href="sandbox/product-management.css?v=1797686316519">
-<link rel="stylesheet" href="shop/banners.css?v=1797686316519">
-<link rel="stylesheet" href="sandbox/splash-screens.css?v=1797686316519">
-<link rel="stylesheet" href="app/splash/styles.css?v=1797686316519">
-<link rel="stylesheet" href="sandbox/product-picker.css?v=1797686316519">
-<link rel="stylesheet" href="community/styles.css?v=1797686316519"><link rel="stylesheet" href="sandbox/community.css?v=1797686316519">
-<link rel="stylesheet" href="sandbox/banner-picker.css?v=1797686316519">
-<link rel="stylesheet" href="sandbox/organizations.css?v=1797686316519">
-<link rel="stylesheet" href="profile/district-badge.css?v=1797686316519">
-<link rel="stylesheet" href="sandbox/portal-dropdowns.css?v=1797686316519">
-<link rel="stylesheet" href="news/runtime/styles.css?v=1797686316519">
-<link rel="stylesheet" href="tiles/rich-text/styles.css?v=1797686316519">
-<link rel="stylesheet" href="tiles/shared/formatting-toolbar.css?v=1797686316519">
-<link rel="stylesheet" href="sandbox/news.css?v=1797686316519">
-<link rel="stylesheet" href="sandbox/overview.css?v=1797686316519">
-<link rel="stylesheet" href="sandbox/impact.css?v=1797686316519">
-<link rel="stylesheet" href="sandbox/revenue.css?v=1797686316519">
-<link rel="stylesheet" href="support/entrance.css?v=1797686316519">
-<link rel="stylesheet" href="sandbox/entrance.css?v=1797686316519">
+  <link rel="stylesheet" href="sandbox/portal.css?v=1797686433997">
+<link rel="stylesheet" href="templates/style.css?v=1797686433997">
+<link rel="stylesheet" href="support/ticket-thread.css?v=1797686433997">
+  <link rel="stylesheet" href="sandbox/portal-appearance.css?v=1797686433997">
+  <link rel="stylesheet" href="sandbox/tile-management.css?v=1797686433997">
+  <link rel="stylesheet" href="sandbox/portal-theme.css?v=1797686433997">
+<link rel="stylesheet" href="shop/storefront.css?v=1797686433997">
+<link rel="stylesheet" href="sandbox/product-management.css?v=1797686433997">
+<link rel="stylesheet" href="shop/banners.css?v=1797686433997">
+<link rel="stylesheet" href="sandbox/splash-screens.css?v=1797686433997">
+<link rel="stylesheet" href="app/splash/styles.css?v=1797686433997">
+<link rel="stylesheet" href="sandbox/product-picker.css?v=1797686433997">
+<link rel="stylesheet" href="community/styles.css?v=1797686433997"><link rel="stylesheet" href="sandbox/community.css?v=1797686433997">
+<link rel="stylesheet" href="sandbox/banner-picker.css?v=1797686433997">
+<link rel="stylesheet" href="sandbox/organizations.css?v=1797686433997">
+<link rel="stylesheet" href="profile/district-badge.css?v=1797686433997">
+<link rel="stylesheet" href="sandbox/portal-dropdowns.css?v=1797686433997">
+<link rel="stylesheet" href="news/runtime/styles.css?v=1797686433997">
+<link rel="stylesheet" href="tiles/rich-text/styles.css?v=1797686433997">
+<link rel="stylesheet" href="tiles/shared/formatting-toolbar.css?v=1797686433997">
+<link rel="stylesheet" href="sandbox/news.css?v=1797686433997">
+<link rel="stylesheet" href="sandbox/overview.css?v=1797686433997">
+<link rel="stylesheet" href="sandbox/impact.css?v=1797686433997">
+<link rel="stylesheet" href="sandbox/revenue.css?v=1797686433997">
+<link rel="stylesheet" href="support/entrance.css?v=1797686433997">
+<link rel="stylesheet" href="sandbox/entrance.css?v=1797686433997">
+  <link rel="stylesheet" href="sandbox/sign-in.css?v=1797686433997">
 </head>
 <body class="developer-portal">
   <main id="portal-access-screen">
       <section id="portal-login" class="access-card" aria-labelledby="access-heading">
-        <div class="access-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></div>
-        <p class="eyebrow">RESTRICTED WORKSPACE</p><h1 id="access-heading">Sandbox Sign-In</h1>
+        <header class="access-masthead">
+          <div><strong>TeacherTiles</strong><small>Developer Portal</small></div>
+          <img src="assets/stickers/default/tiles.png" alt="">
+        </header>
+        <div class="access-content">
+          <h1 id="access-heading">Sandbox sign-in</h1>
         <p id="portal-status" role="status" aria-live="polite">Checking your sign-in…</p>
         <div class="access-actions"><button id="portal-signin" class="primary" disabled>Sign In with Google</button><button id="portal-retry" class="quiet" disabled>Check Access Again</button></div>
+        </div>
       </section>
   </main>
   <div class="portal-shell" hidden inert>
@@ -103,7 +109,7 @@
       </section>
     </main>
   </div>
-  <script type="module" src="sandbox/portal.js?v=1797686316519"></script>
+  <script type="module" src="sandbox/portal.js?v=1797686433997"></script>
 </body>
 </html>
 
