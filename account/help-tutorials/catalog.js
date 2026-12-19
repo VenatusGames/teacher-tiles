@@ -14,7 +14,7 @@ window.TeacherTilesTutorialCatalog=Object.freeze({
     ]
   },
   "menu": {
-    "duration": 15.829,
+    "duration": 17.331,
     "steps": [
       "Right-click the board, or tap with two fingers on a trackpad.",
       "Browse categories to find a tile.",

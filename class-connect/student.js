@@ -4,7 +4,7 @@ import './ui-audio.js?v=20261103-pin-polish';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js';
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-functions.js';
 import {firebaseConfig} from '../firebase-config.js';
-import {REWARDS,EMOJIS,PIN_EMOJIS} from './profile-catalog.js?v=20261103-student-pins';
+import {REWARDS,EMOJIS,PIN_EMOJIS} from './profile-catalog.js?v=reward-stickers';
 const functions=getFunctions(initializeApp(firebaseConfig)),read=httpsCallable(functions,'classConnectView',{timeout:15000}),saveEmoji=httpsCallable(functions,'classConnectStudent',{timeout:15000}),unlock=httpsCallable(functions,'classConnectUnlock',{timeout:15000});
 const main=document.getElementById('cc-view'),refresh=document.getElementById('cc-refresh');
 const loadingScreen=main.querySelector('.cc-loading-screen').cloneNode(true);
@@ -58,7 +58,7 @@ function renderProfile() {
     const stats=make('div','cs-detail-stats');
     if(roster.pbisEnabled)for(const [index,stat]of REWARDS.entries())if(Object.hasOwn(student.rewards || {},stat.id)){
       const row=make('article','cs-stat');row.style.setProperty('--stat-hue',[38,150,265,205,340][index]);row.setAttribute('aria-label',stat.label);
-      const icon=make('span','cs-stat-icon');icon.setAttribute('aria-hidden','true');icon.innerHTML=stat.svg;
+      const icon=make('span','cs-stat-icon cs-reward-sticker');icon.setAttribute('aria-hidden','true');icon.innerHTML=`<svg viewBox="0 0 40 40"><use href="profile/reward-stickers.svg#${stat.id}"/></svg>`;
       row.append(icon,make('strong','cs-stat-value',String(student.rewards[stat.id])),make('h4','',stat.label));stats.append(row);
     }
     if(!stats.children.length)stats.append(make('p','cc-profile-hint',roster.pbisEnabled?'No rewards have been enabled by your teacher.':'PBIS is turned off for this class.'));body.append(stats);

@@ -3,11 +3,12 @@ function setup(){
  const list=document.querySelector('.help-mouse-list');if(!list)return;
  const catalog=window.TeacherTilesTutorialCatalog||{};
  const dialog=document.createElement('dialog');dialog.className='help-tutorial-dialog';dialog.setAttribute('aria-labelledby','help-demo-title');
- dialog.innerHTML='<header><div><small>BOARD WALKTHROUGH</small><h2 id="help-demo-title"></h2></div><button class="help-demo-close" type="button" aria-label="Close tutorial">×</button></header><p class="help-demo-description"></p><div class="help-demo-screen"><video controls playsinline preload="none" aria-label="Board demonstration"></video><p class="help-demo-error" role="status" hidden>This demonstration could not load. Use Replay to try again.</p></div><footer><span class="help-demo-length"></span><button class="help-demo-main" type="button" hidden>Main Help</button><button class="help-demo-replay" type="button"><span aria-hidden="true">↻</span> Replay</button></footer><details class="help-demo-transcript"><summary>Step-by-Step Instructions</summary><ol></ol></details>';
+ dialog.innerHTML='<header><div><small>BOARD WALKTHROUGH</small><h2 id="help-demo-title"></h2></div><button class="help-demo-close cs-button" type="button" aria-label="Close tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><p class="help-demo-description"></p><div class="help-demo-screen"><video controls playsinline preload="none" aria-label="Board demonstration"></video><p class="help-demo-error" role="status" hidden>This demonstration could not load. Use Replay to try again.</p></div><footer><span class="help-demo-length"></span><button class="help-demo-main cs-button" type="button" hidden>More</button><button class="help-demo-replay cs-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Replay</button></footer><details class="help-demo-transcript"><summary>Step-by-Step Instructions</summary><ol></ol></details>';
  document.body.append(dialog);
  const video=dialog.querySelector('video'),error=dialog.querySelector('.help-demo-error');let sourceButton=null;
  const launcher=document.querySelector('.context-menu__help');
  const mainHelp=dialog.querySelector('.help-demo-main');
+ if(launcher)mainHelp.prepend(launcher.querySelector('svg').cloneNode(true));
  let goToHelp=false;
  mainHelp.onclick=()=>{goToHelp=true;dialog.close();};
  launcher?.addEventListener('click',()=>open(launcher,'menu'));
@@ -29,7 +30,7 @@ function setup(){
   dialog.querySelector('.help-demo-length').textContent=Math.ceil(entry.duration)+' second demonstration';
   const steps=dialog.querySelector('ol');steps.replaceChildren();for(const text of entry.steps){const li=document.createElement('li');li.textContent=text;steps.append(li)}
   dialog.querySelector('details').open=false;error.hidden=true;video.setAttribute('aria-label',title+' demonstration');
-  const version=key==='menu'?'?v=add-resize':'';
+  const version=key==='menu'?'?v=red-lifering':'';
   video.poster='assets/help/tutorials/'+key+'.jpg'+version;video.src='assets/help/tutorials/'+key+'.webm'+version;
   const track=document.createElement('track');track.kind='captions';track.label='English';track.srclang='en';track.src='assets/help/tutorials/'+key+'.vtt'+version;video.replaceChildren(track);
   dialog.showModal();dialog.scrollTop=0;dialog.querySelector('.help-demo-close').focus({preventScroll:true});

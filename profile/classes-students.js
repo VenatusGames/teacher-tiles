@@ -197,10 +197,9 @@ function setupClassesStudents(){
     if(TeacherTilesClassGrades.allowsPbis(c.gradeLevel))body.append(pbisGroup);body.append(error,actions);settings.append(body);settings.showModal();
   }
   function rewardIcon(stat){
-    const modules={eggPoints:'egghatching',flowerPoints:'flowerpots',stars:'starchart',punchcardPoints:'punchcards',raceWins:'racer',meterWins:'classmeter',jarsFilled:'collections'};
-    const holder=el('span','cs-stat-icon');holder.setAttribute('aria-hidden','true');
-    const source=document.querySelector(`.context-menu__item[data-module="${modules[stat.id]}"] .context-menu__icon svg`);
-    holder.append(source?source.cloneNode(true):icon('pbis'));return holder;
+    const holder=el('span','cs-stat-icon cs-reward-sticker');holder.setAttribute('aria-hidden','true');
+    holder.innerHTML=`<svg viewBox="0 0 40 40"><use href="profile/reward-stickers.svg#${stat.id}"/></svg>`;
+    return holder;
   }
   function setStatValue(target,stat,name,value){
     const key=starChartStudentKey(name),whole=!name;
