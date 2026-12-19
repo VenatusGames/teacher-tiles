@@ -14,11 +14,13 @@ window.TeacherTilesTutorialCatalog=Object.freeze({
     ]
   },
   "menu": {
-    "duration": 7.3,
+    "duration": 15.829,
     "steps": [
-      "Right-click empty space to open Add Tile.",
-      "Search for a tile, then click to add it.",
-      "Your new tile is ready to use."
+      "Right-click the board, or tap with two fingers on a trackpad.",
+      "Browse categories to find a tile.",
+      "Or search by name, like Sticky Note.",
+      "Click Sticky Note to add it to the board.",
+      "Drag a corner handle to resize the tile."
     ]
   },
   "zoom": {
