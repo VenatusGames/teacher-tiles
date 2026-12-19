@@ -682,6 +682,7 @@ function keepTileMenuOnScreen(){
 }
 
 function menuCategoryLabel(category){
+  if(category==='all-tiles')return 'All Tiles';
   if(category==='featured')return 'Featured';
   if(category.startsWith('holiday:'))return menuHolidays[Number(category.slice(8))];
   if(category==='classconnect')return 'ClassConnect';
@@ -696,6 +697,7 @@ function normalizeMenuSearch(value=''){
 
 function menuItemPassesFilters(item){return item.dataset.tileDisabled!=='true'&&(window.TeacherTilesTileFilters?.matches(item)??true);}
 function menuTileMatches(item,id){
+  if(id==='all-tiles')return true;
   if(id==='featured')return !!item.dataset.module&&!item.disabled&&
     (item.dataset.featured==='true'||(!!item.dataset.basicOrder&&item.dataset.subscriberOnly!=='true'));
   if(id==='favorites')return menuFavorites.has(menuItemKey(item));
@@ -850,13 +852,13 @@ function menuCategoryGrid(items){
     button.className='tile-browser-button';
     const picture=document.createElement('span');
     picture.className='tile-browser-symbol';
-    picture.innerHTML=categorySticker(key);
+    picture.innerHTML=categorySticker(key==='all-tiles'?'all':key);
     const name=document.createElement('span');
     name.textContent=label;
     button.append(picture,name);
     button.onclick=()=>browseMenu(group,child?id:group.children?'all':key);
     wrap.append(button);
-    if(child){
+    if(child && id!=='all-tiles'){
       const star=document.createElement('button');
       const favorite=menuFavoriteCategories.has(id);
       star.type='button';star.dataset.categoryFavorite=id;
@@ -869,6 +871,7 @@ function menuCategoryGrid(items){
     nav.append(wrap);
   }
   if(menuGroup){
+    if(menuGroup.id==='all')add(menuGroup,'all-tiles');
     const children=[...menuGroup.children];
     if(menuGroup.id==='all')children.sort((a,b)=>menuCategoryLabel(a).localeCompare(menuCategoryLabel(b)));
     children.sort((a,b)=>Number(menuFavoriteCategories.has(b))-Number(menuFavoriteCategories.has(a)));
