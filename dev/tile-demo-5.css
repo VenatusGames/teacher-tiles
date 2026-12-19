@@ -698,7 +698,6 @@
 #context-menu [data-module="sticky"] .context-menu__icon svg path:first-child { fill:#ffdc78; }
 
 #context-menu .context-menu__help svg, .help-demo-main svg { color:#e35060; }
-#context-menu button.context-menu__help { border-radius:11px; background:var(--surface-soft); }
 
 /* Familiar, quiet editor controls shared by the slide and tile editors. */
 .tt-format-toolbar .tt-format-icon{display:block;width:19px;height:19px;flex:none;pointer-events:none}
