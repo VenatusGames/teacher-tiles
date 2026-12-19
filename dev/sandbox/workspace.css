@@ -64,6 +64,10 @@
   box-shadow: var(--portal-shadow);
   background-color: var(--workspace-paper);
 }
+.portal-shell #developer-insights .overview-shortcut:enabled:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 12%, var(--workspace-paper));
+}
 .portal-shell :is(.users-toolbar, .template-toolbar, .codes-toolbar) {
   background: var(--workspace-paper);
   border: 1px solid var(--portal-line);
