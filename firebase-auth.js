@@ -11,7 +11,7 @@ import {boardCosmetics,cosmeticAccessDialog,openCosmeticShop} from './boards/acc
 import {setupNickname} from './profile/nickname.js?v=20260926-edit';
 import {setupBugReports} from './support/tickets.js?v=20261211-inbox';
 import {previewThemeClass,layoutBoardPreviewObjects,createMiniObject,createBoardPreview} from './boards/preview.js?v=20261202-meter-layout';
-import {createTemplateLibrary} from './templates/ui.js?v=20261202-meter-layout';
+import {createTemplateLibrary} from './templates/ui.js?v=gallery-2';
 import {syncAwardedPatches} from './profile/awards.js?v=20261212-artist';
 import {setupImpactSurvey} from './account/impact-survey.js?v=20261211-gallery';
 import {startSiteActivity} from './account/site-activity.js?v=20261211-placements';
