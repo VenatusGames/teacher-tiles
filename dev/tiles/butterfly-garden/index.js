@@ -27,15 +27,24 @@
   ];
   const GOLDEN_VARIANT={id:'golden',src:'tiles/butterfly-garden/assets/butterfly-gold.png'};
 
-  [...FLOWER_SOURCES,...BUTTERFLY_VARIANTS.map(item=>item.src),GOLDEN_VARIANT.src].forEach(src=>{
-    const image=new Image();
-    image.src=src;
-  });
+  // The homepage loads several boards. Defer these frames there until
+  // someone actually places this tile in the hands-on demo.
+  let preloaded=false;
+  function preloadFrames(){
+    if(preloaded)return;
+    preloaded=true;
+    [...FLOWER_SOURCES,...BUTTERFLY_VARIANTS.map(item=>item.src),GOLDEN_VARIANT.src].forEach(src=>{
+      const image=new Image();
+      image.src=src;
+    });
+  }
+  if(!window.TeacherTilesDemo)preloadFrames();
 
   function randomBetween(min,max){return min+Math.random()*(max-min)}
   function pick(list){return list[Math.floor(Math.random()*list.length)]}
 
   function setup(moduleElement){
+    preloadFrames();
     const stage=moduleElement.querySelector('.butterflygarden-stage');
     const flowerLayer=moduleElement.querySelector('.butterflygarden-flowers');
     const butterflyLayer=moduleElement.querySelector('.butterflygarden-butterflies');

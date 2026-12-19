@@ -48,7 +48,14 @@
 .tour .demo-launch{display:flex;align-items:center;justify-content:center;margin:36px auto 0;min-width:min(100%,320px);gap:14px;padding:21px 30px;font-size:clamp(19px,2vw,24px);border-radius:20px}
 .demo-launch svg{width:1.2em;height:1.2em}
 html:has(#tile-playground[open]){overflow:hidden}
-#tile-playground{position:fixed;inset:0;margin:auto;padding:0;width:100%;max-width:none;height:100dvh;max-height:none;background:#f4f6f8;color:#17191d;border:0;border-radius:0;overflow:hidden}
+#tile-playground{position:fixed;inset:0;margin:auto;padding:0;width:min(94vw,1320px);max-width:none;height:min(90dvh,920px);max-height:none;background:#f4f6f8;color:#17191d;border:1px solid #dce3ef;border-radius:clamp(15px,2vw,26px);overflow:hidden;box-shadow:0 26px 90px #0c193c4d}
+#tile-playground::backdrop{background:#1c2b4566;backdrop-filter:blur(4px)}
+#tile-playground [role=status]{color:#4c6079;font-weight:600}
+#tile-playground [role=status]::before{content:'';display:block;margin:0 auto 12px;width:30px;aspect-ratio:1;border-radius:50%;border:3px solid #ccd8e9;border-top-color:#4168ad}
+@media(prefers-reduced-motion:no-preference){
+  #tile-playground [role=status]::before{animation:tile-loading .75s linear infinite}
+  @keyframes tile-loading{to{transform:rotate(1turn)}}
+}
 #tile-playground[open]{display:grid;grid-template-rows:auto 1fr}
 .demo-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:12px clamp(12px,3vw,40px) 16px;background:white;border-bottom:1px solid var(--line)}
 .demo-bar strong,.demo-bar button{display:flex;align-items:center;gap:10px}
