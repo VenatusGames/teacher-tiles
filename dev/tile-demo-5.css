@@ -697,6 +697,9 @@
 #context-menu [data-module="sticky"] { --tile-ink:#976a27; }
 #context-menu [data-module="sticky"] .context-menu__icon svg path:first-child { fill:#ffdc78; }
 
+#context-menu .context-menu__help svg, .help-demo-main svg { color:#e35060; }
+#context-menu button.context-menu__help { border-radius:11px; background:var(--surface-soft); }
+
 /* Familiar, quiet editor controls shared by the slide and tile editors. */
 .tt-format-toolbar .tt-format-icon{display:block;width:19px;height:19px;flex:none;pointer-events:none}
 #presentations-tool .tt-format-toolbar .tt-format-button,.richtext-toolbar .tt-format-button{width:32px;height:32px;min-height:32px!important;padding:5px!important;border:1px solid transparent;border-radius:6px;box-shadow:none;background:transparent;flex:none}

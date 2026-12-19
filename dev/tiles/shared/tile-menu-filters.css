@@ -204,3 +204,6 @@
 #context-menu [data-category~="pbis"] { --tile-ink:#9b691c; }
 #context-menu [data-module="sticky"] { --tile-ink:#976a27; }
 #context-menu [data-module="sticky"] .context-menu__icon svg path:first-child { fill:#ffdc78; }
+
+#context-menu .context-menu__help svg, .help-demo-main svg { color:#e35060; }
+#context-menu button.context-menu__help { border-radius:11px; background:var(--surface-soft); }
