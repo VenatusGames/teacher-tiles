@@ -6,18 +6,18 @@
     return;
   }
   if(['stars','meter','planning'].includes(mode)){
-    // Only the staged examples get these two fixed tiles. The free-play
+    // Only the staged examples get these fixed tiles. The free-play
     // menu below continues to use the public catalog.
     const menu=window.TeacherTilesTileMenu;
-    const examples=mode==='planning'?['lessonplannertile']:['starchart','classmeter'];
+    const examples=mode==='planning'?['lessonplannertile','calendar','sticky','todo','reminders','abc','writinglines','progressbar','visualdirections']:['starchart','classmeter'];
     for(const item of menu.items){
       if(examples.includes(item.dataset.module))menu.applyAccess(item,{featured:true});
     }
     TeacherTilesBoard.load(TeacherTilesBoard.blank());
     const css=document.createElement('link');
     css.rel='stylesheet';
-    css.href='home-site/demo/demo.css';
-    css.onload=css.onerror=()=>import('./demo.js?v=4');
+    css.href='home-site/demo/demo.css?v=5';
+    css.onload=css.onerror=()=>import('./demo.js?v=5');
     document.head.append(css);
     return;
   }

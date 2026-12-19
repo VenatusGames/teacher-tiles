@@ -31,3 +31,14 @@ body{overflow:clip!important}
   #workspace .lesson-plan-tile__header .lesson-plan-tile__edit{grid-column:auto}
   #workspace .lesson-plan-tile__block>p{font-size:17px}
 }
+
+/* Keep small print legible when a phone is narrower than the tile's minimum. */
+#workspace .calendar-day-number{font-size:16px}
+#workspace .calendar-weekdays span{font-size:12px}
+#workspace .sticky-editor{font-size:clamp(18px,4vw,24px);line-height:1.45}
+#workspace .reminder-row strong{font-size:16px}
+#workspace .reminder-row small{font-size:13px}
+@media(max-width:480px){
+ #workspace .calendar-day-number{font-size:18px}
+ #workspace .calendar-weekdays span{font-size:14px}
+}

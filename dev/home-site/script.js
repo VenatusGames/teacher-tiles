@@ -55,16 +55,15 @@ addEventListener('hashchange',followFeatureLink);
 
 // Mount real, memory-only app demos near the viewport, and dispose them after 20s away.
 const demoRoots=$$('[data-demo]'),timers=new Map();
-function mountDemo(root,force=false){
-  if(root.querySelector('iframe')&&!force)return;
+function mountDemo(root){
+  if(root.querySelector('iframe'))return;
   clearTimeout(timers.get(root));
   const iframe=document.createElement('iframe');
   const mode=root.dataset.demo;
   iframe.title=root.id==='pbis-preview'?'Interactive Star Chart and Class Meter':'Interactive TeacherTiles '+mode+' example';
   iframe.setAttribute('sandbox','allow-scripts allow-same-origin');
   iframe.setAttribute('allow','fullscreen');
-  const entry=['stars','meter','planning'].includes(mode)?'../tile-demo.html':'demo/index.html';
-  const url=new URL(entry,import.meta.url);
+  const url=new URL('../tile-demo.html',import.meta.url);
   url.searchParams.set('mode',mode);
   iframe.src=url;
   root.replaceChildren(iframe);
@@ -82,8 +81,26 @@ const demoObserver=new IntersectionObserver(([entry])=>{
   }
 },{rootMargin:'550px'});
 demoObserver.observe($('#features'));
-function chooseDemo(root,mode){root.dataset.demo=mode;root.style.height='';mountDemo(root,true)}
-$$('[data-planning]').forEach(button=>button.addEventListener('click',()=>{$$('[data-planning]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));chooseDemo($('#planning-preview'),button.dataset.planning)}));
+// All three steps share the current board bundle and keep edits while switching examples.
+const planningRoot=$('#planning-preview');
+function showExample(type){
+  planningRoot.dataset.example=type;
+  mountDemo(planningRoot);
+  const frame=planningRoot.querySelector('iframe');
+  frame.contentWindow.showPlanningTile?.(type);
+  frame.title='Interactive TeacherTiles '+(toolById(type)?.name||'planning')+' example';
+}
+$$('[data-planning]').forEach(button=>button.addEventListener('click',()=>{
+  $$('[data-planning]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  const mode=button.dataset.planning;
+  for(const group of $$('.planning-tools'))group.hidden=group.dataset.tools!==mode;
+  $('#planning-panel .stage-caption').hidden=mode!=='planning';
+  showExample($('.planning-tools:not([hidden]) [aria-pressed=true]')?.dataset.example||'lessonplannertile');
+}));
+$$('.planning-tools button').forEach(button=>button.addEventListener('click',()=>{
+  for(const b of button.parentElement.children)b.setAttribute('aria-pressed',String(b===button));
+  showExample(button.dataset.example);
+}));
 $$('[data-pbis]').forEach(button=>button.addEventListener('click',()=>{
   $$('[data-pbis]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
   const root=$('#pbis-preview');
@@ -101,7 +118,8 @@ addEventListener('message',event=>{
   const data=event.data;
   if(data?.type==='demo-ready'){
     const iframe=root.querySelector('iframe');
-    iframe.contentWindow.showPbis?.(root.dataset.demo);
+    if(root===planningRoot)showExample(root.dataset.example);
+    else iframe.contentWindow.showPbis?.(root.dataset.demo);
     iframe.classList.add('is-ready');
   }
   if(data?.type==='demo-height'&&Number.isFinite(data.height)){

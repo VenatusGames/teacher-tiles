@@ -7,12 +7,12 @@
   <meta name="description" content="Meet your classroom needs, all in one place. Classroom tools, lesson planning, PBIS, and purposeful screen time with TeacherTiles.">
   <meta name="tt-catalog-source" content="board.html"><meta name="tt-catalog-reader" content="tiles/shared/tile-catalog.js">
   <title>TeacherTiles — All in One Place</title>
-  <link rel="icon" href="home-site/assets/teacher-tiles-logo.png"><link rel="stylesheet" href="home-site/assets/fonts/fonts.css?v=1797652562986"><link rel="stylesheet" href="home-site/assets/native/icons.css?v=1797652562986"><link rel="stylesheet" href="home-site/styles.css?v=1797652562986">
-  <link rel="stylesheet" href="home-site/tour.css?v=1797652562986">
-  <script type="module" src="home-site/script.js?v=1797652562986"></script>
-  <script type="module" src="home-site/tour.js?v=1797652562986"></script>
-  <script type="module" src="home-site/playground.js?v=1797652562986"></script>
-  <script type="module" src="home-site/testimonials.js?v=1797652562986"></script>
+  <link rel="icon" href="home-site/assets/teacher-tiles-logo.png"><link rel="stylesheet" href="home-site/assets/fonts/fonts.css?v=1797653128625"><link rel="stylesheet" href="home-site/assets/native/icons.css?v=1797653128625"><link rel="stylesheet" href="home-site/styles.css?v=1797653128625">
+  <link rel="stylesheet" href="home-site/tour.css?v=1797653128625">
+  <script type="module" src="home-site/script.js?v=1797653128625"></script>
+  <script type="module" src="home-site/tour.js?v=1797653128625"></script>
+  <script type="module" src="home-site/playground.js?v=1797653128625"></script>
+  <script type="module" src="home-site/testimonials.js?v=1797653128625"></script>
 </head>
 <body>
   <!-- Add Tile sticker outline for the scrolling catalog and library. -->
@@ -31,15 +31,15 @@
   <header class="site-header"><div class="nav-shell">
     <a class="brand" href="#top" aria-label="TeacherTiles home"><img src="home-site/assets/teacher-tiles-logo.png" alt="" width="42" height="38"><span>Teacher<span>Tiles</span><b>.</b></span></a>
     <button class="menu-toggle" aria-expanded="false" aria-controls="navigation" type="button">Menu <span aria-hidden="true">☰</span></button>
-    <nav id="navigation" aria-label="Main navigation"><a href="#board-demo">Tour</a><a href="#testimonials">Stories</a><a href="#tools">Tiles</a><a href="#features">Features</a><a href="#board-gallery">Gallery</a><a href="#districts">Schools</a></nav>
-    <a class="button button-small nav-open" href="/board.html">Open TeacherTiles <span aria-hidden="true">↗</span></a>
+    <nav id="navigation" aria-label="Main navigation"><a href="#board-demo">Tour</a><a href="#testimonials">Stories</a><a href="#tools">Tiles</a><a href="#features">Features</a><a href="#effective-practices">Effective Practices</a><a href="#board-gallery">Gallery</a><a href="#districts">Schools</a></nav>
+    <a class="button button-small nav-open classroom-launch" href="/board.html">Open TeacherTiles <span aria-hidden="true">↗</span></a>
   </div></header>
   <main id="main">
     <section class="hero shell" id="top" aria-labelledby="hero-title">
       <div class="hero-copy"><p class="eyebrow enter">YOUR CLASSROOM, ALL TOGETHER</p>
         <h1 id="hero-title" class="enter">Meet Your<br>Classroom Needs.<br><span class="marker">All in One Place.</span></h1>
         <p class="hero-description enter">Build a board your students can follow, plan your week, and hear from every student with ClassConnect.</p>
-        <div class="hero-actions enter"><a class="button" href="/board.html">Open Your Classroom <span aria-hidden="true">↗</span></a><a class="button button-paper" href="#board-demo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 9 6-9 6z" fill="currentColor"/></svg>Watch the Tour</a></div>
+        <div class="hero-actions enter"><a class="button classroom-launch" href="/board.html">Open Your Classroom <span aria-hidden="true">↗</span></a><a class="button button-paper" href="#board-demo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 9 6-9 6z" fill="currentColor"/></svg>Watch the Tour</a></div>
         <div class="hero-footnote enter"><span class="status-dot"></span>Classroom tools. Lesson plans. Class View. Together.</div>
       </div>
       <div class="hero-scene enter" aria-label="Original TeacherTiles artwork surrounded by tools from the app">
@@ -78,7 +78,7 @@
       </div>
       <button type="button" class="button demo-launch" aria-haspopup="dialog" aria-controls="tile-playground">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><path d="M14 17.5h7M17.5 14v7" stroke-linecap="round"/></svg>
-        Demo the Tiles
+        Demo the Tiles <span aria-hidden="true">→</span>
       </button>
       <dialog id="tile-playground" aria-label="Demo the Tiles">
         <div class="demo-bar">
@@ -142,7 +142,23 @@
         <div class="feature-copy reveal"><p class="eyebrow">FROM THE BIG IDEA TO THE LITTLE DETAILS</p><h2 id="planning-heading">Plan it here.<br><span class="marker">Teach it here.</span></h2><p>Keep your plans close to the tools that bring them to life. Your lesson, directions, activities, and timers all have a place on the same board.</p>
           <div class="feature-stepper" role="group" aria-label="Explore planning tools"><button data-planning="planning" aria-pressed="true"><span>01</span><div><strong>Your day, at a glance.</strong><p>Keep today’s lessons and the whole week in view.</p></div></button><button data-planning="planningboard" aria-pressed="false"><span>02</span><div><strong>Give every detail a home.</strong><p>Calendar, notes, to-dos, and reminders. Right where you need them.</p></div></button><button data-planning="lesson" aria-pressed="false"><span>03</span><div><strong>Bring the lesson to life.</strong><p>Move from your plan to the tools your students will use.</p></div></button></div>
         </div>
-        <div class="feature-stage reveal"><div class="stage-caption"><span>YOUR PLAN, IN VIEW</span><span class="corner-mark" aria-hidden="true">↗</span></div><div class="live-feature" id="planning-preview" data-demo="planning"></div><p class="stage-note">Actual TeacherTiles tools. Ready to try.</p></div>
+        <div class="feature-stage reveal">
+          <div class="stage-caption"><span>YOUR PLAN, IN VIEW</span><span class="corner-mark" aria-hidden="true">↗</span></div>
+          <div class="planning-tools" data-tools="planningboard" role="group" aria-label="Planning tiles" hidden>
+            <button type="button" data-example="calendar" aria-pressed="true"><span data-tool-icon="calendar" aria-hidden="true"></span>Calendar</button>
+            <button type="button" data-example="sticky" aria-pressed="false"><span data-tool-icon="sticky" aria-hidden="true"></span>Sticky Note</button>
+            <button type="button" data-example="todo" aria-pressed="false"><span data-tool-icon="todo" aria-hidden="true"></span>To-Do List</button>
+            <button type="button" data-example="reminders" aria-pressed="false"><span data-tool-icon="reminders" aria-hidden="true"></span>Reminders</button>
+          </div>
+          <div class="planning-tools" data-tools="lesson" role="group" aria-label="Lesson tiles" hidden>
+            <button type="button" data-example="writinglines" aria-pressed="true"><span data-tool-icon="writinglines" aria-hidden="true"></span>Writing Lines</button>
+            <button type="button" data-example="abc" aria-pressed="false"><span data-tool-icon="abc" aria-hidden="true"></span>ABC</button>
+            <button type="button" data-example="visualdirections" aria-pressed="false"><span data-tool-icon="visualdirections" aria-hidden="true"></span>Directions</button>
+            <button type="button" data-example="progressbar" aria-pressed="false"><span data-tool-icon="progressbar" aria-hidden="true"></span>Progress Bar</button>
+          </div>
+          <div class="live-feature" id="planning-preview" data-demo="planning" data-example="lessonplannertile"></div>
+          <p class="stage-note">Actual TeacherTiles tools. Ready to try.</p>
+        </div>
       </div>
 
       <div class="pbis-section shell" id="pbis-panel" role="tabpanel" aria-labelledby="pbis" tabindex="0" hidden><div class="pbis-stage reveal"><div class="feature-tabs" role="group" aria-label="Explore PBIS tools"><button data-pbis="stars" aria-pressed="true">Star Chart</button><button data-pbis="meter" aria-pressed="false">Class Meter</button></div><div class="live-feature" id="pbis-preview" data-demo="stars"></div><p class="stage-note">Click a student to celebrate a little win.</p></div><div class="feature-copy reveal"><p class="eyebrow">LITTLE WINS. MEANINGFUL PROGRESS.</p><h2 id="pbis-heading">Good things<br><span class="marker">add up.</span></h2><p>Recognize individual students. Work toward a shared class goal. Keep your PBIS tools alongside the lesson, so progress stays part of the day.</p><div class="feature-tool-list" data-featured-tools="starchart,classmeter,collections,pbisconsole"></div><a class="text-button" href="/board.html">Explore PBIS in Your Classroom <span aria-hidden="true">↗</span></a></div></div>
@@ -250,7 +266,7 @@
       <form class="contact-form reveal" id="contact-form"><h3>Let’s start a conversation.</h3><p>A little about you. A little about what’s next.</p><div class="form-row"><label>Your name<input name="name" autocomplete="name" required maxlength="100" placeholder="First and last name"></label><label>Work email<input name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@school.org"></label></div><div class="form-row"><label>School or organization<input name="organization" autocomplete="organization" maxlength="200" placeholder="Where you teach or work"></label><label>Your role<input name="role" autocomplete="organization-title" maxlength="120" placeholder="Teacher, school leader…"></label></div><label>What’s on your mind?<select name="interest"><option>School or district access</option><option>Teacher onboarding</option><option>Partnership opportunity</option><option>General question or feedback</option></select></label><label>Your message<textarea name="message" required maxlength="5000" rows="3" placeholder="Your classrooms, your goals, or your idea…"></textarea></label><button class="button" type="submit">Start the Conversation <span aria-hidden="true">↗</span></button><p class="form-note">Sends your inquiry directly to TeacherTiles.</p><p class="form-status" id="form-status" role="status"></p></form>
     </section>
 
-    <section class="closing shell reveal"><p class="eyebrow">ONE BOARD. YOUR WHOLE SCHOOL DAY.</p><h2>More room<br>for <span class="marker">teaching.</span></h2><a class="button" href="/board.html">Open Your Classroom <span aria-hidden="true">↗</span></a><span class="handwritten">Start with a tile. Make it yours.</span></section>
+    <section class="closing shell reveal"><p class="eyebrow">ONE BOARD. YOUR WHOLE SCHOOL DAY.</p><h2>More room<br>for <span class="marker">teaching.</span></h2><a class="button classroom-launch" href="/board.html">Open Your Classroom <span aria-hidden="true">↗</span></a><span class="handwritten">Start with a tile. Make it yours.</span></section>
   </main>
   <footer class="site-footer shell"><div class="footer-top"><a class="brand" href="#top"><img src="home-site/assets/teacher-tiles-logo.png" alt="" width="42" height="38"><span>Teacher<span>Tiles</span><b>.</b></span></a><nav aria-label="Footer navigation"><a href="#tools">The Tiles</a><a href="#effective-practices">Effective Practices</a><a href="#districts">Schools & Districts</a><a href="mailto:teachertiles@gmail.com">Get in Touch</a></nav></div><div class="footer-bottom"><span>© <span id="year"></span> TeacherTiles</span><nav class="footer-socials" aria-label="Social Media"><a class="tt-social tt-instagram" href="https://www.instagram.com/teachertiles/" aria-label="TeacherTiles on Instagram" title="Instagram @teachertiles" target="_blank" rel="noopener noreferrer">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.45" cy="6.65" r="1.2" fill="currentColor" stroke="none"/></svg>

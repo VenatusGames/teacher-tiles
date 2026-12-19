@@ -8,21 +8,44 @@ window.TeacherTilesSkins.setup=()=>{};
 document.querySelectorAll('#workspace>.module').forEach(m=>{m._cleanup?.();m.remove()});
 const pbis=['stars','meter'].includes(selected);
 const examples=pbis?[...modes.stars,...modes.meter]:modes[selected];
-for(const [type,x,y] of examples){
+const tileObserver=pbis||selected==='planning'?new ResizeObserver(fit):null;
+function addExample(type,x,y){
  const m=createModule(type,1000,1000,{record:false});m.style.left=x+'px';m.style.top=y+'px';m.querySelectorAll('[data-native-src]').forEach(image=>image.src=image.dataset.nativeSrc);
  if(type==='attendance')m._boardSetState({className:'Our Class',students:['Alex','Avery','Charlie','Jordan','Morgan','Riley','Sam','Taylor'],assignments:{Alex:'present',Avery:'present',Charlie:'present',Jordan:'present',Morgan:'present',Riley:'present',Sam:'default',Taylor:'present'}});
  if(type==='starchart'||type==='classmeter')m._boardSetState({classId:'demo-class',showAllStudents:true});
- if(type==='sticky')m.querySelector('.sticky-editor').innerHTML='<strong>This Week</strong><p>Explore habitats.</p><p>Read, observe, and share what we notice.</p>';
+ if(type==='sticky')m.querySelector('.sticky-editor').innerHTML='<strong>Forest Habitats</strong><p>Where do animals find shelter?</p><p>Draw a forest home and label two things an animal needs.</p>';
  if(type==='todo'){m.querySelector('.todo-title').value='Lesson Prep';m._boardSetState({rows:[{text:'Choose a read-aloud',checked:true},{text:'Gather materials',checked:false},{text:'Prepare group activities',checked:false},{text:'Review tomorrow’s plan',checked:false}]})}
  if(type==='reminders'){m._boardSetState({items:[{id:'demo-materials',text:'Set out science materials',dueAt:Date.now()+3600000,inbox:false,popup:true,desktop:false},{id:'demo-plan',text:'Review tomorrow’s lesson',dueAt:Date.now()+7200000,inbox:false,popup:true,desktop:false}]});const desktop=m.querySelector('[name="desktop"]');desktop.disabled=true;desktop.closest('label').hidden=true;}
  if(type==='timer')m._boardTimerSetState({total:600,left:420,running:false,finished:false});
  if(type==='abc')m._boardSetState({...m._boardGetState(),current:'A',mode:'uppercase'});
- if(type==='writinglines'){m.querySelector('.writinglines-toggle-type').click();m.querySelectorAll('.writinglines-entry').forEach((el,i)=>{el.textContent=['Aa Bb Cc','We learn together.',''][i]||'';el.dispatchEvent(new Event('input',{bubbles:true}))});document.activeElement?.blur()}
+ if(type==='writinglines')m._boardSetState({mode:'type',lineCount:4,lines:['Aa   Bb   Cc','A bear can climb.','A bird can fly.','']});
  if(type==='progressbar')m._boardSetState({title:'Reading Time',initializedAt:Date.now()-600000,targetAt:Date.now()+900000,running:true,orientation:'horizontal',barStyle:'glass'});
- if(type==='visualdirections')m._boardSetState({mode:'numbers',layout:'horizontal',cards:[{title:'Cut',image:'../../tiles/visual-directions/assets/58.png'},{title:'Write',image:'../../tiles/visual-directions/assets/59.png'},{title:'Use Your Computer',image:'../../tiles/visual-directions/assets/65.png'}]});
+ if(type==='visualdirections'){
+   const base=location.pathname.endsWith('/tile-demo.html')?'':'../../';
+   const cards=[['Cut',58],['Write',59],['Use Your Computer',65]].map(([title,id])=>({title,image:base+'tiles/visual-directions/assets/'+id+'.png'}));
+   m._boardSetState({mode:'numbers',layout:'horizontal',cards});
+ }
  if(type==='fishtank')m._boardSetState({mode:'ambient',fish:[0,1,3,5,6,8]});
  if(type==='sleepymonster')m._boardSetState({mode:'ambient',state:'sleep-back',x:.5,cycleSleepSeconds:65});
  if(type==='butterflygarden')m._boardSetState({mode:'ambient',ambientRun:120,flowers:Array.from({length:12},(_,i)=>({assetIndex:i%6,x:.1+(i%6)*.15,base:.03+(i%3)*.04,scale:.7+(i%3)*.1,growth:1}))});
+ tileObserver?.observe(m);
+ return m;
+}
+for(const example of examples)addExample(...example);
+if(selected==='planning'){
+ const previewTypes=['lessonplannertile',...modes.planningboard.map(row=>row[0]),...modes.lesson.map(row=>row[0])];
+ window.showPlanningTile=type=>{
+   if(!previewTypes.includes(type))return;
+   const current=workspace.querySelector('.module:not([hidden])');
+   if(current?.dataset.type===type)return;
+   const tile=workspace.querySelector('.module[data-type="'+type+'"]')||addExample(type,10,10);
+   if(current?.dataset.type==='lessonplannertile'&&!document.getElementById('lesson-planner-panel').hidden){
+     document.getElementById('lesson-planner-close').click();
+   }
+   if(current)current.hidden=true;
+   tile.hidden=false;
+   fit();
+ };
 }
 if(pbis){
   window.showPbis=mode=>{
@@ -40,18 +63,19 @@ function fit(){
  if(pbis||selected==='planning'){
    const tile=workspace.querySelector('.module:not([hidden])');
    if(selected==='planning'){
-     tile.style.width=Math.max(430,innerWidth-20)+'px';
-     tile.style.height=Math.max(600,innerHeight-20)+'px';
+     const type=tile.dataset.type;
+     // Let each native tile reflow before scaling. Respect the app's minimum dimensions.
+     const planner=type==='lessonplannertile';
+     tile.style.width=Math.max(planner?430:0,innerWidth-20)+'px';
+     if(!['writinglines','progressbar','visualdirections'].includes(type)){
+       tile.style.height=Math.max(planner?600:0,innerHeight-20)+'px';
+     }
    }
    dimensions=[tile.offsetWidth+20,tile.offsetHeight+20];
    tile.style.left=tile.style.top='10px';
  }
  const compact=innerWidth<640&&['morning','lesson','mindfulness','planningboard'].includes(selected);if(compact!==wasCompact){wasCompact=compact;if(compact){let y=40;const width=Math.max(...[...workspace.querySelectorAll('.module')].map(m=>m.offsetWidth))+80;for(const [type] of modes[selected]){const m=workspace.querySelector(`[data-type="${type}"]`);m.style.left=(width-m.offsetWidth)/2+'px';m.style.top=y+'px';y+=m.offsetHeight+40}dimensions=[width,y]}else if(!pbis&&selected!=='planning'){dimensions=layouts[selected];for(const [type,x,y] of modes[selected]){const m=workspace.querySelector(`[data-type="${type}"]`);m.style.left=x+'px';m.style.top=y+'px'}}}const [width,height]=dimensions;if(compact)parent.postMessage({type:'demo-height',height:Math.ceil(height*Math.min(innerWidth/width,1))},'*');boardCamera.scale=actualSize?1:Math.min(innerWidth/width,innerHeight/height,1);boardCamera.x=actualSize?0:(innerWidth-width*boardCamera.scale)/2;boardCamera.y=actualSize?0:(innerHeight-height*boardCamera.scale)/2;applyBoardCamera()}
 fit();window.addEventListener('resize',fit);
-if(pbis){
-  const observer=new ResizeObserver(fit);
-  workspace.querySelectorAll('.module').forEach(tile=>observer.observe(tile));
-}
 window.addEventListener('message',event=>{if(event.source!==parent)return;if(event.data?.type==='demo-zoom'){actualSize=event.data.actual;fit()}});
 // Allow normal page scrolling through the embedded board; Ctrl+wheel keeps native board zoom.
 document.addEventListener('wheel',event=>{if(event.ctrlKey||event.target.closest('#lesson-planner-panel'))return;const scrollable=event.target.closest('.lessonplanner-list,.visualschedule-items,.lesson-plan-tile__body');if(scrollable&&scrollable.scrollHeight>scrollable.clientHeight)return;event.preventDefault();event.stopImmediatePropagation();parent.postMessage({type:'demo-scroll',delta:event.deltaY},'*')},{capture:true,passive:false});
