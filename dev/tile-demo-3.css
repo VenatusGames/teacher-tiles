@@ -795,6 +795,16 @@ body.classes-tool-open{overflow:hidden}
 
 .cs-pin-board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.cs-pin-choice{display:grid;place-items:center;aspect-ratio:1;min-width:0;border:1px solid var(--border,#e4e1ed);border-radius:12px;background:var(--surface-soft,#f7f6fb);font-size:28px!important;cursor:pointer}.cs-pin-choice:hover{background:#e9e3fa}.cs-pin-slots{display:flex;justify-content:center;gap:12px}.cs-pin-slot{width:64px;height:64px;font-size:30px!important;border:2px solid var(--border,#e4e1ed);border-radius:14px;background:var(--surface-solid,#fff);cursor:pointer}.cs-pin-slot[aria-pressed=true]{border-color:#798fc8;background:#edf2ff}.cs-current-pin{font-size:28px;letter-spacing:4px;white-space:nowrap}
 
+.cs-stat .cs-reward-sticker {
+  width:42px; height:42px; border-radius:0; background:transparent;
+}
+.cs-stat .cs-reward-sticker > svg {
+  width:36px; height:36px; overflow:visible;
+  filter:drop-shadow(1px 0 0 white) drop-shadow(-1px 0 0 white)
+    drop-shadow(0 1px 0 white) drop-shadow(0 -1px 0 white)
+    drop-shadow(0 1.5px 1px rgb(33 41 58 / 30%));
+}
+
 .cc-panel{width:min(760px,calc(100vw - 32px));max-height:calc(100dvh - 40px);padding:24px;border-radius:22px;overflow:auto;box-shadow:0 24px 90px #1d234233}
 .cc-panel::backdrop{background:#1e24465c;backdrop-filter:blur(4px)}
 .cc-panel-body{display:grid;gap:20px}.cc-identity{display:flex;align-items:center;gap:16px}.cc-identity h3{font-size:22px;margin:0 0 5px}.cc-identity p{margin:0}

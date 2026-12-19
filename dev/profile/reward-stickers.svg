@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="eggPoints" viewBox="0 0 40 40">
+    <g stroke="#53465d" stroke-width="1.7" stroke-linejoin="round">
+      <path fill="#ffcf55" d="M8 28v-5c0-7 4-12 10-13l-2-4 5 2 3-3 1 6c5 2 8 7 8 13v5z"/>
+      <path fill="#fff2d3" d="m5 21 6 3 4-6 6 6 6-5 3 5 5-4c1 10-5 16-15 16S4 30 5 21Z"/>
+    </g><circle cx="16" cy="16" r="1.4" fill="#463646"/><path fill="#e78039" d="m20 16 6 1-5 3z"/><path fill="#ead6ad" d="m11 28 4 1-2 3z"/>
+  </symbol>
+  <symbol id="flowerPoints" viewBox="0 0 40 40">
+    <path fill="#69aa72" stroke="#3c6953" stroke-width="1.6" d="M19 27V15h2v7q3-7 10-6-1 8-10 8v3z"/>
+    <g fill="#f48ba8" stroke="#984665" stroke-width="1.4"><path d="M20 7c4-7 10-1 6 3 8 0 7 8 1 8 3 7-5 9-8 3-5 5-11-1-6-6-7-3-3-9 3-7 0-5 4-6 4-1z"/></g><circle cx="20" cy="14" r="4" fill="#ffe082"/>
+    <path fill="#e79468" stroke="#825140" stroke-width="1.7" d="m10 26 3 10h15l3-10z"/><rect x="8" y="24" width="25" height="5" rx="2" fill="#ffbb89" stroke="#825140" stroke-width="1.7"/>
+  </symbol>
+  <symbol id="stars" viewBox="0 0 40 40">
+    <path fill="#ffd054" stroke="#92602b" stroke-width="2" stroke-linejoin="round" d="m20 3 5.2 10.5 11.5 1.7-8.3 8.2 2 11.5L20 29.5 9.6 35l2-11.6-8.3-8.2 11.5-1.7z"/>
+    <path fill="none" stroke="#fff2af" stroke-width="3" stroke-linecap="round" d="m10 17 7-1.1 3-6"/>
+  </symbol>
+  <symbol id="punchcardPoints" viewBox="0 0 40 40">
+    <g transform="rotate(-10 20 20)"><path fill="#a894ed" stroke="#574a83" stroke-width="1.8" d="M5 9h30v8a3 3 0 0 0 0 6v8H5v-8a3 3 0 0 0 0-6z"/><path stroke="#f3eaff" stroke-width="2" stroke-dasharray="3 2" d="M27 12v16"/><g fill="#faf2ff"><circle cx="12" cy="16" r="2.3"/><circle cx="20" cy="16" r="2.3"/><circle cx="12" cy="24" r="2.3"/></g><circle cx="20" cy="24" r="2" fill="none" stroke="#65578d"/></g>
+  </symbol>
+  <symbol id="raceWins" viewBox="0 0 40 40">
+    <g transform="rotate(9 20 20)" stroke-linejoin="round"><path stroke="#53475c" stroke-width="3.5" stroke-linecap="round" d="M9 5v30"/><path fill="#fff5df" stroke="#53475c" stroke-width="1.8" d="M10 6c9-5 15 4 23 0v16c-8 4-15-5-23 0z"/><path fill="#445273" d="M11 6q4-2 7-1v5q-4-1-7 1zm7 4q4 0 7 2v5q-3-2-7-2zm7-3q4 2 7 0v5q-3 2-7 0zm-14 9q4-2 7-1v5q-4-1-7 1zm14 1q4 2 7 0v5q-3 2-7 0z"/></g>
+  </symbol>
+  <symbol id="meterWins" viewBox="0 0 40 40">
+    <path fill="#98ddcf" stroke="#365f69" stroke-width="2" d="M4 29a16 16 0 1 1 32 0l-3 3H7z"/><path fill="none" stroke="#fff4cc" stroke-width="4" d="M9 25a11 11 0 0 1 22 0"/><path fill="#ef8267" stroke="#935647" stroke-linejoin="round" d="m18 26 10-13-6 15z"/><circle cx="20" cy="27" r="3" fill="#365f69"/>
+  </symbol>
+  <symbol id="jarsFilled" viewBox="0 0 40 40">
+    <path fill="#cbede9" stroke="#487174" stroke-width="1.8" d="M12 9h16v4l4 5v14q0 4-5 4H13q-5 0-5-4V18l4-5z"/><rect x="10" y="5" width="20" height="6" rx="2" fill="#9eb6d4" stroke="#536a89" stroke-width="1.7"/><circle cx="15" cy="28" r="4.4" fill="#ee9b77"/><circle cx="24" cy="28" r="4.4" fill="#ad91db"/><circle cx="20" cy="21" r="4.4" fill="#f4c754"/><path stroke="white" stroke-width="2" stroke-linecap="round" d="M12 18v5"/>
+  </symbol>
+</svg>

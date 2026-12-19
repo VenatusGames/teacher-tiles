@@ -190,3 +190,17 @@
   content:"";position:absolute;right:-10px;bottom:-7px;width:18px;height:18px;
   background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M8 11V6a4.5 4.5 0 0 1 9 0' fill='none' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M8 11V6a4.5 4.5 0 0 1 9 0' fill='none' stroke='%23058a62' stroke-width='2.5' stroke-linecap='round'/%3E%3Crect x='1' y='8' width='14' height='11' rx='3.5' fill='%23058a62' stroke='white' stroke-width='1.7'/%3E%3Cpath d='M8 13v2' stroke='white' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")
 }
+
+/* Keep each catalog sticker square and give its ink the category color. */
+#context-menu .context-menu__tile-grid .context-menu__icon {
+  aspect-ratio:1; flex-shrink:0; color:var(--tile-ink,#466ba4);
+  background:color-mix(in srgb,var(--tile-ink,#466ba4) 11%,var(--surface-solid));
+}
+#context-menu .context-menu__tile-grid .context-menu__icon svg { flex:none; aspect-ratio:1; }
+#context-menu [data-category~="time"] { --tile-ink:#387eac; }
+#context-menu [data-category~="art"] { --tile-ink:#ab5d87; }
+#context-menu [data-category~="text"] { --tile-ink:#7c60ae; }
+#context-menu [data-category~="math"] { --tile-ink:#368476; }
+#context-menu [data-category~="pbis"] { --tile-ink:#9b691c; }
+#context-menu [data-module="sticky"] { --tile-ink:#976a27; }
+#context-menu [data-module="sticky"] .context-menu__icon svg path:first-child { fill:#ffdc78; }
