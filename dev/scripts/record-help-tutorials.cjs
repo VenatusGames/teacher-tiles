@@ -14,7 +14,31 @@ async function glide(x,y,ms=750){const from=await page.evaluate(()=>{const s=doc
 async function drag(x,y,tx,ty,hold=140){await glide(x,y,450);await page.mouse.down();await page.waitForTimeout(hold);await glide(tx,ty,1100);await page.mouse.up();await page.waitForTimeout(450)}
 if(name==='pan'){await say('Drag empty board space to move your view.');await drag(430,430,560,365);assert(await page.evaluate(()=>boardCamera.x!==-2000));await say('Your tiles stay in place on the board.');await drag(700,420,550,450)}
 if(name==='select'){await say('Hold Shift and drag a box around your tiles.');await page.keyboard.down('Shift');await drag(130,140,730,390);await page.keyboard.up('Shift');assert.equal(await page.evaluate(()=>selectedModules.size),2);await say('Both tiles are selected. Drag to move them together.');await drag(175,245,235,300)}
-if(name==='menu'){await say('Right-click empty space to open Add Tile.');await glide(420,170);await page.mouse.click(420,170,{button:'right'});await page.waitForTimeout(500);await say('Search for a tile, then click to add it.');await page.locator('#context-menu-search').fill('Coin Flip');await page.waitForTimeout(800);const box=await page.locator('#context-menu [data-module="coinflip"]').boundingBox();await glide(box.x+box.width/2,box.y+box.height/2);await page.mouse.click(box.x+box.width/2,box.y+box.height/2);assert.equal(await page.locator('.workspace [data-type="coinflip"]').count(),1);await say('Your new tile is ready to use.')}
+if(name==='menu'){
+  await page.evaluate(()=>document.getElementById('demo-caption').style.bottom='12px');
+  async function pointTo(locator){
+    const box=await locator.boundingBox();assert(box,'Expected a visible control');
+    return {x:box.x+box.width/2,y:box.y+box.height/2};
+  }
+  async function clickControl(locator){
+    const {x,y}=await pointTo(locator);await glide(x,y);await page.mouse.click(x,y);
+  }
+  await say('Right-click the board, or tap with two fingers on a trackpad.');
+  await glide(230,115);await page.mouse.click(230,115,{button:'right'});
+  await say('Browse categories to find a tile.');
+  await clickControl(page.locator('#context-menu [data-browse="basic"]'));
+  await page.waitForTimeout(900);
+  await say('Or search by name, like Sticky Note.');
+  const search=page.locator('#context-menu-search');await clickControl(search);await search.pressSequentially('Sticky Note',{delay:140});
+  await say('Click Sticky Note to add it to the board.');
+  await clickControl(page.locator('#context-menu [data-module="sticky"]'));
+  const tile=page.locator('.workspace .module[data-type="sticky"]');await tile.waitFor();await page.waitForTimeout(450);
+  const before=await tile.boundingBox();await tile.hover();
+  const handle=await pointTo(tile.locator('[data-resize="br"]'));
+  await say('Drag a corner handle to resize the tile.');
+  await drag(handle.x,handle.y,handle.x+115,handle.y+65);
+  assert((await tile.boundingBox()).width>before.width+30,'Tile resized on camera');
+}
 if(name==='zoom'){await say('Scroll over the board to zoom in or out.');await glide(460,380);await page.mouse.wheel(0,-180);await page.waitForTimeout(650);assert(await page.evaluate(()=>boardCamera.scale!==1));await say('Hold Shift while scrolling for precise 1% steps.');await page.keyboard.down('Shift');await page.mouse.wheel(0,70);await page.waitForTimeout(650);await page.keyboard.up('Shift');await page.mouse.wheel(0,150)}
 if(name==='move'){await say('Drag a tile’s open space to move it.');await drag(175,245,485,285);assert(await page.evaluate(()=>demoTiles[0].offsetLeft>2200));await say('Buttons and editing fields keep their own controls.');await glide(830,420)}
 if(name==='snap'){await say('Bring one tile alongside another to snap them together.');await drag(485,245,405,245);assert(await page.evaluate(()=>!!demoTiles[0].dataset.snapGroup));await say('Snapped tiles move together as a group.');await drag(175,245,250,295)}
