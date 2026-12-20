@@ -97,8 +97,16 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.click('[data-design-tab=graphics]');
     const stickerCount=await page.evaluate(()=>[...TeacherTilesStickerPacks,...TeacherTilesGeneratedStickerPacks]
       .reduce((sum,pack)=>sum+pack.items.length,0));
-    assert.equal(await page.locator('.popup-palette [data-source^="sticker-"]').count(),stickerCount);
+    const graphics = page.locator('.popup-palette [data-source]');
+    await graphics.first().waitFor();
+    assert(stickerCount>1000 && await graphics.count()<150);
+    const graphicFields = page.locator('.popup-fields');
+    await graphicFields.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+    await page.locator('.popup-palette section:last-child div:last-child button').last().waitFor();
+    assert(await graphics.count()<150);
+    await graphicFields.evaluate(el=>{el.scrollTop=0;});
     await page.selectOption('.popup-graphic-search select','Future Pack Stickers');
+    await page.locator('.popup-palette [title="Future sticker"]').waitFor();
     assert.equal(await page.locator('.popup-palette button').count(),1);
     await page.locator('.popup-palette [title="Future sticker"] img').evaluate(img=>img.decode());
     await page.selectOption('.popup-graphic-search select','');

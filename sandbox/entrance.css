@@ -83,7 +83,8 @@ html:has(.popup-manager dialog[open]) {overflow:hidden}
 .popup-design-status:empty {display:none}
 .popup-fields [data-design-pane=graphics] p {margin:0 0 12px;color:var(--portal-muted,#556680)}
 .popup-palette section {margin:15px 0;font-size:14px}
-.popup-palette section>div {margin:9px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}
+.popup-palette section>div {margin-top:8px;display:grid;grid-template-columns:repeat(var(--graphic-columns,1),minmax(0,1fr));gap:8px}
+.popup-palette section>div:empty {height:0;padding-bottom:var(--reserved-height)}
 .popup-palette button {
   display:grid;place-items:center;aspect-ratio:1;min-width:0;padding:9px;background:var(--portal-soft,#f1f5fb);
   border:1px solid var(--border);border-radius:14px;box-shadow:none;cursor:grab;touch-action:none;
