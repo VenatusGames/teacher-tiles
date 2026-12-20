@@ -1,4 +1,4 @@
-import {artFor, graphicLayer, graphicName, graphicURL, palette, positionGraphic} from '../support/popup-art.js?v=20261211-layout';
+import {artFor, graphicLayer, graphicName, graphicURL, graphicFamily, graphicVariants, palette, positionGraphic} from '../support/popup-art.js?v=20261211-layout';
 import {createBannerPicker} from './banner-picker.js?v=20261211-entrance';
 
 const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
@@ -172,18 +172,24 @@ export function createDesigner(form, preview) {
   function indexGroup(title,sources) {
     groups.set(title,sources.map(source=>{
       const name = graphicName(source);
-      return {source,name,searchable:(title+' '+name).toLowerCase()};
+      const variants=graphicVariants(title,source);
+      if(!variants.length)variants.push({key:source,name});
+      return {source,name,family:graphicFamily(title,source),variants,
+        searchable:[title,...variants.map(v=>v.name)].join(' ').toLowerCase()};
     }));
   }
   for (const [title,items] of Object.entries(palette)) indexGroup(title,Object.keys(items));
   for (const title of groups.keys()) collection.add(new Option(title,title));
 
+  const colors = new Map();
   const chunks = new WeakMap();
   const observer = new IntersectionObserver(entries=>{
     for (const {target,isIntersecting} of entries) {
       if (!tray.contains(target)) continue;
       if (isIntersecting && !target.firstChild) {
-        target.replaceChildren(...chunks.get(target).map(({source,name})=>{
+        target.replaceChildren(...chunks.get(target).map(({source,name,family,variants})=>{
+          const index=Math.max(0,variants.findIndex(v=>v.key===colors.get(family)));
+          source=variants[index].key;
           const tile = button(name,event=>{if (!event.detail) add(source);});
           tile.dataset.source = source;
           const image = new Image();
@@ -192,7 +198,21 @@ export function createDesigner(form, preview) {
           image.alt = '';
           image.src = graphicURL(source);
           tile.replaceChildren(image);
-          return tile;
+          if(variants.length===1)return tile;
+          const entry=document.createElement('div');
+          entry.className='popup-graphic-variants';
+          function choose(i){
+            const v=variants[i];
+            source=v.key;
+            colors.set(family,source);
+            tile.dataset.source=source;
+            tile.title=v.name;
+            tile.setAttribute('aria-label',v.name);
+            image.src=graphicURL(source);
+          }
+          choose(index);
+          entry.append(tile,window.TeacherTilesStickerFamilies.selector(name,variants,index,choose));
+          return entry;
         }));
       } else if (!isIntersecting && !target.contains(document.activeElement)) {
         target.replaceChildren();
@@ -209,9 +229,22 @@ export function createDesigner(form, preview) {
     tray.style.setProperty('--graphic-columns',columns);
     const query = search.value.trim().toLowerCase();
     const sections = [];
+    const families = new Map();
     for (const [title,items] of groups) {
       if (collection.value && collection.value !== title) continue;
-      const matches = query ? items.filter(item=>item.searchable.includes(query)) : items;
+      const matches=[];
+      for(const item of items){
+        if(query&&!item.searchable.includes(query))continue;
+        let entry=families.get(item.family);
+        if(!entry){
+          entry={...item,variants:[]};
+          families.set(item.family,entry);
+          matches.push(entry);
+        }
+        for(const variant of item.variants){
+          if(!entry.variants.some(v=>v.key===variant.key))entry.variants.push(variant);
+        }
+      }
       if (!matches.length) continue;
       const section = document.createElement('section');
       const heading = document.createElement('strong');

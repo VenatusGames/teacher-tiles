@@ -14,13 +14,34 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     const drawer=document.getElementById(button.getAttribute('aria-controls'));
     const pack={id:button.id.replace(/-sticker-pack$/,''),name:button.querySelector('strong')?.textContent||'Stickers',holiday:button.dataset.holiday};
     pack.items=[...drawer.querySelectorAll('.sticker-shelf-item')].map(source=>({
-      source,pack,key:source.dataset.stickerSrc||source.dataset.stickerEmoji,name:source.dataset.stickerName||'Sticker',
-      product:entitlement(source),text:normalize([pack.name,source.dataset.stickerName,source.dataset.stickerTags,pack.holiday].join(' '))
+      source,pack,family:source.stickerFamily||source.dataset.stickerSrc||source.dataset.stickerEmoji,
+      variants:source.stickerVariants||[{name:source.dataset.stickerName,src:source.dataset.stickerSrc,emoji:source.dataset.stickerEmoji}],key:source.dataset.stickerSrc||source.dataset.stickerEmoji,name:source.dataset.stickerName||'Sticker',
+      product:entitlement(source),text:normalize([pack.name,source.dataset.stickerName,source.dataset.stickerTags,source.stickerVariants?.map(v=>v.name).join(' '),pack.holiday].join(' '))
     }));
     return pack;
   });
   const library=catalog.flatMap(p=>p.items);
-  const byKey=new Map(library.map(item=>[item.key,item]));
+  const members=new Map(),byKey=new Map(),familyRoots=new Map(),selectedColors=new Map(),visibleVariants=new Map();
+  const variantKey=v=>v.src||v.emoji;
+  for(const item of library){
+    if(!members.has(item.family))members.set(item.family,[]);
+    members.get(item.family).push(item);
+    if(!familyRoots.has(item.family))familyRoots.set(item.family,item.key);
+    for(const v of item.variants)if(!byKey.has(variantKey(v)))byKey.set(variantKey(v),item);
+  }
+  const rootKey=key=>familyRoots.get(byKey.get(key)?.family)||key;
+  for(const key of readList(recentKey())){
+    const item=byKey.get(key);
+    if(item&&!selectedColors.has(item.family))selectedColors.set(item.family,key);
+  }
+  function familyUsage(){
+    const counts={};
+    for(const [key,n] of Object.entries(readUsage())){
+      const root=rootKey(key);
+      counts[root]=(counts[root]||0)+n;
+    }
+    return counts;
+  }
   const organizer=window.TeacherTilesShelfCategories;
   const originalText=new Map(library.map(item=>[item,item.text]));
   function getTopics(){
@@ -122,13 +143,13 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
   tools.prepend(status);
   const filters=create('div','sticker-picker-chips');
   root.append(tools,filters,results,footer);panel.append(root);
-  let favorites=new Set(readList(storageKey)),usage=readUsage(),view='browse',group=null,sub=null,lastQuery='',frame=0;
+  let favorites=new Set(readList(storageKey).map(rootKey)),usage=familyUsage(),view='browse',group=null,sub=null,lastQuery='',frame=0;
   const access=new Map();
   function available(item){
     if(!access.has(item.product))access.set(item.product,owns(item.product));
     return access.get(item.product);
   }
-  const known=keys=>keys.map(k=>byKey.get(k)).filter(Boolean);
+  const known=keys=>{const seen=new Set();return keys.map(k=>byKey.get(k)).filter(item=>item&&!seen.has(item.family)&&seen.add(item.family))};
   const cachedCells=new Map();
   function go(next,choice=null){
     view=next;group=choice;sub=null;sort.value='';search.value='';
@@ -136,20 +157,28 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
   }
   function cell(item){
     const cached=cachedCells.get(item);
-    const allowed=available(item);
+    const choices=visibleVariants.get(item)||item.variants.map(v=>({...v,key:variantKey(v),owner:item}));
+    let index=choices.findIndex(v=>v.key===selectedColors.get(item.family));
+    if(index<0)index=Math.max(0,choices.findIndex(v=>available(v.owner)));
+    const color=choices[index],owner=color.owner;
+    const allowed=available(owner);
+    const favoriteKey=familyRoots.get(item.family);
     if(cached&&cached.allowed===allowed){
-      controls.updateFavorite(cached.star,item.name,favorites.has(item.key));
+      controls.updateFavorite(cached.star,item.name,favorites.has(favoriteKey));
       return cached.el;
     }
     const el=create('div','sticker-picker-cell');
-    const b=item.source.cloneNode(true);
+    const b=owner.source.cloneNode(true);
+    b.dataset.stickerName=color.name;
+    if(color.emoji){b.dataset.stickerEmoji=color.emoji;b.querySelector('.sticker-shelf-emoji').textContent=color.emoji}
+    if(color.src){b.dataset.stickerSrc=color.src;b.querySelector('img').src=color.src}
     delete b.dataset.stickerDragReady;
     b.removeAttribute('id');b.classList.remove('is-search-hidden','is-dragging','is-cosmetic-locked');
-    b.dataset.entitlement=item.product;
+    b.dataset.entitlement=owner.product;
     b.querySelectorAll('img').forEach(window.prepareShopPreviewImage);
     b.querySelectorAll('.subscription-crown,.subscription-access-crown').forEach(n=>n.remove());
-    b.title=item.name+' · '+item.pack.name;
-    b.setAttribute('aria-label',allowed?'Add '+item.name:'Unlock '+item.pack.name+' pack for '+item.name);
+    b.title=color.name+' · '+owner.pack.name;
+    b.setAttribute('aria-label',allowed?'Add '+color.name:'Unlock '+owner.pack.name+' pack for '+color.name);
     b.tabIndex=0;
     if(!allowed){
       const lock=create('span','sticker-picker-pack-lock');
@@ -158,22 +187,32 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     bindDrag(b,shell);
     b.onclick=e=>{
       if(performance.now()<(b._stickerDragUntil||0))return;
-      if(!owns(item.product)){if(!e.detail)requestAccess(b);return}
+      if(!owns(owner.product)){if(!e.detail)requestAccess(b);return}
       const image=b.querySelector('img'),rect=shell.getBoundingClientRect();
-      place({src:b.dataset.stickerSrc||'',emoji:b.dataset.stickerEmoji||'',name:item.name,aspect:image?.naturalWidth&&image?.naturalHeight?image.naturalWidth/image.naturalHeight:1},
+      place({src:b.dataset.stickerSrc||'',emoji:b.dataset.stickerEmoji||'',name:color.name,aspect:image?.naturalWidth&&image?.naturalHeight?image.naturalWidth/image.naturalHeight:1},
         Math.min(innerWidth-80,rect.right+(innerWidth-rect.right)/2),innerHeight/2,{previewSize:b.dataset.stickerEmoji?132:146});
-      footer.textContent=item.name+' added';
+      footer.textContent=color.name+' added';
     };
     b.onpointerenter=b.onfocus=()=>footer.textContent=b.title;
     b.onpointerleave=b.onblur=()=>footer.textContent=hint;
-    const star=controls.favoriteButton(item.name,favorites.has(item.key),()=>{
-      if(favorites.has(item.key))favorites.delete(item.key);else favorites.add(item.key);
+    const star=controls.favoriteButton(item.name,favorites.has(favoriteKey),()=>{
+      if(favorites.has(favoriteKey))favorites.delete(favoriteKey);else favorites.add(favoriteKey);
       window.TeacherTilesCollectionPreferences.write(storageKey,JSON.stringify([...favorites]));
-      controls.updateFavorite(star,item.name,favorites.has(item.key));
+      controls.updateFavorite(star,item.name,favorites.has(favoriteKey));
       if(view==='favorites'&&!search.value){render();views.querySelector('[data-view=favorites]').focus()}
     });
     star.classList.add('sticker-picker-favorite');
-    el.append(b,star);cachedCells.set(item,{el,star,allowed});return el;
+    el.append(b,star);
+    if(choices.length>1){
+      el.append(window.TeacherTilesStickerFamilies.selector(item.name,choices,index,next=>{
+        selectedColors.set(item.family,choices[next].key);
+        cachedCells.delete(item);
+        const updated=cell(item);
+        el.replaceWith(updated);
+        updated.querySelector('select').focus({preventScroll:true});
+      }));
+    }
+    cachedCells.set(item,{el,star,allowed});return el;
   }
   function grid(items){
     const el=create('div','sticker-picker-grid');
@@ -261,13 +300,13 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     const page=query?'search':view;
     if(query!==lastQuery)results.scrollTop=0;
     lastQuery=query;
-    const recent=known(readList(recentKey())).filter(available);
+    const recent=known(readList(recentKey())).map(item=>members.get(item.family).find(available)).filter(Boolean);
     const primary=['all','pack','packs','topic'].includes(page)?'browse':page;
     for(const b of views.children)b.setAttribute('aria-pressed',String(b.dataset.view===primary));
     results.classList.toggle('is-home',page==='browse');
     results.classList.toggle('sticker-picker-most-used',page==='most');
     tools.hidden=page==='browse';filters.hidden=true;filters.replaceChildren();
-    if(page==='browse'){home(recent);return}
+    if(page==='browse'){visibleVariants.clear();home(recent);return}
     const name={all:'All Stickers',search:'Results',favorites:'Favorites',recent:'Recently Used',most:'Most Used',packs:'All Packs'}[page]||group?.name;
     const back=button('sticker-picker-back','',()=>{
       if(page==='search'){search.value='';render();search.focus();return}
@@ -291,17 +330,34 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
         }
       }
     }
-    const frequent=page==='most'?library.filter(i=>usage[i.key]&&available(i))
-      .sort((a,b)=>usage[b.key]-usage[a.key]||a.name.localeCompare(b.name)).slice(0,10):[];
+    const frequent=page==='most'?library.filter(i=>usage[rootKey(i.key)]&&available(i))
+      .sort((a,b)=>usage[rootKey(b.key)]-usage[rootKey(a.key)]||a.name.localeCompare(b.name)):[];
     let pool=library;
     if(page==='topic')pool=sub?group.items.filter(i=>sub.items.has(i)):group.items;
     if(page==='pack')pool=group.items;
     if(page==='recent')pool=recent;
     if(page==='most')pool=frequent;
     if(page==='favorites')pool=known([...favorites]);
-    const items=pool.filter(i=>terms.every(term=>i.text.includes(term))&&(!owned.checked||page==='pack'||available(i)));
+    if(['favorites','recent','most'].includes(page))pool=[...new Set(pool.flatMap(item=>members.get(item.family)))];
+    const matched=pool.filter(i=>terms.every(term=>i.text.includes(term))&&(!owned.checked||page==='pack'||available(i)));
+    visibleVariants.clear();
+    const items=[],families=new Map();
+    for(const item of matched){
+      let first=families.get(item.family);
+      if(!first){
+        if(page==='most'&&items.length>=10)continue;
+        first=item;families.set(item.family,item);items.push(item);visibleVariants.set(item,[]);
+      }
+      const choices=visibleVariants.get(first);
+      for(const v of item.variants){
+        const key=variantKey(v);
+        const index=choices.findIndex(c=>c.key===key);
+        if(index===-1)choices.push({...v,key,owner:item});
+        else if(!available(choices[index].owner)&&available(item))choices[index].owner=item;
+      }
+    }
     if(sort.value==='name')items.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
-    if(sort.value==='most')items.sort((a,b)=>(usage[b.key]||0)-(usage[a.key]||0));
+    if(sort.value==='most')items.sort((a,b)=>(usage[rootKey(b.key)]||0)-(usage[rootKey(a.key)]||0));
     if(sort.value==='recent'){
       const ranks=new Map(recent.map((v,i)=>[v,i]));
       items.sort((a,b)=>(ranks.get(a)??Infinity)-(ranks.get(b)??Infinity));
@@ -362,13 +418,13 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     schedule();
   });
   window.addEventListener('storage',e=>{
-    if([storageKey,usageKey,recentKey()].includes(e.key)){favorites=new Set(readList(storageKey));usage=readUsage();schedule()}
+    if([storageKey,usageKey,recentKey()].includes(e.key)){favorites=new Set(readList(storageKey).map(rootKey));usage=familyUsage();schedule()}
   });
   window.addEventListener('teachertiles:stickerplaced',e=>{
     const key=e.detail?.key;if(!key||!byKey.has(key))return;
-    usage=readUsage();usage[key]=Math.min(Number.MAX_SAFE_INTEGER,(usage[key]||0)+1);
+    usage=familyUsage();const root=rootKey(key);usage[root]=Math.min(Number.MAX_SAFE_INTEGER,(usage[root]||0)+1);
     window.TeacherTilesCollectionPreferences.write(usageKey,JSON.stringify(usage));
-    const list=readList(recentKey()).filter(k=>k!==key);
+    const list=readList(recentKey()).filter(k=>rootKey(k)!==rootKey(key));
     try{localStorage.setItem(recentKey(),JSON.stringify([key,...list].slice(0,36)))}catch{}
     if((!search.value&&['browse','recent','most'].includes(view))||['most','recent'].includes(sort.value))schedule();
   });

@@ -20,9 +20,16 @@ for (const pack of stickerPacks) {
   for (const item of pack.items) {
     const key = stickerKey(item);
     group[key] = [item.name,item];
-    art.set(key,group[key]);
+    for(const variant of item.variants || [item]) art.set(stickerKey(variant),[variant.name,variant]);
   }
   palette[pack.name+' Stickers'] = {...palette[pack.name+' Stickers'], ...group};
+}
+export function graphicVariants(title,source) {
+  const item = palette[title]?.[source]?.[1];
+  return (item?.variants || []).map(v=>({key:stickerKey(v),emoji:v.emoji,name:v.name}));
+}
+export function graphicFamily(title,source) {
+  return palette[title]?.[source]?.[1]?.family || source;
 }
 export function graphicURL(source) {
   if (art.has(source)) return source.startsWith('sticker-') ? stickerURL(art.get(source)[1]) : new URL('assets/'+art.get(source)[1],root).href;
