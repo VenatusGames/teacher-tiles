@@ -862,8 +862,14 @@ body.is-board-idle .module:not(.is-skins-open)>.tile-skins-toggle{opacity:0;poin
 @media(max-width:360px){.asset-shelf.is-sticker-mode .sticker-picker-views button svg{display:none}.sticker-picker-tools{flex-wrap:wrap}.sticker-picker-tools .sticker-shelf-search__status{flex-basis:100%}}
 
 .sticker-picker-chunk+.sticker-picker-chunk{margin-top:7px}
-.sticker-picker-chunk:empty{height:0;padding-bottom:var(--height-5)}
-@media(max-width:410px){.sticker-picker-chunk:empty{padding-bottom:var(--height-4)}}
+.sticker-picker-chunk{position:relative;height:0;padding-bottom:var(--height-5);contain:strict;content-visibility:auto}
+.sticker-picker-chunk>.sticker-picker-grid{position:absolute;inset:0}
+@media(max-width:410px){.sticker-picker-chunk{padding-bottom:var(--height-4)}}
+
+.asset-shelf .sticker-picker-cell.has-color-variants>.sticker-picker-favorite{left:2px;right:auto}
+.sticker-picker .sticker-shelf-emoji{text-shadow:1px 0 white,-1px 0 white,0 1px white,0 -1px white}
+
+.sticker-picker .sticker-sheet-glyph{display:block;width:1.2em;height:1.2em;background-repeat:no-repeat}
 
 .glitterjar-module{width:360px;height:460px;min-width:240px;min-height:300px;display:flex;flex-direction:column;padding:24px 20px 42px;gap:6px;overflow:hidden;color:var(--module-text,var(--text));font-family:var(--module-font,Inter,sans-serif)}
 .glitter-jar-heading{flex:none;margin:0;padding-right:64px;font-size:21px;font-weight:600;letter-spacing:-.025em}

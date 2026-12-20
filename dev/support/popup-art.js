@@ -26,7 +26,7 @@ for (const pack of stickerPacks) {
 }
 export function graphicVariants(title,source) {
   const item = palette[title]?.[source]?.[1];
-  return (item?.variants || []).map(v=>({key:stickerKey(v),emoji:v.emoji,name:v.name}));
+  return (item?.variants || []).map(v=>({key:stickerKey(v),emoji:v.emoji,src:v.src?stickerURL(v):undefined,name:v.name}));
 }
 export function graphicFamily(title,source) {
   return palette[title]?.[source]?.[1]?.family || source;

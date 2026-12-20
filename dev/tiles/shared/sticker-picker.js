@@ -1,4 +1,5 @@
 /* The shelf catalog owns artwork and purchase rights. Topics are only a browsing layer. */
+const stickerPreviewWorkerURL=new URL('emoji-preview-worker.js',document.currentScript.src);
 window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindDrag,owns,require:requestAccess,entitlement,place}){
   const storageKey='teachertiles.sticker-favorites.v1',usageKey='teachertiles.sticker-usage.v1';
   const recentKey=()=> 'teachertiles.sticker-recent.v1.'+(window.TeacherTilesAccount?.state?.userId||'guest');
@@ -21,6 +22,58 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     return pack;
   });
   const library=catalog.flatMap(p=>p.items);
+  // Shared sheets avoid repeatedly shaping and painting emoji while scrolling.
+  const sheets=new Map();
+  const glyphs=[...new Set(library.map(item=>item.source.dataset.stickerEmoji).filter(g=>g&&!/^[A-Za-z0-9]+$/.test(g)))];
+  for(let i=0;i<glyphs.length;i+=48){
+    const batch=glyphs.slice(i,i+48);
+    const sheet={batch,start:i,targets:new Map(),url:null};
+    batch.forEach((g,index)=>sheets.set(g,{sheet,index}));
+  }
+  let worker,activeSheet,failed=false;
+  const queue=new Set(),upcoming=new Set();
+  function nextSheet(){
+    if(activeSheet||!worker)return;
+    activeSheet=queue.values().next().value||upcoming.values().next().value;
+    if(activeSheet){queue.delete(activeSheet);upcoming.delete(activeSheet);worker.postMessage(activeSheet.batch)}
+  }
+  function applySheet(el,entry){
+    const {sheet,index}=entry,rows=Math.ceil(sheet.batch.length/8);
+    el.textContent='';
+    el.classList.add('sticker-sheet-glyph');
+    el.style.backgroundImage='url('+sheet.url+')';
+    el.style.backgroundSize='800% '+rows*100+'%';
+    el.style.backgroundPosition=(index%8)*100/7+'% '+(rows===1?0:Math.floor(index/8)*100/(rows-1))+'%';
+  }
+  function displayEmoji(el,glyph){
+    el.textContent=glyph;
+    const entry=sheets.get(glyph);
+    if(!entry||failed||!window.OffscreenCanvas||!window.Worker)return;
+    if(entry.sheet.url){applySheet(el,entry);return}
+    if(!worker){
+      try{worker=new Worker(stickerPreviewWorkerURL)}catch{failed=true;return}
+      worker.onerror=()=>{
+        failed=true;worker.terminate();worker=null;
+        activeSheet?.targets.clear();for(const sheet of queue)sheet.targets.clear();queue.clear();
+      };
+      worker.onmessage=({data:blob})=>{
+        const sheet=activeSheet;
+        if(blob){
+          sheet.url=URL.createObjectURL(blob);
+          for(const [target,entry] of sheet.targets)applySheet(target,entry);
+        }
+        sheet.targets.clear();activeSheet=null;nextSheet();
+      };
+    }
+    entry.sheet.targets.set(el,entry);
+    // Draw the next shelves before a fast scroll reaches them.
+    for(let start=entry.sheet.start+48;start<=entry.sheet.start+144;start+=48){
+      const ahead=sheets.get(glyphs[start])?.sheet;
+      if(ahead&&!ahead.url&&ahead!==activeSheet)upcoming.add(ahead);
+    }
+    if(entry.sheet!==activeSheet)queue.add(entry.sheet);
+    nextSheet();
+  }
   const members=new Map(),byKey=new Map(),familyRoots=new Map(),selectedColors=new Map(),visibleVariants=new Map();
   const variantKey=v=>v.src||v.emoji;
   for(const item of library){
@@ -170,7 +223,7 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     const el=create('div','sticker-picker-cell');
     const b=owner.source.cloneNode(true);
     b.dataset.stickerName=color.name;
-    if(color.emoji){b.dataset.stickerEmoji=color.emoji;b.querySelector('.sticker-shelf-emoji').textContent=color.emoji}
+    if(color.emoji){b.dataset.stickerEmoji=color.emoji;displayEmoji(b.querySelector('.sticker-shelf-emoji'),color.emoji)}
     if(color.src){b.dataset.stickerSrc=color.src;b.querySelector('img').src=color.src}
     delete b.dataset.stickerDragReady;
     b.removeAttribute('id');b.classList.remove('is-search-hidden','is-dragging','is-cosmetic-locked');
@@ -204,15 +257,19 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     star.classList.add('sticker-picker-favorite');
     el.append(b,star);
     if(choices.length>1){
+      el.classList.add('has-color-variants');
       el.append(window.TeacherTilesStickerFamilies.selector(item.name,choices,index,next=>{
         selectedColors.set(item.family,choices[next].key);
         cachedCells.delete(item);
         const updated=cell(item);
         el.replaceWith(updated);
-        updated.querySelector('select').focus({preventScroll:true});
+        updated.querySelector('.sticker-color-control').focus({preventScroll:true});
       }));
     }
-    cachedCells.set(item,{el,star,allowed});return el;
+    // Keep recently visited cells ready for reverse scrolling. Bound detached DOM.
+    cachedCells.set(item,{el,star,allowed});
+    if(cachedCells.size>240)cachedCells.delete(cachedCells.keys().next().value);
+    return el;
   }
   function grid(items){
     const el=create('div','sticker-picker-grid');
@@ -266,11 +323,10 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
       if(isIntersecting){
         if(!target.childElementCount)target.append(grid(chunkItems.get(target)));
       }else if(!target.contains(document.activeElement)){
-        target.replaceChildren();
-        for(const item of chunkItems.get(target))cachedCells.delete(item);
+        if(target.firstChild)target.replaceChildren();
       }
     }
-  },{root:results,rootMargin:'450px 0px'});
+  },{root:results,rootMargin:'240px 0px'});
 
   function appendItems(parent,items,virtual){
     if(!virtual){parent.append(grid(items));return}
@@ -429,5 +485,5 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     if((!search.value&&['browse','recent','most'].includes(view))||['most','recent'].includes(sort.value))schedule();
   });
   for(const event of ['teachertiles:shopownershipchange','teachertiles:accountchange'])window.addEventListener(event,schedule);
-  render();return {render};
+  render();return {render,schedule};
 };

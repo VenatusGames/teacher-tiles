@@ -50,9 +50,10 @@ function syncCosmeticEntitlements(){
   });
   document.querySelectorAll('.sticker-pack-drawer').forEach(drawer=>{
     const productId=shelfEntitlement(drawer);
+    const locked=Boolean(productId)&&!ownsCosmetic(productId);
     drawer.querySelectorAll('[data-sticker-src],[data-sticker-emoji]').forEach(item=>{
-      if(productId)item.dataset.entitlement=productId;
-      item.classList.toggle('is-cosmetic-locked',Boolean(productId)&&!ownsCosmetic(productId));
+      if(productId&&item.dataset.entitlement!==productId)item.dataset.entitlement=productId;
+      item.classList.toggle('is-cosmetic-locked',locked);
     });
   });
 
@@ -452,7 +453,7 @@ function setupCollectionShelf(){
     activeShelf=null;
     closeThemeFan();
     closeStickerPack();
-    clearStickerSearch();
+    if(stickerSearch)stickerSearch.value='';
     shelf.classList.remove('is-open');
     shelf.inert=true;
     shelf.setAttribute('aria-hidden','true');
@@ -499,8 +500,8 @@ function setupCollectionShelf(){
   closeButton.addEventListener('click',closeShelf);
   packs.forEach(pack=>pack.addEventListener('click',e=>{e.stopPropagation();if(requireCosmetic(pack))toggleThemeFan(pack)}));
   stickerPacks.forEach(pack=>pack.addEventListener('click',e=>{e.stopPropagation();if(requireCosmetic(pack))toggleStickerPack(pack)}));
-  stickerItems.forEach(item=>setupShelfStickerDrag(item,shelfShell));
-  stickerSearch?.addEventListener('input',updateStickerSearch);
+  // The picker binds drag to visible cells. The source drawers stay hidden.
+  stickerSearch?.addEventListener('input',()=>{if(stickerPicker)stickerPicker.schedule();else updateStickerSearch()});
   stickerSearch?.addEventListener('keydown',e=>{if(e.key==='Escape'&&stickerSearch.value){e.stopPropagation();clearStickerSearch({focus:true})}});
   stickerSearchClear?.addEventListener('click',()=>clearStickerSearch({focus:true}));
   window.addEventListener('teachertiles:shopownershipchange',()=>{
@@ -689,6 +690,8 @@ function populateGeneratedStickerPacks(){
     button.setAttribute('aria-label',`Drag ${name} sticker onto the board`);
     if(src){
       const image=document.createElement('img');
+      image.loading='lazy';
+      image.decoding='async';
       image.src=src;
       image.alt='';
       image.draggable=false;
