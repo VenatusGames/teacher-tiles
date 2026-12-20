@@ -1,26 +1,35 @@
 .sticker-picker-cell>button.sticker-color-control,.popup-graphic-variants>button.sticker-color-control{
   position:absolute;inset:2px 2px auto auto;z-index:3;display:grid;place-items:center;
-  width:22px;height:22px;min-width:0;min-height:0;padding:0;margin:0;aspect-ratio:auto;
-  border:1px solid var(--border,#cbd4df);border-radius:7px;background:var(--surface-solid,#fff);
-  color:var(--text,#354459);font:600 16px/1 system-ui;cursor:pointer;touch-action:manipulation;
+  width:19px;height:19px;min-width:0;min-height:0;padding:0;margin:0;aspect-ratio:auto;
+  border:1px solid var(--border,#cbd4df);border-radius:6px;background:var(--surface-solid,#fff);
+  cursor:pointer;touch-action:manipulation;
 }
-.sticker-color-control:hover,.sticker-color-control[aria-expanded=true]{color:var(--accent,#3879d7)}
+.sticker-color-control::before{content:'';width:11px;height:11px;border-radius:50%;background:conic-gradient(#e86d75,#f3c360,#75be94,#64b8df,#a88bd2,#e86d75)}
+.sticker-color-control[aria-expanded=true]{outline:2px solid var(--accent,#3879d7);outline-offset:-1px}
 .sticker-color-menu{
-  position:fixed;inset:auto;box-sizing:border-box;width:min(232px,calc(100vw - 12px));
-  max-height:calc(100dvh - 12px);margin:0;padding:12px;overflow:auto;
-  border:1px solid var(--border,#cbd4df);border-radius:15px;background:var(--surface-solid,#fff);
-  color:var(--text,#273445);font:inherit;box-shadow:0 8px 28px #18243730;
+  position:fixed;inset:auto;box-sizing:border-box;max-width:calc(100vw - 12px);margin:0;padding:12px;overflow:auto;
+  border:1px solid var(--border,#cbd4df);border-radius:0 16px 16px 0;background:var(--surface-solid,#fff);
+  color:var(--text,#273445);font:inherit;box-shadow:5px 6px 22px #18243726;
+  opacity:0;transform:translateX(-10px);clip-path:inset(0 100% 0 0);
+  transition:transform .16s ease,opacity .16s ease,clip-path .16s ease,display .16s allow-discrete,overlay .16s allow-discrete;
 }
-.sticker-color-menu>strong{display:block;font-weight:650;line-height:1.3;font-size:13px;margin-bottom:8px}
-.sticker-color-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;max-height:min(216px,48dvh);overflow:auto;padding:2px;overscroll-behavior:contain}
+.sticker-color-menu.is-inset{border-radius:14px 0 0 14px;transform:translateX(10px);clip-path:inset(0 0 0 100%)}
+.sticker-color-menu:popover-open{opacity:1;transform:none;clip-path:inset(-30px)}
+@starting-style{
+  .sticker-color-menu:popover-open{opacity:0;transform:translateX(-10px);clip-path:inset(0 100% 0 0)}
+  .sticker-color-menu.is-inset:popover-open{transform:translateX(10px);clip-path:inset(0 0 0 100%)}
+}
+@media(prefers-reduced-motion:reduce){.sticker-color-menu{transition:none}}
+.sticker-color-menu>header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sticker-color-menu>header strong{font-size:14px;line-height:1.3}
+.sticker-color-menu button.sticker-color-back{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:7px;background:var(--surface-soft,#edf2f8);color:inherit;font:18px/1 system-ui;cursor:pointer}
+.sticker-color-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(31px,1fr));gap:4px;max-height:min(340px,55dvh);overflow:auto;padding:2px;overscroll-behavior:contain}
 .sticker-color-menu .sticker-color-options button{
-  display:grid;place-items:center;width:100%;height:auto;min-width:0;min-height:0;aspect-ratio:1;margin:0;padding:3px;
+  display:grid;place-items:center;width:100%;max-width:42px;height:auto;min-width:0;min-height:0;aspect-ratio:1;margin:0;padding:3px;
   border:1px solid var(--border,#cbd4df);border-radius:8px;background:var(--surface-soft,#edf2f8);
   color:inherit;font:22px/1 'Segoe UI Emoji','Apple Color Emoji',sans-serif;cursor:pointer;touch-action:manipulation;
 }
-.sticker-color-options button[aria-checked=true],.sticker-color-options button:focus-visible{
-  outline:2px solid var(--accent,#3879d7);outline-offset:-2px;
-}
+.sticker-color-options button[aria-pressed=true],.sticker-color-options button:focus-visible{outline:2px solid var(--accent,#3879d7);outline-offset:-2px}
 .sticker-color-options button:hover{background:var(--surface-solid,#fff)}
 .sticker-color-options button img{display:block;width:100%;height:100%;object-fit:contain}
 .sticker-color-caption{display:block;margin-top:8px;color:var(--muted,#59687b);font-size:12px;line-height:1.35}
