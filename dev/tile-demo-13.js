@@ -18878,13 +18878,13 @@ function syncStickerShopPackCounts(){
     let badge=preview.querySelector('.shop-sticker-count');
     if(!badge){badge=document.createElement('span');badge.className='shop-sticker-count';preview.appendChild(badge)}
     badge.textContent=String(stickerCount);
-    badge.title=`${stickerCount} stickers in this pack`;
+    badge.title=`${stickerCount} sticker${stickerCount===1?'':'s'} in this pack`;
   });
 }
 
 function populateGeneratedStickerPacks(){
   createAdditionalStickerPackUi();
-  const makeStickerButton=({emoji='',src='',name,tags=''})=>{
+  const makeStickerButton=({emoji='',src='',name,tags='',family,variants})=>{
     const button=document.createElement('button');
     const isText=!src&&/^[A-Za-z0-9]+$/.test(emoji);
     const isFlag=/flagcdn\.io\/flags\//i.test(src);
@@ -18893,6 +18893,8 @@ function populateGeneratedStickerPacks(){
     if(src)button.dataset.stickerSrc=src;
     else button.dataset.stickerEmoji=emoji;
     button.dataset.stickerName=name;
+    button.stickerFamily=family;
+    button.stickerVariants=variants;
     if(tags)button.dataset.stickerTags=tags;
     button.setAttribute('aria-label',`Drag ${name} sticker onto the board`);
     if(src){
@@ -18915,7 +18917,7 @@ function populateGeneratedStickerPacks(){
     if(!track||track.childElementCount)return;
     track.append(...items.map(makeStickerButton));
     const count=document.querySelector(`[data-generated-sticker-count="${key}"]`);
-    if(count)count.textContent=`${items.length} stickers`;
+    if(count)count.textContent=`${items.length} sticker${items.length===1?'':'s'}`;
   };
 
   for(const pack of window.TeacherTilesGeneratedStickerPacks) fill(pack.id,pack.items);

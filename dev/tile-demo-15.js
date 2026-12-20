@@ -1077,7 +1077,9 @@ workspace.addEventListener('contextmenu',e=>{
   if(e.target instanceof Element&&e.target.closest('.richtext-editor.module-text-edit-active'))return;
   e.preventDefault();spawn=screenToBoard(e.clientX,e.clientY);if(menuSearch)menuSearch.value='';menuGroup=null;menuScrollPositions.clear();setMenuCategory('all');menu.classList.remove('is-open');void menu.offsetWidth;menu.style.left=`${e.clientX}px`;menu.style.top=`${e.clientY}px`;menu.classList.add('is-open');const r={width:menu.offsetWidth,height:menu.offsetHeight};menu.style.left=`${clamp(e.clientX,8,innerWidth-r.width-8)}px`;menu.style.top=`${clamp(e.clientY,8,innerHeight-r.height-8)}px`;menu.setAttribute('aria-hidden','false');keepTileMenuOnScreen();
 });
-document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))closeMenu()});
+document.addEventListener('pointerdown',e=>{
+  if(!menu.contains(e.target)&&!e.target.closest?.('.halloween-subscription-dialog[open]'))closeMenu();
+});
 
 document.addEventListener('pointerdown',e=>{
   if(e.button!==0||!selectedModules.size)return;
@@ -1285,8 +1287,9 @@ function randomTileChoices(){
 function placeMenuTile(item){
   const type=item.dataset.module;
   const tile=createModule(type,spawn.x,spawn.y);
-  if(tile)window.TeacherTilesTileFilters?.record(type);
-  if(tile&&!window.ClassConnectPolicy){
+  if(!tile)return;
+  window.TeacherTilesTileFilters?.record(type);
+  if(!window.ClassConnectPolicy){
     window.dispatchEvent(new CustomEvent('teachertiles:placed-from-menu',{detail:type}));
   }
   closeMenu();

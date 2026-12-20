@@ -1,3 +1,4 @@
+@import url('../../shop/sticker-colors.css');
 .asset-shelf.is-sticker-mode{transition:visibility 0s .35s}
 .asset-shelf.is-sticker-mode.is-open{transition:visibility 0s}
 .asset-shelf.is-sticker-mode .asset-shelf__backdrop{display:none}

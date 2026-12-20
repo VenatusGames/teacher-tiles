@@ -1,0 +1,9 @@
+/* Native control keeps the same color chooser on touch, mouse and keyboard. */
+.sticker-picker-cell>.sticker-color-control,.popup-graphic-variants>.sticker-color-control{
+  position:absolute;left:2px;bottom:2px;z-index:3;display:grid;place-items:center;
+  width:25px;height:21px;margin:0;padding:0;border:1px solid var(--border,#b4becb);
+  border-radius:7px;background:var(--surface-solid,#fff);box-shadow:0 1px 3px #16263b22;
+}
+.sticker-color-control::before{content:'';width:13px;height:13px;border-radius:50%;background:conic-gradient(#ec7572,#efc36e,#7abf91,#70b5d3,#a78ac6,#ec7572)}
+.sticker-color-control:focus-within{outline:2px solid #3784cf;outline-offset:1px}
+.sticker-color-control select{position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;cursor:pointer}

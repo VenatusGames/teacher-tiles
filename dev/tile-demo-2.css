@@ -760,6 +760,7 @@ body.is-board-idle .module:not(.is-skins-open)>.tile-skins-toggle{opacity:0;poin
 .theme-pack__chevron{font-size:0!important;width:18px;height:18px;display:grid;place-items:center}
 .theme-pack__chevron:before{content:'';display:block;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);border-radius:1px}
 
+@import url('shop/sticker-colors.css');
 .asset-shelf.is-sticker-mode{transition:visibility 0s .35s}
 .asset-shelf.is-sticker-mode.is-open{transition:visibility 0s}
 .asset-shelf.is-sticker-mode .asset-shelf__backdrop{display:none}
