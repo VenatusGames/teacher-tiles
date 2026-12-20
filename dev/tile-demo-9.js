@@ -2726,8 +2726,40 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     title.append(create('h3','','Browse by Category'),all);
     results.replaceChildren(row,title,cards([{name:'All',view:'all',items:library,art:'😄 🍉 🌈'},...topics,{name:'All Packs',view:'packs',items:library,art:'quiet-critters ⭐ ☀️'}]));
   }
-  let pageIndex=0, lastPageKey;
+  const chunkItems=new WeakMap();
+  const observer=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!results.contains(target))continue;
+      if(isIntersecting){
+        if(!target.childElementCount)target.append(grid(chunkItems.get(target)));
+      }else if(!target.contains(document.activeElement)){
+        target.replaceChildren();
+        for(const item of chunkItems.get(target))cachedCells.delete(item);
+      }
+    }
+  },{root:results,rootMargin:'450px 0px'});
+
+  function appendItems(parent,items,virtual){
+    if(!virtual){parent.append(grid(items));return}
+    // Twenty cells make complete rows at both responsive column counts.
+    for(let start=0;start<items.length;start+=20){
+      const slice=items.slice(start,start+20);
+      const chunk=create('div','sticker-picker-chunk');
+      for(const columns of [4,5]){
+        const rows=Math.ceil(slice.length/columns);
+        // Reserve the grid's square cells and seven-pixel gaps while offscreen.
+        chunk.style.setProperty('--height-'+columns,'calc('+rows*100/columns+'% + '+((rows/columns-1)*7)+'px)');
+      }
+      chunkItems.set(chunk,slice);
+      parent.append(chunk);
+      observer.observe(chunk);
+    }
+  }
+
   function render(){
+    observer.disconnect();
+    cachedCells.clear();
+
     access.clear();
     footer.textContent=hint;
     const query=normalize(search.value).trim(),terms=query.split(/\s+/);
@@ -2781,39 +2813,35 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
       items.sort((a,b)=>(ranks.get(a)??Infinity)-(ranks.get(b)??Infinity));
     }
     results.replaceChildren();
-    const pageSize=72;
-    const pageKey=JSON.stringify([page,group?.name,sub?.name,query,sort.value,owned.checked]);
-    if(pageKey!==lastPageKey){pageIndex=0;lastPageKey=pageKey;}
-    pageIndex=Math.min(pageIndex,Math.max(0,Math.ceil(items.length/pageSize)-1));
-    const visible=items.slice(pageIndex*pageSize,(pageIndex+1)*pageSize);
     if(page==='pack'&&items.length&&!items.some(available)){
       const unlock=button('sticker-picker-unlock','Unlock Pack',()=>requestAccess(unlock));
       unlock.dataset.entitlement=items[0].product;
       results.append(unlock);
     }
-    if(items.length&&page==='topic'&&!sub&&group.sections.length>1){
-      for(const section of group.sections){
-        const matches=visible.filter(item=>section.items.has(item));
-        if(!matches.length)continue;
+    const virtual=items.length>80;
+    if(items.length&&(page==='all'||(page==='topic'&&!sub&&group.sections.length>1))){
+      const sections=page==='all'?catalog:group.sections;
+      const packsById=new Map();
+      if(page==='all')for(const item of items){
+        if(!packsById.has(item.pack))packsById.set(item.pack,[]);
+        packsById.get(item.pack).push(item);
+      }
+      for(const section of sections){
+        const matches=page==='all'?packsById.get(section):items.filter(item=>section.items.has(item));
+        if(!matches?.length)continue;
         const block=create('section','sticker-picker-section');
-        block.append(create('h3','',section.name),grid(matches));
+        block.append(create('h3','',section.name));
+        appendItems(block,matches,virtual);
         results.append(block);
       }
-    }else if(items.length)results.append(grid(visible));
+    }else if(items.length)appendItems(results,items,virtual);
+
     else {
       const empty=create('div','sticker-picker-empty');
       empty.append(create('strong','',page==='favorites'&&!favorites.size?'No Favorites Yet':'No Stickers Found'),
         create('p','',page==='favorites'?'Use the star on a sticker to save it here.':['recent','most'].includes(page)?'Place a sticker on the board to get started.':'Try another search or turn off Owned Only.'),
         button('','Browse Stickers',()=>{owned.checked=false;go('browse')}));
       results.append(empty);
-    }
-    if(items.length>pageSize){
-      const pager=create('nav','sticker-page-controls');pager.setAttribute('aria-label','Sticker pages');
-      const turn=delta=>{pageIndex+=delta;render();results.scrollTop=0;results.focus({preventScroll:true});};
-      const prev=button('','Previous',()=>turn(-1)),next=button('','Next',()=>turn(1));
-      prev.disabled=!pageIndex;next.disabled=(pageIndex+1)*pageSize>=items.length;
-      pager.append(prev,create('span','',(pageIndex*pageSize+1)+'–'+(pageIndex*pageSize+visible.length)+' of '+items.length),next);
-      results.prepend(pager);
     }
     footer.textContent=items.length+' sticker'+(items.length===1?'':'s')+' · '+hint;
   }
