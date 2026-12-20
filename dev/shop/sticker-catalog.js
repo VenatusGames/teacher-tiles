@@ -131,94 +131,121 @@ function groupPack(pack){
 }
 window.TeacherTilesGeneratedStickerPacks=window.TeacherTilesGeneratedStickerPacks.map(groupPack);
 window.TeacherTilesStickerPacks=Object.freeze(window.TeacherTilesStickerPacks.map(groupPack));
+let colorDrawer;
+function openColorDrawer(control,label,variants,selected,change){
+  const host=control.closest('.asset-shelf__shell,.popup-tools');
+  if(!host)return;
+  if(colorDrawer?.control===control){colorDrawer.close(true);return}
+  if(colorDrawer&&colorDrawer.host!==host)colorDrawer.close(false);
+  if(!colorDrawer){
+    const menu=document.createElement('div');
+    menu.className='sticker-color-menu';
+    menu.popover='manual';
+    menu.setAttribute('role','dialog');
+    menu.setAttribute('aria-label','Choose color');
+    const heading=document.createElement('header');
+    const title=document.createElement('strong');
+    title.textContent='Choose color';
+    const back=document.createElement('button');
+    back.type='button';back.className='sticker-color-back';back.textContent='×';
+    back.setAttribute('aria-label','Close color choices');
+    heading.append(title,back);
+    const grid=document.createElement('div');
+    grid.className='sticker-color-options';
+    const caption=document.createElement('span');
+    caption.className='sticker-color-caption';
+    menu.append(heading,grid,caption);
+    host.append(menu);
+    const listeners=new AbortController(),signal=listeners.signal;
+    const state={host,menu,grid,caption,control:null,close};
+    colorDrawer=state;
+    function close(restoreFocus=false){
+      if(colorDrawer!==state)return;
+      colorDrawer=null;
+      listeners.abort();
+      observer.disconnect();
+      state.control?.setAttribute('aria-expanded','false');
+      menu.hidePopover();
+      // Keep the top-layer element alive through its exit transition.
+      setTimeout(()=>menu.remove(),180);
+      if(restoreFocus&&state.control?.isConnected)state.control.focus({preventScroll:true});
+    }
+    function position(){
+      const rect=host.getBoundingClientRect();
+      const room=innerWidth-rect.right;
+      const width=Math.min(224,room>=175?room-8:Math.max(150,rect.width*.55),innerWidth-12);
+      const outside=room>=175;
+      menu.classList.toggle('is-inset',!outside);
+      menu.style.width=width+'px';
+      menu.style.left=Math.max(6,Math.min(innerWidth-width-6,outside?rect.right:rect.right-width))+'px';
+      const list=host.querySelector('.sticker-picker-results,.popup-palette');
+      const listTop=list?.getBoundingClientRect().top??rect.top;
+      const top=Math.max(6,outside?rect.top+8:Math.min(listTop,rect.bottom-120));
+      menu.style.top=top+'px';
+      menu.style.maxHeight=Math.max(96,Math.min(innerHeight-6,rect.bottom-8)-top)+'px';
+    }
+    const boundary=host.closest('dialog,#asset-shelf')||host;
+    const observer=new MutationObserver(records=>{
+      if(!state.control?.isConnected||records.some(r=>r.type==='attributes'&&r.target.contains(state.control)&&r.target.hidden)||
+        boundary.inert||boundary.matches('dialog:not([open]),[aria-hidden="true"]'))close();
+    });
+    observer.observe(boundary,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','inert','aria-hidden','open']});
+    back.onclick=()=>close(true);
+    const outside=event=>{
+      if(!menu.contains(event.target)&&!event.target.closest?.('.sticker-color-control'))close();
+    };
+    document.addEventListener('pointerdown',outside,{capture:true,signal});
+    document.addEventListener('focusin',outside,{capture:true,signal});
+    boundary.addEventListener('click',e=>{
+      if(!menu.contains(e.target)&&!e.target.closest('.sticker-color-control'))close();
+    },{capture:true,signal});
+    host.querySelector('.sticker-picker-results,.popup-fields')?.addEventListener('scroll',()=>close(),{passive:true,signal});
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true)}
+    },{capture:true,signal});
+    window.addEventListener('resize',position,{signal});
+    menu.showPopover();
+    position();
+  }
+  const state=colorDrawer;
+  state.control?.setAttribute('aria-expanded','false');
+  state.control=control;
+  control.setAttribute('aria-expanded','true');
+  state.menu.setAttribute('aria-label','Choose color for '+label);
+  state.caption.textContent=variants[selected].name;
+  const buttons=variants.map((variant,i)=>{
+    const option=document.createElement('button');
+    option.type='button';
+    option.setAttribute('aria-pressed',String(i===selected));
+    option.setAttribute('aria-label',variant.name);
+    option.title=variant.name;
+    if(variant.src){
+      const img=new Image();img.src=variant.src;img.alt='';img.draggable=false;option.append(img);
+    }else option.textContent=variant.emoji;
+    option.onfocus=option.onpointerenter=()=>{state.caption.textContent=variant.name};
+    option.onclick=()=>{state.close(true);change(i)};
+    return option;
+  });
+  state.grid.replaceChildren(...buttons);
+  state.grid.onkeydown=event=>{
+    const index=buttons.indexOf(event.target);
+    const columns=getComputedStyle(state.grid).gridTemplateColumns.split(' ').length;
+    const next={ArrowLeft:index-1,ArrowRight:index+1,ArrowUp:index-columns,ArrowDown:index+columns,Home:0,End:buttons.length-1}[event.key];
+    if(index<0||next===undefined)return;
+    event.preventDefault();event.stopPropagation();buttons[Math.max(0,Math.min(buttons.length-1,next))].focus();
+  };
+  buttons[selected].focus({preventScroll:true});
+  buttons[selected].scrollIntoView({block:'nearest',container:'nearest'});
+}
 window.TeacherTilesStickerFamilies={
   selector(label,variants,selected,change){
     const control=document.createElement('button');
-    control.type='button';
-    control.className='sticker-color-control';
-    control.textContent='+';
+    control.type='button';control.className='sticker-color-control';
     control.title='Choose color for '+label;
     control.setAttribute('aria-label',control.title);
-    control.setAttribute('aria-haspopup','menu');
+    control.setAttribute('aria-haspopup','dialog');
     control.setAttribute('aria-expanded','false');
-    let dismissOnClick=false;
-    control.onpointerdown=()=>{dismissOnClick=control.getAttribute('aria-expanded')==='true'};
-    control.onclick=()=>{
-      if(dismissOnClick){
-        dismissOnClick=false;
-        const open=control.nextElementSibling;
-        if(open?.matches('.sticker-color-menu:popover-open'))open.hidePopover();
-        return;
-      }
-      const menu=document.createElement('div');
-      menu.className='sticker-color-menu';
-      menu.popover='auto';
-      menu.setAttribute('role','menu');
-      menu.setAttribute('aria-label',control.title);
-      const title=document.createElement('strong');
-      title.textContent='Choose color';
-      const grid=document.createElement('div');
-      grid.className='sticker-color-options';
-      const caption=document.createElement('span');
-      caption.className='sticker-color-caption';
-      caption.textContent=variants[selected].name;
-      const buttons=variants.map((variant,i)=>{
-        const option=document.createElement('button');
-        option.type='button';
-        option.setAttribute('role','menuitemradio');
-        option.setAttribute('aria-checked',String(i===selected));
-        option.setAttribute('aria-label',variant.name);
-        option.title=variant.name;
-        option.tabIndex=i===selected?0:-1;
-        if(variant.src){
-          const img=new Image();
-          img.src=variant.src;img.alt='';img.draggable=false;
-          option.append(img);
-        }else option.textContent=variant.emoji;
-        option.onfocus=option.onpointerenter=()=>{caption.textContent=variant.name};
-        option.onclick=()=>{
-          selected=i;
-          menu.hidePopover();
-          control.focus({preventScroll:true});
-          change(i);
-        };
-        return option;
-      });
-      grid.append(...buttons);
-      menu.append(title,grid,caption);
-      control.after(menu);
-      control.setAttribute('aria-expanded','true');
-      const scrollRoot=control.closest('.sticker-picker-results,.popup-fields');
-      const dismiss=()=>{if(menu.matches(':popover-open'))menu.hidePopover()};
-      menu.addEventListener('beforetoggle',event=>{
-        if(event.newState==='closed'){
-          control.setAttribute('aria-expanded','false');
-          scrollRoot?.removeEventListener('scroll',dismiss);
-          window.removeEventListener('resize',dismiss);
-          queueMicrotask(()=>menu.remove());
-        }
-      });
-      menu.onkeydown=event=>{
-        if(event.key==='Escape'){
-          event.preventDefault();event.stopPropagation();dismiss();control.focus({preventScroll:true});return;
-        }
-        const index=buttons.indexOf(document.activeElement);
-        const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
-        const next={ArrowLeft:index-1,ArrowRight:index+1,ArrowUp:index-columns,ArrowDown:index+columns,Home:0,End:buttons.length-1}[event.key];
-        if(next===undefined)return;
-        event.preventDefault();event.stopPropagation();
-        buttons[Math.max(0,Math.min(buttons.length-1,next))].focus();
-      };
-      menu.showPopover({source:control});
-      const rect=control.getBoundingClientRect();
-      menu.style.left=Math.max(6,Math.min(innerWidth-menu.offsetWidth-6,rect.right-menu.offsetWidth))+'px';
-      menu.style.top=Math.max(6,Math.min(innerHeight-menu.offsetHeight-6,
-        rect.bottom+menu.offsetHeight+6<=innerHeight?rect.bottom+4:rect.top-menu.offsetHeight-4))+'px';
-      buttons[selected].focus({preventScroll:true});
-      buttons[selected].scrollIntoView({block:'nearest',container:'nearest'});
-      scrollRoot?.addEventListener('scroll',dismiss,{passive:true});
-      window.addEventListener('resize',dismiss);
-    };
+    control.onclick=()=>openColorDrawer(control,label,variants,selected,i=>{selected=i;change(i)});
     return control;
   }
 };
