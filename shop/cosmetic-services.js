@@ -1,4 +1,4 @@
-function stickerOwnership(ids){return new Set([...ids,...ids.map(id=>window.TeacherTilesStickerProductId?.(id)||id)]);}
+function stickerOwnership(ids){return new Set([...ids,...ids.flatMap(id=>window.TeacherTilesStickerProductIds?.(id)||[id])]);}
 function getOwnedShopProducts(){
   const accountState=window.TeacherTilesAccount?.state;
   if(accountState?.ready&&Array.isArray(accountState.ownedProductIds))return stickerOwnership(accountState.ownedProductIds);

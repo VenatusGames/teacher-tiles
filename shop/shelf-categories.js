@@ -44,7 +44,7 @@
  function defaults(type,packs){
    const available=new Set(packs.map(pack=>pack.id));
    return builtins[type].map(([name,ids])=>{
-     const members=name==='Holidays'?packs.filter(p=>p.holiday).map(p=>p.id):ids.split(' ');
+     const members=name==='Holidays'?packs.filter(p=>p.holiday).map(p=>p.id):ids.split(' ').flatMap(id=>type==='sticker'&&window.TeacherTilesStickerProductIds?window.TeacherTilesStickerProductIds('sticker-'+id).map(product=>product.slice(8)):[id]);
      return {id:key(name),name,packs:members.filter(id=>available.has(id))};
    }).filter(row=>row.packs.length);
  }
@@ -52,12 +52,12 @@
    const original=defaults(type,packs);
    if(!Array.isArray(saved))return original;
    const available=new Set(packs.map(pack=>pack.id));
-   const canonical=id=>type==='sticker'&&window.TeacherTilesStickerProductId?window.TeacherTilesStickerProductId('sticker-'+id).slice(8):id;
-   const rows=saved.map(row=>({...row,packs:[...new Set(row.packs.map(canonical).filter(id=>available.has(id)))]})).filter(row=>row.packs.length);
+   const canonical=id=>type==='sticker'&&window.TeacherTilesStickerProductIds?window.TeacherTilesStickerProductIds('sticker-'+id).map(product=>product.slice(8)):[id];
+   const rows=saved.map(row=>({...row,packs:[...new Set(row.packs.flatMap(canonical).filter(id=>available.has(id)))]})).filter(row=>row.packs.length);
    if(type==='sticker'){
      const assigned=new Set(rows.flatMap(row=>row.packs));
      for(const def of original){
-       const additions=def.packs.filter(id=>id.startsWith('emoji-')&&!assigned.has(id));
+       const additions=def.packs.filter(id=>(id.startsWith('emoji-')||id.startsWith('country-flags-'))&&!assigned.has(id));
        if(!additions.length)continue;
        const row=rows.find(r=>r.id===def.id);
        if(row)row.packs.push(...additions);else rows.push({...def,packs:additions});

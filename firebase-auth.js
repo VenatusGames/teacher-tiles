@@ -4534,7 +4534,7 @@ window.TeacherTilesAccount = {
     };
   },
   owns(productId) {
-    return shopAccountState.ownedProductIds.some(id=>id===productId||window.TeacherTilesStickerProductId?.(id)===productId);
+    return shopAccountState.ownedProductIds.some(id=>id===productId||window.TeacherTilesStickerProductIds?.(id).includes(productId));
   },
   refresh: refreshShopAccount,
   async createCoinCheckout(packId) {
