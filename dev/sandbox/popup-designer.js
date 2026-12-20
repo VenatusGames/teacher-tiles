@@ -165,45 +165,77 @@ export function createDesigner(form, preview) {
   };
   find('[name=icon]').onchange = event => {state.showIcon = event.target.checked; preview();};
 
-  function paletteGroup(title, sources) {
-    const section = document.createElement('section');
-    const heading = document.createElement('strong');
-    heading.textContent = title;
-    const group = document.createElement('div');
-    for (const source of sources) {
-      const tile = button(graphicName(source),event=>{
-        if (!event.detail) add(source);
-      });
-      tile.dataset.source = source;
-      tile.textContent = '';
-      const image = new Image();
-      image.loading = 'lazy';
-      image.draggable = false;
-      image.alt = '';
-      image.src = graphicURL(source);
-      tile.append(image);
-      group.append(tile);
-    }
-    section.append(heading,group);
-    tray.append(section);
-    return section;
-  }
+  const fields = find('.popup-fields');
   const search = find('.popup-graphic-search input');
   const collection = find('.popup-graphic-search select');
-  const groups = new Map([['TeacherTiles',Object.keys(palette.TeacherTiles)],['Your Images',[]]]);
-  for (const [title,items] of Object.entries(palette)) groups.set(title,Object.keys(items));
-  for (const title of groups.keys()) collection.add(new Option(title,title));
-  function filterGraphics() {
-    const query = search.value.trim().toLowerCase();
-    tray.replaceChildren();
-    for (const [title,sources] of groups) {
-      if (collection.value && collection.value !== title) continue;
-      const matches = sources.filter(key => (title+' '+graphicName(key)).toLowerCase().includes(query));
-      if (matches.length) paletteGroup(title,matches);
-    }
-    if (!tray.childElementCount) tray.textContent = 'No matching graphics.';
+  const groups = new Map([['TeacherTiles',[]],['Your Images',[]]]);
+  function indexGroup(title,sources) {
+    groups.set(title,sources.map(source=>{
+      const name = graphicName(source);
+      return {source,name,searchable:(title+' '+name).toLowerCase()};
+    }));
   }
-  search.oninput = collection.onchange = filterGraphics;
+  for (const [title,items] of Object.entries(palette)) indexGroup(title,Object.keys(items));
+  for (const title of groups.keys()) collection.add(new Option(title,title));
+
+  const chunks = new WeakMap();
+  const observer = new IntersectionObserver(entries=>{
+    for (const {target,isIntersecting} of entries) {
+      if (!tray.contains(target)) continue;
+      if (isIntersecting && !target.firstChild) {
+        target.replaceChildren(...chunks.get(target).map(({source,name})=>{
+          const tile = button(name,event=>{if (!event.detail) add(source);});
+          tile.dataset.source = source;
+          const image = new Image();
+          image.decoding = 'async';
+          image.draggable = false;
+          image.alt = '';
+          image.src = graphicURL(source);
+          tile.replaceChildren(image);
+          return tile;
+        }));
+      } else if (!isIntersecting && !target.contains(document.activeElement)) {
+        target.replaceChildren();
+      }
+    }
+  },{root:fields,rootMargin:'300px 0px'});
+
+  let columns = 0;
+  const columnCount = width=>Math.max(1,Math.floor((width+8)/70));
+  function filterGraphics() {
+    if (!tray.clientWidth) return;
+    observer.disconnect();
+    columns = columnCount(tray.clientWidth);
+    tray.style.setProperty('--graphic-columns',columns);
+    const query = search.value.trim().toLowerCase();
+    const sections = [];
+    for (const [title,items] of groups) {
+      if (collection.value && collection.value !== title) continue;
+      const matches = query ? items.filter(item=>item.searchable.includes(query)) : items;
+      if (!matches.length) continue;
+      const section = document.createElement('section');
+      const heading = document.createElement('strong');
+      heading.textContent = title;
+      section.append(heading);
+      for (let i=0;i<matches.length;i+=columns*4) {
+        const entries = matches.slice(i,i+columns*4);
+        const chunk = document.createElement('div');
+        const rows = Math.ceil(entries.length/columns);
+        // Square buttons and 8px gutters give offscreen rows the same height as live rows.
+        chunk.style.setProperty('--reserved-height','calc('+rows*100/columns+'% + '+(rows/columns-1)*8+'px)');
+        chunks.set(chunk,entries);
+        section.append(chunk);
+        observer.observe(chunk);
+      }
+      sections.push(section);
+    }
+    tray.replaceChildren(...sections);
+    if (!sections.length) tray.textContent = 'No matching graphics.';
+  }
+  new ResizeObserver(([entry])=>{
+    if (entry.contentRect.width && columnCount(entry.contentRect.width)!==columns) filterGraphics();
+  }).observe(tray);
+  search.oninput = collection.onchange = ()=>{fields.scrollTop = 0;filterGraphics();};
   search.onkeydown = event => {if (event.key === 'Enter') event.preventDefault();};
   let loading = false;
   async function loadImages() {
@@ -215,7 +247,7 @@ export function createDesigner(form, preview) {
       if (!response.ok) throw Error();
       const {images} = await response.json();
       const paths = images.map(image=>image.path).filter(path=>path.startsWith('banners/'));
-      groups.set('Your Images',paths);
+      indexGroup('Your Images',paths);
       filterGraphics();
     } catch {
       loading = false;
@@ -358,6 +390,7 @@ export function createDesigner(form, preview) {
     open(item) {
       stage.replaceChildren();
       search.value = collection.value = '';
+      observer.disconnect();
       tray.replaceChildren();
       state = artFor(item);
       form.elements.canvasHeight.value = state.layout.height;

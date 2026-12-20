@@ -19,13 +19,13 @@ for (const pack of stickerPacks) {
   const group = {};
   for (const item of pack.items) {
     const key = stickerKey(item);
-    group[key] = [item.name,stickerURL(item)];
+    group[key] = [item.name,item];
     art.set(key,group[key]);
   }
   palette[pack.name+' Stickers'] = {...palette[pack.name+' Stickers'], ...group};
 }
 export function graphicURL(source) {
-  if (art.has(source)) return source.startsWith('sticker-') ? art.get(source)[1] : new URL('assets/'+art.get(source)[1],root).href;
+  if (art.has(source)) return source.startsWith('sticker-') ? stickerURL(art.get(source)[1]) : new URL('assets/'+art.get(source)[1],root).href;
   if (source?.startsWith('banners/')) return new URL(source,root).href;
   return '';
 }

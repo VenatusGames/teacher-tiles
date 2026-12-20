@@ -1,7 +1,7 @@
 import {createPopupAudience, audienceLabel} from './popup-audience.js?v=20261211-audience';
 import {el} from '../community/shared.js?v=20261021-banner-library';
 import {popupCard} from '../support/entrance.js?v=20261212-scroll';
-import {createDesigner} from './popup-designer.js?v=20261211-layout';
+import {createDesigner} from './popup-designer.js?v=windowed-graphics';
 import {artFor} from '../support/popup-art.js?v=20261211-layout';
 
 const templates = [
