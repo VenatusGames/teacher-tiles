@@ -367,7 +367,7 @@ function setupTeacherTilesShop(){
     : owned.has(card.dataset.shopProduct);
   function syncProducts(){
     const state=accountState();
-    const owned=new Set(state.ownedProductIds||[]);
+    const owned=stickerOwnership(state.ownedProductIds||[]);
     products.forEach(card=>{
       const isOwned=ownsProduct(card,owned);
       const signature=JSON.stringify([isOwned,Boolean(state.subscriptionActive),Boolean(state.subscriptionOverride),Boolean(state.districtPremium),card.dataset.shopPrice,card.querySelector('h3')?.textContent]);
@@ -631,7 +631,7 @@ function setupTeacherTilesShop(){
     function refresh(){
       const card=findProduct();
       const state=accountState();
-      const owned=confirmed||ownsProduct(source,new Set(state.ownedProductIds||[]));
+      const owned=confirmed||ownsProduct(source,stickerOwnership(state.ownedProductIds||[]));
       const subscribed=state.subscriptionActive||state.subscriptionOverride;
       const pending=pendingPurchases.has(id);
       const unavailable=!card||!Number.isSafeInteger(Number(card.dataset.shopPrice));
