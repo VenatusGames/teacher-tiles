@@ -13,10 +13,14 @@
   --tint: color-mix(in srgb, var(--accent) 9%, var(--surface));
   --edge: color-mix(in srgb, var(--accent) 32%, var(--line));
 }
-#developer-insights [data-accent=boards], #developer-insights [data-accent=trial] { --accent: #8460bc }
-#developer-insights [data-accent=ticket], #developer-insights [data-accent=paid] { --accent: #b8741e }
-#developer-insights [data-accent=online], #developer-insights [data-accent=org] { --accent: #278877 }
+#developer-insights [data-accent=boards], #developer-insights [data-accent=trial] { --accent: #7952bb }
+#developer-insights [data-accent=ticket], #developer-insights [data-accent=paid] { --accent: #ab5c10 }
+#developer-insights [data-accent=online], #developer-insights [data-accent=org] { --accent: #087f76 }
 #developer-insights [data-accent=day] { --accent: #55749f }
+[data-portal-theme=dark] #developer-insights [data-accent] { --accent:#8bb6ff }
+[data-portal-theme=dark] #developer-insights :is([data-accent=boards],[data-accent=trial]) { --accent:#c2a5ff }
+[data-portal-theme=dark] #developer-insights :is([data-accent=ticket],[data-accent=paid]) { --accent:#f7b668 }
+[data-portal-theme=dark] #developer-insights :is([data-accent=online],[data-accent=org]) { --accent:#5bd7c0 }
 #developer-insights h2 { margin: 0; font-size: 18px; line-height: 1.3; color: var(--ink) }
 #developer-insights button { font-family: inherit; color: var(--ink); cursor: pointer }
 #developer-insights button:focus-visible { outline: 3px solid var(--portal-blue, #668dd4); outline-offset: 2px }
@@ -55,12 +59,12 @@
   display: block; color: var(--ink); font-weight: 720; font-variant-numeric: tabular-nums;
   line-height: 1.1; letter-spacing: -.035em; text-align: center;
 }
-.overview-metric > [data-stat] { font-size: clamp(28px,4cqi,44px) }
+.overview-metric > [data-stat] { font-size: clamp(28px,9cqi,42px) }
 .overview-metric:has(.overview-ticket-counts):not(:has(.overview-detail)) .overview-metric-label { grid-row: 1 / 3; align-self: center }
 .overview-ticket-counts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.35 }
 .overview-ticket-counts > span { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 3px; padding: 0 4px }
 .overview-ticket-counts > span + span { border-inline-start: 1px solid var(--line) }
-.overview-ticket-counts strong { font-size: clamp(22px,2.9cqi,34px) }
+.overview-ticket-counts strong { font-size: clamp(22px,7cqi,32px) }
 .overview-ticket-counts small { display: block; font-size: 10px }
 .overview-ticket-counts [data-stat=reportedTickets] { color: #c33541 }
 [data-portal-theme=dark] .overview-ticket-counts [data-stat=reportedTickets] { color: #ff9197 }
@@ -80,17 +84,20 @@
 .overview-segments button { border: 1px solid transparent; border-radius: 6px; background: transparent; padding: 5px 8px; font-size: 12px }
 .overview-segments button[aria-pressed=true] { background: var(--surface); border-color: var(--edge); box-shadow: 0 1px 3px #162c4510; font-weight: 650 }
 .overview-chart-controls { flex-wrap: wrap; justify-content: space-between; gap: 6px }
-.overview-plot { position: relative; background: linear-gradient(to top,var(--tint),var(--surface) 75%); border-radius: 9px; min-width: 0 }
+.overview-plot { position: relative; background: var(--surface); border-radius: 9px; min-width: 0 }
 .overview-plot svg { width: 100%; display: block; height: auto }
-.overview-gridline { stroke: var(--line); stroke-width: 1 }
+.overview-gridline { stroke:var(--line); stroke-width:1; stroke-dasharray:4 4 }
 .overview-axis { fill: var(--muted); font: 11px Inter, system-ui, sans-serif }
 .overview-line { stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round }
 .overview-gap { stroke-dasharray: 2 6; opacity: .58 }
 .overview-dot, .overview-bar { fill: var(--accent) }
-.overview-dot { stroke: var(--surface); stroke-width: 1 }
+.overview-dot { stroke: var(--surface); stroke-width: 1.6 }
+.overview-guide { stroke:var(--accent); stroke-width:1; stroke-dasharray:3 4; opacity:.65; pointer-events:none }
+.overview-dot:is(:hover,:focus-visible) {stroke-width:2;filter:drop-shadow(0 0 3px var(--accent))}
+.overview-bar:is(:hover,:focus-visible) {fill:color-mix(in srgb,var(--accent) 78%,var(--ink))}
 .overview-bar.is-partial { opacity: .7 }
 .overview-plot-caption { display: block; padding: 2px 10px 6px }
-.overview-tooltip { position: absolute; top: 6px; transform: translateX(-50%); max-width: 95%; background: var(--ink); color: var(--surface); border-radius: 8px; padding: 7px 10px; font-size: 12px; pointer-events: none }
+.overview-tooltip { position: absolute; top: 6px; transform: translateX(-50%); max-width: 95%; background: var(--ink); color: var(--surface); border-radius: 8px; padding: 8px 11px; font-size: 12px; line-height:1.3; box-sizing:border-box; font-weight:600; box-shadow:0 4px 12px #112c5126; pointer-events: none }
 .overview-chart-note { border-top: 1px solid var(--line); padding-top: 9px }
 .overview-empty { display: grid; align-content: center; text-align: center; height: 196px; font-size: 14px }
 .overview-empty p { font-size: 12px; margin: 5px 0; color: var(--muted) }

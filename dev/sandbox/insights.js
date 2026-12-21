@@ -2,9 +2,12 @@ import {createRevenue} from './revenue.js?v=20261211-inline-revenue';
 import {createPeriod,easternDay} from './report-period.js?v=20261211-periods';
 import {createImpact} from './impact.js?v=20261211-periods';
 import {createRankings} from './overview-rankings.js?v=20261203-user-days';
-import { node, count, snapshotSeries, dailySeries, accountSeries, drawChart } from './overview-chart.js?v=20261211-periods';
+import { node, count, snapshotSeries, dailySeries, accountSeries, drawChart } from './overview-chart.js?v=20261221-blueprints';
 
 const artwork = {
+  subscription: '<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 15h4"/>',
+  content: '<path d="m3 7 9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"/>',
+  rankings: '<path d="M3 20v-9h6v9m0 0V4h6v16m0 0v-6h6v6M2 20h20"/>',
   boards: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h4v8H7zm8 0h2m-2 4h2"/>',
   ticket: '<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4Z"/><path d="M15 8v2m0 4v2"/>',
   accounts: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6m1 4a5 5 0 0 1 3 5"/>',
@@ -12,6 +15,11 @@ const artwork = {
   day: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 5-4"/>',
 };
 const icon = key => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${artwork[key]}</svg>`;
+function chartTitle(text,key) {
+  const heading=node('h2','',text);
+  heading.insertAdjacentHTML('afterbegin',icon(key));
+  return heading;
+}
 const subscriptions = {
   paid: ['Paid', 'paidSubscribers', 'Personal paid subscriptions'],
   trial: ['Trials', 'trialSubscribers', 'Active personal billing trials'],
@@ -129,6 +137,7 @@ export function createInsights(call) {
     if (!Array.isArray(data?.active)) throw new Error('Ranking unavailable');
     return data.active;
   });
+  root.querySelector('.overview-rankings h2').insertAdjacentHTML('afterbegin',icon('rankings'));
   const activity = root.querySelector('.overview-activity');
   const members = root.querySelector('.overview-memberships');
   const content = root.querySelector('.overview-content');
@@ -174,7 +183,7 @@ export function createInsights(call) {
       return rows.length?easternDay(Math.min(...rows.map(p=>p.at))):null;
     };
     const daily=state.mode==='daily',accounts=state.mode==='accounts';
-    activity.replaceChildren(node('h2','','User Activity'));
+    activity.replaceChildren(chartTitle('User Activity','online'));
     activity.dataset.accent='online';
     activity.append(controls('Activity Metric',[['online','Online Now'],['daily','Daily Users'],['accounts','Total Users']],'mode',state.mode));
     activity.append(node('p','overview-context',accounts?'User Demographics · Cumulative registrations':
@@ -214,7 +223,7 @@ export function createInsights(call) {
           tabs.append(tab);
         }
       }
-      panel.prepend(node('h2','',heading),tabs,node('p','overview-context',detail||'Saved across the app · Totals refresh at most hourly'));
+      panel.prepend(chartTitle(heading,key),tabs,node('p','overview-context',detail||'Saved across the app · Totals refresh at most hourly'));
       const points=snapshotSeries(source,metric,period);
       points.note=latest?'Latest reading · '+new Date(latest.at).toLocaleString(undefined,{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+' ET':'No snapshots recorded for this period.';
       draw(panel,points,state[key+'Style'],title);
