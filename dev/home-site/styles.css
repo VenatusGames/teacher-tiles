@@ -310,3 +310,10 @@ html:has(body.motion-paused){scroll-behavior:auto}
   .button.classroom-launch{gap:7px;padding-inline:11px}
   .tour .button.demo-launch{min-width:min(95%,320px);gap:11px}
 }
+
+/* Keep touch inertia and native scrolling inside sections taller than the screen. */
+@media (pointer:coarse) and (prefers-reduced-motion:no-preference){
+  html:not(:has(body.motion-paused,dialog[open])){scroll-snap-type:y mandatory}
+  main > section,.site-footer{scroll-snap-align:start;scroll-snap-stop:always}
+  #board-demo{scroll-snap-align:start}
+}
