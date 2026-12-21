@@ -205,6 +205,18 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     assert.equal(await page.locator('.demo-launch').evaluate(el=>getComputedStyle(el).animationName),'none');
     await page.emulateMedia({reducedMotion:'no-preference'});
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('.demo-launch')).animationName==='demo-invite');
+    for(const width of [1366,390]){
+      await page.setViewportSize({width,height:800});
+      await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+      if(await page.locator('.menu-toggle').isVisible())await page.locator('.menu-toggle').click();
+      await link.click();
+      await page.waitForFunction(()=>scrollY>0&&document.getElementById('effective-practices').getBoundingClientRect().top>200);
+      await page.waitForFunction(()=>document.activeElement.id==='effective-practices');
+      const section=await page.locator('#effective-practices').boundingBox();
+      assert.ok(Math.abs(section.y-110)<2,'Section clears the sticky header');
+      await page.locator('.site-header .brand').click();
+      await page.waitForFunction(()=>scrollY===0);
+    }
     assert.deepEqual(errors,[]);
     console.log('Homepage tour passed on desktop and mobile.');
   }finally{await browser.close()}

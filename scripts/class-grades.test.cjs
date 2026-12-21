@@ -3,6 +3,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=process.cwd();
 (async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{const page=await browser.newPage({viewport:{width:1500,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.pathname.endsWith('firebase-auth.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.pathname.includes('board-gate'))return r.abort();if(u.pathname.endsWith('/shopManagement'))return r.fulfill({json:{revision:0,products:{},bundles:{},sales:{},banners:{hidden:[],removed:[],custom:[]},serverTime:Date.now()}});if(u.hostname!=='tiles.test')return r.abort();let local=decodeURIComponent(u.pathname.replace(/^\/dev/,'')||'/');if(local==='/board.html')local='/index.html';const f=path.join(root,local);return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.fulfill({status:404,body:''});});
+// This scenario creates multiple classes and reloads Class View.
+await page.addInitScript(()=>{window.TeacherTilesAccount={state:{subscriptionActive:true}}});
 await page.goto('https://tiles.test/dev/board.html');await page.waitForFunction(()=>window.TeacherTilesPresentations);await page.evaluate(()=>{document.querySelector('#teachertiles-intro')?.remove();document.documentElement.classList.remove('sandbox-access-locked');window.TeacherTilesAuth={user:null,call:async()=>({})};window.TeacherTilesSandbox={subscriptionEnabled:true};});
 
 
@@ -23,7 +25,9 @@ for(const grade of ['Pre-K','6','7','Higher-Ed']){
  assert.equal(await card.locator('.cs-class-grade').textContent(),Number(grade)?'Grade '+grade:grade);
  const positions=await card.locator('small').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().top));assert(positions[1]>positions[0]);
  await card.click();await page.getByRole('button',{name:'Class Settings',exact:true}).click();
- const pbis=page.getByRole('switch',{name:'Enable PBIS',exact:true});assert.equal(await pbis.isChecked(),grade!=='7'&&grade!=='Higher-Ed');
+ const pbis=page.getByRole('switch',{name:'Enable PBIS',exact:true});
+ if(grade==='Higher-Ed')assert.equal(await pbis.count(),0);
+ else assert.equal(await pbis.isChecked(),grade!=='7');
  if(grade==='7')await pbis.check();
  await page.getByRole('button',{name:'Close Class Settings',exact:true}).click();
  await page.getByRole('button',{name:'All Classes',exact:true}).click();
@@ -31,13 +35,13 @@ for(const grade of ['Pre-K','6','7','Higher-Ed']){
 await page.getByRole('button',{name:'Open Class 7',exact:true}).hover();await page.getByRole('button',{name:'Edit Class 7',exact:true}).click();
 assert.equal(await page.getByRole('combobox',{name:'Class grade level',exact:true}).inputValue(),'7');
 await page.getByRole('combobox',{name:'Class grade level',exact:true}).selectOption('9');await page.getByRole('button',{name:'Save Changes',exact:true}).click();
-assert.deepEqual(await page.evaluate(()=>{const c=readClassRosters().find(c=>c.name==='Class 7');return [c.gradeLevel,c.pbisEnabled]}),['9',true]);
-await page.waitForFunction(()=>savedClasses.at(-1)?.some(c=>c.name==='Class 7'&&c.gradeLevel==='9'&&c.pbisEnabled));
+assert.deepEqual(await page.evaluate(()=>{const c=readClassRosters().find(c=>c.name==='Class 7');return [c.gradeLevel,c.pbisEnabled]}),['9',false]);
+await page.waitForFunction(()=>savedClasses.at(-1)?.some(c=>c.name==='Class 7'&&c.gradeLevel==='9'&&c.pbisEnabled===false));
 await page.evaluate(()=>{const c=readClassRosters()[0];writeClassStarChart(c.id,{...c.starChart,wholeClassStars:13});flushPbisCloudSave()});
 assert.equal(await page.evaluate(()=>readClassRosters().find(c=>c.name==='Class 7').gradeLevel),'9');
 await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'New Class',exact:true}).click();assert(await page.locator('.cs-form:visible').evaluate(e=>e.scrollWidth<=e.clientWidth));await page.getByRole('button',{name:'Cancel',exact:true}).click();
 await page.reload();await page.waitForFunction(()=>window.TeacherTilesPresentations);await page.evaluate(()=>{document.querySelector('#teachertiles-intro')?.remove();document.documentElement.classList.remove('sandbox-access-locked');document.querySelector('#profile-classes-button').click();});
 assert.equal(await page.getByRole('button',{name:'Open Class 7',exact:true}).locator('.cs-class-grade').textContent(),'Grade 9');
 assert.equal(await page.evaluate(()=>readClassRosters().find(c=>c.name==='Class Higher-Ed').pbisEnabled),false);
-assert.deepEqual(errors,[]);console.log('PASS: all grade choices, legacy classes, 6/7 boundary and Higher-Ed PBIS defaults, explicit override preserved, card labels, encrypted-save payload, progress updates, mobile form and reload.');
+assert.deepEqual(errors,[]);console.log('PASS: all grade choices, legacy classes, 6/7 boundary and Higher-Ed PBIS defaults, grade 9 PBIS restriction, card labels, encrypted-save payload, progress updates, mobile form and reload.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

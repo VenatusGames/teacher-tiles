@@ -3,6 +3,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=process.cwd();
 (async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{const page=await browser.newPage({viewport:{width:1500,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.pathname.endsWith('firebase-auth.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.pathname.includes('board-gate'))return r.abort();if(u.pathname.endsWith('/shopManagement'))return r.fulfill({json:{revision:0,products:{},bundles:{},sales:{},banners:{hidden:[],removed:[],custom:[]},serverTime:Date.now()}});if(u.hostname!=='tiles.test')return r.abort();let local=decodeURIComponent(u.pathname.replace(/^\/dev/,'')||'/');if(local==='/board.html')local='/index.html';const f=path.join(root,local);return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.fulfill({status:404,body:''});});
+// This scenario creates multiple classes and reloads Class View.
+await page.addInitScript(()=>{window.TeacherTilesAccount={state:{subscriptionActive:true}}});
 await page.goto('https://tiles.test/dev/board.html');await page.waitForFunction(()=>window.TeacherTilesPresentations);await page.evaluate(()=>{document.querySelector('#teachertiles-intro')?.remove();document.documentElement.classList.remove('sandbox-access-locked');window.TeacherTilesAuth={user:null,call:async()=>({})};window.TeacherTilesSandbox={subscriptionEnabled:true};});
 
 
@@ -26,7 +28,7 @@ assert.equal(await page.locator('.cs-class-info h2').textContent(),'Owls');asser
 const saved=await page.evaluate(()=>readClassRosters()[0]);assert(saved.logoImage.startsWith('data:image/webp;base64,'));assert(saved.logoImage.length<=48000);assert.deepEqual(saved.students,['Alice','Ben']);assert.equal(saved.starChart.studentStars['student:alice'],12);
 await page.getByRole('button',{name:'View whole-class PBIS rewards',exact:true}).click();assert(await page.locator('.cs-detail-hero img').isVisible());await page.getByRole('button',{name:'Close Whole-Class Rewards',exact:true}).click();
 await page.screenshot({path:process.env.TEMP+'/tt-class-header-desktop.png'});
-await page.setViewportSize({width:390,height:844});assert(await page.locator('.cs-content').evaluate(e=>e.scrollWidth<=e.clientWidth));assert(await page.locator('.cs-class-header').evaluate(e=>e.scrollWidth<=e.clientWidth));await page.screenshot({path:process.env.TEMP+'/tt-class-header-mobile.png'});
+await page.setViewportSize({width:390,height:844});assert(await page.locator('#profile-classes-panel .cs-content').evaluate(e=>e.scrollWidth<=e.clientWidth));assert(await page.locator('.cs-class-header').evaluate(e=>e.scrollWidth<=e.clientWidth));await page.screenshot({path:process.env.TEMP+'/tt-class-header-mobile.png'});
 await page.getByRole('button',{name:'All Classes',exact:true}).click();assert(await page.getByRole('button',{name:'Open Owls',exact:true}).locator('img').isVisible());
 await page.reload();await page.waitForFunction(()=>window.TeacherTilesPresentations);await page.evaluate(()=>{document.querySelector('#teachertiles-intro')?.remove();document.documentElement.classList.remove('sandbox-access-locked');document.querySelector('#profile-classes-button').click();});
 assert.equal(await page.evaluate(()=>readClassRosters()[0].logoImage),saved.logoImage);

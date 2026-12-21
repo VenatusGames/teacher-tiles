@@ -3,6 +3,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=process.cwd();
 (async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{const page=await browser.newPage({viewport:{width:1500,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.pathname.endsWith('firebase-auth.js'))return r.fulfill({body:'',contentType:'text/javascript'});if(u.pathname.includes('board-gate'))return r.abort();if(u.pathname.endsWith('/shopManagement'))return r.fulfill({json:{revision:0,products:{},bundles:{},sales:{},banners:{hidden:[],removed:[],custom:[]},serverTime:Date.now()}});if(u.hostname!=='tiles.test')return r.abort();let local=decodeURIComponent(u.pathname.replace(/^\/dev/,'')||'/');if(local==='/board.html')local='/index.html';const f=path.join(root,local);return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.fulfill({status:404,body:''});});
+// This scenario creates multiple classes and reloads Class View.
+await page.addInitScript(()=>{window.TeacherTilesAccount={state:{subscriptionActive:true}}});
 await page.goto('https://tiles.test/dev/board.html');await page.waitForFunction(()=>window.TeacherTilesPresentations);await page.evaluate(()=>{document.querySelector('#teachertiles-intro')?.remove();document.documentElement.classList.remove('sandbox-access-locked');window.TeacherTilesAuth={user:null,call:async()=>({})};window.TeacherTilesSandbox={subscriptionEnabled:true};});
 
 
@@ -63,7 +65,7 @@ await page.getByRole('button',{name:'Class Settings',exact:true}).click();await 
 
 const stored=await page.evaluate(()=>readClassRosters().find(c=>c.id==='old-class'));assert.equal(stored.starChart.studentStars['student:alicia'],12);assert.equal(stored.punchcards.studentProgress['student:alicia'],4);assert.equal(stored.racer.positions['student:alicia'],56);assert.equal(stored.eggHatching.studentPoints['student:alicia'],7);assert.equal(stored.flowerPots.studentPoints['student:alicia'],5);assert.equal(stored.pbisStats.raceWins,false);assert(stored.studentProfiles['student:charlie'].image.startsWith('data:image/webp;'));
 await page.evaluate(()=>writeClassStarChart('old-class',{...readClassRosters()[0].starChart,wholeClassStars:10}));assert.equal(await page.evaluate(()=>readClassRosters()[0].studentProfiles['student:charlie'].image.length),stored.studentProfiles['student:charlie'].image.length);
-await page.setViewportSize({width:390,height:844});assert(await page.locator('.cs-tool').evaluate(e=>e.scrollWidth<=innerWidth));assert(await page.locator('.cs-content').evaluate(e=>e.scrollWidth<=e.clientWidth));
+await page.setViewportSize({width:390,height:844});assert(await page.locator('.cs-tool').evaluate(e=>e.scrollWidth<=innerWidth));assert(await page.locator('#profile-classes-panel .cs-content').evaluate(e=>e.scrollWidth<=e.clientWidth));
 await page.getByRole('button',{name:'Class Settings',exact:true}).click();await page.getByRole('button',{name:'Close Class Settings',exact:true}).click();
 await page.getByRole('button',{name:"Open Alicia's student profile",exact:true}).click();
 await page.getByRole('button',{name:'PBIS View rewards',exact:true}).click();
@@ -113,7 +115,7 @@ assert.equal(await page.locator('.cs-class-pbis').innerText(),'PBIS');
 // Dismiss edit mode on outside input and after inactivity; normal clicks resume.
 await page.getByRole('button',{name:'Edit students',exact:true}).click();
 assert.equal(await page.locator('.cs-student-entry.is-removable').count(),2);
-await page.locator('.cs-list-heading h1').click();
+await page.locator('#profile-classes-panel .cs-list-heading h1').click();
 assert.equal(await page.locator('.cs-student-entry.is-removable').count(),0);
 await page.getByRole('button',{name:'Edit students',exact:true}).click();
 await page.getByRole('button',{name:"Open Ben's student profile",exact:true}).dispatchEvent('click');
