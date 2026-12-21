@@ -19,10 +19,12 @@ function setupLessonPlannerTile(m){
   };
   const syncPlannerPicker=()=>{
     const planners=getPlanners();
+    const locked=window.TeacherTilesLessonPlanner?.isLocked?.(plannerId);
     const valid=planners.some(planner=>planner.id===plannerId);
-    if(!valid)plannerId=planners[0]?.id||'';
+    if(!locked&&!valid)plannerId=planners[0]?.id||'';
     plannerSelect.replaceChildren();
-    if(!planners.length){const option=new Option('No planners yet','');plannerSelect.append(option);plannerSelect.disabled=true;plannerId=''}
+    if(locked)plannerSelect.add(new Option('Locked planner',plannerId));
+    if(!locked&&!planners.length){const option=new Option('No planners yet','');plannerSelect.append(option);plannerSelect.disabled=true;plannerId=''}
     else{
       plannerSelect.disabled=false;
       planners.forEach(planner=>plannerSelect.add(new Option(String(planner.name||'Untitled Planner'),String(planner.id||''))));
@@ -56,6 +58,11 @@ function setupLessonPlannerTile(m){
     const plannerName=planners.find(planner=>planner.id===plannerId)?.name||'';
     body.replaceChildren();m.dataset.plannerTileView=mode;
     viewButtons.forEach(button=>{const active=button.dataset.lessonPlanTileView===mode;button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active))});
+    if(window.TeacherTilesLessonPlanner?.isLocked?.(plannerId)){
+      title.textContent='Planner Locked';range.textContent='';
+      renderEmpty('Choose your planners in Profile & Tools or upgrade to Premium.');
+      return;
+    }
     if(mode==='day'){
       const key=dateKey(today);const plans=blocks.filter(block=>block.date===key);
       title.textContent='Today’s Plans';range.textContent=`${new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(today)}${plannerName?` · ${plannerName}`:''}`;

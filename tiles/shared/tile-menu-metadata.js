@@ -1,6 +1,5 @@
 import {readTileCatalog,tileKey,readTileBadges,badgeOptions} from './tile-catalog.js?v=20261012-badges';
 import {cachedTileMetadata,fetchTileMetadata} from './tile-metadata-client.js';
-import {watchFeaturedTiles} from '../../boards/featured-access.js?v=20261211-expiry';
 const menu=window.TeacherTilesTileMenu;
 if(menu){
   const catalog=readTileCatalog(document,menu.items),known=new Set(catalog.categories.map(c=>c.id));
@@ -8,10 +7,9 @@ if(menu){
   const defaultDescriptions=new Map(menu.items.map(item=>[item,item.querySelector('small')?.textContent||'']));
   const defaultBadges=new Map(menu.items.map(item=>[item,readTileBadges(item)]));
   const badgeSelector=badgeOptions.map(badge=>`.${badge.className}`).join(',');
-  const catalogUpdated=watchFeaturedTiles();
   function apply(data){
     if(!data || data.revision<revision)return;
-    if(data.revision===revision){catalogUpdated(data);return;}
+    if(data.revision===revision)return;
     let changed=false;
     for(const item of menu.items){
       const metadata=data.tiles[tileKey(item)];
@@ -41,7 +39,6 @@ if(menu){
       const grades=Array.isArray(metadata?.grades)?metadata.grades.join(' '):'';if(item.dataset.gradeLevels!==grades){item.dataset.gradeLevels=grades;changed=true;}
     }
     revision=data.revision;
-    catalogUpdated(data);
     if(changed){
       menu.refresh();
       window.dispatchEvent(new Event('teachertiles:tileaccesschange'));

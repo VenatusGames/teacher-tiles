@@ -10,10 +10,9 @@ function setupClassesStudents(){
   const topActions=el('div','cs-top-actions'),saveStatus=el('span','cs-save-status','Saved on this device');saveStatus.setAttribute('role','status');
   const profileBack=button('Profile',()=>{panel.addEventListener('close',()=>window.TeacherTilesAuth?.openProfile?.(),{once:true});panel.close();},'profile-tool-back','back');profileBack.setAttribute('aria-label','Back to profile');
   const exit=button('Back to Board',()=>panel.close(),'profile-tool-exit');topActions.append(saveStatus,exit);const topBrand=el('div','cs-top-brand');topBrand.append(profileBack,brand);top.append(topBrand,topActions);
-  const basicLimit=1,premiumLimit=15;
+  const basicLimit=TeacherTilesPlanAccess.limits.classes,premiumLimit=15;
   function classLimit(){
-    const state=window.TeacherTilesAccount?.state;
-    return state?.subscriptionActive||state?.subscriptionOverride||state?.districtPremium?premiumLimit:basicLimit;
+    return TeacherTilesPlanAccess.premium()?premiumLimit:basicLimit;
   }
   const capacity=el('div','pres-limit cs-capacity'),used=el('strong'),plan=el('span','pres-plan'),upgrade=el('span','pres-upgrade');
   const crown='<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg>';
@@ -88,7 +87,8 @@ function setupClassesStudents(){
     const rosters=readClassRosters();
     showCapacity(rosters.length);
     // Preserve overflow rosters on downgrade. Search must never change which classes are available.
-    const available=new Set(rosters.slice(0,displayedLimit));
+    const access=TeacherTilesPlanAccess.get('classes',rosters);
+    const available=new Set(rosters.filter(item=>access.allowed(item.id)));
     const c=rosters.find(item=>item.id===activeClass&&available.has(item));
     if(activeClass&&!c){
       for(const dialog of [editor,settings,detail])if(dialog.open)dialog.close();
@@ -131,14 +131,11 @@ function setupClassesStudents(){
       const classes=rosters.filter(c=>c.name.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase()));
       for(const c of classes){
         const card=el('article','cs-class-card'),open=button('',available.has(c)?()=>openClass(c.id):showLimit,'cs-class-open');open.setAttribute('aria-label',`Open ${c.name}`);open.replaceChildren(avatar(c),el('strong','cs-card-name',c.name),el('small','',`${c.students.length} ${c.students.length===1?'student':'students'}`));
-        if(!available.has(c)){
-          open.append(el('small','cs-limit-label',displayedLimit===basicLimit?'Premium Required':'Over Class Limit'));
-          open.setAttribute('aria-label',c.name+' · Class Limit Reached');
-        }
         if(c.gradeLevel)open.append(el('small','cs-class-grade',/^\d+$/.test(c.gradeLevel)?`Grade ${c.gradeLevel}`:c.gradeLevel));
-        const edit=button('',e=>{if(e.detail>0)editor.addEventListener('close',()=>{if(document.activeElement===edit)edit.blur();},{once:true});editClass(c.id);},'cs-card-edit','edit');edit.setAttribute('aria-label',`Edit ${c.name}`);edit.title='Edit Class';card.append(open,edit);grid.append(card);
+        const edit=button('',e=>{if(e.detail>0)editor.addEventListener('close',()=>{if(document.activeElement===edit)edit.blur();},{once:true});editClass(c.id);},'cs-card-edit','edit');edit.setAttribute('aria-label',`Edit ${c.name}`);edit.title='Edit Class';card.append(open,edit);access.decorate(card,c);grid.append(card);
       }
       grid.append(addCard('New Class',()=>editClass()));
+      access.offer(grid);
       if(!classes.length)grid.append(el('p','cs-empty',search.value?'No classes match your search.':'Create your first class to get started.'));
     }
   }
@@ -356,6 +353,7 @@ function setupClassesStudents(){
   editor.addEventListener('close',()=>photoTask++);detail.addEventListener('close',()=>activeStudent=null);
   function refresh(){if(!panel.open)return;const next=window.TeacherTilesClassScope||'local';if(scope!==next){scope=next;activeClass='';endDeletion();for(const d of [editor,settings,detail])if(d.open)d.close();saveStatus.textContent='Saved on this device';}render();if(!editor.open)renderDetail();}
   for(const event of ['teachertiles:classeschange','teachertiles:starchartchange','teachertiles:classmeterchange','teachertiles:collectionchange','teachertiles:punchcardchange','teachertiles:racerchange'])window.addEventListener(event,refresh);
+  window.addEventListener('teachertiles:planchoices',refresh);
   window.addEventListener('teachertiles:accountchange',()=>{if(displayedLimit!==classLimit())refresh();});
   window.addEventListener('teachertiles:classsavestatus',event=>{if(event.detail?.scope!==scope)return;saveStatus.textContent=({saving:'Saving…',saved:'Saved',error:'Saved on this device · sync pending'})[event.detail.status]||'';});
 }

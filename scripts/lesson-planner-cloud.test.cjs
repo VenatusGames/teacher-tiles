@@ -59,7 +59,7 @@ const plannerNames = [
   'normalizePlanner','normalizePlannerState','mergeById','mergePlannerStates'
 ];
 const plannerSandbox = {
-  window: {},
+  window: {TeacherTilesLessonText:{sanitize:html=>html}},
   console,
   Date,
   Math,
@@ -77,6 +77,7 @@ const plannerSandbox = {
   PAID_PLANNER_LIMIT: 10
 };
 vm.createContext(plannerSandbox);
+vm.runInContext(fs.readFileSync('tiles/lesson-planner/calendar-core.js','utf8'),plannerSandbox);
 vm.runInContext(plannerSource.match(/const normalizeCoverColor = [^\n]+/)[0], plannerSandbox);
 vm.runInContext(fs.readFileSync('tiles/lesson-planner/skins.js', 'utf8'), plannerSandbox);
 vm.runInContext(plannerNames.map(name => functionSource(plannerSource, name)).join('\n'), plannerSandbox);
