@@ -47,24 +47,22 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
     await insights.load();
   });
   assert.equal(await page.locator('[data-portal-view=impact]').count(),0);
-  assert(await page.locator('.insight-jumps [aria-controls=portal-revenue]').isEnabled());
-  assert(await page.locator('#portal-revenue').isVisible());
+  const reports=page.locator('#portal-home > [role=tabpanel]:visible');
+  const tabs=page.locator('.insight-tabs');
   await page.emulateMedia({reducedMotion:'reduce'});
-  for(const id of ['portal-impact','developer-insights','portal-impact']){
-    const jump=page.locator('.insight-jumps [aria-controls="'+id+'"]');
-    await jump.click();
-    await page.locator('.insight-jumps [aria-controls="'+id+'"][aria-current=location]').waitFor();
-    assert(await page.evaluate(id=>document.getElementById(id).getBoundingClientRect().top>=document.querySelector('.insight-jumps').getBoundingClientRect().bottom,id));
+  const switcher=page.locator('.workspace-switch');
+  await switcher.click();
+  assert(await page.locator('#portal-destinations').isVisible());
+  await page.keyboard.press('Escape');
+  assert(await page.locator('#portal-destinations').isHidden());
+  await tabs.getByRole('tab',{name:'Users'}).focus();
+  for(const [key,id] of [['ArrowRight','portal-impact'],['End','portal-revenue'],['ArrowRight','developer-insights'],['ArrowLeft','portal-revenue'],['Home','developer-insights']]){
+    await page.keyboard.press(key);
+    assert.equal(await reports.count(),1);
+    assert.equal(await reports.getAttribute('id'),id);
+    assert.equal(await tabs.locator('[aria-selected=true]:focus').getAttribute('aria-controls'),id);
   }
   assert.equal(await page.evaluate(()=>window.insightReads),1);
-  const sidebar=page.locator('#portal-sidebar');
-  const toggle=page.locator('#portal-sidebar-toggle');
-  await toggle.click();
-  assert(await sidebar.isHidden());
-  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
-  assert.equal(await page.evaluate(()=>localStorage.getItem('teacherTilesPortalSidebarCollapsed')),'true');
-  await toggle.click();
-  assert(await sidebar.isVisible());
   const subscriptions=page.locator('.overview-memberships > .overview-segments');
   assert.deepEqual(await subscriptions.locator('button').allTextContents(),['Paid · 15','Trials · 1','Organization Seats · 2']);
   for(const [value,label] of [['trial','Trials'],['org','Organization Seats'],['paid','Paid']]){
@@ -93,6 +91,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'C:/Users/Jack/.cache/co
   await page.locator('[data-control=mode][data-value=daily]').click();
   assert.match(await page.getAttribute('.overview-activity .overview-dot','aria-label'),/Daily Users .*15 /);
   assert.equal(await page.evaluate(()=>window.insightReads),1);
+  await tabs.getByRole('tab',{name:'Impact'}).click();
   const cards=page.locator('.impact-grid strong');
   assert.deepEqual(await cards.allTextContents(),['1.5 hr','10','2','17','80%','17','2.5 / 7','50%','14','2','5']);
   const points=page.locator('[data-count="pbis"]');
