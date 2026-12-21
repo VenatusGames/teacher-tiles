@@ -111,7 +111,8 @@ window.TeacherTilesStickerPacks=Object.freeze([...ADDITIONAL_STICKER_PACKS,
 // Family identities are for browsing. Each color keeps its original placement and ownership key.
 const swatches = new Map();
 for (const [name,glyphs] of Object.entries({
-  Heart:'❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍 🩷 🩵 🩶', Circle:'🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫ ⚪',
+  // Hearts stay separate so each color can be placed and favorited independently.
+  Circle:'🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫ ⚪',
   Square:'🟥 🟧 🟨 🟩 🟦 🟪 🟫 ⬛ ⬜', 'Medium square':'◼️ ◻️', 'Medium-small square':'◾ ◽',
   'Small square':'▪️ ▫️', 'Square button':'🔲 🔳', 'Large diamond':'🔶 🔷', 'Small diamond':'🔸 🔹',
   Apple:'🍎 🍏', 'Closed book':'📕 📗 📘 📙', Flag:'🏴 🏳️', Cat:'🐈 🐈‍⬛', Bird:'🐦 🐦‍⬛',
