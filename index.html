@@ -3259,12 +3259,18 @@
     <h2 class="board-tool-title">Scoreboard</h2>
     <div class="board-tool-stage">
         <div class="score-team">
-          <input aria-label="Team 1 name" maxlength="20" value="Home" placeholder="Home" autocomplete="off">
+          <div class="score-label">
+            <button type="button" class="score-color board-tool-button" aria-label="Change Home color" aria-expanded="false"></button>
+            <input aria-label="Team 1 name" maxlength="20" value="Home" placeholder="Home" autocomplete="off">
+          </div>
           <button type="button" class="score-card" aria-label="Add a point to Home"><span aria-live="polite">00</span></button>
           <button type="button" class="score-minus board-tool-button" aria-label="Remove a point from Home">−1</button>
         </div>
         <div class="score-team">
-          <input aria-label="Team 2 name" maxlength="20" value="Away" placeholder="Away" autocomplete="off">
+          <div class="score-label">
+            <button type="button" class="score-color board-tool-button" aria-label="Change Away color" aria-expanded="false"></button>
+            <input aria-label="Team 2 name" maxlength="20" value="Away" placeholder="Away" autocomplete="off">
+          </div>
           <button type="button" class="score-card" aria-label="Add a point to Away"><span aria-live="polite">00</span></button>
           <button type="button" class="score-minus board-tool-button" aria-label="Remove a point from Away">−1</button>
         </div>
