@@ -192,10 +192,25 @@
   font-size:14px;
   font-weight:650;
 }
-.portal-shell .overview-byline .role-chip {background:var(--workspace-selection);color:var(--portal-blue);border:0;font-size:11px;padding:3px 8px;border-radius:8px}
-.portal-shell .overview-byline strong {color:var(--portal-ink)}
-.portal-shell .overview-masthead .overview-board-link {background:#225fce;color:white;border:1px solid #1956be;box-shadow:0 3px 7px #1956be24}
-.portal-shell .overview-masthead .overview-board-link:hover {background:#194cae}
+/* Blueprint banner belongs to the overview, not the individual reports. */
+#portal-home > .overview-masthead {
+  padding: clamp(18px, 3vw, 32px);
+  border-radius: 18px;
+  color: #fff;
+  background-color: #193c70;
+  background-image: linear-gradient(#ffffff09 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff09 1px, transparent 1px),
+    linear-gradient(115deg, #142e51 12%, #2252a0);
+  background-size: 18px 18px, 18px 18px, cover;
+}
+#portal-home .overview-identity h1 { color: #fff; letter-spacing: -.045em; }
+.portal-shell .overview-byline, .portal-shell .overview-byline strong { color: #d8e8ff; }
+.portal-shell .overview-byline .role-chip { color: white; background: #ffffff17; border-color: #ffffff48; }
+#portal-home > .overview-masthead .overview-board-link { background: #fff; color: #153866; border-color: transparent; }
+#portal-home > .overview-masthead .overview-board-link:hover { background: #e9f1ff; }
+#portal-home > .overview-masthead .overview-refresh { color: white; background: #17396a; border: 1px solid #7192bf; border-radius: 10px; }
+#portal-home > .overview-masthead .overview-refresh:hover { background: #244e85; }
+#portal-home .overview-identity .workspace-title > svg {display:none}
 .portal-shell .overview-refresh {color:var(--portal-ink);background:var(--workspace-paper);box-shadow:var(--portal-shadow)}
 /* Analytics */
 .insight-header {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--portal-line);margin-bottom:20px}
