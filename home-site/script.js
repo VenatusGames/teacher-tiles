@@ -1,6 +1,27 @@
 import {fetchCatalog,getReader,renderIcon} from './catalog-client.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const appRoot=new URL('../',import.meta.url);$$('a[href="/board.html"]').forEach(link=>{link.href=new URL('board.html',appRoot).href});
+// Match the board's click sound and saved audio preferences. The tour and
+// automatic chapter changes never count as user presses.
+const buttonPop=new Audio(new URL('assets/ui/pop.mp3',appRoot).href);
+const volumeFactor=value=>Number.isFinite(value)?Math.max(0,Math.min(100,value))/100:1;
+document.addEventListener('click',event=>{
+  if(!event.isTrusted)return;
+  const control=event.target.closest?.('button,a[href],[role="button"]');
+  if(!control||control.matches(':disabled,[aria-disabled="true"]'))return;
+  let prefs;
+  try{
+    prefs=JSON.parse(localStorage.getItem('teachertiles-app-preferences-v1'));
+    if(prefs?.uiMuted??(localStorage.getItem('teachertiles-ui-sfx-muted')==='true'))return;
+  }catch{} // Storage may be unavailable in private browsing.
+  const volume=.11*volumeFactor(prefs?.masterVolume)*volumeFactor(prefs?.uiVolume);
+  if(!volume)return;
+  const sound=buttonPop.cloneNode();
+  sound.volume=volume;
+  sound.playbackRate=1.35;
+  sound.play().catch(()=>{});
+},true);
+
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');let motionPaused=reduced.matches;
 function syncMotion(){document.body.classList.toggle('motion-paused',motionPaused);$$('[data-motion-toggle]').forEach(button=>{button.disabled=reduced.matches;button.textContent=reduced.matches?'Reduced Motion':motionPaused?'Resume Motion ▷':'Pause Motion Ⅱ';button.setAttribute('aria-pressed',String(motionPaused))});document.body.classList.toggle('js-motion',!motionPaused)}
 syncMotion();$$('[data-motion-toggle]').forEach(button=>button.addEventListener('click',()=>{motionPaused=!motionPaused;syncMotion();document.dispatchEvent(new CustomEvent('home-motion',{detail:{paused:motionPaused}}))}));reduced.addEventListener('change',event=>{motionPaused=event.matches;syncMotion()});
@@ -28,10 +49,10 @@ reduced.addEventListener('change',stopJump);
 function jumpTo(destination,onArrival){
   stopJump();
   const start=scrollY,begin=performance.now();
-  const duration=Math.min(980,530+Math.abs(destination()-start)*.12);
+  const duration=Math.min(820,350+Math.abs(destination()-start)*.09);
   function step(now){
     const t=Math.max(0,Math.min(1,(now-begin)/duration));
-    const eased=(1-Math.cos(Math.PI*t))/2;
+    const eased=t<.5?4*t*t*t:1-4*(1-t)**3;
     // Recalculate as images and demo frames settle.
     window.scrollTo({top:start+(destination()-start)*eased,behavior:'instant'});
     if(t<1){jumpFrame=requestAnimationFrame(step);return;}
@@ -74,7 +95,7 @@ function wheelStep(delta){
   lastWheel=now;
   // A trackpad sends many events, including a long tail after fingers lift.
   // A physical wheel can keep sending full notches without a pause.
-  const freshNotch=!jumpFrame&&Math.abs(delta)>=80&&now-previousStep>540;
+  const freshNotch=Math.abs(delta)>=80&&now-previousStep>540;
   if(continuing&&!freshNotch&&direction===Math.sign(wheelDelta)&&Math.abs(wheelDelta)>=32)return;
   if(!continuing||Math.sign(wheelDelta)!==direction)wheelDelta=0;
   wheelDelta+=delta;

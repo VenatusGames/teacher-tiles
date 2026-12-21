@@ -294,12 +294,18 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     await aligned('#effective-practices');
     await page.keyboard.press('PageUp');
     await aligned('#features');
+    await page.evaluate(()=>document.querySelector('#planning').click());
+    assert.deepEqual(await page.evaluate(()=>window.audioAttempts),[],'Scrolling and automatic clicks stay silent');
     await page.locator('#pbis').click();
+    assert.deepEqual(await page.evaluate(()=>window.audioAttempts.map(src=>new URL(src).pathname)),['/dev/assets/ui/pop.mp3']);
     const star=page.frameLocator('#pbis-preview iframe').locator('[aria-label="Award a star to Avery"]');
     await star.click();
     assert(await star.evaluate(()=>window.audioAttempts.some(url=>url.endsWith('/pop.mp3'))),'Real button presses keep their sound');
     await page.mouse.wheel(0,-120);
     await aligned('#tools');
+    await page.evaluate(()=>localStorage.setItem('teachertiles-app-preferences-v1',JSON.stringify({uiMuted:true})));
+    await page.locator('#open-library').click();
+    assert.equal(await page.evaluate(()=>window.audioAttempts.length),1,'Muted UI stays silent');
     assert.deepEqual(errors,[]);
     console.log('Homepage tour passed on desktop and mobile.');
   }finally{await browser.close()}
