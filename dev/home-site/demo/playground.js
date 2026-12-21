@@ -16,8 +16,8 @@
     TeacherTilesBoard.load(TeacherTilesBoard.blank());
     const css=document.createElement('link');
     css.rel='stylesheet';
-    css.href='home-site/demo/demo.css?v=5';
-    css.onload=css.onerror=()=>import('./demo.js?v=5');
+    css.href='home-site/demo/demo.css?v=6';
+    css.onload=css.onerror=()=>import('./demo.js?v=6');
     document.head.append(css);
     return;
   }

@@ -28,10 +28,10 @@ reduced.addEventListener('change',stopJump);
 function jumpTo(destination,onArrival){
   stopJump();
   const start=scrollY,begin=performance.now();
-  const duration=Math.min(820,350+Math.abs(destination()-start)*.09);
+  const duration=Math.min(980,530+Math.abs(destination()-start)*.12);
   function step(now){
     const t=Math.max(0,Math.min(1,(now-begin)/duration));
-    const eased=t<.5?4*t*t*t:1-4*(1-t)**3;
+    const eased=(1-Math.cos(Math.PI*t))/2;
     // Recalculate as images and demo frames settle.
     window.scrollTo({top:start+(destination()-start)*eased,behavior:'instant'});
     if(t<1){jumpFrame=requestAnimationFrame(step);return;}
@@ -74,7 +74,7 @@ function wheelStep(delta){
   lastWheel=now;
   // A trackpad sends many events, including a long tail after fingers lift.
   // A physical wheel can keep sending full notches without a pause.
-  const freshNotch=Math.abs(delta)>=80&&now-previousStep>540;
+  const freshNotch=!jumpFrame&&Math.abs(delta)>=80&&now-previousStep>540;
   if(continuing&&!freshNotch&&direction===Math.sign(wheelDelta)&&Math.abs(wheelDelta)>=32)return;
   if(!continuing||Math.sign(wheelDelta)!==direction)wheelDelta=0;
   wheelDelta+=delta;

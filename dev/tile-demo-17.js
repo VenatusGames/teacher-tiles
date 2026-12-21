@@ -2154,6 +2154,8 @@ if(document.readyState==='loading'){
 (async function setupTeacherTilesIntro() {
   const intro = document.getElementById('teachertiles-intro');
   if (!intro) return;
+  // The homepage mounts several hidden boards. None should play the startup pop.
+  if (window.TeacherTilesDemo) { intro.remove(); return; }
 
   await window.TeacherTilesSplashReady;
   intro.classList.remove('is-pending');

@@ -68,7 +68,7 @@ function fit(){
      const planner=type==='lessonplannertile';
      tile.style.width=Math.max(planner?430:0,innerWidth-20)+'px';
      if(!['writinglines','progressbar','visualdirections'].includes(type)){
-       tile.style.height=Math.max(planner?600:0,innerHeight-20)+'px';
+       tile.style.height=Math.max(planner?490:0,innerHeight-20)+'px';
      }
    }
    dimensions=[tile.offsetWidth+20,tile.offsetHeight+20];
@@ -77,8 +77,6 @@ function fit(){
  const compact=innerWidth<640&&['morning','lesson','mindfulness','planningboard'].includes(selected);if(compact!==wasCompact){wasCompact=compact;if(compact){let y=40;const width=Math.max(...[...workspace.querySelectorAll('.module')].map(m=>m.offsetWidth))+80;for(const [type] of modes[selected]){const m=workspace.querySelector(`[data-type="${type}"]`);m.style.left=(width-m.offsetWidth)/2+'px';m.style.top=y+'px';y+=m.offsetHeight+40}dimensions=[width,y]}else if(!pbis&&selected!=='planning'){dimensions=layouts[selected];for(const [type,x,y] of modes[selected]){const m=workspace.querySelector(`[data-type="${type}"]`);m.style.left=x+'px';m.style.top=y+'px'}}}const [width,height]=dimensions;if(compact)parent.postMessage({type:'demo-height',height:Math.ceil(height*Math.min(innerWidth/width,1))},'*');boardCamera.scale=actualSize?1:Math.min(innerWidth/width,innerHeight/height,1);boardCamera.x=actualSize?0:(innerWidth-width*boardCamera.scale)/2;boardCamera.y=actualSize?0:(innerHeight-height*boardCamera.scale)/2;applyBoardCamera()}
 fit();window.addEventListener('resize',fit);
 window.addEventListener('message',event=>{if(event.source!==parent)return;if(event.data?.type==='demo-zoom'){actualSize=event.data.actual;fit()}});
-// Allow normal page scrolling through the embedded board; Ctrl+wheel keeps native board zoom.
-document.addEventListener('wheel',event=>{if(event.ctrlKey||event.target.closest('#lesson-planner-panel'))return;const scrollable=event.target.closest('.lessonplanner-list,.visualschedule-items,.lesson-plan-tile__body');if(scrollable&&scrollable.scrollHeight>scrollable.clientHeight)return;event.preventDefault();event.stopImmediatePropagation();parent.postMessage({type:'demo-scroll',delta:event.deltaY},'*')},{capture:true,passive:false});
 // Keep the demo focused on its sample tiles. No app navigation or external links.
 document.addEventListener('contextmenu',event=>{if(!event.target.closest('.module')){event.preventDefault();event.stopImmediatePropagation()}},true);
 document.body.classList.add('demo-ready');parent.postMessage({type:'demo-ready',mode:selected},'*');

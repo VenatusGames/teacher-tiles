@@ -1,4 +1,6 @@
-html,body{background:#f4f6f8!important;overscroll-behavior:none}
+html,body{background:#f4f6f8!important}
+/* Keep taps interactive and let vertical swipes continue onto the homepage. */
+html,body,#workspace,#workspace *{overscroll-behavior-y:auto!important;touch-action:pan-y pinch-zoom!important}
 body{visibility:hidden}body.demo-ready{visibility:visible}
 /* Remove app navigation, while retaining tile popovers and controls created by the native app. */
 body>.demo-chrome{display:none!important}
@@ -30,6 +32,15 @@ body{overflow:clip!important}
   #workspace .lesson-plan-tile__header{grid-template-columns:44px minmax(0,1fr) auto;gap:6px}
   #workspace .lesson-plan-tile__header .lesson-plan-tile__edit{grid-column:auto}
   #workspace .lesson-plan-tile__block>p{font-size:17px}
+}
+
+/* A short preview needs the available space for the lesson content. */
+@media(max-height:550px){
+  #workspace .lesson-plan-tile { padding-block:18px; gap:7px }
+  #workspace .lesson-plan-tile__header { min-height:52px; padding-bottom:5px }
+  #workspace .lesson-plan-tile__body { gap:6px; padding-block:0 }
+  #workspace .lesson-plan-tile__block { padding-block:7px }
+  #workspace .lesson-plan-tile__block>p { font-size:16px; line-height:1.25; margin-top:3px }
 }
 
 /* Keep small print legible when a phone is narrower than the tile's minimum. */
