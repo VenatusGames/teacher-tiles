@@ -661,9 +661,19 @@ body>.profile-organizations-panel{padding:0;background:var(--surface-solid,#fff)
 .module > .plan-tile-shield {
   cursor:grab; touch-action:none; pointer-events:auto; background:#e1ebfc85; backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px); container-type:size;
 }
-.module > .plan-tile-shield > .plan-tile-action { border:0; cursor:pointer; font-size:clamp(9px,16cqmin,14px); padding:clamp(2px,6cqmin,9px) clamp(5px,10cqmin,18px) }
+.module > .plan-tile-shield > svg {
+  width:clamp(26px,29cqmin,116px); height:auto; aspect-ratio:1; flex:none;
+  max-width:40%; max-height:38%; pointer-events:none;
+}
+.module > .plan-tile-shield > .plan-tile-action {
+  border:0; cursor:pointer; line-height:1.18; font-weight:700; white-space:nowrap;
+  font-size:clamp(10px,min(11cqw,13cqh),32px);
+  padding:clamp(3px,5cqh,17px) clamp(6px,10cqw,40px);
+  box-shadow:0 4px 0 #1448aa,0 7px 16px #0d409338;
+  margin:clamp(0px,2cqh,10px) 0 4px;
+}
+.module > .plan-tile-shield > .plan-tile-action:active { transform:translateY(2px); box-shadow:0 2px 0 #1448aa }
 .module:has(> .plan-tile-shield) > .module-delete { z-index:10001!important }
-.module > .plan-tile-shield svg { pointer-events:none }
 .module:has(> .plan-tile-shield) > :is(.resize-handle,.module-pin,.module-fullscreen,.module-tab-add,.module-drag-handle) { visibility:hidden!important }
 
 .cs-tool,.cs-modal{box-sizing:border-box;color:var(--text,#243047);font-family:var(--site-font-family,Inter,sans-serif);background:var(--surface-solid,#fff);border:1px solid var(--border,#dce2eb)}

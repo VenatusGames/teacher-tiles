@@ -13627,6 +13627,7 @@ function detachHistoryElements(elements){
 
 function reactivateHistoryTile(el){
   if(el._planLocked){window.TeacherTilesTabs?.render(el);return}
+  if(el._planSnapshot)restoreUnlockedTile(el);
   el._reactivate?.();
   window.TeacherTilesBoardSessions?.historyRestore?.(el);
 }
@@ -16550,7 +16551,7 @@ function createModule(type,x,y,{record=true,boardState=null,tileSkin=''}={}){
   m._defaultTileSize={width:m.offsetWidth,height:m.offsetHeight};
   if(boardState)applyBoardPostSetupState(m,boardState);
   if(!window.ClassConnectPolicy&&menuTilesByType.has(type)){
-    TeacherTilesHalloween.guard(m,'Premium',()=>hasBoardTileAccess(type),()=>requestBoardTileAccess(type));
+    TeacherTilesHalloween.guard(m,'Premium',()=>hasBoardTileAccess(type),()=>requestBoardTileAccess(type),boardState);
   }
   delete m._isBoardRestore;
   if(record)recordHistory({type:'add',elements:[m]});
@@ -19313,7 +19314,50 @@ function applyBoardPostSetupState(m,state){
   if(m.dataset.type==='christmastimer'){TeacherTilesChristmasTimer.render(m);m._afterModuleResize?.();}
 }
 
+// Deactivation can stop timers, close editors or reset a tile's working state.
+// Save the original content while tracking placement separately during the lock.
+function rememberLockedTile(m,original){
+  const saved=structuredClone(original||serializeBoardModule(m));
+  if(!saved)return;
+  if(saved.timer?.running){
+    saved.timer.running=false;
+    saved.timer.endAt=0;
+    if(saved.classes)saved.classes=saved.classes.filter(name=>name!=='is-running');
+  }
+  m._planSnapshot=saved;
+}
+
+function lockedTileSnapshot(m){
+  const saved=structuredClone(m._planSnapshot);
+  saved.id=ensureBoardObjectId(m);
+  saved.transform=captureModuleTransform(m);
+  saved.zIndex=Number(m.style.zIndex)||0;
+  saved.dataset??={};
+  for(const key of ['snapGroup','pinScreenX','pinScreenY','pinBaseScale']){
+    if(m.dataset[key]===undefined)delete saved.dataset[key];
+    else saved.dataset[key]=m.dataset[key];
+  }
+  return window.TeacherTilesTabs?.capture(m,saved)||saved;
+}
+
+function restoreUnlockedTile(m){
+  if(!m._planSnapshot)return;
+  const saved=lockedTileSnapshot(m);
+  delete m._planSnapshot;
+  // Leave unchanged editors and media in place. Only reapply values that
+  // drifted during deactivation or while a cached board was loading.
+  withBoardChangesSuspended(()=>{
+    const changed=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
+    restoreBoardDataset(m,saved.dataset);
+    if(saved.fields&&changed(saved.fields,captureBoardFields(m)))restoreBoardFields(m,saved.fields,{dispatch:true});
+    if(saved.editables&&changed(saved.editables,captureBoardEditables(m)))restoreBoardEditables(m,saved.editables,{dispatch:true});
+    if(saved.special&&m._boardSetState&&changed(saved.special,m._boardGetState?.()))m._boardSetState(saved.special);
+    if(saved.timer&&m._boardTimerSetState)m._boardTimerSetState(saved.timer);
+  });
+}
+
 function serializeBoardModule(m){
+  if(m._planSnapshot)return lockedTileSnapshot(m);
   const type=m.dataset.type||'';
   if(!type||!boardTypeAvailable(type))return null;
   const id=ensureBoardObjectId(m);
