@@ -9,7 +9,7 @@ import {createTileManagementPanel} from './tile-management.js?v=20261211-feature
 import {adminBoardPreview} from './board-preview.js?v=20261026-ruler-skins';
 import {createBugReports} from './bug-reports.js?v=20260930-title-case';
 import {createTemplateLibrary} from '../templates/ui.js?v=20261103-news-captions';
-import {createInsights} from './insights.js?v=20261219-navigation';
+import {createInsights} from './insights.js?v=20261221-workspace';
 import {firebaseConfig} from '../firebase-config.js';
 import {verifyAccess,accessError} from './access-client.js';
 import {createUsersPanel} from './users.js?v=20261122-patch-names';
@@ -32,6 +32,53 @@ const communityEvents=createCommunityPanel((name,data)=>call(name,data),'events'
 const announcements=createAnnouncementsPanel((name,data)=>call(name,data));home.parentElement.append(announcements.element);
 const news=createNewsPanel((name,data)=>call(name,data));home.parentElement.append(news.element);
 const organizations=createOrganizationsPanel((name,data)=>call(name,data)),districts=createOrganizationsPanel((name,data)=>call(name,data),{districtOnly:true});home.parentElement.append(organizations.element,districts.element);
+// Reuse the workspace switcher's artwork and labels for each page header.
+const workspaces = {
+  overview: home, users: usersPanel.element, templates: templatesElement,
+  bugs: bugs.element, codes: codes.element, tiles: tileManagement.element,
+  products: productManagement.element, splashes: splashScreens.element,
+  events: communityEvents.element, polls: communityPolls.element, announcements: announcements.element,
+  news: news.element, organizations: organizations.element, districts: districts.element
+};
+for (const link of document.querySelectorAll('#portal-destinations [data-portal-view]')) {
+  const page = workspaces[link.dataset.portalView];
+  const heading = page?.querySelector('h1, h2');
+  const icon = link.querySelector('svg');
+  if (!heading || !icon) continue;
+
+  page.dataset.workspace = link.dataset.portalView;
+  const title = document.createElement('div');
+  title.className = 'workspace-title';
+  const label = document.createElement('div');
+  label.className = 'workspace-label';
+  const eyebrow = heading.parentElement.querySelector(':scope > .eyebrow');
+  heading.before(title);
+  title.append(icon.cloneNode(true), label);
+  const artwork = icon.cloneNode(true);
+  artwork.setAttribute('stroke', '#5280c5');
+  const svg = new XMLSerializer().serializeToString(artwork);
+  page.style.setProperty('--workspace-icon', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+  if (page !== home) {
+    const group = eyebrow || document.createElement('p');
+    group.className = 'eyebrow';
+    group.textContent = link.closest('section').querySelector('h2').textContent;
+    label.append(group);
+  }
+  label.append(heading);
+  if (page === home) label.append(page.querySelector('.overview-byline'));
+  else if (title.nextElementSibling?.matches('p') && title.parentElement !== page) {
+    label.append(title.nextElementSibling);
+  }
+  const header = title.parentElement === page ? title : page.firstElementChild;
+  header.classList.add('workspace-heading');
+  for (const button of page.querySelectorAll('.workspace-heading button, .users-search button, #codes-refresh')) {
+    if (button.textContent.trim() === 'Refresh') {
+      button.prepend(document.querySelector('#insights-refresh svg').cloneNode(true));
+      button.classList.add('workspace-refresh');
+    }
+  }
+}
+
 let view="overview";
 function navigate(next){view=next;news.element.hidden=next!=='news';if(next==='news')news.load();organizations.element.hidden=next!=='organizations';districts.element.hidden=next!=='districts';if(next==='organizations')organizations.load();if(next==='districts')districts.load();announcements.element.hidden=next!=='announcements';if(next==='announcements')announcements.load();communityEvents.element.hidden=next!=='events';communityPolls.element.hidden=next!=='polls';if(next==='events')communityEvents.load();if(next==='polls')communityPolls.load();splashScreens.element.hidden=next!=='splashes';if(next==='splashes')splashScreens.load();document.getElementById('portal-current-view').textContent=({organizations:'Organizations',districts:'Districts',overview:'Overview',users:'Users',templates:'Board Templates',codes:'TT Codes',bugs:'Tickets',tiles:'Tile Management',products:'Product Management',splashes:'Splash Screens',events:'Events',polls:'Polls',announcements:'Announcements',news:'News'})[next]||'Overview';productManagement.element.hidden=next!=='products';if(next==='products')productManagement.load(true);tileManagement.element.hidden=next!=='tiles';if(next==='tiles')tileManagement.load();bugs.element.hidden=next!=='bugs';if(next==='bugs')bugs.load();templatesElement.hidden=next!=="templates";if(next==="templates")templates.load();codes.element.hidden=next!=="codes";if(next==="codes")codes.load();home.hidden=next!=="overview";usersPanel.element.hidden=next!=="users";document.querySelectorAll("[data-portal-view]").forEach(link=>{link.classList.toggle("selected",link.dataset.portalView===next);if(link.dataset.portalView===next)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current")});if(next==="users")usersPanel.load();}
 document.querySelectorAll("[data-portal-view]").forEach(link=>link.onclick=event=>{event.preventDefault();if(authorized)navigate(link.dataset.portalView)});

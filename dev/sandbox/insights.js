@@ -36,61 +36,49 @@ function controls(label, options, key, selection) {
   return group;
 }
 
-function setupOverviewJumps(revenue) {
-  const nav = document.querySelector('.insight-jumps');
-  if (!nav) return;
-  const links = nav.querySelectorAll('[aria-controls]');
-  const impact = document.getElementById('portal-impact');
-  const users = document.getElementById('developer-insights');
-  const earnings = document.getElementById('portal-revenue');
-  let requested=false;
-  function showReport(){
-    if(!earnings||earnings.hidden||requested)return;
-    requested=true;
-    void revenue.load();
-  }
-  const observer=new IntersectionObserver(entries=>{
-    if(entries.some(entry=>entry.isIntersecting))showReport();
-  });
-  function sync() {
-    if (!nav.getClientRects().length) return;
-    const nearEnd = Math.ceil(window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight;
-    const line=nav.getBoundingClientRect().bottom+50;
-    const atEnd=window.scrollY>0&&nearEnd;
-    const inRevenue=earnings&&!earnings.hidden&&(atEnd||earnings.getBoundingClientRect().top<=line);
-    const active=inRevenue?earnings.id:impact.getBoundingClientRect().top<=line||atEnd?impact.id:users.id;
-    for (const link of links) {
-      if (link.getAttribute('aria-controls') === active) link.setAttribute('aria-current','location');
-      else link.removeAttribute('aria-current');
+function setupOverviewTabs(revenue) {
+  const tabs = [...document.querySelectorAll('.insight-tabs [role="tab"]')];
+  if (!tabs.length) return;
+  let requested = false;
+
+  function selectTab(selected) {
+    for (const tab of tabs) {
+      const active = tab === selected;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+    }
+    if (selected.getAttribute('aria-controls') === 'portal-revenue' && !requested) {
+      requested = true;
+      void revenue.load();
     }
   }
-  for (const link of links) link.addEventListener('click', () => {
-    const section = document.getElementById(link.getAttribute('aria-controls'));
-    if(section===earnings)showReport();
-    section.focus({preventScroll:true});
-    section.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectTab(tab));
+    tab.addEventListener('keydown', event => {
+      const next = {
+        ArrowRight: (index + 1) % tabs.length,
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      selectTab(tabs[next]);
+      tabs[next].focus();
+    });
   });
-  window.addEventListener('scroll',sync,{passive:true});
-  window.addEventListener('resize',sync);
-  new ResizeObserver(sync).observe(nav);
-  return {
-    start(){
-      if(!earnings)return;
-      earnings.hidden=false;
-      observer.observe(earnings);
-      sync();
-    },
-    reset(){
-      observer.disconnect();
-      requested=false;
-      sync();
-    }
-  };
+
+  return {reset() {
+    requested = false;
+    selectTab(tabs[0]);
+  }};
 }
 
 export function createInsights(call) {
   const revenue=createRevenue(document.getElementById('portal-revenue'),call);
-  const jumps=setupOverviewJumps(revenue);
+  const tabs=setupOverviewTabs(revenue);
   const root = document.getElementById('developer-insights');
   root.innerHTML = `
     <div class="overview-heading">
@@ -133,6 +121,7 @@ export function createInsights(call) {
     button.onclick = () => document.querySelector(`#portal-destinations [data-portal-view="${button.dataset.destination}"]`)?.click();
   }
   const status = root.querySelector('#insights-status');
+  document.querySelector('.insight-header')?.append(status.parentElement);
   const refresh = document.getElementById('insights-refresh');
   const rankings = createRankings(root.querySelector('.overview-rankings'),async sort => {
     const {data} = await call('getDeveloperInsights',{view:'topActiveUsers',sort});
@@ -261,7 +250,6 @@ export function createInsights(call) {
   async function load(force=false) {
     if (busy || (snapshot && !force)) return;
     busy = true;
-    jumps?.start();
     refresh.disabled = true;updateImpact(snapshot,true);
     root.setAttribute('aria-busy','true');
     status.textContent = 'Refreshing snapshot…';
@@ -303,7 +291,7 @@ export function createInsights(call) {
   refresh.onclick = () => load(true);
   render();
   return {load,reset(){
-    revenue?.reset();jumps?.reset();
+    revenue?.reset();tabs?.reset();
     for (const period of Object.values(periods))period.reset();
     dateCache.clear();
     generation++; snapshot=null; updateImpact(null,false); busy=false; failed=false; state={...defaults}; refresh.disabled=false;
