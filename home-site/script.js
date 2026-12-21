@@ -8,43 +8,104 @@ const revealObserver=new IntersectionObserver(entries=>{for(const entry of entri
 const highlightObserver=new IntersectionObserver(entries=>{for(const entry of entries)entry.target.classList.toggle('highlight-visible',entry.isIntersecting)},{threshold:.7,rootMargin:'0px 0px -45px 0px'});$$('.marker').forEach(el=>highlightObserver.observe(el));
 function updateHeader(){document.body.classList.toggle('scrolled',scrollY>45)}updateHeader();addEventListener('scroll',updateHeader,{passive:true});
 $('.menu-toggle').addEventListener('click',()=>{const open=$('#navigation').classList.toggle('is-open');$('.menu-toggle').setAttribute('aria-expanded',String(open))});$$('#navigation a').forEach(a=>a.addEventListener('click',()=>{$('#navigation').classList.remove('is-open');$('.menu-toggle').setAttribute('aria-expanded','false')}));
-// Keep long section jumps brief and land below the sticky navigation.
-let jumpFrame=0;
+// Anchor links, wheel gestures and Page Up/Down share one animation. Only an
+// explicit link should move focus or write a new history entry.
+const touchNavigation=matchMedia('(pointer: coarse)');
+const sections=$$('main > section, .site-footer');
+const headerSpace=()=>parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0;
+let jumpFrame=0,wheelDelta=0,lastWheel=0,previousStep=0;
 function stopJump(){
   cancelAnimationFrame(jumpFrame);
-  jumpFrame=0;
+  jumpFrame=wheelDelta=0;
 }
-for(const type of ['wheel','touchstart','pointerdown','keydown','popstate','home-motion']){
+for(const type of ['touchstart','pointerdown','keydown','popstate','home-motion']){
   addEventListener(type,stopJump,{passive:true,capture:true});
 }
 reduced.addEventListener('change',stopJump);
+function jumpTo(destination,onArrival){
+  stopJump();
+  const start=scrollY,begin=performance.now();
+  const duration=Math.min(820,350+Math.abs(destination()-start)*.09);
+  function step(now){
+    const t=Math.max(0,Math.min(1,(now-begin)/duration));
+    const eased=t<.5?4*t*t*t:1-4*(1-t)**3;
+    // Recalculate as images and demo frames settle.
+    window.scrollTo({top:start+(destination()-start)*eased,behavior:'instant'});
+    if(t<1){jumpFrame=requestAnimationFrame(step);return;}
+    jumpFrame=0;
+    onArrival?.();
+  }
+  jumpFrame=requestAnimationFrame(step);
+}
 document.addEventListener('click',event=>{
   const link=event.target.closest('a[href^="#"]');
   if(!link||!link.hash||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
   const target=document.getElementById(link.hash.slice(1));
-  if(!target||motionPaused||link.classList.contains('skip-link'))return;
+  if(!target||motionPaused||touchNavigation.matches||link.classList.contains('skip-link'))return;
   event.preventDefault();
-  stopJump();
   if(location.hash!==link.hash)history.pushState(null,'',link.hash);
-  const start=scrollY,begin=performance.now();
-  const offset=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0;
-  const margin=parseFloat(getComputedStyle(target).scrollMarginTop)||0;
-  const duration=Math.min(820,350+Math.abs(target.getBoundingClientRect().top-offset-margin)*.09);
-  function step(now){
-    const t=Math.max(0,Math.min(1,(now-begin)/duration));
-    const eased=t<.5?4*t*t*t:1-4*(1-t)**3;
-    // Demo frames and images can finish loading during the jump.
-    const end=link.hash==='#top'?0:scrollY+target.getBoundingClientRect().top-offset-margin;
-    window.scrollTo({top:start+(end-start)*eased,behavior:'instant'});
-    if(t<1){jumpFrame=requestAnimationFrame(step);return;}
-    jumpFrame=0;
+  const offset=headerSpace()+(parseFloat(getComputedStyle(target).scrollMarginTop)||0);
+  jumpTo(()=>link.hash==='#top'?0:scrollY+target.getBoundingClientRect().top-offset,()=>{
     if(!target.hasAttribute('tabindex')){
       target.tabIndex=-1;
       target.addEventListener('blur',()=>target.removeAttribute('tabindex'),{once:true});
     }
     target.focus({preventScroll:true});
+  });
+});
+
+function stepSection(direction){
+  const offset=headerSpace(),stride=Math.max(100,(innerHeight-offset)*.85);
+  const stops=[];
+  for(const section of sections){
+    if(!section.offsetHeight)continue;
+    const start=()=>section.id==='top'?0:section.offsetTop-offset;
+    stops.push(start);
+    // Longer sections need overlapping stops so the tour controls and the
+    // bottom of the contact form remain reachable even at high browser zoom.
+    const padding=parseFloat(getComputedStyle(section).paddingBottom);
+    const overflow=()=>section.offsetTop+section.offsetHeight-padding+12-innerHeight-start();
+    if(overflow()>24){
+      const steps=Math.ceil(overflow()/stride);
+      for(let i=1;i<=steps;i++)stops.push(()=>start()+overflow()*i/steps);
+    }
   }
-  jumpFrame=requestAnimationFrame(step);
+  const limit=()=>document.documentElement.scrollHeight-innerHeight;
+  stops.push(limit);
+  const next=(direction>0?stops:stops.reverse()).find(stop=>direction*(Math.min(limit(),stop())-scrollY)>3);
+  if(next)jumpTo(next);
+  else stopJump();
+}
+
+function wheelStep(delta){
+  const now=performance.now(),direction=Math.sign(delta);
+  const continuing=now-lastWheel<165;
+  lastWheel=now;
+  // A trackpad sends many events, including a long tail after fingers lift.
+  // A physical wheel can keep sending full notches without a pause.
+  const freshNotch=Math.abs(delta)>=80&&now-previousStep>540;
+  if(continuing&&!freshNotch&&direction===Math.sign(wheelDelta)&&Math.abs(wheelDelta)>=32)return;
+  if(!continuing||Math.sign(wheelDelta)!==direction)wheelDelta=0;
+  wheelDelta+=delta;
+  if(Math.abs(wheelDelta)<32)return;
+  stepSection(direction);
+  previousStep=now;
+  wheelDelta=direction*32;
+}
+function useSectionSteps(){
+  return !motionPaused&&!touchNavigation.matches&&!$('dialog[open]')&&!$('#navigation.is-open');
+}
+addEventListener('wheel',event=>{
+  if(!event.cancelable||!useSectionSteps()||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||
+    Math.abs(event.deltaY)<=Math.abs(event.deltaX)||event.target.closest?.('textarea,select,[contenteditable]'))return;
+  event.preventDefault();
+  wheelStep(event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1));
+},{passive:false});
+addEventListener('keydown',event=>{
+  if(!['PageDown','PageUp'].includes(event.key)||!useSectionSteps()||event.defaultPrevented||
+    event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.target.closest?.('input,textarea,select,[contenteditable]'))return;
+  event.preventDefault();
+  stepSection(event.key==='PageDown'?1:-1);
 });
 const scene=$('.hero-scene');scene.addEventListener('pointermove',event=>{if(motionPaused||event.pointerType==='touch')return;const box=scene.getBoundingClientRect();scene.style.setProperty('--mouse-x',`${((event.clientX-box.left)/box.width-.5)*14}px`);scene.style.setProperty('--mouse-y',`${((event.clientY-box.top)/box.height-.5)*12}px`)});scene.addEventListener('pointerleave',()=>{scene.style.setProperty('--mouse-x','0px');scene.style.setProperty('--mouse-y','0px')});
 function showDialog(dialog){dialog.showModal();document.documentElement.style.overflow='hidden'}
@@ -163,8 +224,9 @@ addEventListener('message',event=>{
   if(data?.type==='demo-height'&&Number.isFinite(data.height)){
     root.style.height=Math.min(2100,Math.max(300,data.height))+'px';
   }
-  if(data?.type==='demo-scroll'&&Number.isFinite(data.delta)&&!$('dialog[open]')){
-    window.scrollBy({top:Math.max(-1000,Math.min(1000,data.delta)),behavior:'instant'});
+  if(data?.type==='demo-scroll'&&data.delta&&Number.isFinite(data.delta)&&!$('dialog[open]')){
+    if(useSectionSteps())wheelStep(data.delta);
+    else window.scrollBy({top:Math.max(-1000,Math.min(1000,data.delta)),behavior:'instant'});
   }
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden){demoRoots.forEach(unmountLater)}else demoRoots.filter(root=>root.dataset.visible==='true').forEach(root=>{clearTimeout(timers.get(root));mountDemo(root)})});

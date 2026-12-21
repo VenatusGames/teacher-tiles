@@ -217,6 +217,44 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
       await page.locator('.site-header .brand').click();
       await page.waitForFunction(()=>scrollY===0);
     }
+    // Scroll past the hero, read the rest of the tall tour and move back up.
+    await page.setViewportSize({width:1366,height:768});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    await page.mouse.move(12,420);
+    const aligned=selector=>page.waitForFunction(s=>Math.abs(document.querySelector(s).getBoundingClientRect().top-110)<2,selector);
+    const tourBottom=()=>page.waitForFunction(()=>{
+      const tour=document.querySelector('.tour');
+      const end=tour.getBoundingClientRect().bottom-parseFloat(getComputedStyle(tour).paddingBottom);
+      return Math.abs(end+12-innerHeight)<2;
+    });
+    await page.mouse.wheel(0,120);
+    await aligned('.tour');
+    await page.keyboard.press('PageDown');
+    await tourBottom();
+    assert(await page.locator('.demo-launch').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+    await page.keyboard.press('PageDown');
+    await aligned('#testimonials');
+    await page.mouse.wheel(0,-120);
+    await tourBottom();
+    await page.keyboard.press('PageUp');
+    await aligned('.tour');
+    await page.mouse.wheel(0,-120);
+    await page.waitForFunction(()=>scrollY===0);
+    // A burst of small trackpad deltas is one step, not several chapters.
+    await page.evaluate(()=>{
+      for(const deltaY of [4,8,12,18,30,22,13,9,3]){
+        window.dispatchEvent(new WheelEvent('wheel',{deltaY,cancelable:true}));
+      }
+    });
+    await aligned('.tour');
+    await page.waitForTimeout(180);
+    const wheelCaptured=()=>page.evaluate(()=>!document.body.dispatchEvent(new WheelEvent('wheel',{deltaY:120,cancelable:true,bubbles:true})));
+    await page.locator('#open-library').evaluate(node=>node.click());
+    assert.equal(await wheelCaptured(),false,'The tile library keeps its own scroll');
+    await page.keyboard.press('Escape');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForFunction(()=>document.body.classList.contains('motion-paused'));
+    assert.equal(await wheelCaptured(),false,'Reduced motion uses native scrolling');
     assert.deepEqual(errors,[]);
     console.log('Homepage tour passed on desktop and mobile.');
   }finally{await browser.close()}
