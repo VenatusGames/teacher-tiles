@@ -122,7 +122,7 @@ const compoundForms = new Map(Object.entries({
   '🫱‍🫲':'🤝','👩‍🤝‍👩':'👭','👨‍🤝‍👨':'👬','👩‍🤝‍👨':'👫',
   '🧑‍❤️‍🧑':'💑','🧑‍❤️‍💋‍🧑':'💏'
 }).map(([a,b])=>[a.replaceAll('\uFE0F',''),b]));
-function familyKey(item,pack) {
+function familyKey(item) {
   if(item.emoji){
     let glyph=item.emoji.replace(/[\u{1F3FB}-\u{1F3FF}\uFE0F]/gu,'');
     glyph=compoundForms.get(glyph)||glyph;
@@ -132,15 +132,12 @@ function familyKey(item,pack) {
     if(glyph==='👱‍♂')glyph='👨';
     return swatches.get(glyph)||glyph;
   }
-  if(pack==='christmas-lights')return 'Christmas bulb';
-  if(pack==='quiet-critters'||pack==='presents')return pack+'/'+item.name.split(' ').slice(1).join(' ');
-  if(pack==='thankful-turkeys'&&/^(Classic|Golden) Turkey$/.test(item.name))return 'Classic turkey';
   return item.src;
 }
 function groupPack(pack){
   const families=new Map();
   for(const item of pack.items){
-    const family=familyKey(item,pack.id);
+    const family=familyKey(item);
     if(!families.has(family))families.set(family,[]);
     families.get(family).push(item);
   }

@@ -569,7 +569,7 @@ function cloneBoardClipboardValue(value){
 
 function selectedBoardModules(){
   return [...workspace.querySelectorAll('.module')]
-    .filter(module=>selectedModules.has(module))
+    .filter(module=>selectedModules.has(module)&&!module._planLocked)
     .sort((a,b)=>(Number(a.style.zIndex)||0)-(Number(b.style.zIndex)||0));
 }
 

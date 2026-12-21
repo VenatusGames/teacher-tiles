@@ -13626,6 +13626,7 @@ function detachHistoryElements(elements){
 }
 
 function reactivateHistoryTile(el){
+  if(el._planLocked){window.TeacherTilesTabs?.render(el);return}
   el._reactivate?.();
   window.TeacherTilesBoardSessions?.historyRestore?.(el);
 }
@@ -15756,7 +15757,7 @@ function cloneBoardClipboardValue(value){
 
 function selectedBoardModules(){
   return [...workspace.querySelectorAll('.module')]
-    .filter(module=>selectedModules.has(module))
+    .filter(module=>selectedModules.has(module)&&!module._planLocked)
     .sort((a,b)=>(Number(a.style.zIndex)||0)-(Number(b.style.zIndex)||0));
 }
 
@@ -16232,7 +16233,7 @@ function tileSkinSupportsType(skin,type){return Boolean(skin&&(skin.tileType===t
 
 function tileSkinById(id){return TILE_SKIN_CATALOG.find(skin=>skin.id===id)||null}
 
-function hasCosmeticSubscription(){const state=window.TeacherTilesAccount?.state;return Boolean(state?.subscriptionActive||state?.subscriptionOverride)}
+function hasCosmeticSubscription(){const state=window.TeacherTilesAccount?.state;return Boolean(state?.subscriptionActive||state?.subscriptionOverride||state?.districtPremium)}
 
 function cosmeticIsAccessible(product){return !product||getOwnedShopProducts().has(product)||hasCosmeticSubscription()}
 
@@ -17139,7 +17140,7 @@ function setupDrag(m){
     const w=tileDisplayWidth(m),hh=tileDisplayHeight(m),right=left+w,bottom=top+hh;
     let sx=null,sy=null,bestX=SNAP,bestY=SNAP,targetX=null,targetY=null,seamX=0,seamY=0,xStart=0,xLength=0,yStart=0,yLength=0;
     for(const o of workspace.querySelectorAll('.module')){
-      if(o===m||isTileLocked(o)||selectedModules.has(o)||o.dataset.type==='sticker')continue;
+      if(o===m||o._planLocked||isTileLocked(o)||selectedModules.has(o)||o.dataset.type==='sticker')continue;
       const ol=o.offsetLeft,ot=o.offsetTop,ow=tileDisplayWidth(o),oh=tileDisplayHeight(o),or=ol+ow,ob=ot+oh;
       const vStart=Math.max(top,ot),vEnd=Math.min(bottom,ob),vOverlap=vEnd-vStart,hStart=Math.max(left,ol),hEnd=Math.min(right,or),hOverlap=hEnd-hStart;
       if(vOverlap>28){
@@ -17175,8 +17176,10 @@ function setupDrag(m){
     return{left:sx,top:sy,targetX,targetY,seamX,seamY,xStart,xLength,yStart,yLength};
   };
   h.addEventListener('pointerdown',e=>{
+    // Dragging the shield must not also trigger the tile's own pointer handler.
+    if(m._planLocked)e.stopImmediatePropagation();
     const floatingDragSurface=isFloatingTileSkinDragSurface(e.target,m);
-    if(isTileLocked(m)||e.button!==0||(isInteractiveModuleTarget(e.target,m)&&!floatingDragSurface))return;
+    if((isTileLocked(m)&&!m._planLocked)||e.button!==0||(isInteractiveModuleTarget(e.target,m)&&!floatingDragSurface))return;
     const clickableStoplightSurface=floatingDragSurface&&e.target instanceof Element&&Boolean(e.target.closest('.stoplight-stage'));
     if(!clickableStoplightSurface)e.preventDefault();
     m.classList.add('is-dragging');
@@ -17192,7 +17195,7 @@ function setupDrag(m){
       expanded.add(selectedModule);
       for(const member of snapGroupMembers(selectedModule))expanded.add(member);
     }
-    let group=[...expanded].filter(module=>!isTileLocked(module));
+    let group=[...expanded].filter(module=>module._planLocked||!isTileLocked(module));
     let multi=group.length>1;
     let tugCandidate=selected.length===1&&selected[0]===m&&connectedToAnchor.length>1;
     let tugArmed=false;
@@ -17257,7 +17260,7 @@ function setupDrag(m){
       clearPreview();
       overTrash=trashHit(ev);
       setTrash(true,overTrash);
-      if(overTrash||multi||snappingDisabled||!dragMoved||pinnedDrag){pending=null;pendingTab=null;workspace.querySelectorAll('.is-tab-drop-target').forEach(el=>el.classList.remove('is-tab-drop-target'));return}
+      if(m._planLocked||overTrash||multi||snappingDisabled||!dragMoved||pinnedDrag){pending=null;pendingTab=null;workspace.querySelectorAll('.is-tab-drop-target').forEach(el=>el.classList.remove('is-tab-drop-target'));return}
       pendingTab=window.TeacherTilesTabs?.dropTarget(m,ev.clientX,ev.clientY)||null;
       if(pendingTab){pending=null;return;}
       pending=findSnap(m.offsetLeft,m.offsetTop);
@@ -17329,7 +17332,7 @@ function setupResize(m){
   m.style.setProperty('min-height',m._resizeMinimum.height+'px','important');
   for(const d of (m.dataset.type==='draw'?['tl','tr','bl','br','t','r','b','l']:['t','r','b','l']))if(!m.querySelector('[data-resize="'+d+'"]')){const h=document.createElement('div');h.className='resize-handle resize-handle--'+d;h.dataset.resize=d;m.appendChild(h);}
   m.querySelectorAll('[data-resize]').forEach(h=>h.addEventListener('pointerdown',e=>{
-    if(isTileLocked(m)||e.button!==0)return;e.preventDefault();e.stopPropagation();
+    if(m._planLocked||isTileLocked(m)||e.button!==0)return;e.preventDefault();e.stopPropagation();
     const before=captureModuleTransform(m),d=h.dataset.resize,sx=e.clientX,sy=e.clientY,sl=m.offsetLeft,st=m.offsetTop,sw=tileDisplayWidth(m),sh=tileDisplayHeight(m);
     const minimum=m._resizeMinimum,mw=minimum.width*.85,mh=minimum.height*.85,viewportScale=moduleViewportScale(m)/tileUniformScale(m);
     clearTimeout(m._resizeLimitTimer);m.classList.remove('is-resize-threshold');
@@ -18266,6 +18269,20 @@ function chartNiceMaximum(value){
 }
 
 ;
+// Only the explicit selection can expire. Random effects already draw from owned items.
+function syncEquippedCosmetics(){
+  let changed=false;
+  const cursor=cursorById(localStorage.getItem(ACTIVE_CURSOR_KEY)||'default');
+  if(!cursorIsOwned(cursor)){applyAppCursor('default');changed=true}
+  else if(document.body.dataset.appCursor!==cursor.id)applyAppCursor(cursor.id,{persist:false});
+  const effects=window.TeacherTilesTileEffects;
+  if(effects&&!effects.isRandom()){
+    const equipped=effects.get(localStorage.getItem('teacherTilesActiveTileEffect'));
+    if(!cosmeticIsAccessible(equipped.productId)){effects.equip(effects.all[0].id);changed=true}
+  }
+  return changed;
+}
+
 function updateThemeControls(theme){
   const current=TEACHERTILES_THEMES.has(theme)?theme:'light';
   document.querySelectorAll('[data-theme-choice]').forEach(card=>{
@@ -18326,7 +18343,7 @@ function syncCosmeticEntitlements(){
   });
 
   const state=window.TeacherTilesAccount?.state;
-  if(state?.ready&&!state.loading){
+  if(state?.ready&&!state.loading&&!window.TeacherTilesBoardAccessCheck){
     const activeTheme=window.TeacherTilesTheme?.selected||'light';
     const required=themeEntitlement(activeTheme);
     if(required&&!ownsCosmetic(required))applyTeacherTheme('light');
@@ -18345,9 +18362,12 @@ function usesDarkThemeUI(next){
   return window.TeacherTilesMotionScenes.choices.some(v=>v.id===next&&v.dark)||["autumn-forest","feast","leaves","webbed", "haunted-house", "fireplace", "campfire", "fireflies", "beach", "christmas-tree"].includes(next)||next==='outer-space'||next==='frosted-window'||next==='underwater-ocean'||next==='rainy-window'||next==='dark'||next.startsWith('deep-')||next.startsWith('programmer-')||next.startsWith('cosmos-')||next.startsWith('metal-');
 }
 
-function applyTeacherTheme(theme,{persist=true,presentation=false}={}){
+function applyTeacherTheme(theme,{persist=true,presentation=false,restoring=false}={}){
   const requested=TEACHERTILES_THEMES.has(theme)?theme:'light';
-  let next=themeChoiceIsOwned(requested)?requested:'light';if(!presentation)activeBoardTheme=next;if(document.body.classList.contains('boards-screen-open'))next='light';
+  let next=themeChoiceIsOwned(requested)?requested:'light';
+  // A local board can be restored before its account has finished loading.
+  if(!presentation)activeBoardTheme=restoring&&window.TeacherTilesBoardAccessCheck?requested:next;
+  if(document.body.classList.contains('boards-screen-open'))next='light';
   document.body.classList.remove(...THEME_BODY_CLASSES);
   if(next==='dark')document.body.classList.add('dark');
   else if(next==='gray')document.body.classList.add('theme-gray');
@@ -18571,7 +18591,7 @@ function setupCollectionShelf(){
       }
       if(badge){badge.innerHTML=owned?'✓ Owned':'<img src="assets/ui/lock.svg?v=20260927-gold" alt="">Shop';badge.hidden=owned}
     });
-    if(!themeChoiceIsOwned(document.body.dataset.theme||'light'))applyTeacherTheme('light');
+    if(!window.TeacherTilesBoardAccessCheck&&!themeChoiceIsOwned(document.body.dataset.theme||'light'))applyTeacherTheme('light');
   };
 
   const openLockedCollection=pack=>{
@@ -18774,12 +18794,12 @@ function setupCollectionShelf(){
   stickerSearchClear?.addEventListener('click',()=>clearStickerSearch({focus:true}));
   window.addEventListener('teachertiles:shopownershipchange',()=>{
     syncCollectionOwnership();
-    if(!cursorIsOwned(cursorById(localStorage.getItem(ACTIVE_CURSOR_KEY)||'default')))applyAppCursor('default');
+    if(!window.TeacherTilesBoardAccessCheck)syncEquippedCosmetics();
   });
   window.addEventListener('teachertiles:accountchange',()=>{
     syncCollectionOwnership();
     syncCosmeticEntitlements();
-    if(!cursorIsOwned(cursorById(localStorage.getItem(ACTIVE_CURSOR_KEY)||'default')))applyAppCursor('default');
+    if(!window.TeacherTilesBoardAccessCheck)syncEquippedCosmetics();
   });
 
   document.querySelectorAll('.theme-fan [data-theme-choice]').forEach(card=>{
@@ -19431,13 +19451,15 @@ function restoreTeacherTilesBoardObject(state){
 }
 
 function loadTeacherTilesBoard(snapshot){
-  if(window.TeacherTilesBoardAccessCheck?.(snapshot)===false)return {locked:true};
+  const checked=window.TeacherTilesBoardAccessCheck?.(snapshot);
+  if(checked===false)return {locked:true};
+  if(checked&&typeof checked==='object')snapshot=checked;
   const data=snapshot&&typeof snapshot==='object'?snapshot:{};
   const removedObjectIds=[];
   withBoardChangesSuspended(()=>{
     clearTeacherTilesBoard();
     if(data.preferences&&typeof data.preferences==='object')applyAppPreferences(data.preferences,{persist:true,notify:false,applyView:false});
-    applyTeacherTheme(TEACHERTILES_THEMES.has(data.theme)?data.theme:'light',{persist:false});
+    applyTeacherTheme(TEACHERTILES_THEMES.has(data.theme)?data.theme:'light',{persist:false,restoring:true});
     if(Array.isArray(data.calendarEvents)){
       try{localStorage.setItem(CALENDAR_STORAGE_KEY,JSON.stringify(data.calendarEvents))}catch{}
     }

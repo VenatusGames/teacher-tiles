@@ -21,21 +21,23 @@
 .basic-choices .basic-confirm { background:#2866da; color:white; border-color:transparent }
 .plan-locked-card { position:relative; isolation:isolate }
 .plan-locked-card > [inert] { opacity:.6; pointer-events:none }
-.plan-locked-card > button.plan-card-action,.module > button.plan-tile-action {
+.plan-locked-card > button.plan-card-action,.module > .plan-tile-shield {
   position:absolute; inset:0; width:100%; height:100%; z-index:10000; border:0; border-radius:inherit; padding:0;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
   background:#e9f1ff35; color:#1b355e; cursor:pointer; font:600 13px/1.2 Inter,system-ui,sans-serif;
 }
-.plan-locked-card > button.plan-card-action svg,.module > button.plan-tile-action svg {
+.plan-locked-card > button.plan-card-action svg,.module > .plan-tile-shield svg {
   display:block; width:30px; height:30px; max-width:34%; max-height:38%; filter:drop-shadow(0 1px 3px #ffffffbf); color:#173361;
 }
-.plan-locked-card > button.plan-card-action span,.module > button.plan-tile-action span {
+.plan-locked-card > button.plan-card-action span,.module > .plan-tile-shield > .plan-tile-action {
   background:#2165df; border-radius:999px; color:white; padding:8px 16px; box-shadow:0 3px 10px #0d409330;
   font:600 13px/1.2 Inter,system-ui,sans-serif; transition:transform .16s;
 }
-.plan-locked-card > button.plan-card-action:hover span,.module > button.plan-tile-action:hover span { transform:scale(1.045); background:#1252c4 }
-.module > button.plan-tile-action {
-  background:#e1ebfc85; backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px); container-type:size;
+.plan-locked-card > button.plan-card-action:hover span,.module > .plan-tile-shield > .plan-tile-action:hover { transform:scale(1.045); background:#1252c4 }
+.module > .plan-tile-shield {
+  cursor:grab; touch-action:none; pointer-events:auto; background:#e1ebfc85; backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px); container-type:size;
 }
-.module > button.plan-tile-action span { font-size:clamp(9px,16cqmin,14px); padding:clamp(2px,6cqmin,9px) clamp(5px,10cqmin,18px) }
-.module:has(> .plan-tile-action) > .module-delete { z-index:10001 }
+.module > .plan-tile-shield > .plan-tile-action { border:0; cursor:pointer; font-size:clamp(9px,16cqmin,14px); padding:clamp(2px,6cqmin,9px) clamp(5px,10cqmin,18px) }
+.module:has(> .plan-tile-shield) > .module-delete { z-index:10001!important }
+.module > .plan-tile-shield svg { pointer-events:none }
+.module:has(> .plan-tile-shield) > :is(.resize-handle,.module-pin,.module-fullscreen,.module-tab-add,.module-drag-handle) { visibility:hidden!important }

@@ -294,13 +294,15 @@ function restoreTeacherTilesBoardObject(state){
 }
 
 function loadTeacherTilesBoard(snapshot){
-  if(window.TeacherTilesBoardAccessCheck?.(snapshot)===false)return {locked:true};
+  const checked=window.TeacherTilesBoardAccessCheck?.(snapshot);
+  if(checked===false)return {locked:true};
+  if(checked&&typeof checked==='object')snapshot=checked;
   const data=snapshot&&typeof snapshot==='object'?snapshot:{};
   const removedObjectIds=[];
   withBoardChangesSuspended(()=>{
     clearTeacherTilesBoard();
     if(data.preferences&&typeof data.preferences==='object')applyAppPreferences(data.preferences,{persist:true,notify:false,applyView:false});
-    applyTeacherTheme(TEACHERTILES_THEMES.has(data.theme)?data.theme:'light',{persist:false});
+    applyTeacherTheme(TEACHERTILES_THEMES.has(data.theme)?data.theme:'light',{persist:false,restoring:true});
     if(Array.isArray(data.calendarEvents)){
       try{localStorage.setItem(CALENDAR_STORAGE_KEY,JSON.stringify(data.calendarEvents))}catch{}
     }

@@ -38,28 +38,46 @@
     // Leave unlocked tile DOM untouched. Only undo inert states set by this guard.
     let overlay;
     const blocked=new Set();
+    // Some tiles handle keys on the module itself, outside the inert children.
+    function blockTileInput(event){
+      if(event.type==='click'&&event.target.closest('.plan-tile-action,.module-delete'))return;
+      event.stopImmediatePropagation();
+    }
+    const inputs=['keydown','keyup','click','dblclick'];
+    function blockChildren(){
+      for(const child of m.children){
+        if(child!==overlay&&!child.inert&&!child.matches('.module-delete')){
+          child.inert=true;blocked.add(child);
+        }
+      }
+    }
+    let observer;
     function refresh(){
       if(access()){
         if(!overlay)return;
-        overlay.remove();overlay=null;
+        observer.disconnect();
+        for(const name of inputs)m.removeEventListener(name,blockTileInput,true);
+        overlay.remove();overlay=null;delete m._planLocked;
         for(const child of blocked)child.inert=false;
         blocked.clear();
-        m._reactivate?.();
+        if(m.isConnected)m._reactivate?.();
         return;
       }
       if(!overlay){
         m._deactivate?.();
-        overlay=document.createElement('button');
-        overlay.type='button';overlay.className='halloween-locked plan-tile-action';
-        overlay.innerHTML=TeacherTilesPlanAccess.lock+'<span>Upgrade</span>';
-        overlay.setAttribute('aria-label','Upgrade to unlock this tile');
-        overlay.onclick=event=>{event.stopPropagation();prompt();};
+        overlay=document.createElement('div');
+        overlay.className='halloween-locked plan-tile-shield';
+        overlay.innerHTML=TeacherTilesPlanAccess.lock+'<button type="button" class="plan-tile-action">Subscribe</button>';
+        overlay.querySelector('button').onclick=event=>{event.stopPropagation();prompt();};
+        overlay.oncontextmenu=event=>{event.preventDefault();event.stopPropagation();};
+        m._planLocked=true;
+        for(const name of inputs)m.addEventListener(name,blockTileInput,true);
+        observer=new MutationObserver(blockChildren);
+        observer.observe(m,{childList:true});
+        // Keep other pages reachable without reactivating the locked tile.
+        if(m.isConnected&&m._tileTabs)window.TeacherTilesTabs?.render(m);
       }
-      for(const child of m.children){
-        if(child!==overlay&&!child.inert&&!child.matches('.module-delete,.module-drag-handle')){
-          child.inert=true;blocked.add(child);
-        }
-      }
+      blockChildren();
       if(overlay.parentNode!==m)m.append(overlay);
     }
     const events=['teachertiles:accountchange','teachertiles:shopownershipchange','teachertiles:tileaccesschange'];
@@ -67,6 +85,7 @@
     refresh();
     const cleanup=m._cleanup;
     m._cleanup=()=>{
+      observer?.disconnect();
       for(const event of events)window.removeEventListener(event,refresh);
       cleanup?.();
     };

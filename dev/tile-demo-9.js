@@ -497,7 +497,7 @@ m._boardGetState=()=>({color});m._boardSetState=s=>{set(s?.color||'#6f8fb7')};m.
   }
   function merge(target,source){
     if(window.ClassConnectPolicy?.student)return;
-    if(target?.dataset.type==='sticker'||source?.dataset.type==='sticker')return false;
+    if(target?._planLocked||source?._planLocked||target?.dataset.type==='sticker'||source?.dataset.type==='sticker')return false;
     if(!target?.isConnected||!source?.isConnected||target===source||document.fullscreenElement?.classList?.contains('module'))return false;
     window.TeacherTilesEditHistory?.flush();
     const before=serializeBoardModule(target),sourceSnapshot=serializeBoardModule(source);
@@ -614,9 +614,10 @@ m._boardGetState=()=>({color});m._boardSetState=s=>{set(s?.color||'#6f8fb7')};m.
     m._tileTabs.items.forEach((item,index)=>{
       const row=document.createElement('div');row.className='tile-tab-bookmark';row.style.setProperty('--tab-color',colors[index%colors.length]);
       const button=document.createElement('button');button.type='button';button.className='tile-tab';button.setAttribute('role','tab');button.setAttribute('aria-selected',String(index===m._tileTabs.active));button.textContent=String(index+1);button.title=`${label(item,index)} · Drag to reorder · Right-click to rename`;button.setAttribute('aria-label',label(item,index));
-      bindReorder(m,strip,button,row,index);
+      if(m._planLocked)button.title=label(item,index);
+      else bindReorder(m,strip,button,row,index);
       button.addEventListener('click',()=>switchTo(m,index));
-      button.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();const current=[...workspace.querySelectorAll('.module')].find(el=>el.dataset.boardObjectId===m.dataset.boardObjectId)||m;const name=window.prompt('Tab name',label(item,index));if(name?.trim()){current._tileTabs.items[index].tabLabel=name.trim().slice(0,40);render(current);notifyBoardChanged('tile-tab-name');}});
+      button.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();if(m._planLocked)return;const current=[...workspace.querySelectorAll('.module')].find(el=>el.dataset.boardObjectId===m.dataset.boardObjectId)||m;const name=window.prompt('Tab name',label(item,index));if(name?.trim()){current._tileTabs.items[index].tabLabel=name.trim().slice(0,40);render(current);notifyBoardChanged('tile-tab-name');}});
       button.addEventListener('keydown',event=>{if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)){event.preventDefault();const n=m._tileTabs.items.length;switchTo(m,event.key==='Home'?0:event.key==='End'?n-1:(index+(event.key==='ArrowDown'?1:-1)+n)%n);}});
       const close=document.createElement('button');close.type='button';close.className='tile-tab-close';close.textContent='×';close.title=`Close ${label(item,index)}`;close.setAttribute('aria-label',close.title);close.addEventListener('click',()=>remove(m,index));
       row.append(button,close);strip.append(row);
@@ -645,10 +646,10 @@ m._boardGetState=()=>({color});m._boardSetState=s=>{set(s?.color||'#6f8fb7')};m.
     button.addEventListener('pointerdown',event=>event.stopPropagation());button.addEventListener('click',event=>{event.stopPropagation();add(m);});m.append(button);
   }
   function dropTarget(source,x,y){
-    if(window.ClassConnectPolicy?.student||source.dataset.type==='sticker')return null;
+    if(window.ClassConnectPolicy?.student||source._planLocked||source.dataset.type==='sticker')return null;
     let target=null;
     for(const m of workspace.querySelectorAll('.module')){
-      if(m===source||isTilePinned(m)||isTileLocked(m))continue;
+      if(m===source||m._planLocked||isTilePinned(m)||isTileLocked(m))continue;
       const rect=m.querySelector(':scope>.module-tab-add')?.getBoundingClientRect();
       if(rect&&x>=rect.left-12&&x<=rect.right+12&&y>=rect.top-12&&y<=rect.bottom+12&&(!target||Number(m.style.zIndex)>Number(target.style.zIndex)))target=m;
     }

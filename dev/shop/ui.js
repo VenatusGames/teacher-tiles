@@ -884,7 +884,7 @@ function setupTeacherTilesShop(){
     document.body.append(dialog);
     return {dialog,options:dialog.querySelector('.support-options'),action:dialog.querySelector('.support-action'),status:dialog.querySelector('[role=status]')};
   }
-  function requestMembership({title='Subscription Required',message,board=false,recovery=false,products=[]}={}){
+  function requestMembership({title='Subscription Required',message,board=false,notice=false,products=[]}={}){
     if(document.querySelector('.shop-support-dialog[open]'))return Promise.resolve('back');
     const {dialog,options,action,status}=supportDialog('membership',title,message);
     if(board)dialog.classList.add('board-access-dialog');
@@ -899,7 +899,7 @@ function setupTeacherTilesShop(){
       }
       options.append(list);
     }
-    options.append(plans,summer);
+    if(notice)options.hidden=true;else options.append(plans,summer);
     action.dataset.subscribe='';
     const refresh=()=>{
       for(const choice of plans.querySelectorAll('[data-plan]')){
@@ -907,12 +907,13 @@ function setupTeacherTilesShop(){
         choice.disabled=membershipCheckoutBusy;
       }
       action.disabled=membershipCheckoutBusy;
-      action.textContent=subscribePreview.textContent;
+      action.textContent=notice?'Subscribe':subscribePreview.textContent;
     };
     for(const choice of plans.querySelectorAll('[data-plan]'))choice.onclick=()=>{
       selectPlan(choice.dataset.plan);status.textContent='';refresh();
     };
     action.onclick=async()=>{
+      if(notice){dialog.close('subscribe');return}
       status.textContent='';
       const checkout=startMembershipCheckout(text=>{status.textContent=text});
       refresh();
@@ -923,8 +924,7 @@ function setupTeacherTilesShop(){
       const button=document.createElement('button');button.type='button';button.className='support-secondary';
       button.textContent=label;button.onclick=()=>dialog.close(value);action.parentElement.append(button);
     }
-    if(recovery||products.length)addOption('shop','Shop Cosmetics');
-    if(recovery)addOption('remove','Remove Unowned Paid Items');
+    if(products.length)addOption('shop','Shop Cosmetics');
     syncMembership();refresh();
     dialog.showModal();
     return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue||'back'),{once:true}));

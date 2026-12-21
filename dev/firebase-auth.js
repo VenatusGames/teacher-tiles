@@ -7,7 +7,7 @@ import {createSubscriberCoinNotice} from './account/subscriber-coins.js?v=202610
 import {createEntrance} from './support/entrance.js?v=20261212-scroll';
 import {setupSubscriptionManagement} from './profile/subscription.js?v=20261211-plan';
 import {createTicketNotifications} from './support/notifications.js?v=20261211-inbox';
-import {boardCosmetics,cosmeticAccessDialog,openCosmeticShop} from './boards/access.js?v=plan-access';
+import {boardCosmetics,cosmeticAccessDialog,openCosmeticShop} from './boards/access.js?v=plan-recovery';
 import {setupNickname} from './profile/nickname.js?v=20260926-edit';
 import {setupBugReports} from './support/tickets.js?v=20261211-inbox';
 import {previewThemeClass,layoutBoardPreviewObjects,createMiniObject,createBoardPreview} from './boards/preview.js?v=20261202-meter-layout';
@@ -1963,7 +1963,6 @@ function closeBoardsView() {
     else boardPlan().action();
     return;
   }
-  if(lockedCosmeticBoard){void reviewLockedBoard();return;}
   if (!boardsView) return;
   // Always synchronize the DOM and body state. A stale boards-screen-open class
   // must never survive just because the view was already marked hidden.
@@ -1973,11 +1972,59 @@ function closeBoardsView() {
   boardsToggle?.setAttribute("aria-expanded", "false");
 }
 
-let lockedCosmeticBoard=null,cosmeticReviewOpen=false;
-async function reviewLockedBoard(){if(!lockedCosmeticBoard||cosmeticReviewOpen)return;cosmeticReviewOpen=true;const locked=lockedCosmeticBoard,uid=currentUser?.uid;try{const action=await cosmeticAccessDialog();if(currentUser?.uid!==uid||locked!==lockedCosmeticBoard)return;if(action==='remove'){const snapshot=boardCosmetics.strip(locked.snapshot,await ensureShopAccess());lockedCosmeticBoard=null;document.getElementById('workspace').inert=false;boardApi().load(snapshot);await saveCurrentBoard({immediate:true});closeBoardsView();}else if(action==='subscribe'||action==='shop')openCosmeticShop(action);}catch(error){setBoardStatus(error.message||'Could not update board access.',true);}finally{cosmeticReviewOpen=false;}}
-window.TeacherTilesBoardAccessCheck=snapshot=>{if(!currentUser)return true;const needs=boardCosmetics.requirements(snapshot).filter(r=>r.kind!=='theme').length;if(needs&&(!shopAccountState.ready||boardCosmetics.missing(snapshot,shopAccountState).some(r=>r.kind!=='theme'))){lockedCosmeticBoard={id:activeBoardId,snapshot,notLoaded:true};document.getElementById('workspace').inert=true;openBoardsView();if(shopAccountState.ready)void reviewLockedBoard();return false;}return true;};
-function checkActiveCosmetics(){if(!currentUser||!activeBoardId||boardLoading||!shopAccountState.ready||shopAccountState.loading)return;if(lockedCosmeticBoard&&lockedCosmeticBoard.id!==activeBoardId){lockedCosmeticBoard=null;document.getElementById('workspace').inert=false;}const snapshot=lockedCosmeticBoard?.snapshot||boardApi()?.capture();if(!snapshot)return;if(boardCosmetics.missing(snapshot,shopAccountState).some(r=>r.kind!=='theme')){if(!lockedCosmeticBoard){lockedCosmeticBoard={id:activeBoardId,snapshot};document.getElementById('workspace').inert=true;openBoardsView();void reviewLockedBoard();}else if(lockedCosmeticBoard.notLoaded)void reviewLockedBoard();}else if(lockedCosmeticBoard){const locked=lockedCosmeticBoard;lockedCosmeticBoard=null;document.getElementById('workspace').inert=false;if(locked.notLoaded)boardApi().load(locked.snapshot);}}
-window.addEventListener('teachertiles:accountchange',checkActiveCosmetics);window.addEventListener('teachertiles:boardloaded',()=>queueMicrotask(checkActiveCosmetics));
+// The active board stays usable. A cached restore may precede the account
+// response, so never persist a fallback while ownership is unknown.
+let pendingBoardCosmetics=null,cosmeticNoticeOpen=false;
+function verifiedCosmeticAccount(){
+  const account=window.TeacherTilesAccount?.state;
+  if(!currentUser||!account?.signedIn||!account.ready||account.loading||!account.accessVerified||account.userId!==currentUser.uid)return null;
+  const owned=new Set(account.ownedProductIds);
+  for(const id of account.ownedProductIds||[])for(const product of window.TeacherTilesStickerProductIds?.(id)||[])owned.add(product);
+  return {...account,subscriptionActive:account.subscriptionActive||account.districtPremium,ownedProductIds:[...owned]};
+}
+window.TeacherTilesBoardAccessCheck=snapshot=>{
+  if(!currentUser||!activeBoardId||!snapshot)return snapshot;
+  const account=verifiedCosmeticAccount();
+  const changed=Boolean(account&&boardCosmetics.missing(snapshot,account).length);
+  pendingBoardCosmetics={id:activeBoardId,changed,verified:Boolean(account)};
+  return changed?boardCosmetics.strip(snapshot,account):snapshot;
+};
+async function showCosmeticNotice(){
+  if(cosmeticNoticeOpen)return;
+  const uid=currentUser.uid;
+  cosmeticNoticeOpen=true;
+  try{
+    const action=await cosmeticAccessDialog();
+    if(uid===currentUser?.uid&&action==='subscribe')openCosmeticShop(action);
+  }finally{cosmeticNoticeOpen=false}
+}
+function checkActiveCosmetics(){
+  if(!activeBoardId||boardLoading)return;
+  const account=verifiedCosmeticAccount();
+  if(!account)return;
+  const pending=pendingBoardCosmetics?.id===activeBoardId?pendingBoardCosmetics:null;
+  pendingBoardCosmetics=null;
+  const equippedChanged=window.syncEquippedCosmetics();
+  let changed=pending?.changed;
+  if(!pending?.verified){
+    const api=boardApi(),snapshot=api?.capture();
+    if(!snapshot)return;
+    const missing=boardCosmetics.missing(snapshot,account);
+    if(missing.some(item=>item.kind==='sticker')){
+      // Restore once to include embedded sticker icons and hidden tab pages.
+      api.load(boardCosmetics.strip(snapshot,account));
+      changed=true;
+    }else if(missing.length){
+      window.applyTeacherTheme('light',{persist:false});
+      changed=true;
+    }else if(pending&&snapshot.theme!=='light')window.TeacherTilesTheme?.showBoard();
+  }
+  if(changed)scheduleBoardSave('cosmetics');
+  if(changed||equippedChanged)void showCosmeticNotice();
+}
+for(const event of ['teachertiles:accountchange','teachertiles:shopownershipchange','teachertiles:boardloaded']){
+  window.addEventListener(event,()=>queueMicrotask(checkActiveCosmetics));
+}
 setInterval(()=>{if(currentUser&&activeBoardId&&!document.hidden)ensureShopAccess().catch(()=>{});},300000);
 window.addEventListener('focus',()=>{if(currentUser&&activeBoardId)ensureShopAccess().catch(()=>{});});
 let communityTemplates;
@@ -1987,8 +2034,8 @@ function templateLibrary(){
     listBoards:async()=>{await saveCurrentBoard({immediate:true});const access=boardPlan();return boardList.filter(b=>access.allowed(b.id)).map(board=>({...board,snapshot:{theme:board.theme,objects:board.inlineObjects||board.previewObjects||[]}}));},
     readBoard:async id=>{
       if(!boardPlan().allowed(id))throw Error('This board is locked on Basic.');
-      return id===activeBoardId?(lockedCosmeticBoard?.snapshot||boardApi().capture()):(await resolveBoardSnapshot(id)).snapshot;},
-getUid:()=>currentUser?.uid,capture:()=>lockedCosmeticBoard?.snapshot||boardApi()?.capture(),knownTypes:()=>[...document.querySelectorAll('template[id$="-template"]')].map(t=>t.id.slice(0,-9)).concat('sticker'),importBoard:async(id,requestId)=>{
+      return id===activeBoardId?boardApi().capture():(await resolveBoardSnapshot(id)).snapshot;},
+getUid:()=>currentUser?.uid,capture:()=>boardApi()?.capture(),knownTypes:()=>[...document.querySelectorAll('template[id$="-template"]')].map(t=>t.id.slice(0,-9)).concat('sticker'),importBoard:async(id,requestId)=>{
     if(boardList.length>=membershipBoardLimit()){showBoardLimitPopup();throw new Error('You have reached your board limit.');}
     const uid=currentUser?.uid;
     await saveCurrentBoard({immediate:true});
@@ -2802,7 +2849,7 @@ async function flushCurrentBoardLocal() {
   // Capture the board id and its snapshot together before the first await. A board
   // switch must never be able to pair one board's state with another board's id.
   const savingBoardId = activeBoardId;
-  const savingSnapshot = cleanBoardSnapshot(lockedCosmeticBoard?.snapshot||api.capture());
+  const savingSnapshot = cleanBoardSnapshot(api.capture());
   const result = await cacheSnapshotLocally(savingBoardId, savingSnapshot);
   if (result?.dirty && activeBoardId === savingBoardId) setBoardStatus("Unsaved");
   if (!boardsView?.hidden) renderBoards();
@@ -3087,14 +3134,14 @@ async function openBoardConflictReview(boardId) {
 
 async function saveCurrentBoard({ immediate = false } = {}) {
   clearTimeout(localBoardSaveTimer);
-  if (!currentUser || !activeBoardId || !db || !firestoreSdk || boardLoading || lockedCosmeticBoard) return false;
+  if (!currentUser || !activeBoardId || !db || !firestoreSdk || boardLoading) return false;
   const api = boardApi();
   if (!api) return false;
 
   // Capture synchronously so asynchronous IndexedDB/Firestore work can never
   // change which board this snapshot belongs to.
   const savingBoardId = activeBoardId;
-  const savingSnapshot = cleanBoardSnapshot(lockedCosmeticBoard?.snapshot||api.capture());
+  const savingSnapshot = cleanBoardSnapshot(api.capture());
   const local = await cacheSnapshotLocally(savingBoardId, savingSnapshot);
 
   if (!local?.dirty) {
@@ -3302,7 +3349,6 @@ async function resolveBoardSnapshot(boardId, { forceCloudCheck = false } = {}) {
 }
 
 async function loadBoard(boardId, { closeView = true, forceCloudCheck = false } = {}) {
-  let showBoardsAfterLoad=false;
   if (!currentUser || !boardId || !db || !firestoreSdk) return;
   const api = boardApi();
   if (!api) return;
@@ -3320,9 +3366,8 @@ async function loadBoard(boardId, { closeView = true, forceCloudCheck = false } 
   try {
     const uid=currentUser.uid;
     const resolved = await resolveBoardSnapshot(boardId, { forceCloudCheck });
-    await ensureShopAccess();if(currentUser?.uid!==uid)return;if(boardCosmetics.missing({...resolved.snapshot,objects:[]},shopAccountState).length){resolved.snapshot={...resolved.snapshot,theme:'light'};resolved.dirty=true;await cacheSnapshotLocally(boardId,resolved.snapshot,{dirty:true});}
-    if(boardCosmetics.missing(resolved.snapshot,shopAccountState).some(r=>r.kind!=='theme')){const action=await cosmeticAccessDialog();if(currentUser?.uid!==uid)return;if(action!=='remove'){showBoardsAfterLoad=true;openBoardsView();if(action==='subscribe'||action==='shop')openCosmeticShop(action);return;}resolved.snapshot=boardCosmetics.strip(resolved.snapshot,shopAccountState);resolved.dirty=true;await cacheSnapshotLocally(boardId,resolved.snapshot,{dirty:true});}
-    lockedCosmeticBoard=null;document.getElementById('workspace').inert=false;
+    await ensureShopAccess();
+    if(currentUser?.uid!==uid)return;
     activeBoardId = boardId;
     localStorage.setItem(activeBoardStorageKey(currentUser.uid), activeBoardId);
     api.setActiveBoardId(activeBoardId);
@@ -3355,7 +3400,6 @@ async function loadBoard(boardId, { closeView = true, forceCloudCheck = false } 
     setBoardStatus("Could not load board", true);
   } finally {
     boardLoading = false;
-    if(showBoardsAfterLoad||lockedCosmeticBoard){void openBoardsView();checkActiveCosmetics();}
   }
 }
 
@@ -3367,7 +3411,7 @@ async function createInitialBoardFromWorkspace() {
   const api = boardApi();
   if (!api) return null;
   const ref = createBoardReference();
-  const snapshot = cleanBoardSnapshot(lockedCosmeticBoard?.snapshot||api.capture());
+  const snapshot = cleanBoardSnapshot(api.capture());
   const name = "Board 1";
   const board = {
     id: ref.id,
@@ -3926,7 +3970,7 @@ async function initializeBoardsForUser(user) {
 async function renderUser(user) {
   const isInitialAuthResolution = !authReady;
   const previousUser = currentUser;
-  if(currentUser?.uid!==user?.uid){lockedCosmeticBoard=null;shopAccessCheckedAt=0;shopAccessRequest=null;Object.assign(shopAccountState,{ready:false,accessVerified:false,impactSurveyWeek:null,patchAwards:{},patchCatalog:{},ownedProductIds:[],subscriptionActive:false,subscriptionOverride:false,districtPremium:false});document.getElementById('workspace').inert=false;document.querySelectorAll('.board-access-dialog').forEach(d=>d.close());}
+  if(currentUser?.uid!==user?.uid){pendingBoardCosmetics=null;shopAccessCheckedAt=0;shopAccessRequest=null;Object.assign(shopAccountState,{ready:false,accessVerified:false,impactSurveyWeek:null,patchAwards:{},patchCatalog:{},ownedProductIds:[],subscriptionActive:false,subscriptionOverride:false,districtPremium:false});document.getElementById('workspace').inert=false;document.querySelectorAll('.board-access-dialog').forEach(d=>d.close());}
   window.TeacherTilesPlanAccess.setUser(user?.uid||'',firestoreSdk,db);
   window.TeacherTilesCollectionPreferences?.setUser(user?.uid||'',firestoreSdk,db);
   subscriberCoinNotice.reset(user?.uid||"");
@@ -4449,7 +4493,7 @@ function backupCurrentBoard() {
         const board = boardList.find(item => item.id === activeBoardId);
         sessionStorage.setItem(
           `teachertiles-last-local-board-${currentUser.uid}`,
-          JSON.stringify({ boardId: activeBoardId, snapshot: lockedCosmeticBoard?.snapshot||api.capture(), savedAt: Date.now(),
+          JSON.stringify({ boardId: activeBoardId, snapshot: api.capture(), savedAt: Date.now(),
             revision: board?.revision || 0, cloudContentHash: board?.cloudContentHash || "" })
         );
       } catch {}
@@ -4501,7 +4545,7 @@ function refreshActiveBoardFromCloud({ force = false } = {}) {
     try {
       boardApi().load(cloud.snapshot);
       await cacheSnapshotLocally(id, cloud.snapshot, { dirty: false });
-    } finally { boardLoading = false; }
+    } finally { boardLoading = false; checkActiveCosmetics(); }
   })().catch(error => console.warn("TeacherTiles could not refresh the active board", error))
     .finally(() => { boardRefreshPromise = null; });
   return boardRefreshPromise;
