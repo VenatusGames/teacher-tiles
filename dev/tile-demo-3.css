@@ -2100,7 +2100,7 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
 }
 .url-display img { width:min(100cqw,100cqh); height:min(100cqw,100cqh); display:block; }
 .url-display iframe { width:100cqw; height:100cqh; border:none; background:white; }
-.url-actions { margin-top:8px; margin-left:104px; }
+.url-actions { margin-left:104px; }
 .module.embed-module,.module.pdf-module { padding-inline:44px; }
 .embed-module .url-actions,.pdf-module .pdf-controls { margin-inline:80px -24px; }
 .board-tool-stage form { padding-bottom:30px; }
@@ -2122,8 +2122,10 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
   min-height:0; flex:1; overflow:auto; overscroll-behavior:contain;
   display:flex; border-radius:8px; background:#7c889121; scrollbar-width:thin;
 }
-.pdf-view canvas { display:block; flex:none; margin:auto; box-shadow:0 2px 8px #0002; }
-.pdf-controls { margin-top:8px; }
+/* Scale the current page continuously while PDF.js waits for the resize to settle. */
+.pdf-view canvas { display:block; flex:none; margin:auto; width:100%; height:auto; box-shadow:0 2px 8px #0002; }
+.pdf-view:not(.fit-width) { overflow:hidden; }
+.pdf-view:not(.fit-width) canvas { max-height:100%; object-fit:contain; box-shadow:none; }
 .pdf-controls output { white-space:nowrap; max-width:68px; font:700 13px/1.1 Inter,sans-serif; }
 .pdf-controls .board-tool-button { font-size:12px; padding:0 6px; }
 .pdf-controls :is([data-pdf=prev],[data-pdf=next]) { font-size:21px; }
@@ -2131,7 +2133,29 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
 @container (max-height:180px) {
   .board-tool-stage form>svg { display:none; }
 }
-@media(prefers-reduced-motion:reduce) { .board-tool .board-tool-button { transition:none; } }
+/* Only direct action rows collapse. Setup forms and file prompts stay usable. */
+.board-tool-stage > .board-tool-actions {
+  flex:none; height:calc(32px * var(--tool-controls,1)); margin-top:calc(8px * var(--tool-controls,1));
+  opacity:var(--tool-controls,1); pointer-events:var(--tool-events,auto);
+  transition:height .24s ease,margin-top .24s ease,opacity .15s ease;
+}
+.module.board-tool:has(> .board-tool-stage > .board-tool-actions:not([hidden])) {
+  transition:padding .24s ease;
+}
+@media (hover:hover) {
+  .module.board-tool:has(> .board-tool-stage > .board-tool-actions:not([hidden])):is(
+    .is-idle-unhovered,
+    :not(:hover,.is-pointer-over,.has-keyboard-focus,:has(:focus-visible))
+  ) {
+    padding:10px;
+    --tool-controls:0;
+    --tool-events:none;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .board-tool .board-tool-button,.board-tool-stage > .board-tool-actions,
+  .module.board-tool:has(> .board-tool-stage > .board-tool-actions:not([hidden])) { transition:none; }
+}
 
 .module.scoreboard-module {
   width:480px; height:310px; min-width:350px; min-height:252px;
