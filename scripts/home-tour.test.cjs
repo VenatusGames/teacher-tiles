@@ -44,6 +44,16 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
       errors.push('Unexpected request '+url.pathname);
       return route.abort();
     });
+    // Observe actual audio attempts, including hidden frames, even when the
+    // browser's autoplay policy would have suppressed the sound.
+    await page.addInitScript(()=>{
+      const play=HTMLMediaElement.prototype.play;
+      window.audioAttempts=[];
+      HTMLMediaElement.prototype.play=function(...args){
+        if(this.tagName==='AUDIO')window.audioAttempts.push(this.src);
+        return play.apply(this,args);
+      };
+    });
     await page.goto('https://tiles.test/dev/home.html');
     await page.locator('.hero-actions a[href="#board-demo"]').click();
     await page.locator('.tour-stage iframe.ready').waitFor({state:'attached'});
@@ -213,12 +223,13 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
       await page.waitForFunction(()=>scrollY>0&&document.getElementById('effective-practices').getBoundingClientRect().top>200);
       await page.waitForFunction(()=>document.activeElement.id==='effective-practices');
       const section=await page.locator('#effective-practices').boundingBox();
-      assert.ok(Math.abs(section.y-110)<2,'Section clears the sticky header');
+      const header=await page.evaluate(()=>parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
+      assert.ok(Math.abs(section.y-header)<2,'Section clears the sticky header');
       await page.locator('.site-header .brand').click();
       await page.waitForFunction(()=>scrollY===0);
     }
     // Scroll past the hero in one gesture per section, even on short screens.
-    for(const [width,height] of [[390,844],[375,667],[360,640],[768,1024],[1280,720],[1440,900],[1366,768]]){
+    for(const [width,height] of [[390,844],[375,667],[360,640],[320,568],[768,1024],[1280,720],[1440,900],[1366,768]]){
       await page.setViewportSize({width,height});
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
       const overflow=await page.evaluate(()=>{
@@ -268,6 +279,27 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.waitForFunction(()=>document.body.classList.contains('motion-paused'));
     assert.equal(await wheelCaptured(),false,'Reduced motion uses native scrolling');
+    // Start the preview frames with normal motion so an accidental board
+    // intro would run. Verify both scroll directions inside the live tiles.
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.goto('https://tiles.test/dev/home.html?check=audio#features');
+    await page.locator('#planning-preview iframe.is-ready').waitFor();
+    await page.locator('#pbis-preview iframe.is-ready').waitFor({state:'attached'});
+    await page.waitForTimeout(1000);
+    for(const frame of page.frames().filter(frame=>frame.url().includes('/tile-demo.html'))){
+      assert.deepEqual(await frame.evaluate(()=>window.audioAttempts),[],'No background demo sounds');
+    }
+    await page.frameLocator('#planning-preview iframe').locator('.lesson-plan-tile__body').hover();
+    await page.mouse.wheel(0,120);
+    await aligned('#effective-practices');
+    await page.keyboard.press('PageUp');
+    await aligned('#features');
+    await page.locator('#pbis').click();
+    const star=page.frameLocator('#pbis-preview iframe').locator('[aria-label="Award a star to Avery"]');
+    await star.click();
+    assert(await star.evaluate(()=>window.audioAttempts.some(url=>url.endsWith('/pop.mp3'))),'Real button presses keep their sound');
+    await page.mouse.wheel(0,-120);
+    await aligned('#tools');
     assert.deepEqual(errors,[]);
     console.log('Homepage tour passed on desktop and mobile.');
   }finally{await browser.close()}

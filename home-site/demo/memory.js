@@ -10,6 +10,18 @@ window.TeacherTilesDemo=true;
 window.TeacherTilesGeneratedStickerPacks=[];
 window.TeacherTilesStickerPacks=[];
 const mode=new URLSearchParams(location.search).get('mode');
+// Handle inline previews before the board registers its own zoom and tile
+// listeners. Leave the full playground and any opened editor in control.
+if(['planning','stars','meter'].includes(mode)){
+  window.addEventListener('wheel',event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||Math.abs(event.deltaY)<=Math.abs(event.deltaX))return;
+    if(event.target.closest?.('#lesson-planner-panel, dialog[open]'))return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1);
+    parent.postMessage({type:'demo-scroll',delta},location.origin);
+  },{capture:true,passive:false});
+}
 if(mode==='tour'||mode==='stars'||mode==='meter'){
   const [roster]=JSON.parse(localStorage.getItem('teachertiles-class-rosters-v1:local'));
   roster.name='Room 12';
@@ -20,6 +32,9 @@ if(mode==='tour'||mode==='stars'||mode==='meter'){
   localStorage.setItem('teachertiles-class-rosters-v1:local',JSON.stringify([roster]));
 }
 if(mode==='tour'){
+  // The walkthrough simulates button presses and awards. Only its private
+  // in-memory settings are silent. Hands-on examples keep normal feedback.
+  localStorage.setItem('teachertiles-app-preferences-v1',JSON.stringify({masterVolume:0,uiMuted:true}));
   if(innerWidth<900)localStorage.setItem('teachertiles-planner-drawer-collapsed','true');
   const monday=new Date();
   monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
