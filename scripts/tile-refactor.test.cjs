@@ -18,6 +18,8 @@ const root=path.resolve(__dirname,'..');
   await page.goto('http://tiles.test/',{waitUntil:'domcontentloaded'});
   const results=await page.evaluate(()=>{
    document.getElementById('profile-modal').hidden=true;
+   window.TeacherTilesAccount={state:{signedIn:true,ready:true,subscriptionActive:true}};
+   applyMenuView();
    const types=[...new Set([...document.querySelectorAll('.context-menu__item[data-module]')].map(e=>e.dataset.module))];
    return types.map(type=>{
     let tile,restored;try{

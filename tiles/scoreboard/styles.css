@@ -1,0 +1,43 @@
+.module.scoreboard-module {
+  width:480px; height:310px; min-width:350px; min-height:252px;
+  padding:42px 24px 10px;
+}
+.scoreboard-module .board-tool-stage { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4%; }
+.score-team {
+  --card:#3367bd;
+  display:grid; grid-template-rows:auto minmax(0,1fr); padding-bottom:46px;
+  gap:clamp(7px,4cqh,20px); min-height:0; min-width:0;
+}
+.score-team:nth-child(2) { --card:#c33e50; }
+.scoreboard-module .score-team input {
+  color:inherit; background:none; border:0; border-radius:7px; text-align:center;
+  width:calc(100% - 48px); justify-self:center; min-width:0; box-sizing:border-box; padding:0; text-overflow:ellipsis;
+  font:750 clamp(16px,min(6cqw,12cqh),70px)/1.2 var(--module-font,Inter,sans-serif);
+}
+.score-team input:is(:hover,:focus) { background:color-mix(in srgb,currentColor 7%,transparent); }
+.scoreboard-module .score-card {
+  position:relative; display:block; width:100%; min-height:0; padding:0; border:none;
+  background:#202533; border-radius:clamp(10px,3cqw,30px); perspective:900px;
+  box-shadow:0 4px 0 #1c2130,0 7px 11px #14294226; cursor:pointer;
+  font:800 min(calc(66cqw / var(--digits)),52cqh)/1 Inter,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; letter-spacing:-.045em; touch-action:manipulation;
+}
+.score-card :is(span,.score-leaf) {
+  display:grid; position:absolute; inset:0; place-items:center; color:#fff;
+  border-radius:inherit; font:inherit; background:linear-gradient(#ffffff14,transparent 48%,#0002 50%,transparent 72%),var(--card);
+  text-shadow:0 .022em .015em #0002; transform-origin:center; backface-visibility:hidden;
+}
+.score-card::before,.score-card::after {
+  content:""; position:absolute; z-index:1; left:19%; top:-4%;
+  height:13%; width:5%; border-radius:10px; box-shadow:0 1px 3px #0006;
+  background:linear-gradient(90deg,#343a48,#dae0ef 42%,#5b6374 86%,#292c39);
+}
+.score-card::after { left:auto; right:19%; }
+.score-card span::after { content:""; position:absolute; top:50%; inset-inline:0; height:max(1px,.4cqh); background:#121c3070; box-shadow:0 1px #ffffff30; }
+.scoreboard-module .score-minus,.scoreboard-module .score-reset {
+  position:absolute; bottom:0; translate:-50% 0;
+}
+.scoreboard-module .score-minus { width:46px; }
+.scoreboard-module .score-team:first-child .score-minus { left:max(124px,24%); }
+.scoreboard-module .score-reset { left:max(196px,50%); }
+.scoreboard-module .score-team:nth-child(2) .score-minus { left:max(268px,76%); }

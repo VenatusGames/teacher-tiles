@@ -1,3 +1,5 @@
+import '../tiles/scoreboard/index.js';
+import '../tiles/shared/url-tile.js';
 import '../tiles/sound-boxes/index.js';
 import '../tiles/advent-calendar/index.js?v=2';
 import '../tiles/christmas-timer/art.js?v=christmas-skins-4';
@@ -35,6 +37,7 @@ const EDITABLE_TILE_HEADINGS={
   sentenceexpansion:'.sentence-heading',
   reminders:'.reminders-heading',
   glitterjar:'.glitter-jar-heading',
+  scoreboard:'.board-tool-title',qrcode:'.board-tool-title',pdf:'.board-tool-title',embed:'.board-tool-title',
   soundboxes:'.soundboxes-title',tenssticks:'.tens-heading',counters:'.counter-title',
   lavalamp:'.lava-heading',
   pumpkincarving:'.halloween-heading',pumpkinpatch:'.halloween-heading',
@@ -467,6 +470,12 @@ function applyPreviewState(module, state) {
   renderFlashcardPreview(module,state);
   if(state.type==='ruler')window.TeacherTilesRulerVisuals.preview(module,state.special||{});
   if(state.type==='popsiclesticks'&&state.dataset?.tileSkin==='popsicle-gumball')window.TeacherTilesGumball.preview(module,state.special||{});
+  if(module.classList.contains('board-tool')){
+    module.querySelector('.board-tool-title')?.classList.toggle('tile-heading-hidden',state.dataset?.tileHeadingHidden!=='false');
+    if(state.type==='scoreboard')window.TeacherTilesScoreboard.render(module,special);
+    if(state.type==='qrcode'||state.type==='embed')window.TeacherTilesUrlTile.preview(module,special);
+    if(state.type==='pdf'&&special?.name)module.querySelector('.pdf-drop strong').textContent=special.name;
+  }
   if(state.type==='soundboxes'){
     window.TeacherTilesSoundBoxes.render(module,state.special);
     module.querySelector('.soundboxes-title').classList.toggle('tile-heading-hidden',state.dataset?.tileHeadingHidden!=='false');
