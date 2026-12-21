@@ -1,4 +1,4 @@
-import '../shop/sticker-catalog.js?v=20261211-gallery';
+import '../shop/sticker-catalog.js?v=separate-hearts';
 
 export const stickerPacks = [
   ...window.TeacherTilesStickerPacks, ...window.TeacherTilesGeneratedStickerPacks
