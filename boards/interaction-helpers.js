@@ -140,6 +140,7 @@ function detachHistoryElements(elements){
 }
 
 function reactivateHistoryTile(el){
+  if(el._planLocked){window.TeacherTilesTabs?.render(el);return}
   el._reactivate?.();
   window.TeacherTilesBoardSessions?.historyRestore?.(el);
 }

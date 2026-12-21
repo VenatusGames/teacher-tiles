@@ -39,8 +39,9 @@ function harness() {
     CLOUD_SAVE_DELAY: 8000, LOCAL_SAVE_DELAY: 280, BOARD_LIBRARY_RECHECK_TTL: 60000, ACTIVE_BOARD_CLOUD_RECHECK_TTL: 600000,
     boardListLoadedFromNetwork: false, boardLibraryCheckedAt: 0,
     setBoardStatus: message => { context.status = message; }, renderBoards() {}, markBoardCloudLoadedForSession() {},
+    checkActiveCosmetics() {},
     boardApi: () => ({ setActiveBoardId() {}, capture: () => context.workspace || context.localBoardMemory.get(`teacher:${context.activeBoardId}`)?.snapshot, load: snapshot => { context.workspace = snapshot; } }), activeBoardStorageKey: uid => `active-${uid}` });
-  vm.runInContext(source.slice(source.indexOf('function boardCollection('), source.indexOf('function layoutBoardPreviewObjects(')), context);
+  vm.runInContext(source.slice(source.indexOf('function boardCollection('), source.indexOf('function beginBoardRename(')), context);
   vm.runInContext(source.slice(source.indexOf('function backupCurrentBoard('), source.indexOf('window.addEventListener("beforeunload", backupCurrentBoard)')), context);
   // Preview rendering is unrelated to persistence.
   context.buildCompactPreviewObjects = objects => objects;

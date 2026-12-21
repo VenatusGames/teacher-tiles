@@ -1,3 +1,17 @@
+// Only the explicit selection can expire. Random effects already draw from owned items.
+function syncEquippedCosmetics(){
+  let changed=false;
+  const cursor=cursorById(localStorage.getItem(ACTIVE_CURSOR_KEY)||'default');
+  if(!cursorIsOwned(cursor)){applyAppCursor('default');changed=true}
+  else if(document.body.dataset.appCursor!==cursor.id)applyAppCursor(cursor.id,{persist:false});
+  const effects=window.TeacherTilesTileEffects;
+  if(effects&&!effects.isRandom()){
+    const equipped=effects.get(localStorage.getItem('teacherTilesActiveTileEffect'));
+    if(!cosmeticIsAccessible(equipped.productId)){effects.equip(effects.all[0].id);changed=true}
+  }
+  return changed;
+}
+
 function updateThemeControls(theme){
   const current=TEACHERTILES_THEMES.has(theme)?theme:'light';
   document.querySelectorAll('[data-theme-choice]').forEach(card=>{
@@ -58,7 +72,7 @@ function syncCosmeticEntitlements(){
   });
 
   const state=window.TeacherTilesAccount?.state;
-  if(state?.ready&&!state.loading){
+  if(state?.ready&&!state.loading&&!window.TeacherTilesBoardAccessCheck){
     const activeTheme=window.TeacherTilesTheme?.selected||'light';
     const required=themeEntitlement(activeTheme);
     if(required&&!ownsCosmetic(required))applyTeacherTheme('light');
@@ -77,9 +91,12 @@ function usesDarkThemeUI(next){
   return window.TeacherTilesMotionScenes.choices.some(v=>v.id===next&&v.dark)||["autumn-forest","feast","leaves","webbed", "haunted-house", "fireplace", "campfire", "fireflies", "beach", "christmas-tree"].includes(next)||next==='outer-space'||next==='frosted-window'||next==='underwater-ocean'||next==='rainy-window'||next==='dark'||next.startsWith('deep-')||next.startsWith('programmer-')||next.startsWith('cosmos-')||next.startsWith('metal-');
 }
 
-function applyTeacherTheme(theme,{persist=true,presentation=false}={}){
+function applyTeacherTheme(theme,{persist=true,presentation=false,restoring=false}={}){
   const requested=TEACHERTILES_THEMES.has(theme)?theme:'light';
-  let next=themeChoiceIsOwned(requested)?requested:'light';if(!presentation)activeBoardTheme=next;if(document.body.classList.contains('boards-screen-open'))next='light';
+  let next=themeChoiceIsOwned(requested)?requested:'light';
+  // A local board can be restored before its account has finished loading.
+  if(!presentation)activeBoardTheme=restoring&&window.TeacherTilesBoardAccessCheck?requested:next;
+  if(document.body.classList.contains('boards-screen-open'))next='light';
   document.body.classList.remove(...THEME_BODY_CLASSES);
   if(next==='dark')document.body.classList.add('dark');
   else if(next==='gray')document.body.classList.add('theme-gray');
@@ -303,7 +320,7 @@ function setupCollectionShelf(){
       }
       if(badge){badge.innerHTML=owned?'✓ Owned':'<img src="assets/ui/lock.svg?v=20260927-gold" alt="">Shop';badge.hidden=owned}
     });
-    if(!themeChoiceIsOwned(document.body.dataset.theme||'light'))applyTeacherTheme('light');
+    if(!window.TeacherTilesBoardAccessCheck&&!themeChoiceIsOwned(document.body.dataset.theme||'light'))applyTeacherTheme('light');
   };
 
   const openLockedCollection=pack=>{
@@ -506,12 +523,12 @@ function setupCollectionShelf(){
   stickerSearchClear?.addEventListener('click',()=>clearStickerSearch({focus:true}));
   window.addEventListener('teachertiles:shopownershipchange',()=>{
     syncCollectionOwnership();
-    if(!cursorIsOwned(cursorById(localStorage.getItem(ACTIVE_CURSOR_KEY)||'default')))applyAppCursor('default');
+    if(!window.TeacherTilesBoardAccessCheck)syncEquippedCosmetics();
   });
   window.addEventListener('teachertiles:accountchange',()=>{
     syncCollectionOwnership();
     syncCosmeticEntitlements();
-    if(!cursorIsOwned(cursorById(localStorage.getItem(ACTIVE_CURSOR_KEY)||'default')))applyAppCursor('default');
+    if(!window.TeacherTilesBoardAccessCheck)syncEquippedCosmetics();
   });
 
   document.querySelectorAll('.theme-fan [data-theme-choice]').forEach(card=>{

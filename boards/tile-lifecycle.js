@@ -633,7 +633,7 @@ function setupDrag(m){
     const w=tileDisplayWidth(m),hh=tileDisplayHeight(m),right=left+w,bottom=top+hh;
     let sx=null,sy=null,bestX=SNAP,bestY=SNAP,targetX=null,targetY=null,seamX=0,seamY=0,xStart=0,xLength=0,yStart=0,yLength=0;
     for(const o of workspace.querySelectorAll('.module')){
-      if(o===m||isTileLocked(o)||selectedModules.has(o)||o.dataset.type==='sticker')continue;
+      if(o===m||o._planLocked||isTileLocked(o)||selectedModules.has(o)||o.dataset.type==='sticker')continue;
       const ol=o.offsetLeft,ot=o.offsetTop,ow=tileDisplayWidth(o),oh=tileDisplayHeight(o),or=ol+ow,ob=ot+oh;
       const vStart=Math.max(top,ot),vEnd=Math.min(bottom,ob),vOverlap=vEnd-vStart,hStart=Math.max(left,ol),hEnd=Math.min(right,or),hOverlap=hEnd-hStart;
       if(vOverlap>28){
@@ -669,8 +669,10 @@ function setupDrag(m){
     return{left:sx,top:sy,targetX,targetY,seamX,seamY,xStart,xLength,yStart,yLength};
   };
   h.addEventListener('pointerdown',e=>{
+    // Dragging the shield must not also trigger the tile's own pointer handler.
+    if(m._planLocked)e.stopImmediatePropagation();
     const floatingDragSurface=isFloatingTileSkinDragSurface(e.target,m);
-    if(isTileLocked(m)||e.button!==0||(isInteractiveModuleTarget(e.target,m)&&!floatingDragSurface))return;
+    if((isTileLocked(m)&&!m._planLocked)||e.button!==0||(isInteractiveModuleTarget(e.target,m)&&!floatingDragSurface))return;
     const clickableStoplightSurface=floatingDragSurface&&e.target instanceof Element&&Boolean(e.target.closest('.stoplight-stage'));
     if(!clickableStoplightSurface)e.preventDefault();
     m.classList.add('is-dragging');
@@ -686,7 +688,7 @@ function setupDrag(m){
       expanded.add(selectedModule);
       for(const member of snapGroupMembers(selectedModule))expanded.add(member);
     }
-    let group=[...expanded].filter(module=>!isTileLocked(module));
+    let group=[...expanded].filter(module=>module._planLocked||!isTileLocked(module));
     let multi=group.length>1;
     let tugCandidate=selected.length===1&&selected[0]===m&&connectedToAnchor.length>1;
     let tugArmed=false;
@@ -751,7 +753,7 @@ function setupDrag(m){
       clearPreview();
       overTrash=trashHit(ev);
       setTrash(true,overTrash);
-      if(overTrash||multi||snappingDisabled||!dragMoved||pinnedDrag){pending=null;pendingTab=null;workspace.querySelectorAll('.is-tab-drop-target').forEach(el=>el.classList.remove('is-tab-drop-target'));return}
+      if(m._planLocked||overTrash||multi||snappingDisabled||!dragMoved||pinnedDrag){pending=null;pendingTab=null;workspace.querySelectorAll('.is-tab-drop-target').forEach(el=>el.classList.remove('is-tab-drop-target'));return}
       pendingTab=window.TeacherTilesTabs?.dropTarget(m,ev.clientX,ev.clientY)||null;
       if(pendingTab){pending=null;return;}
       pending=findSnap(m.offsetLeft,m.offsetTop);
@@ -823,7 +825,7 @@ function setupResize(m){
   m.style.setProperty('min-height',m._resizeMinimum.height+'px','important');
   for(const d of (m.dataset.type==='draw'?['tl','tr','bl','br','t','r','b','l']:['t','r','b','l']))if(!m.querySelector('[data-resize="'+d+'"]')){const h=document.createElement('div');h.className='resize-handle resize-handle--'+d;h.dataset.resize=d;m.appendChild(h);}
   m.querySelectorAll('[data-resize]').forEach(h=>h.addEventListener('pointerdown',e=>{
-    if(isTileLocked(m)||e.button!==0)return;e.preventDefault();e.stopPropagation();
+    if(m._planLocked||isTileLocked(m)||e.button!==0)return;e.preventDefault();e.stopPropagation();
     const before=captureModuleTransform(m),d=h.dataset.resize,sx=e.clientX,sy=e.clientY,sl=m.offsetLeft,st=m.offsetTop,sw=tileDisplayWidth(m),sh=tileDisplayHeight(m);
     const minimum=m._resizeMinimum,mw=minimum.width*.85,mh=minimum.height*.85,viewportScale=moduleViewportScale(m)/tileUniformScale(m);
     clearTimeout(m._resizeLimitTimer);m.classList.remove('is-resize-threshold');
