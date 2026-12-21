@@ -14328,6 +14328,35 @@ function setupClassesStudents(){
   const topActions=el('div','cs-top-actions'),saveStatus=el('span','cs-save-status','Saved on this device');saveStatus.setAttribute('role','status');
   const profileBack=button('Profile',()=>{panel.addEventListener('close',()=>window.TeacherTilesAuth?.openProfile?.(),{once:true});panel.close();},'profile-tool-back','back');profileBack.setAttribute('aria-label','Back to profile');
   const exit=button('Back to Board',()=>panel.close(),'profile-tool-exit');topActions.append(saveStatus,exit);const topBrand=el('div','cs-top-brand');topBrand.append(profileBack,brand);top.append(topBrand,topActions);
+  const basicLimit=1,premiumLimit=15;
+  function classLimit(){
+    const state=window.TeacherTilesAccount?.state;
+    return state?.subscriptionActive||state?.subscriptionOverride||state?.districtPremium?premiumLimit:basicLimit;
+  }
+  const capacity=el('div','pres-limit cs-capacity'),used=el('strong'),plan=el('span','pres-plan'),upgrade=el('span','pres-upgrade');
+  const crown='<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg>';
+  used.setAttribute('aria-live','polite');
+  upgrade.innerHTML=crown+' Up to '+premiumLimit+' classes with Premium';
+  capacity.append(used,plan,upgrade);topBrand.append(capacity);
+  let displayedLimit=classLimit();
+  function showCapacity(count){
+    displayedLimit=classLimit();
+    const paid=displayedLimit===premiumLimit;
+    used.textContent=`${count} / ${displayedLimit} ${displayedLimit===1?'Class':'Classes'}`;
+    plan.classList.toggle('is-subscriber',paid);
+    plan.innerHTML=paid?crown+' Premium':'Basic';
+    upgrade.hidden=paid;
+  }
+  function limitMessage(){
+    return classLimit()===basicLimit
+      ? `Basic includes one class. Upgrade to Premium for up to ${premiumLimit} classes.`
+      : `Premium includes up to ${premiumLimit} classes. Remove a class before adding another.`;
+  }
+  function showLimit(){
+    if(classLimit()===basicLimit&&window.TeacherTilesShop?.requestMembership){
+      window.TeacherTilesShop.requestMembership({title:'Class Limit Reached',message:limitMessage()});
+    }else notify(limitMessage());
+  }
   const content=el('main','cs-content'),classHeader=el('section','cs-class-header'),heading=el('div','cs-list-heading'),titleBox=el('div'),title=el('h1'),subtitle=el('p');titleBox.append(title,subtitle);
   const searchLabel=el('label','cs-search'),search=el('input');search.type='search';searchLabel.append(icon('search'),search);const listActions=el('div','cs-list-actions'),editRoster=button('Edit',e=>{e.stopPropagation();if(editMode||revealedStudent)endDeletion();else{editMode=true;syncDeletion();armDeletionIdle();}},'cs-button cs-roster-edit','edit');editRoster.setAttribute('aria-label','Edit students');listActions.append(searchLabel,editRoster);heading.append(titleBox,listActions);
   const grid=el('div','cs-grid');content.append(classHeader,heading,grid);panel.append(top,content);document.body.append(panel);
@@ -14373,7 +14402,18 @@ function setupClassesStudents(){
   function openClass(id){endDeletion();activeClass=id;search.value='';render();content.scrollTop=0;title.focus({preventScroll:true});if(id&&TeacherTilesConnectAccess.allowed())window.TeacherTilesClassConnect?.refreshAvatars?.(id).catch(()=>{});}
   title.tabIndex=-1;
   function render(){
-    cancelHold();const c=current();profileBack.hidden=Boolean(c);if(activeClass&&!c)activeClass='';editRoster.hidden=!c;editRoster.setAttribute('aria-pressed',String(editMode||Boolean(revealedStudent)));editRoster.lastElementChild.textContent=editMode||revealedStudent?'Done':'Edit';classHeader.replaceChildren();classHeader.hidden=!c;grid.replaceChildren();
+    cancelHold();
+    const rosters=readClassRosters();
+    showCapacity(rosters.length);
+    // Preserve overflow rosters on downgrade. Search must never change which classes are available.
+    const available=new Set(rosters.slice(0,displayedLimit));
+    const c=rosters.find(item=>item.id===activeClass&&available.has(item));
+    if(activeClass&&!c){
+      for(const dialog of [editor,settings,detail])if(dialog.open)dialog.close();
+      endDeletion();search.value='';
+    }
+    capacity.hidden=Boolean(c);
+    profileBack.hidden=Boolean(c);if(activeClass&&!c)activeClass='';editRoster.hidden=!c;editRoster.setAttribute('aria-pressed',String(editMode||Boolean(revealedStudent)));editRoster.lastElementChild.textContent=editMode||revealedStudent?'Done':'Edit';classHeader.replaceChildren();classHeader.hidden=!c;grid.replaceChildren();
     title.textContent=c?'Students':'Your Classes';subtitle.textContent=c?`${c.students.length} ${c.students.length===1?'student':'students'}`:'';subtitle.hidden=!c;grid.classList.toggle('cs-students-grid',Boolean(c));search.placeholder=c?'Search students':'Search classes';search.setAttribute('aria-label',search.placeholder);
     if(c){
       const back=button('All Classes',()=>openClass(''),'cs-button cs-back','back');
@@ -14406,9 +14446,13 @@ function setupClassesStudents(){
       if(!names.length)grid.append(el('p','cs-empty',c.students.length?'No students match your search.':c.showAddStudent===false?'Turn on Show Add Student in Class Settings to add your first student.':'Add your first student using a first name or nickname.'));
     }else{
       visibleStudents.clear();
-      const classes=readClassRosters().filter(c=>c.name.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase()));
+      const classes=rosters.filter(c=>c.name.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase()));
       for(const c of classes){
-        const card=el('article','cs-class-card'),open=button('',()=>openClass(c.id),'cs-class-open');open.setAttribute('aria-label',`Open ${c.name}`);open.replaceChildren(avatar(c),el('strong','cs-card-name',c.name),el('small','',`${c.students.length} ${c.students.length===1?'student':'students'}`));
+        const card=el('article','cs-class-card'),open=button('',available.has(c)?()=>openClass(c.id):showLimit,'cs-class-open');open.setAttribute('aria-label',`Open ${c.name}`);open.replaceChildren(avatar(c),el('strong','cs-card-name',c.name),el('small','',`${c.students.length} ${c.students.length===1?'student':'students'}`));
+        if(!available.has(c)){
+          open.append(el('small','cs-limit-label',displayedLimit===basicLimit?'Premium Required':'Over Class Limit'));
+          open.setAttribute('aria-label',c.name+' · Class Limit Reached');
+        }
         if(c.gradeLevel)open.append(el('small','cs-class-grade',/^\d+$/.test(c.gradeLevel)?`Grade ${c.gradeLevel}`:c.gradeLevel));
         const edit=button('',e=>{if(e.detail>0)editor.addEventListener('close',()=>{if(document.activeElement===edit)edit.blur();},{once:true});editClass(c.id);},'cs-card-edit','edit');edit.setAttribute('aria-label',`Edit ${c.name}`);edit.title='Edit Class';card.append(open,edit);grid.append(card);
       }
@@ -14439,7 +14483,9 @@ function setupClassesStudents(){
     box.append(choices,custom.holder);return box;
   }
   function editClass(id=''){
-    const c=readClassRosters().find(c=>c.id===id);if(id&&!c)return;modalHeader(editor,c?'Edit Class':'New Class');
+    const rosters=readClassRosters();
+    if(!id&&rosters.length>=classLimit()){showLimit();return;}
+    const c=rosters.find(c=>c.id===id);if(id&&!c)return;modalHeader(editor,c?'Edit Class':'New Class');
     const form=el('form','cs-form'),name=field('Class name',c?.name||'',50),preview=el('div','cs-form-preview');let emoji=c?.logo||'👥',image=c?.logoImage||'';
     const gradeField=el('label','cs-field'),grade=el('select');grade.setAttribute('aria-label','Class grade level');gradeField.append(el('span','','Grade Level'),grade);
     const unset=el('option','','Not set');unset.value='';grade.append(unset);for(const value of CLASS_GRADE_LEVELS){const option=el('option','',value);option.value=value;grade.append(option);}grade.value=c?.gradeLevel||'';
@@ -14452,7 +14498,10 @@ function setupClassesStudents(){
     form.append(preview,name.holder,gradeField,picker,photoActions,el('small','cs-muted','Images are cropped to a square and resized automatically.'),error,actions);editor.append(form);
     file.onchange=async()=>{const chosen=file.files?.[0];if(!chosen)return;const task=++photoTask;save.disabled=true;error.textContent='Resizing image…';try{const data=await compactPhoto(chosen);if(task!==photoTask||!editor.open)return;image=data;paint();picker.querySelectorAll('[data-emoji]').forEach(b=>b.setAttribute('aria-pressed','false'));error.textContent='';}catch(e){if(task===photoTask)error.textContent=e.message;}finally{if(task===photoTask)save.disabled=false;}};
     form.onsubmit=e=>{e.preventDefault();if(save.disabled)return;const clean=name.input.value.trim().replace(/\s+/g,' ');if(!clean){error.textContent='Enter a class name.';return;}
-      const result=commit(classes=>{if(c){const target=classes.find(v=>v.id===id);if(!target)throw new Error('This class is no longer available.');target.name=clean;target.logo=emoji;target.logoImage=image;target.gradeLevel=normalizeClassGradeLevel(grade.value);}else classes.push({id:classRosterId(),name:clean,logo:emoji,logoImage:image,gradeLevel:normalizeClassGradeLevel(grade.value),students:[],studentProfiles:{},pbisEnabled:defaultClassPbisEnabled(grade.value),pbisStats:readStudentViewStatPreferences()});});
+      const result=commit(classes=>{
+        // Check the current roster and plan again in case either changed while editing.
+        if(!c&&classes.length>=classLimit())throw new Error(limitMessage());
+        if(c){const target=classes.find(v=>v.id===id);if(!target)throw new Error('This class is no longer available.');target.name=clean;target.logo=emoji;target.logoImage=image;target.gradeLevel=normalizeClassGradeLevel(grade.value);}else classes.push({id:classRosterId(),name:clean,logo:emoji,logoImage:image,gradeLevel:normalizeClassGradeLevel(grade.value),students:[],studentProfiles:{},pbisEnabled:defaultClassPbisEnabled(grade.value),pbisStats:readStudentViewStatPreferences()});});
       if(result!==true){error.textContent=result;return;}editor.close();render();renderDetail();notify(c?'Class updated':'Class created');};editor.showModal();name.input.focus();
   }
   async function compactPhoto(file){
@@ -14625,6 +14674,7 @@ function setupClassesStudents(){
   editor.addEventListener('close',()=>photoTask++);detail.addEventListener('close',()=>activeStudent=null);
   function refresh(){if(!panel.open)return;const next=window.TeacherTilesClassScope||'local';if(scope!==next){scope=next;activeClass='';endDeletion();for(const d of [editor,settings,detail])if(d.open)d.close();saveStatus.textContent='Saved on this device';}render();if(!editor.open)renderDetail();}
   for(const event of ['teachertiles:classeschange','teachertiles:starchartchange','teachertiles:classmeterchange','teachertiles:collectionchange','teachertiles:punchcardchange','teachertiles:racerchange'])window.addEventListener(event,refresh);
+  window.addEventListener('teachertiles:accountchange',()=>{if(displayedLimit!==classLimit())refresh();});
   window.addEventListener('teachertiles:classsavestatus',event=>{if(event.detail?.scope!==scope)return;saveStatus.textContent=({saving:'Saving…',saved:'Saved',error:'Saved on this device · sync pending'})[event.detail.status]||'';});
 }
 

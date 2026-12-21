@@ -8,6 +8,44 @@ const revealObserver=new IntersectionObserver(entries=>{for(const entry of entri
 const highlightObserver=new IntersectionObserver(entries=>{for(const entry of entries)entry.target.classList.toggle('highlight-visible',entry.isIntersecting)},{threshold:.7,rootMargin:'0px 0px -45px 0px'});$$('.marker').forEach(el=>highlightObserver.observe(el));
 function updateHeader(){document.body.classList.toggle('scrolled',scrollY>45)}updateHeader();addEventListener('scroll',updateHeader,{passive:true});
 $('.menu-toggle').addEventListener('click',()=>{const open=$('#navigation').classList.toggle('is-open');$('.menu-toggle').setAttribute('aria-expanded',String(open))});$$('#navigation a').forEach(a=>a.addEventListener('click',()=>{$('#navigation').classList.remove('is-open');$('.menu-toggle').setAttribute('aria-expanded','false')}));
+// Keep long section jumps brief and land below the sticky navigation.
+let jumpFrame=0;
+function stopJump(){
+  cancelAnimationFrame(jumpFrame);
+  jumpFrame=0;
+}
+for(const type of ['wheel','touchstart','pointerdown','keydown','popstate','home-motion']){
+  addEventListener(type,stopJump,{passive:true,capture:true});
+}
+reduced.addEventListener('change',stopJump);
+document.addEventListener('click',event=>{
+  const link=event.target.closest('a[href^="#"]');
+  if(!link||!link.hash||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+  const target=document.getElementById(link.hash.slice(1));
+  if(!target||motionPaused||link.classList.contains('skip-link'))return;
+  event.preventDefault();
+  stopJump();
+  if(location.hash!==link.hash)history.pushState(null,'',link.hash);
+  const start=scrollY,begin=performance.now();
+  const offset=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0;
+  const margin=parseFloat(getComputedStyle(target).scrollMarginTop)||0;
+  const duration=Math.min(820,350+Math.abs(target.getBoundingClientRect().top-offset-margin)*.09);
+  function step(now){
+    const t=Math.max(0,Math.min(1,(now-begin)/duration));
+    const eased=t<.5?4*t*t*t:1-4*(1-t)**3;
+    // Demo frames and images can finish loading during the jump.
+    const end=link.hash==='#top'?0:scrollY+target.getBoundingClientRect().top-offset-margin;
+    window.scrollTo({top:start+(end-start)*eased,behavior:'instant'});
+    if(t<1){jumpFrame=requestAnimationFrame(step);return;}
+    jumpFrame=0;
+    if(!target.hasAttribute('tabindex')){
+      target.tabIndex=-1;
+      target.addEventListener('blur',()=>target.removeAttribute('tabindex'),{once:true});
+    }
+    target.focus({preventScroll:true});
+  }
+  jumpFrame=requestAnimationFrame(step);
+});
 const scene=$('.hero-scene');scene.addEventListener('pointermove',event=>{if(motionPaused||event.pointerType==='touch')return;const box=scene.getBoundingClientRect();scene.style.setProperty('--mouse-x',`${((event.clientX-box.left)/box.width-.5)*14}px`);scene.style.setProperty('--mouse-y',`${((event.clientY-box.top)/box.height-.5)*12}px`)});scene.addEventListener('pointerleave',()=>{scene.style.setProperty('--mouse-x','0px');scene.style.setProperty('--mouse-y','0px')});
 function showDialog(dialog){dialog.showModal();document.documentElement.style.overflow='hidden'}
 $$('dialog:not(#tile-playground)').forEach(dialog=>{dialog.querySelector('.dialog-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();dialog.close()}});dialog.addEventListener('close',()=>{document.documentElement.style.overflow=''});dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const b=dialog.getBoundingClientRect();if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)dialog.close()})});

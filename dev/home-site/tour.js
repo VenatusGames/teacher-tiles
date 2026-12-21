@@ -10,14 +10,14 @@ board.muted=true;
 board.playsInline=true;
 board.disablePictureInPicture=true;
 board.setAttribute('aria-hidden','true');
-const duration=()=>chapter===0?(board.duration||19.44):11;
+const duration=()=>chapter===0?(board.duration||23.6):11;
 let chapter=0,time=0,paused=reduced.matches,visible=false,frame,draw,raf,previous;
 const playing=()=>visible&&!paused&&!document.hidden&&!document.querySelector("#tile-playground").open;
 function resize(){
   if(!frame)return;
   const portrait=narrow.matches;
   const video=new URL(portrait?'assets/tour-board-portrait.mp4':'assets/tour-board.mp4',import.meta.url);
-  video.searchParams.set('v','5');
+  video.searchParams.set('v','6');
   if(board.src!==video.href)board.src=video;
   // Give the planner fewer logical pixels so the actual editor and week
   // reflow at a legible size instead of shrinking a full desktop screenshot.

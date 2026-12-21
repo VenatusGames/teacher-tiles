@@ -288,7 +288,7 @@ dialog{border:1px solid var(--line);border-radius:20px;padding:34px;color:var(--
   }
 }
 .nav-shell nav a{white-space:nowrap}
-#effective-practices{scroll-margin-top:88px}
+html:has(body.motion-paused){scroll-behavior:auto}
 #planning-panel :is(.stage-caption,.planning-tools)[hidden]{display:none}
 .planning-tools{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:14px;

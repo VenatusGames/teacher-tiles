@@ -91,6 +91,20 @@ async function record(browser,portrait){
     await move(box.x+box.width*.55,box.y+box.height*.55,steps);
     await click();
   }
+  async function resize(module,edge,dy){
+    const box=await module.boundingBox();
+    await move(box.x+box.width/2,box.y+box.height/2,9);
+    const handle=await module.locator('[data-resize="'+edge+'"]').boundingBox();
+    const cx=handle.x+handle.width/2,cy=handle.y+handle.height/2;
+    await move(cx,cy,12);
+    await hold(3);
+    await page.mouse.down();
+    await move(cx,cy+dy,21);
+    await page.mouse.up();
+    await hold(7);
+    const after=await module.boundingBox();
+    assert(Math.abs(after.height-box.height)>Math.abs(dy)*.65,'Resize must be visible');
+  }
   async function add(type,point,query){
     await move(...point,15);
     await click('right');
@@ -108,16 +122,18 @@ async function record(browser,portrait){
   assert.equal(await page.locator('#workspace .module').count(),0);
   await move(x,y,1);
   await hold(18);
-  await add('timer',portrait?[235,275]:[263,103]);
+  await add('timer',portrait?[235,293]:[263,175]);
   await move(...(portrait?[235,530]:[263,368]));
   await hold(9);
   await choose(timer.locator('[data-add-seconds="300"]'));
   await choose(timer.locator('.timer-start'));
   assert(await timer.evaluate(el=>el.classList.contains('is-running')));
   await hold(8);
-  await add('clock',portrait?[650,216]:[711,259]);
+  await resize(timer,'b',portrait?-104:-144);
+  await add('clock',portrait?[650,270]:[711,217]);
   await hold(9);
-  await add('visualschedule',portrait?[650,483]:[1173,196],'schedule');
+  await resize(tile('clock'),portrait?'t':'b',portrait?-95:85);
+  await add('visualschedule',portrait?[650,537]:[1173,196],'schedule');
   await hold(10);
   await choose(schedule.locator('.visual-schedule-complete').first(),15);
   await move(width*.93,height*.87,16);
