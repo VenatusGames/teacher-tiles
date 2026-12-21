@@ -107,11 +107,34 @@ const dataTransfer=await page.evaluateHandle(bytes=>{
 },Array.from(new Uint8Array(sample.output('arraybuffer'))));
 await pdf.dispatchEvent('drop',{dataTransfer});
 await pdf.locator('.pdf-view canvas[aria-label]').waitFor();
+await pdf.hover();
 await pdf.locator('[data-pdf=next]').click();
 await pdf.locator('[data-pdf=fit]').click();
 await pdf.locator('canvas[aria-label*="page 2"]').waitFor();
 assert.equal((await state(pdf)).page,2);
 await page.waitForTimeout(500);
+for(const [tile,selector] of [[qr,'.url-display img'],[pdf,'.pdf-view canvas'],[embed,'.url-display iframe']]){
+  const row=tile.locator('.board-tool-stage > .board-tool-actions');
+  const content=tile.locator(selector);
+  const controlsShown=()=>row.evaluate(el=>getComputedStyle(el).opacity==='1'&&getComputedStyle(el).pointerEvents==='auto');
+  const controlsHidden=()=>row.evaluate(el=>getComputedStyle(el).opacity==='0'&&getComputedStyle(el).pointerEvents==='none'&&!el.offsetHeight);
+  const bounds=await tile.boundingBox();
+  await page.mouse.move(bounds.x+40,bounds.y+10,{steps:10});
+  await page.waitForTimeout(420);
+  assert(await controlsShown(),selector+' hover shows controls');
+  const active=await content.boundingBox();
+  await page.mouse.move(40,450);
+  await page.waitForTimeout(420);
+  assert(await controlsHidden(),selector+' controls collapse on leave');
+  const expanded=await content.boundingBox();
+  assert(expanded.width>active.width+5&&expanded.height>active.height+5,selector+' expands on leave');
+  await page.mouse.move(bounds.x+40,bounds.y+10,{steps:10});
+  await page.waitForTimeout(320);
+  await tile.evaluate(m=>m.classList.add('is-idle-unhovered'));
+  await page.waitForTimeout(320);
+  assert(await controlsHidden(),selector+' controls collapse on inactivity');
+  await tile.evaluate(m=>m.classList.remove('is-idle-unhovered'));
+}
 if(process.env.TILE_SCREENSHOT)await page.screenshot({path:process.env.TILE_SCREENSHOT});
 for(const tile of [score,qr,pdf,embed]){
   await tile.evaluate(m=>{
@@ -119,7 +142,7 @@ for(const tile of [score,qr,pdf,embed]){
     m.style.height=getComputedStyle(m).minHeight;
     m.querySelector('.tile-heading-visibility-setting button').click();
   });
-  await tile.hover({position:{x:40,y:25}});
+  await tile.hover({position:{x:40,y:10}});
   await page.waitForTimeout(350);
   const conflict=await tile.evaluate(m=>{
     const corners=[...m.querySelectorAll('.tile-settings-toggle,.tile-skins-toggle,.tile-appearance-toggle,.module-delete,.module-pin,.module-fullscreen,.module-tab-add,.customization-toggle,.tile-lock-toggle,.module-lock')];

@@ -53,6 +53,7 @@
       button('next').disabled=state.page===doc.numPages;
       button('fit').textContent=state.width?'Fit Page':'Fit Width';
       view.title=state.name;
+      view.classList.toggle('fit-width',state.width);
     }
     async function paint(){
       if(!doc||!view.clientWidth||!view.clientHeight)return;
@@ -69,8 +70,6 @@
         const canvas=document.createElement('canvas');
         canvas.width=Math.ceil(viewport.width);
         canvas.height=Math.ceil(viewport.height);
-        canvas.style.width=Math.floor(size.width)+'px';
-        canvas.style.height=Math.floor(size.height)+'px';
         canvas.setAttribute('role','img');
         canvas.setAttribute('aria-label',state.name+', page '+state.page+' of '+doc.numPages);
         rendering=page.render({canvasContext:canvas.getContext('2d'),viewport});
