@@ -17,6 +17,7 @@ function resize(){
   if(!frame)return;
   const portrait=narrow.matches;
   const video=new URL(portrait?'assets/tour-board-portrait.mp4':'assets/tour-board.mp4',import.meta.url);
+  video.searchParams.set('v','4');
   if(board.src!==video.href)board.src=video;
   // Give the planner fewer logical pixels so the actual editor and week
   // reflow at a legible size instead of shrinking a full desktop screenshot.
