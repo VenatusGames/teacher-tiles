@@ -1,4 +1,7 @@
 function setupTeacherTilesShop(){
+  // Homepage frames have no storefront. Building every cosmetic preview
+  // here would block scrolling each time an example board loads.
+  if(window.TeacherTilesDemo)return;
   const modal=document.getElementById('shop-modal');
   const toggle=document.getElementById('shop-toggle');
   const close=document.getElementById('shop-close');

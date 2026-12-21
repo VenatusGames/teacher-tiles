@@ -221,7 +221,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
       if(await page.locator('.menu-toggle').isVisible())await page.locator('.menu-toggle').click();
       await link.click();
       await page.waitForFunction(()=>scrollY>0&&document.getElementById('effective-practices').getBoundingClientRect().top>200);
-      await page.waitForFunction(()=>document.activeElement.id==='effective-practices');
+      await page.waitForFunction(()=>document.activeElement.id==='effective-practices'&&
+        Math.abs(document.activeElement.getBoundingClientRect().top-parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop))<2);
       const section=await page.locator('#effective-practices').boundingBox();
       const header=await page.evaluate(()=>parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
       assert.ok(Math.abs(section.y-header)<2,'Section clears the sticky header');
@@ -264,6 +265,11 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     await aligned('.tour');
     await page.mouse.wheel(0,-120);
     await page.waitForFunction(()=>scrollY===0);
+    // Reversing while the board is moving should cancel the previous target.
+    await page.mouse.wheel(0,120);
+    await page.waitForFunction(()=>scrollY>10);
+    await page.mouse.wheel(0,-120);
+    await page.waitForFunction(()=>scrollY===0);
     // A burst of small trackpad deltas is one step, not several chapters.
     await page.evaluate(()=>{
       for(const deltaY of [4,8,12,18,30,22,13,9,3]){
@@ -288,6 +294,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     await page.waitForTimeout(1000);
     for(const frame of page.frames().filter(frame=>frame.url().includes('/tile-demo.html'))){
       assert.deepEqual(await frame.evaluate(()=>window.audioAttempts),[],'No background demo sounds');
+      assert.equal(await frame.evaluate(()=>Boolean(window.TeacherTilesShop)),false,'Preview boards skip shop initialization');
     }
     await page.frameLocator('#planning-preview iframe').locator('.lesson-plan-tile__body').hover();
     await page.mouse.wheel(0,120);
