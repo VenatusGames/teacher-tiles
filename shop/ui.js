@@ -709,6 +709,15 @@ function setupTeacherTilesShop(){
     const url=new URL(window.location.href);url.searchParams.delete('tt_checkout');url.searchParams.delete('tt_checkout_kind');
     history.replaceState(history.state,'',`${url.pathname}${url.search}${url.hash}`);
   }
+  // A checkout in another tab only signals a refresh. Entitlements always
+  // come from the account service, never from the message itself.
+  let renewalChannel;
+  try{renewalChannel=new BroadcastChannel('teachertiles-membership')}catch{}
+  renewalChannel?.addEventListener('message',({data})=>{
+    const state=accountState();
+    if(!state.signedIn||!state.userId||data?.userId!==state.userId||state.subscriptionActive||state.loading)return;
+    if(document.querySelector('#workspace .plan-tile-shield'))window.TeacherTilesAccount.refresh?.().catch(()=>{});
+  });
   let subscriptionDialog=null;
   function showMembershipNotice(message){
     let notice=document.getElementById('shop-membership-notice');
@@ -717,6 +726,7 @@ function setupTeacherTilesShop(){
     if(!pendingMembershipConfirmation)setTimeout(()=>notice.remove(),6000);
   }
   function showSubscriptionActivated(){
+    renewalChannel?.postMessage({userId:accountState().userId});
     cleanCheckoutQuery();
     if(!modal.hidden)closeShop();
     const profile=document.getElementById('profile-modal');
@@ -751,7 +761,7 @@ function setupTeacherTilesShop(){
         [500,1600,3600,7000,15000,30000,60000].forEach(delay=>setTimeout(()=>{
           if(pendingMembershipConfirmation&&accountState().signedIn)window.TeacherTilesAccount?.refresh?.().catch(()=>{});
         },delay));
-        setTimeout(()=>{if(pendingMembershipConfirmation)showMembershipNotice('Still confirming your subscription. Reload this page to check again.');},65000);
+        setTimeout(()=>{if(pendingMembershipConfirmation)showMembershipNotice('Still confirming your subscription. Your tiles will unlock automatically once confirmed.');},65000);
       }else showMembershipNotice('Subscription checkout cancelled. Your membership has not started.');
       if(!pendingMembershipConfirmation)cleanCheckoutQuery();
       return;

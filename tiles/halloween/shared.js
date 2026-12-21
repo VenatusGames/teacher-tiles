@@ -34,7 +34,7 @@
       message:message||('Unlock '+holiday+' tiles and the entire tile library with TeacherTiles Premium.')
     });
   }
-  function guard(m,holiday='Halloween',access=hasAccess,prompt=()=>requestAccess(holiday)){
+  function guard(m,holiday='Halloween',access=hasAccess,prompt=()=>requestAccess(holiday),initialState=null){
     // Leave unlocked tile DOM untouched. Only undo inert states set by this guard.
     let overlay;
     const blocked=new Set();
@@ -60,10 +60,14 @@
         overlay.remove();overlay=null;delete m._planLocked;
         for(const child of blocked)child.inert=false;
         blocked.clear();
-        if(m.isConnected)m._reactivate?.();
+        if(m.isConnected){
+          try{restoreUnlockedTile(m)}catch(error){console.warn('Could not restore unlocked tile',m.dataset.type,error)}
+          m._reactivate?.();
+        }
         return;
       }
       if(!overlay){
+        if(!m._planSnapshot)rememberLockedTile(m,initialState);
         m._deactivate?.();
         overlay=document.createElement('div');
         overlay.className='halloween-locked plan-tile-shield';
@@ -83,6 +87,7 @@
     const events=['teachertiles:accountchange','teachertiles:shopownershipchange','teachertiles:tileaccesschange'];
     for(const event of events)window.addEventListener(event,refresh);
     refresh();
+    initialState=null;
     const cleanup=m._cleanup;
     m._cleanup=()=>{
       observer?.disconnect();

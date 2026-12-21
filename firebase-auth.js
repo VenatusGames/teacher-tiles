@@ -1995,7 +1995,12 @@ async function showCosmeticNotice(){
   cosmeticNoticeOpen=true;
   try{
     const action=await cosmeticAccessDialog();
-    if(uid===currentUser?.uid&&action==='subscribe')openCosmeticShop(action);
+    if(uid===currentUser?.uid&&action==='subscribe'){
+      await window.TeacherTilesShop?.requestMembership({
+        board:true,title:'Subscribe to TeacherTiles',
+        message:'Unlock all premium tiles and cosmetics with TeacherTiles Premium.'
+      });
+    }
   }finally{cosmeticNoticeOpen=false}
 }
 function checkActiveCosmetics(){

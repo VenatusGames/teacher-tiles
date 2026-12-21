@@ -43,7 +43,7 @@ function createModule(type,x,y,{record=true,boardState=null,tileSkin=''}={}){
   m._defaultTileSize={width:m.offsetWidth,height:m.offsetHeight};
   if(boardState)applyBoardPostSetupState(m,boardState);
   if(!window.ClassConnectPolicy&&menuTilesByType.has(type)){
-    TeacherTilesHalloween.guard(m,'Premium',()=>hasBoardTileAccess(type),()=>requestBoardTileAccess(type));
+    TeacherTilesHalloween.guard(m,'Premium',()=>hasBoardTileAccess(type),()=>requestBoardTileAccess(type),boardState);
   }
   delete m._isBoardRestore;
   if(record)recordHistory({type:'add',elements:[m]});

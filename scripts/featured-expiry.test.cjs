@@ -85,6 +85,73 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  assert.equal(await tile.evaluate(m=>[...m.children].filter(el=>!el.matches('.module-delete,.plan-tile-shield')).every(el=>el.inert)),true);
  await update({dice:{premium:false,featured:false}});
  assert.equal(await locks.count(),0);
+ // Use real content, colors and saved settings, then simulate a tile that
+ // resets itself as it shuts down. Its dormant controls must never win a save.
+ await account({subscriptionActive:true});
+ const original=await page.evaluate(()=>{
+   TeacherTilesBoard.load({...example,objects:[]});
+   const board=add('scoreboard'),meter=add('meter');
+   board.dataset.bg='blue';
+   board.dataset.font='mono';
+   board._boardSetState({names:['Owls','Foxes'],scores:[19,23],colors:['#2b6133','#923fa2']});
+   meter._boardSetState({title:'Class Books',goal:250,value:127,color:'#bc4a38',style:'square',showGoalTitle:false});
+   const deactivate=board._deactivate;
+   board._deactivate=()=>{deactivate?.();board._boardSetState({});};
+   return snap().objects.map(o=>o.special);
+ });
+ await account({subscriptionActive:false});
+ assert.equal(await locks.count(),2);
+ const saved=await page.evaluate(()=>{
+   const board=workspace.querySelector('.scoreboard-module');
+   board.style.left='112px';
+   return snap();
+ });
+ assert.deepEqual(saved.objects.map(o=>o.special),original);
+ await account({subscriptionActive:true});
+ assert.equal(await locks.count(),0);
+ assert.deepEqual(await page.evaluate(()=>snap().objects.map(o=>o.special)),original);
+ await account({subscriptionActive:false});
+ await page.evaluate(state=>TeacherTilesBoard.load(state),saved);
+ assert.equal(await locks.count(),2);
+ const sizes=await page.evaluate(()=>{
+   const shield=workspace.querySelector('.scoreboard-module .plan-tile-shield');
+   const measure=(width,height)=>{
+     shield.style.width=width+'px';shield.style.height=height+'px';
+     const box=shield.getBoundingClientRect(),lock=shield.querySelector('svg').getBoundingClientRect();
+     const button=shield.querySelector('button').getBoundingClientRect();
+     return {width,height,icon:lock.width,button:button.width,fit:lock.top>=box.top&&button.bottom<=box.bottom&&button.width<=box.width&&lock.bottom<=button.top};
+   };
+   const sizes=[measure(140,90),measure(360,280),measure(840,540)];
+   shield.removeAttribute('style');
+   return sizes;
+ });
+ assert(sizes.every(s=>s.fit),JSON.stringify(sizes));
+ assert(sizes[1].icon>65&&sizes[1].button>155,JSON.stringify(sizes));
+ await account({subscriptionActive:true});
+ assert.equal(await locks.count(),0);
+ const renewed=await page.evaluate(()=>snap().objects);
+ assert.deepEqual(renewed.map(o=>o.special),original);
+ assert.equal(renewed[0].dataset.bg,'blue');
+ assert.equal(renewed[0].dataset.font,'mono');
+ assert.equal(renewed[0].transform.left,112);
+ await page.evaluate(()=>workspace.querySelector('.scoreboard-module .score-card').click());
+ assert.deepEqual(await page.evaluate(()=>snap().objects[0].special.scores),[20,23]);
+ console.log('PASS: renewal restores scores, names, colors, goal progress, styling and placement.',sizes);
+ // A successful checkout in a different tab requests fresh account data.
+ // A signal alone must never grant access.
+ await account({subscriptionActive:false});
+ await page.evaluate(()=>{
+   window.renewals=0;
+   TeacherTilesAccount.refresh=async()=>{window.renewals++};
+   const channel=new BroadcastChannel('teachertiles-membership');
+   channel.postMessage({userId:'different-teacher'});
+   channel.postMessage({userId:'fixture'});
+   channel.close();
+ });
+ await page.waitForFunction(()=>window.renewals===1);
+ assert.equal(await locks.count(),2);
+ await account({subscriptionActive:true});
+ assert.equal(await locks.count(),0);
  assert.deepEqual(errors,[]);
  console.log('PASS: Premium and expired Featured tiles lock in place, survive restore, and preserve tabs.');
  }finally{await browser.close()}
