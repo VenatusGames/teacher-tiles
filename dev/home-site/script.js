@@ -11,7 +11,10 @@ $('.menu-toggle').addEventListener('click',()=>{const open=$('#navigation').clas
 // Anchor links, wheel gestures and Page Up/Down share one animation. Only an
 // explicit link should move focus or write a new history entry.
 const touchNavigation=matchMedia('(pointer: coarse)');
-const sections=$$('main > section, .site-footer');
+const sections=$$('main > section');
+// The closing invitation and footer share the final screen.
+const footer=$('.site-footer');
+new ResizeObserver(()=>document.documentElement.style.setProperty('--footer-height',footer.offsetHeight+'px')).observe(footer);
 const headerSpace=()=>parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0;
 let jumpFrame=0,wheelDelta=0,lastWheel=0,previousStep=0;
 function stopJump(){
@@ -55,23 +58,11 @@ document.addEventListener('click',event=>{
 });
 
 function stepSection(direction){
-  const offset=headerSpace(),stride=Math.max(100,(innerHeight-offset)*.85);
-  const stops=[];
-  for(const section of sections){
-    if(!section.offsetHeight)continue;
-    const start=()=>section.id==='top'?0:section.offsetTop-offset;
-    stops.push(start);
-    // Longer sections need overlapping stops so the tour controls and the
-    // bottom of the contact form remain reachable even at high browser zoom.
-    const padding=parseFloat(getComputedStyle(section).paddingBottom);
-    const overflow=()=>section.offsetTop+section.offsetHeight-padding+12-innerHeight-start();
-    if(overflow()>24){
-      const steps=Math.ceil(overflow()/stride);
-      for(let i=1;i<=steps;i++)stops.push(()=>start()+overflow()*i/steps);
-    }
-  }
+  const offset=headerSpace();
+  const stops=sections.map(section=>()=>section.id==='top'?0:section.offsetTop-offset);
   const limit=()=>document.documentElement.scrollHeight-innerHeight;
-  stops.push(limit);
+  // Keep the footer reachable if increased text size makes it taller.
+  if(limit()-stops.at(-1)()>3)stops.push(limit);
   const next=(direction>0?stops:stops.reverse()).find(stop=>direction*(Math.min(limit(),stop())-scrollY)>3);
   if(next)jumpTo(next);
   else stopJump();
@@ -93,7 +84,8 @@ function wheelStep(delta){
   wheelDelta=direction*32;
 }
 function useSectionSteps(){
-  return !motionPaused&&!touchNavigation.matches&&!$('dialog[open]')&&!$('#navigation.is-open');
+  // Leave very short landscape and zoomed-in windows free to scroll through content.
+  return innerHeight>=568&&!motionPaused&&!touchNavigation.matches&&!$('dialog[open]')&&!$('#navigation.is-open');
 }
 addEventListener('wheel',event=>{
   if(!event.cancelable||!useSectionSteps()||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||
