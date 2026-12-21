@@ -1,2642 +1,2361 @@
-(()=>{'use strict';
-  let layer,swing,swingAnimation;
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  function stopSwing(){swingAnimation?.cancel();swingAnimation=null;swing?.remove();swing=null;document.documentElement.classList.remove('is-pickaxe-swinging')}
-  function clear(){stopSwing();for(const node of layer?.children||[])for(const animation of node.getAnimations())animation.cancel();layer?.replaceChildren()}
-  function swingPickaxe(event,id){
-    stopSwing();
-    swing=document.createElement('img');swing.className='pickaxe-click-swing';swing.alt='';
-    swing.src=new URL(`assets/cursors/runtime/${id}-normal.png?v=20260928-unified`,document.baseURI).href;
-    Object.assign(swing.style,{left:`${event.clientX-2}px`,top:`${event.clientY-18}px`});
-    (document.fullscreenElement||document.body).append(swing);
-    document.documentElement.classList.add('is-pickaxe-swinging');
-    const animation=swing.animate([{transform:'rotate(0deg)'},{transform:'rotate(14deg)',offset:.35},{transform:'rotate(-5deg)',offset:.65},{transform:'rotate(0deg)'}],{duration:180,easing:'ease-out'});
-    swingAnimation=animation;animation.finished.then(()=>{if(swingAnimation===animation)stopSwing()}).catch(()=>{});
+(() => {
+  'use strict';
+  const fonts={inter:'Inter,system-ui,sans-serif',system:'system-ui,-apple-system,"Segoe UI",sans-serif',arial:'Arial,Helvetica,sans-serif',verdana:'Verdana,Geneva,sans-serif',georgia:'Georgia,"Times New Roman",serif'};
+  const roots='#settings-modal,#profile-modal,#context-menu,#boards-view,#boards-panel,#boards-modal,#asset-shelf,#shop-modal,#shop-shelf,#shop-panel,#shop-coin-menu,#board-frame-menu,.workspace-control,.theme-picker,.sticker-picker,.cursor-picker,.board-template-dialog,.template-library,.board-access-dialog,.board-template-report-dialog,.profile-patch-dialog,.profile-tool-panel,.board-menu,dialog,[role="dialog"]';
+  const exclude='.settings-nav,.module,.board-mini-object,.board-preview,.board-card__preview,svg,script,style,.icon,[class*="__icon"],.help-section__heading>span,.settings-nav__icon,.settings-card__glyph,.help-mouse-icon';
+  const pending=new Set();let frame=0,currentFont='inter',currentSize=100;
+  function scan(){
+    frame=0;document.body.removeAttribute('data-site-typography');
+    if(currentFont==='inter'&&currentSize===100){pending.clear();return;}
+    const targets=[];
+    for(const root of pending){if(!root.isConnected||root.closest('[hidden]'))continue;for(const el of [root,...root.querySelectorAll('*')]){
+      if(!(el instanceof HTMLElement)||el.closest(exclude))continue;
+      if(!el.matches('input,select,textarea,button')&&![...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;
+      targets.push([el,parseFloat(getComputedStyle(el).fontSize)||14]);
+    }}
+    for(const [el,size]of targets){el.style.setProperty('--site-base-font-size',size+'px');el.dataset.siteText='';}
+    pending.clear();document.body.dataset.siteTypography='true';
   }
-  document.addEventListener('pointermove',event=>{if(swing)Object.assign(swing.style,{left:`${event.clientX-2}px`,top:`${event.clientY-18}px`})},{passive:true});
-  window.addEventListener('blur',clear);
-  function burst(event,kind){
-    const id=document.body.dataset.appCursor||'';
-    if(!id.startsWith('pickaxe-')||reduced.matches||document.hidden||event.pointerType==='touch')return;
-    swingPickaxe(event,id);
-    if(!layer){layer=document.createElement('div');layer.className='cursor-particles';layer.setAttribute('aria-hidden','true');document.body.append(layer)}
-    const color=window.TeacherTilesCursorPacks?.find(pack=>pack.id==='pickaxe')?.cursors.find(cursor=>cursor.id===id)?.color||'#efc35f';
-    const count=kind==='double'?18:kind==='right'?12:kind==='middle'?6:8;
-    while(layer.childElementCount+count>72){const oldest=layer.firstElementChild;for(const animation of oldest.getAnimations())animation.cancel();oldest.remove()}
-    for(let i=0;i<count;i++){
-      const spark=document.createElement('i');spark.className=`cursor-particle cursor-particle--${kind}`;
-      const angle=kind==='left'?Math.PI+(i/(count-1))*Math.PI:2*Math.PI*i/count;
-      const distance=(kind==='double'?42:kind==='right'?30:22)+Math.random()*14;
-      const size=kind==='middle'?8:kind==='right'?3:3+Math.random()*3;
-      Object.assign(spark.style,{left:`${event.clientX}px`,top:`${event.clientY}px`,width:`${size}px`,height:`${size}px`,color,background:kind==='middle'?'transparent':i%3===0?'#af8150':color});
-      layer.append(spark);
-      const animation=spark.animate([
-        {transform:'translate(-50%,-50%) scale(.6)',opacity:1},
-        {transform:`translate(calc(-50% + ${Math.cos(angle)*distance}px),calc(-50% + ${Math.sin(angle)*distance+(kind==='left'?18:0)}px)) rotate(${90+i*37}deg) scale(.2)`,opacity:0}
-      ],{duration:kind==='double'?520:380,easing:'cubic-bezier(.1,.6,.3,1)'});
-      animation.finished.catch(()=>{}).finally(()=>spark.remove());
+  const queue=root=>{if(currentFont==='inter'&&currentSize===100)return;pending.add(root);if(!frame)frame=requestAnimationFrame(scan)};
+  const observer=new MutationObserver(records=>{for(const r of records){const target=r.target instanceof Element?r.target:r.target.parentElement;if(!target||target.closest(exclude))continue;const root=target.closest(roots);if(root&&(r.addedNodes.length||r.type==='characterData'||r.type==='attributes'))queue(root);for(const node of r.addedNodes)if(node instanceof Element&&node.matches(roots))queue(node)}});
+  observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','aria-hidden','open']});
+  window.TeacherTilesSiteAppearance={apply(prefs){
+    currentFont=fonts[prefs.siteFont]?prefs.siteFont:'inter';currentSize=Math.max(100,Math.min(150,Number(prefs.siteFontSize)||100));
+    document.body.style.setProperty('--site-font-family',fonts[currentFont]);document.body.style.setProperty('--site-font-scale',currentSize/100);
+    document.body.classList.toggle('site-square-corners',!!prefs.squareCorners);
+    if(currentFont==='inter'&&currentSize===100)document.body.removeAttribute('data-site-typography');
+    else document.querySelectorAll(roots).forEach(queue);
+  }};
+})();
+
+;
+(() => {
+  'use strict';
+  const fields={'teacherTilesEffectFavorites':'tileEffects','teachertiles.sticker-favorites.v1':'stickers','teacherTilesCursorFavorites':'cursors','teacherTilesThemeFavorites':'themes','teacherTiles.tileFavorites.v1':'tiles','teacherTiles.categoryPins.v1':'categories','teachertiles.sticker-usage.v1':'usage'};
+  const prefix='teachertiles.collections.v1.';
+  const parse=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+  const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
+  const guest=Object.fromEntries(Object.keys(fields).map(k=>[k,parse(prefix+'migrated',false)?parse(cacheGuest(),{})[k]??(fields[k]==='usage'?{}:[]):parse(k,fields[k]==='usage'?{}:[])]));
+  function cacheGuest(){return prefix+'guest'}
+  let state=null,scope='',sdk,db,timer,lastRead=0,loading=false;
+  const cache=uid=>prefix+(uid||'guest');
+  function publish(){
+    for(const [key,field] of Object.entries(fields)){
+      const value=scope?(field==='usage'?state.data[field]||{}:Object.keys(state.data[field]||{}).filter(k=>state.data[field][k]===true)):guest[key];
+      save(key,value);
+      window.dispatchEvent(new StorageEvent('storage',{key,newValue:JSON.stringify(value)}));
+    }
+    window.dispatchEvent(new Event('teachertiles:collectionpreferences'));
+  }
+  function apply(data,ops){
+    for(const [field,values] of Object.entries(ops||{})){
+      data[field]??={};for(const [key,value] of Object.entries(values))data[field][key]=field==='usage'?Math.min(Number.MAX_SAFE_INTEGER,(Number(data[field][key])||0)+value):value;
     }
   }
-  document.addEventListener('pointerdown',event=>{if(event.button<=2)burst(event,event.button===2?'right':event.button===1?'middle':'left')},{capture:true,passive:true});
-  document.addEventListener('dblclick',event=>burst(event,'double'),{passive:true});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
-  window.addEventListener('teachertiles:cursorchange',clear);
-  reduced.addEventListener('change',clear);
+  function seed(data,values){
+    for(const [field,items] of Object.entries(values||{})){
+      data[field]??={};for(const [key,value] of Object.entries(items)){
+        if(field==='usage')data[field][key]=Math.max(Number(data[field][key])||0,value);
+        else if(!(key in data[field]))data[field][key]=value;
+      }
+    }
+  }
+  const persist=()=>{if(scope)save(cache(scope),state)};
+  function schedule(){if(scope&&!timer)timer=setTimeout(()=>{timer=null;void flush()},30000)}
+  function write(key,text){
+    const field=fields[key];if(!field)return;
+    const value=JSON.parse(text),old=parse(key,field==='usage'?{}:[]);save(key,value);
+    if(!scope){guest[key]=value;save(cache(''),guest);return;}
+    const ops={};if(field==='usage'){
+      for(const [id,count] of Object.entries(value))if(Number.isSafeInteger(count)&&count>(old[id]||0))ops[id]=count-(old[id]||0);
+    }else{
+      const next=new Set(value);for(const id of new Set([...old,...value]))if(next.has(id)!==old.includes(id))ops[id]=next.has(id);
+    }
+    state.pending[field]??={};for(const [id,v] of Object.entries(ops))state.pending[field][id]=field==='usage'?(state.pending[field][id]||0)+v:v;
+    apply(state.data,{[field]:ops});persist();schedule();
+  }
+  async function flush(){
+    if(!scope||loading||state.saving)return;
+    const active=state,uid=scope;active.saving=true;
+    try{
+      if(!active.batch){
+        if(!active.seed&&!Object.values(active.pending).some(v=>Object.keys(v).length))return;
+        active.batch={id:crypto.randomUUID(),ops:active.pending,seed:active.seed||{}};active.pending={};delete active.seed;save(cache(uid),active);
+      }
+      const batch=active.batch,ref=sdk.doc(db,'users',uid,'private','collectionPreferences');
+      const data=await sdk.runTransaction(db,async tx=>{
+        const snapshot=await tx.get(ref),remote=snapshot.exists()?snapshot.data():{};
+        const seen=remote.batches||[];
+        if(!seen.includes(batch.id)){seed(remote,batch.seed);apply(remote,batch.ops);remote.batches=[...seen,batch.id].slice(-128);tx.set(ref,remote);}
+        return remote;
+      });
+      active.batch=null;active.data=data;apply(active.data,active.pending);save(cache(uid),active);
+      if(scope===uid&&state===active){publish();lastRead=Date.now();}
+    }catch(error){console.warn('Collection preferences will retry syncing.',error);}
+    finally{active.saving=false;save(cache(uid),active);if(state===active&&(active.batch||Object.values(active.pending).some(v=>Object.keys(v).length)))schedule();}
+  }
+  async function refresh(){
+    if(!scope||loading||state.saving)return;
+    loading=true;const active=state,uid=scope;
+    try{
+      const snapshot=await sdk.getDoc(sdk.doc(db,'users',uid,'private','collectionPreferences'));
+      if(state!==active||scope!==uid)return;
+      active.data=snapshot.exists()?snapshot.data():{};
+      if(active.batch&&!active.data.batches?.includes(active.batch.id)){seed(active.data,active.batch.seed);apply(active.data,active.batch.ops);}
+      seed(active.data,active.seed);
+      apply(active.data,active.pending);persist();publish();lastRead=Date.now();
+    }catch(error){console.warn('Collection preferences are using the saved local copy.',error);}
+    finally{if(state===active){loading=false;schedule();}}
+  }
+  function setUser(uid,firestore,database){
+    if(uid===scope&&state)return;
+    clearTimeout(timer);timer=null;sdk=firestore;db=database;scope=uid||'';loading=false;lastRead=0;
+    state=scope?parse(cache(scope),{data:{},pending:{},batch:null}):null;
+    if(state){state.saving=false;
+      // Import old browser-only choices once, into the first signed-in account.
+      if(!parse(prefix+'migrated',false)){
+        state.seed={};
+        for(const [key,field] of Object.entries(fields)){
+          const value=guest[key];state.seed[field]=field==='usage'?{...value}:Object.fromEntries(value.map(id=>[id,true]));
+        }
+        seed(state.data,state.seed);save(prefix+'migrated',true);persist();
+      }
+    }
+    publish();if(scope)void refresh();
+  }
+  window.TeacherTilesCollectionPreferences={write,setUser,flush};
+  window.addEventListener('online',()=>{void refresh();void flush()});
+  window.addEventListener('focus',()=>{if(Date.now()-lastRead>300000)void refresh()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)void flush()});
 })();
 
 ;
 (() => {
- const escape=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function sanitize(value){const template=document.createElement('template');template.innerHTML=String(value||'').slice(0,30000);const walk=n=>{if(n.nodeType===3)return escape(n.textContent);if(n.nodeType!==1)return '';if(['SCRIPT','STYLE','IFRAME','OBJECT'].includes(n.tagName))return '';let inner=[...n.childNodes].map(walk).join('');if(n.tagName==='SPAN'){if(n.style.fontWeight==='bold'||Number(n.style.fontWeight)>=600)inner='<strong>'+inner+'</strong>';if(n.style.fontStyle==='italic')inner='<em>'+inner+'</em>';if(n.style.textDecorationLine.includes('underline'))inner='<u>'+inner+'</u>';}const tag={B:'strong',STRONG:'strong',I:'em',EM:'em',U:'u',P:'div',DIV:'div',BR:'br'}[n.tagName];return tag?tag==='br'?'<br>':`<${tag}>${inner}</${tag}>`:inner};return [...template.content.childNodes].map(walk).join('')}
- function html(block){return block.descriptionHtml?sanitize(block.descriptionHtml):escape(block.description).replace(/\n/g,'<br>')}
- function editor(input){const toolbar=document.createElement('div'),area=document.createElement('div');toolbar.className='planner-notes-toolbar';toolbar.setAttribute('role','toolbar');toolbar.setAttribute('aria-label','Lesson text formatting');area.className='planner-notes-input';area.contentEditable='true';area.setAttribute('role','textbox');area.setAttribute('aria-label','Plans and Notes');area.setAttribute('aria-multiline','true');area.dataset.placeholder=input.placeholder;input.hidden=true;input.before(toolbar,area);
-  const sync=()=>{input.value=area.innerText.slice(0,4000);input.dispatchEvent(new Event('input',{bubbles:true}));for(const b of toolbar.children)b.setAttribute('aria-pressed',String(document.queryCommandState(b.dataset.command)))};
-  for(const [command,label,mark] of [['bold','Bold','<b>B</b>'],['italic','Italic','<i>I</i>'],['underline','Underline','<u>U</u>']]){const b=document.createElement('button');b.type='button';b.dataset.command=command;b.title=label;b.setAttribute('aria-label',label);b.innerHTML=mark;b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{area.focus();document.execCommand(command,false,null);sync()};toolbar.append(b)}
-  area.addEventListener('beforeinput',e=>{if(e.inputType.startsWith('insert')&&!e.isComposing&&area.innerText.length-(window.getSelection()?.toString().length||0)+(e.data?.length||1)>4000)e.preventDefault()});
-  area.addEventListener('input',()=>{if(area.innerText.length>4000){area.innerText=area.innerText.slice(0,4000)}sync()});area.addEventListener('keyup',sync);area.addEventListener('mouseup',sync);area.addEventListener('paste',e=>{e.preventDefault();const selected=window.getSelection()?.toString().length||0;document.execCommand('insertText',false,e.clipboardData.getData('text/plain').slice(0,4000-area.innerText.length+selected));sync()});area.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['b','i','u'].includes(e.key.toLowerCase())){e.preventDefault();document.execCommand({b:'bold',i:'italic',u:'underline'}[e.key.toLowerCase()]);sync()}});
-  return {set:(text,formatted='')=>{area.innerHTML=formatted?sanitize(formatted):escape(text).replace(/\n/g,'<br>');input.value=text||'';},html:()=>sanitize(area.innerHTML),focus:()=>area.focus(),area};
- }
- window.TeacherTilesLessonText={sanitize,html,editor};
-})();
-
-;
-(function(root){
- 'use strict';
- const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
- const date=s=>new Date(s+'T12:00:00');
- const add=(s,n)=>{const d=date(s);d.setDate(d.getDate()+n);return key(d)};
- const valid=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(date(s).getTime())&&key(date(s))===s;
- function normalize(value={}){const dates=name=>[...new Set((Array.isArray(value?.[name])?value[name]:[]).filter(valid))].sort().slice(0,6000);const schoolYears={};for(const [year,settings]of Object.entries(value?.schoolYears||{})){if(!/^\d{4}$/.test(year)||+year<1900||+year>2200||!settings)continue;schoolYears[year]={firstDay:valid(settings.firstDay)?settings.firstDay:'',lastDay:valid(settings.lastDay)?settings.lastDay:'',unitEnabled:settings.unitEnabled===true,unitDays:Number.isFinite(settings.unitDays)?Math.max(0,Math.min(366,Math.trunc(settings.unitDays))):0};}return {schoolYears,offDates:dates('offDates'),teachingDates:dates('teachingDates'),holidayYears:[...new Set((Array.isArray(value?.holidayYears)?value.holidayYears:[]).filter(y=>Number.isInteger(y)&&y>=1900&&y<=2200))].sort()}}
- const holidayCache=new Map();
- function holidays(year){if(holidayCache.has(year))return holidayCache.get(year);const out={};const fixed=(y,m,d,name)=>{const s=key(new Date(y,m-1,d,12));if(s.startsWith(year+'-'))out[s]=name;const dow=date(s).getDay(),observed=dow===6?add(s,-1):dow===0?add(s,1):s;if(observed!==s&&observed.startsWith(year+'-'))out[observed]=name+' (observed)'};const nth=(m,dow,n,name)=>{let d=new Date(year,m-1,1,12);d.setDate(1+(dow-d.getDay()+7)%7+7*(n-1));out[key(d)]=name};for(const y of [year-1,year,year+1]){fixed(y,1,1,'New Year’s Day');fixed(y,6,19,'Juneteenth');fixed(y,7,4,'Independence Day');fixed(y,11,11,'Veterans Day');fixed(y,12,25,'Christmas Day')}nth(1,1,3,'Martin Luther King Jr. Day');nth(2,1,3,'Presidents’ Day');nth(9,1,1,'Labor Day');nth(10,1,2,'Indigenous Peoples’ / Columbus Day');nth(11,4,4,'Thanksgiving');const memorial=new Date(year,4,31,12);memorial.setDate(31-(memorial.getDay()+6)%7);out[key(memorial)]='Memorial Day';holidayCache.set(year,out);return out}
- function teaching(s,calendar={}){if(!valid(s))return false;if(calendar.offDates?.includes(s))return false;if(calendar.teachingDates?.includes(s))return true;const day=date(s).getDay();return day!==0&&day!==6&&!holidays(Number(s.slice(0,4)))[s]}
- function toggle(calendar,s){const next=normalize(calendar),was=teaching(s,next);next.offDates=next.offDates.filter(d=>d!==s);next.teachingDates=next.teachingDates.filter(d=>d!==s);(was?next.offDates:next.teachingDates).push(s);return normalize(next)}
- function shift(blocks,before,after){before=normalize(before);after=normalize(after);const dates=blocks.map(b=>b.date).filter(valid).sort();if(!dates.length)return {blocks:blocks.map(b=>({...b})),moves:[]};const last=dates.at(-1),occupied=new Set(dates);const candidates=new Set(after.offDates);for(const y of after.holidayYears)Object.keys(holidays(y)).forEach(d=>candidates.add(d));before.teachingDates.filter(d=>!after.teachingDates.includes(d)).forEach(d=>candidates.add(d));const closed=[...candidates].filter(d=>d<=last&&(teaching(d,before)||occupied.has(d))&&!teaching(d,after)&&teaching(d,before)!==teaching(d,after)).sort();if(!closed.length)return {blocks:blocks.map(b=>({...b})),moves:[]};
- const first=closed[0];if((date(last)-date(first))/86400000>36525)throw Error('Choose a calendar change closer to your lesson dates.');
- let target=first;const mapping=new Map();for(let source=first;source<=last;source=add(source,1)){if(!teaching(source,before)&&!occupied.has(source))continue;let attempts=0;while(!teaching(target,after)){target=add(target,1);if(++attempts>36600)throw Error('No available teaching days were found.')}mapping.set(source,target);target=add(target,1)}
- const moves=[];const next=blocks.map(block=>{const to=mapping.get(block.date);if(!to||to===block.date)return {...block};moves.push({id:block.id,label:block.label,from:block.date,to});return {...block,date:to}});return {blocks:next,moves};
- }
- function shiftAll(blocks,calendar,direction){
-  direction=direction<0?-1:1;const dates=[...new Set(blocks.map(b=>b.date).filter(valid))].sort();if(direction<0)dates.reverse();const mapping=new Map();let previous=null;
-  for(const source of dates){let target=add(source,direction);if(previous&&(direction>0?target<=previous:target>=previous))target=add(previous,direction);let attempts=0;while(!teaching(target,calendar)){target=add(target,direction);if(++attempts>36600)throw Error('No available teaching days were found.')}mapping.set(source,target);previous=target;}
-  const moves=[];return {blocks:blocks.map(b=>{const to=mapping.get(b.date);if(!to)return {...b};moves.push({id:b.id,label:b.label,from:b.date,to});return {...b,date:to}}),moves};
- }
- const cycles=new WeakMap();
- function validateSchoolYears(calendar){const ranges=[];for(const [year,v]of Object.entries(calendar.schoolYears||{})){if(!v.firstDay&&!v.lastDay){if(v.unitEnabled&&v.unitDays>0)throw Error('Set the First and Last Day of School for '+year+'.');continue;}if(!valid(v.firstDay)||!valid(v.lastDay))throw Error('Set both school dates for '+year+'.');if(v.firstDay.slice(0,4)!==year||v.lastDay<v.firstDay||+v.lastDay.slice(0,4)>+year+1)throw Error('The school year must start in '+year+' and end on or after it, no later than the following year.');ranges.push(v);}ranges.sort((a,b)=>a.firstDay.localeCompare(b.firstDay));for(let i=1;i<ranges.length;i++)if(ranges[i].firstDay<=ranges[i-1].lastDay)throw Error('School-year date ranges cannot overlap.');return calendar;}
- function unitDay(s,calendar={}){
-  if(!valid(s))return 0;const range=Object.values(calendar.schoolYears||{}).find(v=>v.unitEnabled&&v.unitDays>0&&valid(v.firstDay)&&valid(v.lastDay)&&v.firstDay<=s&&s<=v.lastDay);
-  if(!range||date(range.lastDay)-date(range.firstDay)>732*86400000)return 0;
-  let cache=cycles.get(calendar);if(!cache){cache=new Map();cycles.set(calendar,cache);}const token=range.firstDay+':'+range.lastDay+':'+range.unitDays;
-  if(!cache.has(token)){const days=new Map();let count=0;for(let d=range.firstDay;d<=range.lastDay;d=add(d,1))if(teaching(d,calendar)){days.set(d,(count++%range.unitDays)+1);}cache.set(token,days);}return cache.get(token).get(s)||0;
- }
- const api={key,date,add,valid,normalize,holidays,teaching,toggle,shift,shiftAll,unitDay,validateSchoolYears};root.TeacherTilesTeachingCalendar=api;if(typeof module!=='undefined')module.exports=api;
-})(typeof window==='undefined'?globalThis:window);
-
-;
-(function(root){
- const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function documentHtml({planner,blocks,start,mode='day',paper='Letter',includeWeekends=false,schedule=[],font='Arial'}){
- const fontName=['Arial','Calibri','Georgia','Verdana','Trebuchet MS','Times New Roman','Courier New'].includes(font)?font:'Arial';
- const C=root.TeacherTilesTeachingCalendar;if(!C.valid(start))throw Error('Choose a valid print date.');let first=start;if(mode==='week'){const dow=C.date(start).getDay();first=C.add(start,dow===0?-6:1-dow)}const days=Array.from({length:mode==='week'?(includeWeekends?7:5):1},(_,i)=>C.add(first,i));const fmt=s=>C.date(s).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});const colors={sun:'#e4af31',sky:'#5ca7e8',mint:'#61bf9a',coral:'#ee7b68',grape:'#a883dc',rose:'#dc79a6',ocean:'#397db9',slate:'#718096'};let total=0;
- const lesson=b=>`<article class="lesson" style="--accent:${colors[b.color]||colors.sky}"><div class="time">${esc(b.start)}<span>—</span>${esc(b.end)}</div><div><h3>${esc(b.label)}</h3>${b.description?`<div class="notes">${root.TeacherTilesLessonText?root.TeacherTilesLessonText.html(b):esc(b.description)}</div>`:'<p class="empty">No lesson notes.</p>'}</div></article>`;
- const content=days.map(day=>{const items=blocks.filter(b=>b.date===day).sort((a,b)=>a.start.localeCompare(b.start));total+=items.length;const weekday=C.date(day).getDay();const sections=C.teaching(day,planner.calendar)?schedule.filter(s=>s.repeat==='weekly'?s.weekday===weekday:weekday>=1&&weekday<=5).sort((a,b)=>a.start.localeCompare(b.start)):[];
- const assigned=new Map(sections.map(s=>[s.id,[]])),outside=[];for(const item of items){const owner=sections.find(s=>s.id===item.scheduleId)||sections.find(s=>item.start>=s.start&&item.end<=s.end);if(owner)assigned.get(owner.id).push(item);else outside.push(item)}
- const grouped=sections.map(s=>`<section class="schedule-section"><header class="schedule-heading"><h3>${esc(s.label)}</h3><span>${esc(s.start)} – ${esc(s.end)}</span></header>${assigned.get(s.id).map(lesson).join('')||'<p class="no-plans">No lessons scheduled in this block.</p>'}</section>`).join('');
- return `<section class="day"><header><span>${esc(C.date(day).toLocaleDateString(undefined,{weekday:'short'}))}${C.unitDay(day,planner.calendar)?'<b class="unit-day">Day '+C.unitDay(day,planner.calendar)+'</b>':''}</span><div><h2>${esc(fmt(day))}</h2><small>${C.teaching(day,planner.calendar)?`${items.length} lesson${items.length===1?'':'s'}`:'Non-Teaching Day'}</small></div></header>${grouped}${outside.length?(sections.length?'<h3 class="additional-heading">Additional Lessons</h3>':'')+outside.map(lesson).join(''):''}${!items.length&&!sections.length?'<p class="no-plans">No lessons scheduled.</p>':''}</section>`}).join('');
- return `<!doctype html><html><head><meta charset="utf-8"><title></title><style>:root{--print-font:'${fontName}'}@page{size:${paper==='A4'?'A4':'Letter'} portrait;margin:0}*{box-sizing:border-box}body{margin:0;background:#fff;color:#263444;font:14px/1.55 var(--print-font),Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}.page{max-width:850px;margin:auto;padding:34px}.masthead{border-bottom:3px solid #8ca9a1;padding-bottom:22px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:end;gap:20px}.eyebrow{font-size:10px;font-weight:750;letter-spacing:.17em;text-transform:uppercase;color:#56796f}h1{font:650 29px/1.16 var(--print-font),Arial,sans-serif;letter-spacing:-.04em;margin:8px 0}.range{color:#657381;font-size:12px}.summary{text-align:right;color:#56796f;font-size:12px;white-space:nowrap}.day{margin:0 0 28px}.day>header{display:flex;align-items:center;gap:13px;background:#f0f5f3;border-radius:10px;padding:12px 16px;margin-bottom:12px;break-after:avoid}.day>header>span{font-size:11px;font-weight:800;text-transform:uppercase;border-right:1px solid #cddbd6;padding-right:13px}.day h2{font-size:17px;margin:0;line-height:1.3}.day small{font-size:11px;color:#6d7d77}.lesson{display:grid;grid-template-columns:78px minmax(0,1fr);gap:18px;padding:14px 0;border-bottom:1px solid #e3e9ec;break-inside:auto}.time{font-size:12px;font-variant-numeric:tabular-nums;border-left:3px solid var(--accent);padding-left:12px;color:#64727e}.time span{display:block;font-size:10px}.lesson h3{margin:0 0 6px;font-size:16px;break-after:avoid}.lesson p,.lesson .notes{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;orphans:3;widows:3}.schedule-section{margin:16px 0}.schedule-heading{display:flex;justify-content:space-between;gap:16px;align-items:baseline;border-bottom:2px solid #c8d6d0;padding:8px 0;break-after:avoid}.schedule-heading h3,.additional-heading{font-size:15px;margin:0;color:#456458}.schedule-heading span{font-size:12px;color:#63786e;white-space:nowrap}.empty,.no-plans{color:#80908e;font-size:12px}.no-plans{padding:14px}.footer{font-size:10px;letter-spacing:.06em;color:#7d8b87;border-top:1px solid #dfe7e3;padding-top:14px}.print-frame{width:100%;border-collapse:collapse}.print-frame>thead,.print-frame>tfoot{display:none}.print-frame td{padding:0}.unit-day{display:block;margin-top:5px;text-transform:none;color:#477ab9}.print-editable{white-space:pre-wrap}@media screen{.print-editable:hover{outline:1px dashed #8ca9c3;outline-offset:3px;cursor:text}.print-editable[contenteditable=true]{outline:2px solid #477ab9;outline-offset:4px}}@media print{.print-frame>thead{display:table-header-group}.print-frame>tfoot{display:table-footer-group}.print-frame .page-space{height:16mm}.print-frame .page-content{padding:0 15mm}.print-editable{outline:none!important}.page{padding:0;max-width:none}.day>header{break-inside:avoid}.lesson h3{break-after:avoid}}@media screen{body{background:#edf0f2}.page{margin:16px auto;background:white;box-shadow:0 4px 18px #26344414;min-height:90vh}}</style></head><body><table class="print-frame" role="presentation"><thead><tr><td class="page-space"></td></tr></thead><tbody><tr><td class="page-content"><main class="page"><header class="masthead"><div><h1>${esc(planner.name)}</h1><div class="range">${esc(fmt(days[0]))}${days.length>1?' – '+esc(fmt(days.at(-1))):''} · ${esc(first.slice(0,4))}</div></div><div class="summary">${total} lesson${total===1?'':'s'}<br>${days.length} ${days.length===1?'day':'days'}</div></header>${content}<footer class="footer">TEACHERTILES · ${esc(planner.name)}</footer></main></td></tr></tbody><tfoot><tr><td class="page-space"></td></tr></tfoot></table></body></html>`;
- }
- root.TeacherTilesPlannerPrint={documentHtml};if(typeof module!=='undefined')module.exports={documentHtml};
-})(typeof window==='undefined'?globalThis:window);
-
-;
-(() => {
- const C=window.TeacherTilesTeachingCalendar,el=(tag,cls='',text)=>{const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n};
- const icons={print:'<rect x="6" y="3" width="12" height="6" rx="1"/><path d="M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11h1"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h1M7 17h2m3 0h2"/>'};
- const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
- function button(text,fn,cls=''){const b=el('button',cls,text);b.type='button';b.onclick=fn;return b}
- function dialog(title,cls){const d=el('dialog','planner-tool-dialog '+cls),h=el('header'),t=el('h2','',title),x=button('×',()=>d.close(),'planner-tool-close');x.setAttribute('aria-label','Close '+title);h.append(t,x);d.append(h);d.setAttribute('aria-label',title);d.addEventListener('keydown',e=>e.stopPropagation());document.body.append(d);return d}
- window.setupPlannerBookTools=api=>{
-  const bookWindow=document.querySelector('.lesson-planner-window'),sidebar=bookWindow.querySelector('.lesson-planner-sidebar');sidebar.id='lesson-planner-sidebar';
-  const drawerToggle=button('',()=>setDrawer(!bookWindow.classList.contains('is-sidebar-collapsed')),'planner-tool-icon');drawerToggle.id='lesson-planner-drawer-toggle';drawerToggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1M5.5 12h1"/></svg>';drawerToggle.setAttribute('aria-controls',sidebar.id);document.getElementById('lesson-planner-prev').before(drawerToggle);
-  const drawerHandle=button('',()=>setDrawer(!bookWindow.classList.contains('is-sidebar-collapsed')),'planner-drawer-handle');drawerHandle.id='lesson-planner-drawer-handle';drawerHandle.innerHTML='<span aria-hidden="true"></span>';drawerHandle.setAttribute('aria-controls',sidebar.id);sidebar.after(drawerHandle);
-  function setDrawer(collapsed){bookWindow.classList.toggle('is-sidebar-collapsed',collapsed);sidebar.inert=collapsed;sidebar.setAttribute('aria-hidden',String(collapsed));drawerHandle.setAttribute('aria-expanded',String(!collapsed));drawerHandle.setAttribute('aria-label',collapsed?'Show Lesson Drawer':'Hide Lesson Drawer');drawerHandle.title=collapsed?'Show Lesson Drawer':'Hide Lesson Drawer';drawerToggle.setAttribute('aria-expanded',String(!collapsed));drawerToggle.title=collapsed?'Show Lesson Drawer':'Hide Lesson Drawer';drawerToggle.setAttribute('aria-label',drawerToggle.title);try{localStorage.setItem('teachertiles-planner-drawer-collapsed',String(collapsed))}catch{}}
-  let collapsed=false;try{collapsed=localStorage.getItem('teachertiles-planner-drawer-collapsed')==='true'}catch{}setDrawer(collapsed);
-  const printButton=button('',()=>openPrint(),'planner-tool-icon');printButton.innerHTML=icon('print');printButton.id='lesson-planner-print';printButton.title='Print / Save PDF';printButton.setAttribute('aria-label','Print / Save PDF');document.querySelector('.lesson-planner-settings-wrap').before(printButton);
-  const calendarButton=button('',()=>openCalendar(),'planner-tool-icon');calendarButton.innerHTML=icon('calendar');calendarButton.id='lesson-planner-teaching-calendar';calendarButton.title='Teaching Calendar';calendarButton.setAttribute('aria-label','Teaching Calendar');document.getElementById('lesson-planner-today').before(calendarButton);
-  const printing=dialog('Print Lesson Plans','planner-print-dialog'),printBody=el('div','planner-print-body'),printControls=el('div','planner-print-controls'),date=el('input'),mode=el('select'),paper=el('select'),font=el('select'),weekends=el('input'),preview=el('iframe');
-  date.type='date';date.setAttribute('aria-label','Print date');mode.setAttribute('aria-label','Print range');mode.innerHTML='<option value="day">Day</option><option value="week">Week</option>';paper.setAttribute('aria-label','Paper size');paper.innerHTML='<option value="Letter">US Letter</option><option value="A4">A4</option>';font.setAttribute('aria-label','Print font');for(const name of ['Arial','Calibri','Georgia','Verdana','Trebuchet MS','Times New Roman','Courier New']){const option=el('option','',name);option.value=name;option.style.fontFamily=name;font.append(option);}
-  weekends.type='checkbox';const weekendLabel=el('label');weekendLabel.append(weekends,document.createTextNode('Include Weekends'));preview.title='Lesson plan print preview';const printStatus=el('p','planner-tool-status');printStatus.setAttribute('role','status');
-  const print=button('Print / Save PDF',()=>{try{preview.contentDocument.activeElement?.blur();preview.contentWindow.getSelection()?.removeAllRanges();preview.contentWindow.focus();preview.contentWindow.print()}catch{printStatus.textContent='Printing could not start. Please try again.'}},'planner-tool-primary');
-  printControls.append(mode,date,paper,font,weekendLabel,print);printBody.append(printControls,el('p','planner-print-hint','Double-click text to edit this printed copy. These edits do not change your saved lessons. Choose “Save as PDF” in the print window to download it.'),printStatus,preview);printing.append(printBody);
-  let printSnapshot,printEdited=false,printSelection={};
-  const applyFont=()=>{preview.contentDocument?.documentElement.style.setProperty('--print-font','"'+font.value+'"');try{localStorage.setItem('teachertiles-planner-print-font',font.value)}catch{}};
-  const updatePrint=()=>{try{if(!printSnapshot)return;print.disabled=true;preview.srcdoc=window.TeacherTilesPlannerPrint.documentHtml({...printSnapshot,start:date.value,mode:mode.value,paper:paper.value,includeWeekends:weekends.checked,font:font.value});printEdited=false;printSelection={date:date.value,mode:mode.value,weekends:weekends.checked};printStatus.textContent=''}catch(e){printStatus.textContent=e.message}};
-  preview.onload=()=>{print.disabled=false;const doc=preview.contentDocument;if(!doc?.body)return;applyFont();
-    const selector='h1,h2,h3,.range,.time,.notes,.empty,.no-plans,.day small,.schedule-heading span,.summary,.footer';
-    for(const text of doc.querySelectorAll(selector)){text.classList.add('print-editable');text.tabIndex=0;text.title='Double-click to edit this printed copy';}
-    const edit=target=>{const text=target.closest?.(selector);if(!text)return;text.contentEditable='true';text.focus();};
-    doc.addEventListener('dblclick',e=>edit(e.target));doc.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.contentEditable!=='true'&&e.target.matches?.(selector)){e.preventDefault();edit(e.target);}if(e.key==='Escape'){e.stopPropagation();e.target.blur();}});
-    doc.addEventListener('focusout',e=>{if(e.target.contentEditable==='true')e.target.contentEditable='false';});
-    doc.addEventListener('input',()=>{printEdited=true;printStatus.textContent='Print-only changes — your saved lesson plans are unchanged.';});
-    doc.addEventListener('paste',e=>{if(e.target.closest('[contenteditable=true]')){e.preventDefault();doc.execCommand('insertText',false,e.clipboardData.getData('text/plain'));}});
-    doc.addEventListener('drop',e=>e.preventDefault());
+  'use strict';
+  const configs={
+    tenframes:{visual:'.tenframes-board',bottom:['.tenframes-controls']},
+    timestables:{visual:'.times-grid',top:['.times-summary'],actions:['.times-hide','.times-reveal']},
+    shapes:{visual:'.shapes-main',top:['.shapes-picker']},
+    patternmaker:{visual:'.pattern-maker-board',top:['.pattern-maker-controls'],bottom:['.pattern-maker-palette','.pattern-maker-footer']},
+    numberline:{visual:'.numberline-stage',bottom:['.numberline-controls']},
+    hundredschart:{visual:'.hundreds-grid',bottom:['.hundreds-controls']},
+    grapher:{visual:'.grapher-stage',bottom:['.grapher-equation-row','.grapher-point-row','.grapher-range-row']}
   };
-  for(const field of [date,mode,weekends])field.onchange=()=>{if(printEdited&&!confirm('Changing the print range will discard edits to this preview. Continue?')){date.value=printSelection.date;mode.value=printSelection.mode;weekends.checked=printSelection.weekends;return;}updatePrint();};
-  font.onchange=applyFont;paper.onchange=()=>{let style=preview.contentDocument?.getElementById('print-paper');if(!style){style=el('style');style.id='print-paper';preview.contentDocument?.head.append(style);}style.textContent='@page{size:'+(paper.value==='A4'?'A4':'Letter')+' portrait;margin:0}';};
-  function openPrint(){const snapshot=api.snapshot();if(!snapshot)return;api.closeSettings();printSnapshot=snapshot;date.value=snapshot.date;weekends.checked=snapshot.planner.settings.showWeekends;mode.value='day';try{const saved=localStorage.getItem('teachertiles-planner-print-font');if([...font.options].some(o=>o.value===saved))font.value=saved;}catch{}updatePrint();printing.showModal()}
-  const calendar=dialog('Teaching Calendar','planner-calendar-dialog'),controls=el('div','planner-calendar-controls'),yearLabel=el('strong'),previous=button('‹',()=>changeYear(-1)),next=button('›',()=>changeYear(1));previous.innerHTML='<svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="m14 6-6 6 6 6"/></svg>';next.innerHTML='<svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="m10 6 6 6-6 6"/></svg>';previous.setAttribute('aria-label','Previous year');next.setAttribute('aria-label','Next year');controls.append(previous,yearLabel,next);
-  const school=el('details','planner-school-year');school.innerHTML='<summary><span data-school-heading></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="planner-school-content"><p>Edit the school year beginning in the year shown at any time. The last day can fall in the following year. Unit days skip weekends, holidays, and your days off.</p><div class="planner-school-fields"><label>First Day of School<input type="date" data-school="firstDay"></label><label>Last Day of School<input type="date" data-school="lastDay"></label><label class="planner-unit-switch"><input type="checkbox" role="switch" data-school="unitEnabled"><span aria-hidden="true"></span>Days in Unit</label><label class="planner-unit-count">Unit Length<input type="number" min="0" max="366" step="1" data-school="unitDays" value="0"><small>0 hides the day count</small></label></div></div>';
-  for(const input of school.querySelectorAll('input'))input.onchange=()=>{const settings={firstDay:school.querySelector('[data-school=firstDay]').value,lastDay:school.querySelector('[data-school=lastDay]').value,unitEnabled:school.querySelector('[data-school=unitEnabled]').checked,unitDays:Number(school.querySelector('[data-school=unitDays]').value)||0};draft=C.normalize({...draft,schoolYears:{...draft.schoolYears,[year]:settings}});status.textContent='';renderYear();};
-  const grid=el('div','planner-teaching-year'),footer=el('footer'),status=el('p','planner-tool-status');status.setAttribute('role','status');const save=button('Save Calendar',review,'planner-tool-primary');footer.append(status,button('Cancel',()=>calendar.close()),save);calendar.append(controls,school,el('p','planner-calendar-help','Click dates to turn teaching days on or off. Weekends and U.S. holidays are off by default. Gold dots mark holidays.'),grid,footer);
-  const confirmation=dialog('Shift Scheduled Lessons?','planner-shift-dialog'),summary=el('p'),moves=el('div','planner-shift-list'),confirmStatus=el('p','planner-tool-status'),confirmFooter=el('footer'),approve=button('Shift Lessons & Save',()=>commit(),'planner-tool-primary');confirmStatus.setAttribute('role','status');confirmFooter.append(button('Go Back',()=>confirmation.close()),approve);confirmation.append(summary,moves,confirmStatus,confirmFooter);
-  let year,base,draft,proposal;
-  function openCalendar(){base=api.snapshot();if(!base)return;api.closeSettings();draft=C.normalize(base.planner.calendar);year=new Date().getFullYear();school.open=false;status.textContent='';renderYear();calendar.showModal()}
-  function changeYear(step){year=Math.max(1900,Math.min(2200,year+step));renderYear()}
-  function renderYear(){yearLabel.textContent=year;school.querySelector('[data-school-heading]').textContent='School Year Settings · '+year;const settings=draft.schoolYears[year]||{firstDay:'',lastDay:'',unitEnabled:false,unitDays:0};for(const input of school.querySelectorAll('input')){if(input.type==='checkbox')input.checked=settings[input.dataset.school];else input.value=settings[input.dataset.school];}school.querySelector('[data-school=unitDays]').disabled=!settings.unitEnabled;school.querySelector('[data-school=firstDay]').min=year+'-01-01';school.querySelector('[data-school=firstDay]').max=year+'-12-31';school.querySelector('[data-school=lastDay]').min=settings.firstDay||year+'-01-01';school.querySelector('[data-school=lastDay]').max=(year+1)+'-12-31';grid.replaceChildren();const holidays=C.holidays(year);for(let month=0;month<12;month++){const card=el('section','planner-teaching-month'),title=el('h3','',new Date(year,month,1).toLocaleDateString(undefined,{month:'long'})),days=el('div','planner-teaching-days');for(const day of ['S','M','T','W','T','F','S'])days.append(el('small','',day));for(let i=0;i<new Date(year,month,1).getDay();i++)days.append(el('span'));const count=new Date(year,month+1,0).getDate();for(let n=1;n<=count;n++){const key=C.key(new Date(year,month,n,12)),teaching=C.teaching(key,draft),b=button(String(n),()=>{draft=C.toggle(draft,key);renderYear();grid.querySelector(`[data-date="${key}"]`)?.focus({preventScroll:true})});b.dataset.date=key;b.classList.toggle('is-school-boundary',Object.values(draft.schoolYears).some(v=>v.firstDay===key||v.lastDay===key));b.classList.toggle('is-off',!teaching);b.classList.toggle('is-holiday',!!holidays[key]);b.classList.toggle('is-changed',teaching!==C.teaching(key,base.planner.calendar));b.setAttribute('aria-pressed',String(!teaching));b.title=`${key} · ${holidays[key]?holidays[key]+' · ':''}${teaching?'Teaching Day':'Non-Teaching Day'}`;b.setAttribute('aria-label',b.title);b.onkeydown=e=>{const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(delta){e.preventDefault();grid.querySelector(`[data-date="${C.add(key,delta)}"]`)?.focus()}};days.append(b)}card.append(title,days);grid.append(card)}}
-  const shiftTools=el('div','planner-calendar-shift-tools');shiftTools.append(el('small','','Shift All Lessons'),button('← Back One Day',()=>review(-1)),button('Forward One Day →',()=>review(1)));footer.prepend(shiftTools);
-  function review(direction=0){if(typeof direction!=='number')direction=0;try{C.validateSchoolYears(draft);proposal=direction?C.shiftAll(base.blocks,draft,direction):C.shift(base.blocks,base.planner.calendar,draft);if(!proposal.moves.length){if(direction){status.textContent='There are no lessons to shift.';return}commit();return}summary.textContent=direction?`Move all ${proposal.moves.length} lessons ${direction>0?'forward':'back'} one teaching day? Times and notes stay the same. Weekends and other days off are skipped.`:`${proposal.moves.length} lessons will move forward to available teaching days. Times and notes stay the same. Weekends and other days off are skipped. Review the changes before saving.`;moves.replaceChildren();for(const move of proposal.moves.slice(0,40)){const row=el('div');row.append(el('strong','',move.label),el('span','',`${move.from} → ${move.to}`));moves.append(row)}if(proposal.moves.length>40)moves.append(el('p','',`And ${proposal.moves.length-40} more lessons.`));confirmStatus.textContent='';confirmation.showModal()}catch(e){status.textContent=e.message}}
-  function commit(){try{api.applyCalendar(base,draft,proposal.blocks);confirmation.close();calendar.close()}catch(e){(confirmation.open?confirmStatus:status).textContent=e.message}}
-  const close=()=>{printing.close();calendar.close();confirmation.close();printSnapshot=null;preview.srcdoc=''};new MutationObserver(()=>{if(document.querySelector('.lesson-planner-window').hidden)close()}).observe(document.querySelector('.lesson-planner-window'),{attributes:true,attributeFilter:['hidden']});let toolUser=window.TeacherTilesAuth?.user?.uid||'';const accountChanged=event=>{const next=event.detail?.userId??(window.TeacherTilesAuth?.user?.uid||'');if(next!==toolUser){toolUser=next;close()}};window.addEventListener('teachertiles:accountchange',accountChanged);window.addEventListener('teachertiles:authchange',accountChanged);
-  return {close,openCalendar};
+  function setup(m){
+    const config=configs[m.dataset.type];if(!config||m._mathControlsBound)return;
+    m._mathControlsBound=true;m.classList.add('math-modern-tile');m.tabIndex=0;
+    const visual=m.querySelector(config.visual);visual.classList.add('math-tile-visual');
+    function group(selectors,before){
+      const elements=selectors.map(selector=>m.querySelector(selector)).filter(Boolean);if(!elements.length)return;
+      const row=document.createElement('div'),clip=document.createElement('div'),content=document.createElement('div');
+      row.className='math-hover-group';clip.className='math-hover-clip';content.className='math-hover-content';
+      m.insertBefore(row,before);row.append(clip);clip.append(content);content.append(...elements);
+    }
+    if(config.top)group(config.top,visual);
+    if(config.bottom)group(config.bottom,visual.nextSibling);
+    if(config.actions){
+      const actions=document.createElement('div');actions.className='math-action-row';m.insertBefore(actions,visual.nextSibling);
+      config.actions.forEach(selector=>actions.append(m.querySelector(selector)));group(['.math-action-row'],actions);
+    }
+    if(m.dataset.type==='grapher')m.querySelector('.grapher-point-row').append(m.querySelector('.grapher-clear-points'));
+    m.querySelectorAll('.math-hover-group .primary').forEach(button=>{button.classList.remove('primary');button.classList.add('math-primary')});
+    bindHover(m);
+  }
+  function bindHover(m,openClass='is-math-controls-open'){
+    m.tabIndex=0;
+    let hovered=false,dragging=false,keyboard=false;
+    const controller=new AbortController(),options={signal:controller.signal};
+    const refresh=()=>{
+      const focus=document.activeElement,inside=m.contains(focus);
+      const editing=inside&&focus.matches('input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]');
+      m.classList.toggle(openClass,hovered||dragging||editing||(inside&&(keyboard||focus.matches(':focus-visible'))));
+    };
+    m.addEventListener('pointerenter',()=>{hovered=true;refresh()},options);
+    m.addEventListener('pointerleave',()=>{
+      hovered=false;
+      const focus=document.activeElement;
+      // Pointer-clicked controls must not hold the toolbar open after unhover.
+      if(!keyboard&&m.contains(focus)&&focus.matches('button,select'))focus.blur();
+      refresh();
+    },options);
+    m.addEventListener('pointerdown',()=>{keyboard=false;dragging=true;refresh()},{...options,capture:true});
+    const release=()=>{if(dragging){dragging=false;refresh()}};
+    window.addEventListener('pointerup',release,options);window.addEventListener('pointercancel',release,options);
+    m.addEventListener('keydown',()=>{keyboard=true;refresh()},options);
+    m.addEventListener('focusin',refresh,options);m.addEventListener('focusout',()=>queueMicrotask(refresh),options);
+    document.addEventListener('pointerdown',event=>{
+      if(m.contains(event.target))return;
+      keyboard=false;if(m.contains(document.activeElement))document.activeElement.blur();refresh();
+    },{...options,capture:true});
+    const cleanup=m._cleanup;m._cleanup=()=>{controller.abort();cleanup?.()};
+  }
+  window.TeacherTilesMathControls=Object.freeze({setup,bindHover});
+})();
+
+;
+// Choice definitions are shared by the board, presentations and the session service.
+(function(root){
+ const isChoice=kind=>kind==='livepolls'||kind==='moodcheckin';
+ const moods=['😊 Happy','😴 Sleepy','😐 Meh','😢 Sad'];
+ function definition(kind,value={}){
+  if(kind==='moodcheckin')return {prompt:'How are you feeling?',options:[...moods],multiple:false,allowResponseChange:value?.allowResponseChange!==false};
+  const options=(Array.isArray(value?.options)?value.options:[]).slice(0,8).map(s=>String(s??'').trim().slice(0,80));
+  return {prompt:String(value?.prompt||'Which option do you choose?').trim().slice(0,160)||'Which option do you choose?',options:options.length>=2?options:['Option A','Option B'],multiple:value?.multiple===true};
+ }
+ const api={isChoice,definition};
+ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TeacherTilesChoice=api;
+})(globalThis);
+(() => {
+ const api=window.TeacherTilesChoice;
+ const make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
+ function button(text){const b=make('button','tt-board-action',text);b.type='button';return b;}
+ function moodLabel(label){
+  const [emoji,name]=label.split(' ');
+  const icon=make('span','cc-mood-emoji',emoji);
+  icon.setAttribute('aria-hidden','true');
+  return [icon,make('span','',name)];
+ }
+ api.form=(config,submit,previous,kind)=>{
+  const mood=kind==='moodcheckin';
+  const form=make('form','cc-choice-form'),options=make('div','cc-choice-options'),status=make('p'),send=button('Submit Vote');
+  if(mood)form.classList.add('cc-mood-form');
+  options.setAttribute('role','group');options.setAttribute('aria-label',config.prompt);status.setAttribute('role','status');
+  const canChange=mood&&config.allowResponseChange!==false;
+  let confirmed=previous,chosen=new Set(previous||[]),busy=false;
+  const choices=config.options.map((label,i)=>{
+   const b=button(label);
+   if(mood){
+    b.className='cc-mood-choice';
+    b.replaceChildren(...moodLabel(label));
+   }
+   b.onclick=()=>{if(busy||(confirmed&&(!canChange||confirmed.includes(i))))return;if(!config.multiple)chosen.clear();if(chosen.has(i))chosen.delete(i);else chosen.add(i);paint();if(mood)form.requestSubmit();};options.append(b);return b;
+  });
+  function paint(){choices.forEach((b,i)=>{b.disabled=busy||!!confirmed&&(!canChange||confirmed.includes(i));b.setAttribute('aria-pressed',String(chosen.has(i)));});
+   send.disabled=busy||!chosen.size;send.hidden=!!confirmed||mood;
+
+  }
+  if(config.multiple)form.append(make('small','','Select all that apply'));
+  send.type='submit';form.append(options,send,status);paint();
+  function showReceipt(){status.textContent='Your response: '+confirmed.map(i=>config.options[i]).join(', ');}
+  if(confirmed)showReceipt();
+  form.onsubmit=async e=>{e.preventDefault();if((confirmed&&!canChange)||busy||!chosen.size)return;busy=true;paint();status.textContent='Sending…';
+   try{const result=await submit({choices:[...chosen],ballot:config});confirmed=result.choices;chosen=new Set(confirmed);showReceipt();}
+   catch(err){if(mood)chosen=new Set(confirmed||[]);status.textContent=err.message||'Could not send your vote. Try again.';}
+   finally{busy=false;paint();}
+  };
+  for(const type of ['pointerdown','click','keydown','wheel'])form.addEventListener(type,e=>e.stopPropagation());
+  return form;
+ };
+ api.results=(host,config,counts=[],kind)=>{
+  if(kind==='moodcheckin'){
+   host.classList.add('cc-choice-results','cc-mood-results');
+   host.setAttribute('aria-label','Mood check-in results');
+   let grid=host.querySelector('.cc-mood-totals');
+   if(!grid){
+    grid=make('div','cc-mood-totals');
+    for(const label of config.options){
+     const item=make('div','cc-mood-result');
+     item.append(...moodLabel(label),make('strong','cc-mood-count','0'));
+     grid.append(item);
+    }
+    host.replaceChildren(grid);
+   }
+   Array.from(grid.children).forEach((item,i)=>{
+    const count=String(counts[i]||0);
+    if(item.lastChild.textContent!==count)item.lastChild.textContent=count;
+   });
+   return;
+  }
+  const max=Math.max(1,...counts);host.classList.add('cc-choice-results');host.setAttribute('aria-label','Vote counts');
+  host.replaceChildren(...config.options.map((label,i)=>{const n=counts[i]||0,row=make('div','cc-choice-row'),caption=make('span','',label),count=make('strong','',String(n)),track=make('span','cc-choice-track'),bar=make('i');
+   bar.style.width=(100*n/max)+'%';track.append(bar);row.append(caption,count,track);return row;}));
+ };
+ api.edit=(config,apply,host)=>{
+  const dlg=make('dialog','cc-session-dialog cc-poll-editor'),form=make('form'),question=make('input'),fields=make('div','cc-poll-options');
+  function field(label,input){const row=make('label','cc-poll-field');row.append(make('span','',label),input);return row;}
+  question.required=true;question.maxLength=160;question.value=config.prompt;
+  const add=button('Add Option'),multiple=make('button','tile-settings-switch');
+  multiple.type='button';multiple.setAttribute('role','switch');
+  multiple.setAttribute('aria-checked',String(config.multiple===true));
+  multiple.append(make('i'));
+  multiple.onclick=()=>multiple.setAttribute('aria-checked',String(multiple.getAttribute('aria-checked')!=='true'));
+  function refresh(){[...fields.children].forEach((row,i)=>{row.firstChild.setAttribute('aria-label','Option '+(i+1));row.lastChild.disabled=fields.children.length<=2;});add.disabled=fields.children.length>=8;}
+  function append(label){const row=make('div','cc-poll-option'),input=make('input'),remove=button('×');input.required=true;input.maxLength=80;input.value=label;remove.setAttribute('aria-label','Remove option');remove.onclick=()=>{row.remove();refresh();};row.append(input,remove);fields.append(row);refresh();return input;}
+  config.options.forEach(append);add.onclick=()=>append('').focus();const cancel=button('Cancel'),save=button('Apply');save.type='submit';cancel.onclick=()=>dlg.close();
+  const actions=make('div','cc-poll-actions');actions.append(cancel,save);
+  const multi=make('label','tile-settings-switch-row cc-poll-multiple');multi.append(make('span','','Allow Multiple Selections'),multiple);
+  form.append(make('h2','','Edit Live Poll'),field('Question',question),make('strong','','Poll Options'),fields,add,multi);
+  if(host.classList.contains('is-classconnect-live'))form.append(make('small','','Changing the poll starts a new vote.'));
+  form.append(actions);dlg.append(form);dlg.setAttribute('aria-label','Edit Live Poll');(document.fullscreenElement||document.body).append(dlg);dlg.showModal();
+  dlg.addEventListener('close',()=>dlg.remove(),{once:true});
+  for(const type of ['pointerdown','click','keydown'])dlg.addEventListener(type,e=>e.stopPropagation());
+  form.onsubmit=e=>{e.preventDefault();const inputs=[question,...fields.querySelectorAll('input')];const invalid=inputs.find(input=>!input.value.trim());if(invalid){invalid.focus();return;}
+   apply({prompt:question.value.trim(),options:inputs.slice(1).map(i=>i.value.trim()),multiple:multiple.getAttribute('aria-checked')==='true'});dlg.close();
+  };
+ };
+ api.setup=tile=>{
+  const kind=tile.dataset.type,policy=window.ClassConnectPolicy,student=policy?.student&&policy.controlled;
+  setupClassroomTileControls(tile);
+  const prompt=tile.querySelector('.wordcloud-prompt'),stage=tile.querySelector('.wordcloud-stage'),connect=tile.querySelector('.wordcloud-connect'),status=tile.querySelector('.wordcloud-status'),edit=tile.querySelector('.cc-edit-poll');
+  let config=api.definition(kind),counts=[],changeToggle;
+  if(kind==='moodcheckin'&&!student){
+   window.TeacherTilesSettings.ensure(tile);
+   const panel=tile.querySelector('.tile-settings-panel');
+   const row=make('label','tile-settings-switch-row'),label=make('span','','Allow Response Change');
+   changeToggle=make('button','tile-settings-switch');changeToggle.type='button';
+   changeToggle.setAttribute('role','switch');changeToggle.append(make('i'));
+   changeToggle.onclick=()=>{
+    config={...config,allowResponseChange:!config.allowResponseChange};
+    changeToggle.setAttribute('aria-checked',String(config.allowResponseChange));
+    prompt.dispatchEvent(new Event('change',{bubbles:true}));
+    (tile._presentationChanged||window.notifyBoardChanged)?.('mood-settings');
+   };
+   row.append(label,changeToggle);panel.insertBefore(row,panel.querySelector('.tile-reset-scale'));
+  }
+  if(policy)tile._wordCloudInteractionId=crypto.randomUUID();
+  function draw(){prompt.value=config.prompt;changeToggle?.setAttribute('aria-checked',String(config.allowResponseChange));
+   if(!student){api.results(stage,config,counts,kind);return;}
+   const key=tile.dataset.boardObjectId+':'+(tile._wordCloudInteractionId||tile.dataset.boardObjectId);
+   stage.replaceChildren(api.form(config,async input=>{const result=await policy.submitWord(tile,input);policy.ownVotes[key]=result.choices;return result;},policy.ownVotes?.[key],kind));
+  }
+  if(edit){edit.hidden=!!student;edit.onclick=()=>api.edit(config,next=>{
+   if(JSON.stringify(next)===JSON.stringify(config))return;
+   config=next;counts=[];if(policy)tile._wordCloudInteractionId=crypto.randomUUID();draw();
+   prompt.dispatchEvent(new Event('change',{bubbles:true}));(tile._presentationChanged||window.notifyBoardChanged)?.('poll-settings');
+  },tile);}
+  prompt.readOnly=true;connect.hidden=!!policy||tile.dataset.presentationEmbedded==='true';
+  connect.onclick=()=>window.TeacherTilesBoardSessions.wordcloud(tile).catch(err=>status.textContent=err.message);
+  tile._wordCloudStatus=(text,live)=>{status.textContent=text;tile.classList.toggle('is-classconnect-live',live);};
+  tile._wordCloudInfo=()=>({...config});
+  tile._wordCloudUpdate=value=>{counts=Array.isArray(value)?value:[];if(!student)draw();};
+  tile._boardGetState=()=>({...config,...(policy?{interactionId:tile._wordCloudInteractionId}:{})});
+  tile._boardSetState=value=>{config=api.definition(kind,value);if(policy&&value?.interactionId)tile._wordCloudInteractionId=value.interactionId;draw();};
+  const cleanup=tile._cleanup;tile._cleanup=()=>{void tile._classConnectSession?.end();cleanup?.();};draw();
  };
 })();
 
 ;
-(() => {
-  const openButton = document.getElementById('profile-lesson-planner-button');
-  const panel = document.getElementById('lesson-planner-panel');
-  if (!openButton || !panel) return;
+const workspace=document.getElementById('workspace');
+const snapDisabledIndicator=document.getElementById('snap-disabled-indicator');
+const menu=document.getElementById('context-menu');
+const settingsToggle=document.getElementById('settings-toggle');
+const fullscreenToggle=document.getElementById('fullscreen-toggle');
+const trashZone=document.getElementById('trash-zone');
+const STICKER_Z_BASE=100000;
+let tileZ=10,stickerZ=10,spawn={x:innerWidth/2,y:innerHeight/2},uid=0;
+const selectedModules=new Set();
 
-  const library = document.getElementById('lesson-planner-library');
-  const libraryGrid = document.getElementById('lesson-planner-library-grid');
-  const libraryLimit = document.getElementById('lesson-planner-library-limit');
-  const libraryPlan = document.getElementById('lesson-planner-library-plan');
-  const createPlannerButton = document.getElementById('lesson-planner-create');
-  const librarySchedulingButton = document.getElementById('lesson-planner-library-scheduling');
-  const libraryTemplatesButton = document.getElementById('lesson-planner-library-templates');
-  const plannerWindow = panel.querySelector('.lesson-planner-window');
-  const plannerTitle = document.getElementById('lesson-planner-title');
-  const schedulingButton = document.getElementById('lesson-planner-scheduling-button');
-  const schedulingPanel = document.getElementById('lesson-planner-scheduling');
-  const schedulingForm = document.getElementById('lesson-planner-schedule-form');
-  const schedulingLabel = document.getElementById('lesson-planner-schedule-label');
-  const schedulingStart = document.getElementById('lesson-planner-schedule-start');
-  const schedulingEnd = document.getElementById('lesson-planner-schedule-end');
-  const schedulingRepeat = document.getElementById('lesson-planner-schedule-repeat');
-  const schedulingWeekdayWrap = document.getElementById('lesson-planner-schedule-weekday-wrap');
-  const schedulingWeekday = document.getElementById('lesson-planner-schedule-weekday');
-  const schedulingColors = document.getElementById('lesson-planner-schedule-colors');
-  const schedulingList = document.getElementById('lesson-planner-schedule-list');
-  const schedulingCount = document.getElementById('lesson-planner-schedule-count');
-  const schedulingCancel = document.getElementById('lesson-planner-schedule-cancel');
-  const scheduleLibrarySelect = document.getElementById('lesson-planner-schedule-library-select');
-  const scheduleLibraryNew = document.getElementById('lesson-planner-schedule-library-new');
-  const scheduleLibraryRename = document.getElementById('lesson-planner-schedule-library-rename');
-  const scheduleLibraryDelete = document.getElementById('lesson-planner-schedule-library-delete');
-  const scheduleLibraryCount = document.getElementById('lesson-planner-schedule-library-count');
-  const schedulingHelp = document.getElementById('lesson-planner-scheduling-help');
-  const scheduleLibraryLabel = document.getElementById('lesson-planner-schedule-library-label');
-  const templatesButton = document.getElementById('lesson-planner-templates-button');
-  const settingsButton = document.getElementById('lesson-planner-settings-button');
-  const settingsMenu = document.getElementById('lesson-planner-settings-menu');
-  const showWeekendsToggle = document.getElementById('lesson-planner-show-weekends');
-  const showTimeSlotLinesToggle = document.getElementById('lesson-planner-show-time-slots');
-  const templatesPanel = document.getElementById('lesson-planner-templates');
-  const templateForm = document.getElementById('lesson-planner-template-form');
-  const templateName = document.getElementById('lesson-planner-template-name');
-  const templateDescription = document.getElementById('lesson-planner-template-description');
-  const templateDescriptionCount = document.getElementById('lesson-planner-template-description-count');
-  const templateList = document.getElementById('lesson-planner-template-list');
-  const templateCount = document.getElementById('lesson-planner-template-count');
-  const templateCancel = document.getElementById('lesson-planner-template-cancel');
-  const templatePicker = document.getElementById('lesson-planner-template-picker');
-  const templatePickerWrap = document.getElementById('lesson-planner-template-picker-wrap');
-  const canvas = document.getElementById('lesson-planner-canvas');
-  const editor = document.getElementById('lesson-planner-editor');
-  const form = document.getElementById('lesson-planner-form');
-  const labelInput = document.getElementById('lesson-planner-label');
-  const dateInput = document.getElementById('lesson-planner-date');
-  const startInput = document.getElementById('lesson-planner-start');
-  const endInput = document.getElementById('lesson-planner-end');
-  const descriptionInput = document.getElementById('lesson-planner-description');
-  const notesEditor=window.TeacherTilesLessonText.editor(descriptionInput);
-  const descriptionCount = document.getElementById('lesson-planner-description-count');
-  const editorContext = document.getElementById('lesson-planner-editor-context');
-  const editorContextLabel = document.getElementById('lesson-planner-editor-context-label');
-  const editorContextTime = document.getElementById('lesson-planner-editor-context-time');
-  const deleteButton = document.getElementById('lesson-planner-delete');
-  const duplicateButton = document.getElementById('lesson-planner-duplicate');
-  const colorsElement = document.getElementById('lesson-planner-colors');
-  const rangeTitle = document.getElementById('lesson-planner-range-title');
-  const rangeKicker = document.getElementById('lesson-planner-range-kicker');
-  const focusWeekday = document.getElementById('lesson-planner-focus-weekday');
-  const focusDay = document.getElementById('lesson-planner-focus-day');
-  const focusMonth = document.getElementById('lesson-planner-focus-month');
-  const agendaList = document.getElementById('lesson-planner-agenda-list');
-  const agendaCount = document.getElementById('lesson-planner-agenda-count');
-  const zoomInput = document.getElementById('lesson-planner-zoom');
-  const viewTabs = [...document.querySelectorAll('[data-planner-view]')];
-  const LEGACY_STORAGE_KEY = 'teachertiles-lesson-planner-v1';
-  const PLANNERS_STORAGE_KEY = 'teachertiles-lesson-planners-v2';
-  const ACTIVE_PLANNER_KEY = 'teachertiles-active-lesson-planner-v2';
-  const PLANNING_LIBRARY_KEY = 'teachertiles-lesson-planning-library-v1';
-  const PLANNER_CLOUD_MIGRATION_KEY = 'teachertiles-lesson-planner-cloud-migrated-v1';
-  const PLANNER_LEGACY_OWNER_KEY = 'teachertiles-lesson-planner-legacy-owner-v1';
-  const PLANNER_CLOUD_META_KEY = 'teachertiles-lesson-planner-cloud-meta-v1';
-  const MAX_SAVED_SCHEDULES = 4;
-  const FREE_PLANNER_LIMIT = 2;
-  const PAID_PLANNER_LIMIT = 10;
-  const PLANNER_CLOUD_RECHECK_TTL = 10 * 60 * 1000;
-  const VIEWS = ['day', 'week', 'month', 'year'];
-  const DAY_START = 6 * 60;
-  const DAY_END = 20 * 60;
-  const TIMELINE_HEIGHT = 2520;
-  const SCHEDULE_HEADING_HEIGHT = 22;
-  const SCHEDULE_LESSON_GAP = 4;
-  const COLORS = [
-    { id: 'sun', name: 'Sunshine', value: '#f3bd3d', ink: '#563b00' },
-    { id: 'sky', name: 'Sky', value: '#5ca7e8', ink: '#0c355a' },
-    { id: 'mint', name: 'Mint', value: '#61bf9a', ink: '#0b4433' },
-    { id: 'coral', name: 'Coral', value: '#ee7b68', ink: '#5b1e18' },
-    { id: 'grape', name: 'Grape', value: '#a883dc', ink: '#352050' },
-    { id: 'rose', name: 'Rose', value: '#dc79a6', ink: '#561b36' },
-    { id: 'ocean', name: 'Ocean', value: '#397db9', ink: '#f4fbff' },
-    { id: 'slate', name: 'Slate', value: '#718096', ink: '#ffffff' }
-  ];
-  const DEFAULT_COVER_COLOR = Object.freeze({id:'default',name:'Default',value:'#b4cbbc',ink:'#35483b'});
-  const normalizeCoverColor = id => COLORS.some(color=>color.id===id)?id:'default';
-  const monthLong = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
-  const dayTitle = new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
-  const weekdayLong = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
-  const monthDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-  const fullDate = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-  let plannerStorageUserId = '';
-  let plannerCloudUserId = '';
-  let plannerCloudHydrated = false;
-  let plannerCloudConnected = false;
-  let plannerCloudDirty = false;
-  let plannerCloudRevision = 0;
-  let plannerCloudLastSyncedJson = '';
-  let plannerCloudSaveTimer = 0;
-  let plannerCloudSavePromise = null;
-  let plannerCloudRefreshPromise = null;
-  let plannerCloudLastReadAt = 0;
-  let plannerCloudGeneration = 0;
-  let plannerCloudApplying = false;
-  let planners = readPlanners();
-  let planningLibrary = readPlanningLibrary();
-  let activePlannerId = readActivePlannerId();
-  if (activePlannerId && !planners.some(planner => planner.id === activePlannerId)) activePlannerId = '';
-  if (!activePlannerId && planners.length) activePlannerId = planners[0].id;
-  migrateLegacyPlanningData();
-  let blocks = readBlocks();
-  if (!localStorage.getItem(plannerStorageKey(PLANNERS_STORAGE_KEY)) && planners.length) savePlanners();
-  let currentDate = atNoon(new Date());
-  let selectedDate = atNoon(new Date());
-  let view = 'week';
-  let editingId = '';
-  let editorColor = COLORS[0].id;
-  let editingScheduleId = '';
-  let scheduleEditorColor = COLORS[0].id;
-  let editingTemplateId = '';
-  let schedulingLibraryMode = false;
-  let libraryScheduleId = planningLibrary.schedules[0]?.id || '';
 
-  panel.remove();
-  document.body.appendChild(panel);
-  // Shared planning-library panels must sit above both the planner books and an open planner.
-  panel.append(schedulingPanel, templatesPanel);
+let boardChangeSuspended=0;
+let boardChangeTimer=0;
 
-  function atNoon(date) {
-    const next = new Date(date);
-    next.setHours(12, 0, 0, 0);
-    return next;
+
+const undoStack=[];
+const redoStack=[];
+const HISTORY_LIMIT=80;
+let applyingHistory=false;
+
+
+const FONT_OPTIONS=['inter','poppins','nunito','quicksand','oswald','lora','merriweather','playfair','caveat','phantom','lexend','pacifico','calibri'];
+
+const UI_SFX_KEY='teachertiles-ui-sfx-muted';
+const APP_PREFERENCES_KEY='teachertiles-app-preferences-v1';
+const DEFAULT_APP_PREFERENCES=Object.freeze({
+  uiMuted:false,
+  masterVolume:100,
+  uiVolume:100,
+  scrollSpeed:100,
+  defaultViewSize:100,
+  language:'en',
+  disableTileSnapping:false,
+  defaultSplashOnly:false,
+  alwaysShowTileDeleteButtons:false
+});
+
+const CLASS_ROSTERS_KEY='teachertiles-class-rosters-v1';
+const classRostersStorageKey=()=>`${CLASS_ROSTERS_KEY}:${window.TeacherTilesClassScope||'local'}`;
+const STAR_CHART_LAST_CLASS_KEY='teachertiles-star-chart-last-class-v1';
+const starChartLastClassStorageKey=()=>`${STAR_CHART_LAST_CLASS_KEY}:${window.TeacherTilesClassScope||'local'}`;
+const CLASS_METER_LAST_CLASS_KEY='teachertiles-class-meter-last-class-v1';
+const classMeterLastClassStorageKey=()=>`${CLASS_METER_LAST_CLASS_KEY}:${window.TeacherTilesClassScope||'local'}`;
+const COLLECTIONS_LAST_CLASS_KEY='teachertiles-collections-last-class-v1';
+const collectionsLastClassStorageKey=()=>`${COLLECTIONS_LAST_CLASS_KEY}:${window.TeacherTilesClassScope||'local'}`;
+const COLLECTION_ITEM_TYPES=new Set(['pompom','candy','star','jellybean','fruit','coin']);
+const CLASS_LOGO_OPTIONS=Object.freeze([
+  Object.freeze({symbol:'👥',label:'Class team'}),Object.freeze({symbol:'🌟',label:'Shining star'}),
+  Object.freeze({symbol:'🚀',label:'Rocket'}),Object.freeze({symbol:'🦉',label:'Owl'}),
+  Object.freeze({symbol:'🐯',label:'Tiger'}),Object.freeze({symbol:'🌈',label:'Rainbow'}),
+  Object.freeze({symbol:'⚡',label:'Lightning'}),Object.freeze({symbol:'🏆',label:'Trophy'}),
+  Object.freeze({symbol:'🧠',label:'Brain'}),Object.freeze({symbol:'🎨',label:'Art palette'}),
+  Object.freeze({symbol:'🌱',label:'Growing plant'}),Object.freeze({symbol:'🐝',label:'Bee'})
+]);
+
+
+const PBIS_CLOUD_SAVE_INTERVAL=10*60*1000;
+let pbisCloudSaveTimer=0;
+let pbisCloudSaveScope='';
+let encryptedClassSaveQueue=Promise.resolve();
+const lastEncryptedClassSaveSignatureByScope=new Map();
+const pendingEncryptedClassSaveSignatureByScope=new Map();
+
+const pbisDirtyStorageKey=(scope=window.TeacherTilesClassScope||'local')=>`teachertiles-pbis-dirty:${scope}`;
+
+
+window.addEventListener('pagehide',flushPbisCloudSave);
+
+window.addEventListener('teachertiles:encryptedclassesloaded',event=>{
+  const classes=Array.isArray(event.detail?.classes)?event.detail.classes:[];
+  const scope=window.TeacherTilesClassScope||'local';
+  const cloudSignature=JSON.stringify(classes);
+  lastEncryptedClassSaveSignatureByScope.set(scope,cloudSignature);
+  const localDirtySignature=localStorage.getItem(pbisDirtyStorageKey(scope));
+  const localSnapshot=localStorage.getItem(classRostersStorageKey());
+  if(localDirtySignature===cloudSignature)clearPbisLocalDirty(localDirtySignature,scope);
+  else if(localDirtySignature&&localSnapshot!==null){
+    const localClasses=readClassRosters();
+    window.dispatchEvent(new CustomEvent('teachertiles:classeschange',{detail:{classes:localClasses,source:'local-dirty'}}));
+    queueEncryptedClassSave(localClasses,'pending PBIS stats');
+    return;
   }
+  localStorage.setItem(classRostersStorageKey(),JSON.stringify(classes));
+  window.dispatchEvent(new CustomEvent('teachertiles:classeschange',{detail:{classes,source:'encrypted-cloud'}}));
+});
 
-  function dateKey(date) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+
+const NAME_UI_MODULE_SELECTOR='.groupmaker-module,.lunchcount-module,.voting-module,.spinner-module';
+document.addEventListener('pointerover',event=>{
+  if(!(event.target instanceof Element))return;
+  event.target.closest(NAME_UI_MODULE_SELECTOR)?.classList.remove('name-ui-force-hidden');
+});
+document.addEventListener('pointerout',event=>{
+  if(!(event.target instanceof Element))return;
+  const module=event.target.closest(NAME_UI_MODULE_SELECTOR);
+  if(module&&!(event.relatedTarget instanceof Node&&module.contains(event.relatedTarget))){
+    module.classList.add('name-ui-force-hidden');
   }
+});
 
-  function fromDateKey(value) {
-    const [year, month, day] = String(value || '').split('-').map(Number);
-    return atNoon(new Date(year || 2000, Math.max(0, (month || 1) - 1), day || 1));
+
+
+
+const STUDENT_VIEW_STATS_KEY='teachertiles-student-view-stats-v1';
+const studentViewStatsStorageKey=()=>`${STUDENT_VIEW_STATS_KEY}:${window.TeacherTilesClassScope||'local'}`;
+const PBIS_STUDENT_STAT_DEFINITIONS=Object.freeze([
+  ...[['eggPoints','Egg Hatching','🥚','eggHatching'],['flowerPoints','Flower Pots','🌷','flowerPots']].map(([id,label,icon,key])=>Object.freeze({id,label,icon,studentOnly:true,description:label+' PBIS points',value:(roster,name)=>normalizePunchcardProgress(roster[key],roster.students).studentPoints[starChartStudentKey(name)]||0})),
+  Object.freeze({
+    id:'stars',
+    label:'Stars',
+    description:'Stars earned in Star Chart',
+    wholeClassDescription:'Whole-class stars earned in Star Chart',
+    icon:'★',
+    value:(roster,name)=>normalizeStarChartCount(roster.starChart?.studentStars?.[starChartStudentKey(name)]),
+    wholeClassValue:roster=>normalizeStarChartCount(roster.starChart?.wholeClassStars)
+  }),
+  Object.freeze({
+    id:'punchcardPoints',
+    label:'Punchcard Points',
+    description:'Punchcards completed by this student',
+    wholeClassDescription:'Whole-class Punchcards completed by this class',
+    icon:'●',
+    value:(roster,name)=>normalizePunchcardProgress(roster.punchcards,roster.students).studentPoints[starChartStudentKey(name)]||0,
+    wholeClassValue:roster=>normalizePunchcardProgress(roster.punchcards,roster.students).wholeClassPoints
+  }),
+  Object.freeze({
+    id:'raceWins',
+    label:'Race Wins',
+    description:'Racer finish-line wins earned by this student',
+    icon:'🏁',
+    studentOnly:true,
+    value:(roster,name)=>normalizeRacerProgress(roster.racer,roster.students).studentWins[starChartStudentKey(name)]||0,
+    wholeClassValue:()=>0
+  }),
+  Object.freeze({
+    id:'meterWins',
+    label:'Class Meter Wins',
+    description:'Whole-class Class Meter fills',
+    wholeClassDescription:'Times this class filled its Class Meter',
+    icon:'🌡️',
+    wholeClassOnly:true,
+    value:()=>0,
+    wholeClassValue:roster=>normalizeClassMeterProgress(roster.classMeter).wins
+  }),
+  Object.freeze({
+    id:'jarsFilled',
+    label:'Jars Filled',
+    description:'Whole-class Collection Jars filled',
+    wholeClassDescription:'Collection Jars filled by this class',
+    icon:'🫙',
+    wholeClassOnly:true,
+    value:()=>0,
+    wholeClassValue:roster=>normalizeCollectionProgress(roster.collectionJar).jarsFilled
+  })
+]);
+
+
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setupClassesStudents,{once:true});else setupClassesStudents();
+
+const TRANSLATION_LANGUAGES=[
+  {code:'en',name:'English',nativeName:'English',speech:'en-US'},
+  {code:'es',name:'Spanish',nativeName:'Español',speech:'es-ES'},
+  {code:'fr',name:'French',nativeName:'Français',speech:'fr-FR'},
+  {code:'de',name:'German',nativeName:'Deutsch',speech:'de-DE'},
+  {code:'it',name:'Italian',nativeName:'Italiano',speech:'it-IT'},
+  {code:'pt',name:'Portuguese',nativeName:'Português',speech:'pt-BR'},
+  {code:'zh-CN',name:'Chinese (Simplified)',nativeName:'中文（简体）',speech:'zh-CN'},
+  {code:'ja',name:'Japanese',nativeName:'日本語',speech:'ja-JP'},
+  {code:'ko',name:'Korean',nativeName:'한국어',speech:'ko-KR'},
+  {code:'ar',name:'Arabic',nativeName:'العربية',speech:'ar-SA'},
+  {code:'hi',name:'Hindi',nativeName:'हिन्दी',speech:'hi-IN'},
+  {code:'ru',name:'Russian',nativeName:'Русский',speech:'ru-RU'},
+  {code:'uk',name:'Ukrainian',nativeName:'Українська',speech:'uk-UA'},
+  {code:'pl',name:'Polish',nativeName:'Polski',speech:'pl-PL'},
+  {code:'nl',name:'Dutch',nativeName:'Nederlands',speech:'nl-NL'},
+  {code:'tr',name:'Turkish',nativeName:'Türkçe',speech:'tr-TR'},
+  {code:'vi',name:'Vietnamese',nativeName:'Tiếng Việt',speech:'vi-VN'},
+  {code:'tl',name:'Filipino',nativeName:'Filipino',speech:'fil-PH'},
+  {code:'ht',name:'Haitian Creole',nativeName:'Kreyòl ayisyen',speech:'ht-HT'},
+  {code:'el',name:'Greek',nativeName:'Ελληνικά',speech:'el-GR'},
+  {code:'he',name:'Hebrew',nativeName:'עברית',speech:'he-IL'},
+  {code:'sv',name:'Swedish',nativeName:'Svenska',speech:'sv-SE'}
+];
+const APP_LANGUAGE_CODES=new Set(TRANSLATION_LANGUAGES.map(language=>language.code));
+
+
+let appPreferences=readStoredAppPreferences();
+
+applyTileDeleteVisibilityPreference();
+let uiSfxMuted=appPreferences.uiMuted;
+const uiSfxPrototype=new Audio('assets/ui/pop.mp3');
+uiSfxPrototype.preload='auto';
+const fireworksSfxPrototype=new Audio('assets/ui/tile-effect-fireworks.mp3');
+fireworksSfxPrototype.preload='none';
+const explosionSfxPrototype=new Audio('assets/ui/tile-effect-explosion.mp3');
+explosionSfxPrototype.preload='none';
+const slimeSfxPrototype=new Audio('assets/ui/tile-effect-slime.mp3');slimeSfxPrototype.preload='none';
+const moneyConfettiSfxPrototype=new Audio('assets/ui/tile-effect-money-confetti.mp3');moneyConfettiSfxPrototype.preload='none';
+const leavesSfxPrototype=new Audio('assets/ui/tile-effect-windy-leaves.wav');leavesSfxPrototype.preload='none';
+const christmasLightsSfxPrototype=new Audio('assets/ui/tile-effect-christmas-lights.wav');christmasLightsSfxPrototype.preload='none';
+const frostSfxPrototype=new Audio('assets/ui/tile-effect-frost.wav');frostSfxPrototype.preload='none';
+const rainSfxPrototype=new Audio('assets/ui/tile-effect-rain.mp3');rainSfxPrototype.preload='none';
+const smokeSfxPrototype=new Audio('assets/ui/tile-effect-smoke.mp3');smokeSfxPrototype.preload='none';
+const lightningSfxPrototype=new Audio('assets/ui/tile-effect-lightning.mp3');
+lightningSfxPrototype.preload='none';
+const confettiSfxPrototype=new Audio('assets/ui/confetti-pop.mp3');
+confettiSfxPrototype.preload='auto';
+const confettiCelebrationSfxPrototype=new Audio('assets/ui/confetti-celebration.mp3');
+confettiCelebrationSfxPrototype.preload='auto';
+const moneySfxPrototype=new Audio('assets/ui/coin-drop.mp3');
+moneySfxPrototype.preload='auto';
+const starAwardSfxPrototype=new Audio('assets/ui/star-award.mp3');
+starAwardSfxPrototype.preload='none';
+const holePunchSfxPrototype=new Audio('assets/ui/hole-punch.mp3');
+holePunchSfxPrototype.preload='auto';
+const stickerPlaceSfxPrototype=new Audio('assets/ui/sticker-place.wav?v=20260904-2');
+stickerPlaceSfxPrototype.preload='auto';
+
+
+const DEFAULT_TILE_AUDIO_STATE=Object.freeze({enabled:true,volume:100});
+
+
+window.TeacherTilesMasterAudioLevel=masterAudioLevel;
+let boostAudioContext=null;const boostedMedia=new WeakMap();
+
+
+window.TeacherTilesTileAudio=Object.freeze({
+  mediaVolume:setBoostedMediaVolume,release:releaseBoostedMedia,
+  level:tileAudioLevel,
+  state:owner=>({...tileAudioState(owner)}),
+  set:(owner,value,options)=>setTileAudioState(owner,value,options)
+});
+
+
+const classMeterFillSfxPrototype=new Audio('assets/ui/class-meter-fill.wav');
+classMeterFillSfxPrototype.preload='auto';
+
+
+document.addEventListener('click',e=>{
+  if(!e.isTrusted)return;
+  const target=e.target;
+  if(!(target instanceof Element))return;
+  if(target.closest('#settings-ui-sfx-toggle,.punchcard-hole,.piano-key,.module-delete,.squishy-canvas'))return;
+  const interactive=target.closest('button,[role="button"],input[type="checkbox"],input[type="radio"],select');
+  if(interactive&&!interactive.disabled)playUiSfx('click',1,interactive.closest('.module'));
+},true);
+
+
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(!(t instanceof Element))return;
+  if(t.closest('.collection-add,.collection-jar,.collection-canvas'))playUiSfx('collection',1,t.closest('.module'));
+},true);
+
+document.addEventListener('change',e=>{
+  // Restoring saved slider values dispatches synthetic change events too.
+  if(!e.isTrusted)return;
+  const target=e.target;
+  if(target instanceof HTMLInputElement&&target.type==='range')playUiSfx('click',1,target.closest('.module'));
+},true);
+
+// Pointer-clicked module controls should disappear again when the pointer leaves.
+// Keyboard focus is preserved so the same controls remain accessible to tab users.
+let lastUiInteractionWasKeyboard=false;
+document.addEventListener('keydown',event=>{
+  const typing=isTypingTarget(event.target)||isTypingTarget(document.activeElement);
+  if(event.key==='Tab'||(event.key==='Enter'&&!typing)){
+    lastUiInteractionWasKeyboard=true;
+    document.body.classList.add('is-keyboard-navigation');
   }
+},true);
+document.addEventListener('pointerdown',event=>{
+  lastUiInteractionWasKeyboard=false;
+  document.body.classList.remove('is-keyboard-navigation');
+},true);
+document.addEventListener('pointerup',event=>{
+  if(lastUiInteractionWasKeyboard||!(event.target instanceof Element))return;
+  const control=event.target.closest('.customization-bar button,.lunchcount-inline-actions button');
+  if(control instanceof HTMLElement)requestAnimationFrame(()=>control.blur());
+},true);
+document.addEventListener('change',event=>{
+  if(lastUiInteractionWasKeyboard||!(event.target instanceof Element))return;
+  const control=event.target.closest('.customization-bar input,.customization-bar select');
+  if(control instanceof HTMLElement)requestAnimationFrame(()=>control.blur());
+},true);
 
-  function addDays(date, amount) {
-    const next = atNoon(date);
-    next.setDate(next.getDate() + amount);
-    return next;
-  }
-
-  function addMonths(date, amount) {
-    const next = atNoon(date);
-    next.setDate(1);
-    next.setMonth(next.getMonth() + amount);
-    return next;
-  }
-
-  function startOfWeek(date) {
-    const day = date.getDay();
-    return addDays(date, day === 0 ? -6 : 1 - day);
-  }
-
-  function plannerShowsWeekends() {
-    return activePlanner()?.settings?.showWeekends === true;
-  }
-
-  function weekDates(date = currentDate) {
-    const first = startOfWeek(date);
-    const count = plannerShowsWeekends() ? 7 : 5;
-    return Array.from({ length: count }, (_, index) => addDays(first, index));
-  }
-
-  function syncPlannerSettingsUi() {
-    if (showWeekendsToggle) showWeekendsToggle.checked = plannerShowsWeekends();
-    if (showTimeSlotLinesToggle) showTimeSlotLinesToggle.checked = activePlanner()?.settings?.showTimeSlotLines !== false;
-  }
-
-  function closeSettingsMenu() {
-    if (!settingsMenu || !settingsButton) return;
-    settingsMenu.hidden = true;
-    settingsButton.setAttribute('aria-expanded', 'false');
-  }
-
-  function toggleSettingsMenu() {
-    if (!settingsMenu || !settingsButton) return;
-    const opening = settingsMenu.hidden;
-    closeSettingsMenu();
-    if (!opening) return;
-    syncPlannerSettingsUi();
-    settingsMenu.hidden = false;
-    settingsButton.setAttribute('aria-expanded', 'true');
-  }
-
-  function minutes(value) {
-    const [hours, mins] = String(value || '00:00').split(':').map(Number);
-    return (hours || 0) * 60 + (mins || 0);
-  }
-
-  function timeValue(total) {
-    const safe = Math.max(0, Math.min(1439, Math.round(total / 5) * 5));
-    return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
-  }
-
-  function timeLabel(value) {
-    const total = minutes(value);
-    const hour = Math.floor(total / 60);
-    const mins = total % 60;
-    return `${hour % 12 || 12}:${String(mins).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
-  }
-
-  function blockColor(id) {
-    return COLORS.find(color => color.id === id) || COLORS[0];
-  }
-
-  function normalizeBlock(block) {
-    if (!block || typeof block !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(block.date || '')) return null;
-    const start = /^\d{2}:\d{2}$/.test(block.start || '') ? block.start : '08:00';
-    let end = /^\d{2}:\d{2}$/.test(block.end || '') ? block.end : '09:00';
-    if (minutes(end) <= minutes(start)) end = timeValue(minutes(start) + 60);
-    return {
-      id: String(block.id || `lesson-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
-      label: String(block.label || 'Untitled lesson').slice(0, 80),
-      date: block.date,
-      start,
-      end,
-      color: COLORS.some(color => color.id === block.color) ? block.color : COLORS[0].id,
-      description: String(block.description || '').slice(0, 4000),
-      descriptionHtml: window.TeacherTilesLessonText.sanitize(block.descriptionHtml||''),
-      scheduleId: String(block.scheduleId || '').slice(0, 80)
-    };
-  }
-
-  function cleanPlannerName(value, fallback = 'Untitled Planner') {
-    return String(value || '').replace(/\s+/g, ' ').trim().slice(0, 60) || fallback;
-  }
-
-  function plannerId() {
-    return `planner-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  }
-
-  function scheduleId() {
-    return `schedule-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  }
-
-  function normalizeScheduleItem(item, index = 0) {
-    if (!item || typeof item !== 'object') return null;
-    const start = /^\d{2}:\d{2}$/.test(item.start || '') ? item.start : '08:00';
-    let end = /^\d{2}:\d{2}$/.test(item.end || '') ? item.end : '09:00';
-    if (minutes(end) <= minutes(start)) end = timeValue(minutes(start) + 60);
-    const repeat = item.repeat === 'weekly' ? 'weekly' : 'daily';
-    const rawWeekday = Number(item.weekday);
-    const weekday = Number.isInteger(rawWeekday) ? Math.max(0, Math.min(6, rawWeekday)) : 1;
-    return {
-      id: String(item.id || scheduleId()),
-      label: String(item.label || `Schedule block ${index + 1}`).replace(/\s+/g, ' ').trim().slice(0, 80),
-      start,
-      end,
-      repeat,
-      weekday,
-      color: COLORS.some(color => color.id === item.color) ? item.color : COLORS[index % COLORS.length].id
-    };
-  }
-
-  function templateId() {
-    return `template-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  }
-
-  function normalizeTemplate(item, index = 0) {
-    if (!item || typeof item !== 'object') return null;
-    const description = String(item.description || '').slice(0, 4000);
-    if (!description.trim()) return null;
-    return {
-      id: String(item.id || templateId()),
-      name: String(item.name || `Template ${index + 1}`).replace(/\s+/g, ' ').trim().slice(0, 80) || `Template ${index + 1}`,
-      description
-    };
-  }
-
-  function savedScheduleId() {
-    return `saved-schedule-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  }
-
-  function normalizeSavedSchedule(item, index = 0) {
-    if (!item || typeof item !== 'object') return null;
-    const sourceBlocks = Array.isArray(item.blocks) ? item.blocks : (Array.isArray(item.schedule) ? item.schedule : []);
-    return {
-      id: String(item.id || savedScheduleId()),
-      name: String(item.name || `Schedule ${index + 1}`).replace(/\s+/g, ' ').trim().slice(0, 60) || `Schedule ${index + 1}`,
-      blocks: sourceBlocks.map(normalizeScheduleItem).filter(Boolean).slice(0, 120)
-    };
-  }
-
-  function readPlanningLibrary() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(plannerStorageKey(PLANNING_LIBRARY_KEY)) || 'null');
-      if (parsed && typeof parsed === 'object') {
-        return {
-          schedules: Array.isArray(parsed.schedules) ? parsed.schedules.map(normalizeSavedSchedule).filter(Boolean).slice(0, MAX_SAVED_SCHEDULES) : [],
-          templates: Array.isArray(parsed.templates) ? parsed.templates.map(normalizeTemplate).filter(Boolean).slice(0, 100) : []
-        };
-      }
-    } catch {}
-    return { schedules: [], templates: [] };
-  }
-
-  function savePlanningLibrary() {
-    try { localStorage.setItem(plannerStorageKey(PLANNING_LIBRARY_KEY), JSON.stringify(planningLibrary)); } catch {}
-    queuePlannerCloudSave();
-  }
-
-  function activeSavedSchedule(planner = activePlanner()) {
-    if (!planner?.scheduleId) return null;
-    return planningLibrary.schedules.find(schedule => schedule.id === planner.scheduleId) || null;
-  }
-
-  function managedSavedSchedule() {
-    if (!schedulingLibraryMode) return activeSavedSchedule();
-    if (!planningLibrary.schedules.some(schedule => schedule.id === libraryScheduleId)) {
-      libraryScheduleId = planningLibrary.schedules[0]?.id || '';
-    }
-    return planningLibrary.schedules.find(schedule => schedule.id === libraryScheduleId) || null;
-  }
-
-  function uniqueScheduleName(base = 'Schedule') {
-    const used = new Set(planningLibrary.schedules.map(schedule => schedule.name.toLowerCase()));
-    let candidate = String(base || 'Schedule').trim().slice(0, 60) || 'Schedule';
-    if (!used.has(candidate.toLowerCase())) return candidate;
-    let index = 2;
-    while (used.has(`${candidate} ${index}`.toLowerCase())) index += 1;
-    return `${candidate} ${index}`.slice(0, 60);
-  }
-
-  function migrateLegacyPlanningData() {
-    let plannerChanged = false;
-    let libraryChanged = false;
-    const templateKeys = new Set(planningLibrary.templates.map(item => `${item.name.toLowerCase()}\n${item.description}`));
-    planners.forEach((planner, index) => {
-      const legacyTemplates = Array.isArray(planner.templates) ? planner.templates : [];
-      legacyTemplates.forEach((item, templateIndex) => {
-        const normalized = normalizeTemplate(item, templateIndex);
-        if (!normalized) return;
-        const key = `${normalized.name.toLowerCase()}\n${normalized.description}`;
-        if (!templateKeys.has(key)) {
-          planningLibrary.templates.push(normalized);
-          templateKeys.add(key);
-          libraryChanged = true;
-        }
+// Menu launchers use aria-expanded for their real open state. After a pointer
+// closes a surface, release restored focus so the corner trays do not look active.
+new MutationObserver(records=>{
+  if(lastUiInteractionWasKeyboard)return;
+  for(const record of records){
+    const control=record.target;
+    if(control instanceof HTMLElement&&control.matches('.workspace-control[aria-expanded="false"]')){
+      requestAnimationFrame(()=>{
+        if(!lastUiInteractionWasKeyboard&&control.matches(':focus'))control.blur();
       });
-
-      const legacySchedule = Array.isArray(planner.schedule) ? planner.schedule.map(normalizeScheduleItem).filter(Boolean) : [];
-      const currentSelectionIsValid = planningLibrary.schedules.some(schedule => schedule.id === planner.scheduleId);
-      if (legacySchedule.length && !currentSelectionIsValid) {
-        const signature = JSON.stringify(legacySchedule.map(({ label,start,end,repeat,weekday,color }) => ({ label,start,end,repeat,weekday,color })));
-        let saved = planningLibrary.schedules.find(schedule => JSON.stringify(schedule.blocks.map(({ label,start,end,repeat,weekday,color }) => ({ label,start,end,repeat,weekday,color }))) === signature);
-        if (!saved && planningLibrary.schedules.length < MAX_SAVED_SCHEDULES) {
-          saved = normalizeSavedSchedule({ name: uniqueScheduleName(`${planner.name} Schedule`), blocks: legacySchedule }, planningLibrary.schedules.length);
-          planningLibrary.schedules.push(saved);
-          libraryChanged = true;
-        }
-        planner.scheduleId = saved?.id || planningLibrary.schedules[0]?.id || '';
-        plannerChanged = true;
-      } else if (!currentSelectionIsValid && planner.scheduleId) {
-        planner.scheduleId = planningLibrary.schedules[0]?.id || '';
-        plannerChanged = true;
-      }
-      if ('schedule' in planner) { delete planner.schedule; plannerChanged = true; }
-      if ('templates' in planner) { delete planner.templates; plannerChanged = true; }
-    });
-    if (planningLibrary.templates.length > 100) planningLibrary.templates = planningLibrary.templates.slice(0, 100);
-    if (libraryChanged) savePlanningLibrary();
-    if (plannerChanged) savePlanners();
-  }
-
-  function normalizePlanner(planner, index = 0) {
-    if (!planner || typeof planner !== 'object') return null;
-    const result = {
-      id: String(planner.id || plannerId()),
-      name: cleanPlannerName(planner.name, `Planner ${index + 1}`),
-      skin: window.TeacherTilesPlannerSkins.normalize(planner.skin),
-      color: normalizeCoverColor(planner.color),
-      skinColors: Object.fromEntries(window.TeacherTilesPlannerSkins.catalog.map(skin=>[skin.id,normalizeCoverColor(planner.skinColors?.[skin.id])])),
-      blocks: Array.isArray(planner.blocks) ? planner.blocks.map(normalizeBlock).filter(Boolean).slice(0, 2500) : [],
-      scheduleId: String(planner.scheduleId || ''),
-      settings: { showWeekends: planner.settings?.showWeekends === true, showTimeSlotLines: planner.settings?.showTimeSlotLines !== false },
-      calendar: window.TeacherTilesTeachingCalendar.normalize(planner.calendar)
-    };
-    const legacySchedule = Array.isArray(planner.schedule) ? planner.schedule.map(normalizeScheduleItem).filter(Boolean).slice(0, 120) : [];
-    const legacyTemplates = Array.isArray(planner.templates) ? planner.templates.map(normalizeTemplate).filter(Boolean).slice(0, 100) : [];
-    if (legacySchedule.length) result.schedule = legacySchedule;
-    if (legacyTemplates.length) result.templates = legacyTemplates;
-    return result;
-  }
-
-  function plannerStorageKey(base, userId = plannerStorageUserId) {
-    return userId ? `${base}:${userId}` : base;
-  }
-
-  function plannerMigrationKey(userId) {
-    return `${PLANNER_CLOUD_MIGRATION_KEY}:${userId}`;
-  }
-
-  function plannerCloudMetaKey(userId) {
-    return `${PLANNER_CLOUD_META_KEY}:${userId}`;
-  }
-
-  function readPlannerCloudMeta(userId) {
-    if (!userId) return null;
-    try {
-      const value = JSON.parse(localStorage.getItem(plannerCloudMetaKey(userId)) || 'null');
-      if (!value || typeof value !== 'object') return null;
-      return {
-        revision: Math.max(0, Number(value.revision) || 0),
-        checkedAt: Math.max(0, Number(value.checkedAt) || 0),
-        syncedJson: typeof value.syncedJson === 'string' ? value.syncedJson : ''
-      };
-    } catch { return null; }
-  }
-
-  function writePlannerCloudMeta(userId) {
-    if (!userId || !plannerCloudLastSyncedJson) return;
-    try {
-      localStorage.setItem(plannerCloudMetaKey(userId), JSON.stringify({
-        revision: plannerCloudRevision,
-        checkedAt: plannerCloudLastReadAt || Date.now(),
-        syncedJson: plannerCloudLastSyncedJson
-      }));
-    } catch {}
-  }
-
-  function hasPlannerStorage(userId) {
-    if (!userId) return false;
-    try {
-      return [PLANNERS_STORAGE_KEY, PLANNING_LIBRARY_KEY, ACTIVE_PLANNER_KEY, LEGACY_STORAGE_KEY]
-        .some(key => localStorage.getItem(plannerStorageKey(key, userId)) != null);
-    } catch { return false; }
-  }
-
-  function canImportLegacyPlannerData(userId) {
-    try {
-      const owner = String(localStorage.getItem(PLANNER_LEGACY_OWNER_KEY) || '');
-      return !owner || owner === userId;
-    } catch { return true; }
-  }
-
-  function normalizePlannerState(value) {
-    const source = value && typeof value === 'object' ? value : {};
-    const sourceLibrary = source.planningLibrary && typeof source.planningLibrary === 'object' ? source.planningLibrary : {};
-    const nextLibrary = {
-      schedules: Array.isArray(sourceLibrary.schedules)
-        ? sourceLibrary.schedules.map(normalizeSavedSchedule).filter(Boolean).slice(0, MAX_SAVED_SCHEDULES)
-        : [],
-      templates: Array.isArray(sourceLibrary.templates)
-        ? sourceLibrary.templates.map(normalizeTemplate).filter(Boolean).slice(0, 100)
-        : []
-    };
-    const nextPlanners = Array.isArray(source.planners)
-      ? source.planners.map(normalizePlanner).filter(Boolean).slice(0, PAID_PLANNER_LIMIT)
-      : [];
-    let nextActivePlannerId = String(source.activePlannerId || '');
-    if (!nextPlanners.some(planner => planner.id === nextActivePlannerId)) nextActivePlannerId = nextPlanners[0]?.id || '';
-    return { schemaVersion: 1, planners: nextPlanners, planningLibrary: nextLibrary, activePlannerId: nextActivePlannerId };
-  }
-
-  function capturePlannerState() {
-    return normalizePlannerState({
-      planners: planners.map(planner => ({ ...planner, blocks: planner.blocks.map(block => ({ ...block })) })),
-      planningLibrary: {
-        schedules: planningLibrary.schedules.map(schedule => ({ ...schedule, blocks: schedule.blocks.map(item => ({ ...item })) })),
-        templates: planningLibrary.templates.map(item => ({ ...item }))
-      },
-      activePlannerId
-    });
-  }
-
-  function capturePlannerCloudState() {
-    const state = capturePlannerState();
-    return { schemaVersion: 1, planners: state.planners, planningLibrary: state.planningLibrary };
-  }
-
-  function plannerCloudStateJson(state) {
-    const normalized = normalizePlannerState(state);
-    return JSON.stringify({ schemaVersion: 1, planners: normalized.planners, planningLibrary: normalized.planningLibrary });
-  }
-
-  function plannerStateHasData(state) {
-    const normalized = normalizePlannerState(state);
-    return Boolean(normalized.planners.length || normalized.planningLibrary.schedules.length || normalized.planningLibrary.templates.length);
-  }
-
-  function readPlannerStateForScope(userId) {
-    const priorScope = plannerStorageUserId;
-    plannerStorageUserId = userId || '';
-    try {
-      return normalizePlannerState({
-        planners: readPlanners(),
-        planningLibrary: readPlanningLibrary(),
-        activePlannerId: readActivePlannerId()
-      });
-    } finally {
-      plannerStorageUserId = priorScope;
     }
   }
+}).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['aria-expanded']});
 
-  function mergeById(baseItems, preferredItems, mergeItem = (_base, preferred) => preferred) {
-    const result = [];
-    const byId = new Map();
-    (Array.isArray(baseItems) ? baseItems : []).forEach(item => {
-      if (!item?.id || byId.has(item.id)) return;
-      const copy = { ...item };
-      byId.set(item.id, copy);
-      result.push(copy);
-    });
-    (Array.isArray(preferredItems) ? preferredItems : []).forEach(item => {
-      if (!item?.id) return;
-      const existing = byId.get(item.id);
-      const merged = existing ? mergeItem(existing, item) : { ...item };
-      if (existing) {
-        const index = result.findIndex(value => value.id === item.id);
-        result[index] = merged;
-      } else result.push(merged);
-      byId.set(item.id, merged);
-    });
-    return result;
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+const formatCountdown=s=>{s=Math.max(0,Math.ceil(s));const m=Math.floor(s/60),ss=s%60;return `${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`};
+
+const APP_TRANSLATIONS={
+  en:{
+    'top.menu':'Menu','top.settings':'Settings','top.help':'Help','top.news':'News','top.fullscreen':'Fullscreen','top.profile':'Profile & Tools','top.themes':'Themes','top.stickers':'Stickers','top.shop':'Shop','top.boards':'Boards',
+    'warning.signin':'Sign-in to save your board & more!','hint.addTile':'Right-click anywhere to add a tile',
+    'boards.title':'Boards','boards.back':'Back to Board','boards.loading':'Loading boards…',
+    'context.addTile':'Add Tile','context.all':'TILES','context.search':'Search tiles...','context.none':'No tiles found','context.try':'Try another search.',
+    'context.cat.text':'TEXT','context.cat.media':'MEDIA','context.cat.tools':'TOOLS','context.cat.language':'LANGUAGE','context.cat.geography':'GEOGRAPHY','context.cat.accessibility':'ACCESSIBILITY','context.cat.time':'TIME','context.cat.audio':'AUDIO','context.cat.games':'GAMES','context.cat.literacy':'LITERACY','context.cat.math':'MATH','context.cat.science':'SCIENCE','context.cat.planning':'PLANNING','context.cat.pbis':'PBIS','context.cat.sel':'SEL','context.cat.classconnect':'CLASS CONNECT','context.cat.favorites':'FAVORITES','context.cat.basics':'BASICS',
+    'settings.eyebrow':'TEACHERTILES','settings.title':'Settings & Help','settings.tab.settings':'Settings','settings.tab.help':'Help','settings.tab.news':'Community','settings.tab.announcements':'Updates','settings.tab.contact':'Contact Us','settings.tab.terms':'Terms & Conditions',
+    'settings.preferences.kicker':'Preferences','settings.preferences.title':'Make TeacherTiles yours.','settings.preferences.copy':'These preferences are stored with the current board and sync in the same autosave.',
+    'settings.sound.title':'Sound','settings.sound.copy':'Control TeacherTiles audio.','settings.mute.title':'Mute UI Sounds','settings.mute.copy':'Silence button clicks and interface effects.',
+    'settings.masterVolume.title':'Master Volume','settings.masterVolume.copy':'Controls the overall volume of all TeacherTiles audio.','settings.volume.title':'UI Volume','settings.volume.copy':'Adjust the volume of interface sound effects.',
+    'settings.board.title':'Board','settings.board.copy':'Tune how the canvas feels while you work.','settings.scroll.title':'Scroll Speed','settings.scroll.copy':'Changes mouse-wheel zoom and shelf scrolling sensitivity.',
+    'settings.view.title':'Default View Size','settings.view.copy':'Sets your working zoom and the starting size for new boards.',
+    'settings.deleteButtons.title':'Always Show Tile Options','settings.deleteButtons.copy':'Show tabbing, fullscreen, pin, and delete controls whenever you hover over a tile, instead of only near its corners.',
+    'settings.language.title':'Language','settings.language.copy':'Choose the language used by TeacherTiles menus and controls.','settings.language.interface':'Interface Language','settings.language.note':'Your tile content is never translated or changed.',
+    'settings.save.note':'Preference changes join the current board’s normal autosave—no extra Firestore save system.',
+    'help.kicker':'HELP CENTER','help.title':'TeacherTiles Controls at a Glance','help.copy':'Keyboard shortcuts and mouse controls for moving quickly around your board.',
+    'help.search':'Help search — coming soon','help.comingSoon':'COMING SOON','help.keyboard.title':'Keyboard Shortcuts','help.keyboard.copy':'Shortcuts are ignored while you are actively typing when appropriate.',
+    'help.key.selectAll':'Select all tiles and stickers; press again to clear.','help.key.copy':'Copy the current board selection.','help.key.paste':'Paste copied tiles or stickers.','help.key.duplicate':'Duplicate the current selection.',
+    'help.key.undo':'Undo the latest board action.','help.key.redo':'Redo an undone action. Ctrl/⌘ + Shift + Z also works.','help.key.delete':'Delete only the selected tile or sticker—even when it belongs to a snapped group.','help.key.arrows':'Navigate around the board.','help.key.noSnap':'Temporarily disable tile snapping while you drag.','help.key.frames':'Hold F to open Board Frames, capture views, and jump between saved areas.','help.key.escape':'Exit text editing or close the active overlay/menu.',
+    'help.mouse.title':'Mouse & Trackpad','help.mouse.copy':'The board is designed to stay fast without switching tools.',
+    'help.mouse.pan.title':'Pan the Board','help.mouse.pan.copy':'Left-drag empty board space or middle-mouse drag anywhere on the board.',
+    'help.mouse.select.title':'Group Select','help.mouse.select.copy':'Hold Shift and left-drag empty space to draw a selection box.',
+    'help.mouse.menu.title':'Add Tiles','help.mouse.menu.copy':'Right-click empty board space to open the Add Tile menu.',
+    'help.mouse.zoom.title':'Zoom','help.mouse.zoom.copy':'Scroll over the board for fast zoom. Hold Shift while scrolling for precise 1% steps.',
+    'help.mouse.move.title':'Move Tiles','help.mouse.move.copy':'Drag anywhere on a tile that is not an active button, slider, canvas, or other control.',
+    'help.mouse.snap.title':'Snap & Group','help.mouse.snap.copy':'Place one tile against another to snap them into a group. Grouped tiles move together and share one layer.',
+    'help.mouse.tug.title':'Hold, Then Tug','help.mouse.tug.copy':'Press and hold a grouped tile until it shakes, then pull through the resistance to detach and move it independently.',
+    'help.mouse.text.title':'Edit Text','help.mouse.text.copy':'Double-click a text field to type. Click away from it to leave text-edit mode.',
+    'help.mouse.sticker.title':'Transform Stickers','help.mouse.sticker.copy':'Use corner handles to resize and the round handle to rotate. Hold Shift while rotating to snap by 15°.',
+    'help.mouse.trash.title':'Delete by Dragging','help.mouse.trash.copy':'Drag any snapped tile into the trash at the top of the board to delete its entire group.',
+    'help.mouse.clear.title':'Clear Selection','help.mouse.clear.copy':'Click outside the current selection to deselect it.',
+    'help.tutorial.kicker':'GUIDES','help.tutorial.title':'Watch a Board Walkthrough','help.tutorial.copy':'Choose a Mouse & Trackpad card above to watch a short demonstration with step-by-step instructions.',
+    'profile.eyebrow':'TEACHERTILES ACCOUNT','profile.title':'Profile','profile.checking':'Checking your account…','profile.welcome':'WELCOME','profile.signinTitle':'Sign in to TeacherTiles','profile.signinCopy':'Log in to an account to save your TileSets, purchase optional cosmetics, access the full app, and explore all that TeacherTiles has to offer.','profile.google':'Continue with Google','profile.signedIn':'SIGNED IN','profile.coins':'COINS','profile.balance':'Account balance','profile.connectedTitle':'Your profile is connected.','profile.connectedCopy':'This account will be used for your saved TeacherTiles boards and account data.','profile.signout':'Sign out',
+    'shop.title':'Shop','shop.coins':'Coins','shop.kicker':'MAKE IT YOURS','shop.customize':'Collections','shop.browse':'Browse visual packs made for TeacherTiles.','shop.collection':'COLLECTION','shop.themeCopy':'Color & board styles','shop.stickerPacks':'Sticker Packs','shop.stickerCopy':'Decorate your workspace','shop.coming':'COMING SOON','shop.tilePacks':'Tile Skins','shop.tileCopy':'Cosmetic Tile Skins','shop.comingTitle':'Coming Soon','shop.extras':'Extras','shop.extrasCopy':'More ways to customize',
+    'boards.new':'New Board','boards.delete':'Delete board','boards.create':'Create new blank board'
+  },
+  es:{
+    'top.menu':'Menú','top.settings':'Ajustes','top.help':'Ayuda','top.news':'Noticias','top.fullscreen':'Pantalla completa','top.profile':'Perfil y herramientas','top.themes':'Temas','top.stickers':'Pegatinas','top.shop':'Tienda','top.boards':'Tableros',
+    'warning.signin':'¡Inicia sesión para guardar tu tablero y mucho más!','hint.addTile':'Haz clic derecho en cualquier lugar para añadir un tile',
+    'boards.title':'Tableros','boards.back':'Volver al tablero','boards.loading':'Cargando tableros…',
+    'context.addTile':'Añadir tile','context.all':'TILES','context.search':'Buscar tiles...','context.none':'No se encontraron tiles','context.try':'Prueba otra búsqueda.',
+    'context.cat.text':'TEXTO','context.cat.media':'MULTIMEDIA','context.cat.tools':'HERRAMIENTAS','context.cat.language':'IDIOMAS','context.cat.geography':'GEOGRAFÍA','context.cat.accessibility':'ACCESIBILIDAD','context.cat.time':'TIEMPO','context.cat.audio':'AUDIO','context.cat.games':'JUEGOS','context.cat.literacy':'LECTOESCRITURA','context.cat.math':'MATEMÁTICAS','context.cat.science':'CIENCIAS','context.cat.planning':'PLANIFICACIÓN','context.cat.pbis':'PBIS','context.cat.sel':'SEL','context.cat.classconnect':'CLASS CONNECT','context.cat.favorites':'FAVORITES','context.cat.basics':'BASICS',
+    'settings.eyebrow':'TEACHERTILES','settings.title':'Ajustes y ayuda','settings.tab.settings':'Ajustes','settings.tab.help':'Ayuda','settings.tab.news':'Comunidad','settings.tab.announcements':'Actualizaciones','settings.tab.contact':'Contáctanos','settings.tab.terms':'Términos y condiciones',
+    'settings.preferences.kicker':'Preferencias','settings.preferences.title':'Haz TeacherTiles a tu manera.','settings.preferences.copy':'Estas preferencias se guardan con el tablero actual y se sincronizan en el mismo autoguardado.',
+    'settings.sound.title':'Sonido','settings.sound.copy':'Controla el audio de TeacherTiles.','settings.mute.title':'Silenciar sonidos de la interfaz','settings.mute.copy':'Silencia los clics de botones y los efectos de la interfaz.',
+    'settings.masterVolume.title':'Volumen maestro','settings.masterVolume.copy':'Controla el volumen general de todo el audio de TeacherTiles.','settings.volume.title':'Volumen de la interfaz','settings.volume.copy':'Ajusta el volumen de los efectos de sonido de la interfaz.',
+    'settings.board.title':'Tablero','settings.board.copy':'Ajusta cómo se siente el lienzo mientras trabajas.','settings.scroll.title':'Velocidad de desplazamiento','settings.scroll.copy':'Cambia la sensibilidad del zoom con la rueda y del desplazamiento de las estanterías.',
+    'settings.view.title':'Tamaño de vista predeterminado','settings.view.copy':'Define el zoom de trabajo y el tamaño inicial de los tableros nuevos.',
+    'settings.deleteButtons.title':'Mostrar siempre las opciones del tile','settings.deleteButtons.copy':'Mantiene visibles los controles de pantalla completa, fijar y eliminar en cada tile en vez de mostrarlos solo cerca de la esquina superior derecha.',
+    'settings.language.title':'Idioma','settings.language.copy':'Elige el idioma de los menús y controles de TeacherTiles.','settings.language.interface':'Idioma de la interfaz','settings.language.note':'El contenido de tus tiles nunca se traduce ni se modifica.',
+    'settings.save.note':'Los cambios de preferencias se incluyen en el autoguardado normal del tablero; no usan un sistema adicional de Firestore.',
+    'help.kicker':'CENTRO DE AYUDA','help.title':'Controles de TeacherTiles de un vistazo.','help.copy':'Atajos de teclado y controles del ratón para moverte rápidamente por tu tablero.',
+    'help.search':'Búsqueda de ayuda — próximamente','help.comingSoon':'PRÓXIMAMENTE','help.keyboard.title':'Atajos de teclado','help.keyboard.copy':'Los atajos se ignoran cuando estás escribiendo, cuando corresponde.',
+    'help.key.selectAll':'Selecciona todos los tiles y pegatinas; vuelve a pulsar para limpiar la selección.','help.key.copy':'Copia la selección actual del tablero.','help.key.paste':'Pega tiles o pegatinas copiados.','help.key.duplicate':'Duplica la selección actual.',
+    'help.key.undo':'Deshace la última acción del tablero.','help.key.redo':'Rehace una acción deshecha. Ctrl/⌘ + Shift + Z también funciona.','help.key.delete':'Elimina solo el tile o la pegatina seleccionada, incluso si pertenece a un grupo acoplado.','help.key.arrows':'Navega por el tablero.','help.key.noSnap':'Desactiva temporalmente el acoplamiento mientras arrastras un tile.','help.key.frames':'Mantén F para abrir Marcos del tablero, guardar vistas y saltar entre áreas guardadas.','help.key.escape':'Sale de la edición de texto o cierra el menú/superposición activo.',
+    'help.mouse.title':'Ratón y trackpad','help.mouse.copy':'El tablero está diseñado para trabajar rápido sin cambiar de herramienta.',
+    'help.mouse.pan.title':'Mover el tablero','help.mouse.pan.copy':'Arrastra con clic izquierdo un espacio vacío o arrastra con el botón central en cualquier parte del tablero.',
+    'help.mouse.select.title':'Selección de grupo','help.mouse.select.copy':'Mantén Shift y arrastra con clic izquierdo un espacio vacío para dibujar un área de selección.',
+    'help.mouse.menu.title':'Añadir tiles','help.mouse.menu.copy':'Haz clic derecho en un espacio vacío para abrir el menú Añadir tile.',
+    'help.mouse.zoom.title':'Zoom','help.mouse.zoom.copy':'Desplázate sobre el tablero para usar el zoom rápido. Mantén Shift mientras te desplazas para ajustar en pasos precisos del 1 %.',
+    'help.mouse.move.title':'Mover tiles','help.mouse.move.copy':'Arrastra cualquier parte de un tile que no sea un botón, deslizador, lienzo u otro control activo.',
+    'help.mouse.snap.title':'Acoplar y agrupar','help.mouse.snap.copy':'Coloca un tile junto a otro para acoplarlos en un grupo. Los tiles agrupados se mueven juntos y comparten una capa.',
+    'help.mouse.tug.title':'Mantener y tirar','help.mouse.tug.copy':'Mantén pulsado un tile agrupado hasta que tiemble y luego tira venciendo la resistencia para separarlo y moverlo de forma independiente.',
+    'help.mouse.text.title':'Editar texto','help.mouse.text.copy':'Haz doble clic en un campo de texto para escribir. Haz clic fuera para salir del modo de edición.',
+    'help.mouse.sticker.title':'Transformar pegatinas','help.mouse.sticker.copy':'Usa las esquinas para cambiar el tamaño y el control circular para rotar. Mantén Shift para ajustar la rotación en pasos de 15°.',
+    'help.mouse.trash.title':'Eliminar arrastrando','help.mouse.trash.copy':'Arrastra cualquier tile acoplado a la papelera de la esquina para eliminar todo su grupo.',
+    'help.mouse.clear.title':'Limpiar selección','help.mouse.clear.copy':'Haz clic fuera de la selección actual para deseleccionarla.',
+    'help.tutorial.kicker':'GUÍAS','help.tutorial.title':'Próximamente habrá más tutoriales.','help.tutorial.copy':'Esta página tendrá guías paso a paso, recorridos de funciones y ayuda con búsqueda.',
+    'profile.eyebrow':'CUENTA DE TEACHERTILES','profile.title':'Perfil','profile.checking':'Comprobando tu cuenta…','profile.welcome':'BIENVENIDO','profile.signinTitle':'Inicia sesión en TeacherTiles','profile.signinCopy':'Inicia sesión en una cuenta para guardar tus TileSets, comprar cosméticos opcionales, acceder a toda la aplicación y descubrir todo lo que TeacherTiles ofrece.','profile.google':'Continuar con Google','profile.signedIn':'SESIÓN INICIADA','profile.coins':'MONEDAS','profile.balance':'Saldo de la cuenta','profile.connectedTitle':'Tu perfil está conectado.','profile.connectedCopy':'Esta cuenta se usará para tus tableros guardados de TeacherTiles y los datos de tu cuenta.','profile.signout':'Cerrar sesión',
+    'shop.title':'Tienda','shop.coins':'Monedas','shop.kicker':'HAZLO TUYO','shop.customize':'Colecciones','shop.browse':'Explora paquetes visuales creados para TeacherTiles.','shop.collection':'COLECCIÓN','shop.themeCopy':'Colores y estilos de tablero','shop.stickerPacks':'Paquetes de pegatinas','shop.stickerCopy':'Decora tu espacio de trabajo','shop.coming':'PRÓXIMAMENTE','shop.tilePacks':'Aspectos de tiles','shop.tileCopy':'Aspectos cosméticos para tiles','shop.comingTitle':'Próximamente','shop.extras':'Extras','shop.extrasCopy':'Más formas de personalizar',
+    'boards.new':'Nuevo tablero','boards.delete':'Eliminar tablero','boards.create':'Crear un tablero nuevo en blanco'
   }
+};
 
-  function mergePlannerStates(baseState, preferredState) {
-    const base = normalizePlannerState(baseState);
-    const preferred = normalizePlannerState(preferredState);
-    const mergedSchedules = mergeById(base.planningLibrary.schedules, preferred.planningLibrary.schedules, (older, newer) => ({
-      ...older,
-      ...newer,
-      blocks: mergeById(older.blocks, newer.blocks)
-    })).slice(0, MAX_SAVED_SCHEDULES);
-    const mergedTemplates = mergeById(base.planningLibrary.templates, preferred.planningLibrary.templates).slice(0, 100);
-    const mergedPlanners = mergeById(base.planners, preferred.planners, (older, newer) => ({
-      ...older,
-      ...newer,
-      settings: { ...older.settings, ...newer.settings },
-      blocks: mergeById(older.blocks, newer.blocks)
-    })).slice(0, PAID_PLANNER_LIMIT);
-    const preferredActive = preferred.activePlannerId;
-    const active = mergedPlanners.some(planner => planner.id === preferredActive)
-      ? preferredActive
-      : (mergedPlanners.some(planner => planner.id === base.activePlannerId) ? base.activePlannerId : mergedPlanners[0]?.id || '');
-    return normalizePlannerState({
-      planners: mergedPlanners,
-      planningLibrary: { schedules: mergedSchedules, templates: mergedTemplates },
-      activePlannerId: active
-    });
+const CONTEXT_MODULE_TRANSLATIONS={
+  en:{
+    sticky:['Sticky Note','Write and format notes'],textbubble:['Text Bubble','Simple scalable text display'],todo:['To-Do','Build a customizable checklist'],visualschedule:['Visual Schedule','Build a picture-based daily schedule'],lessonplannertile:['Lesson Planner','Show today’s or this week’s lesson plans'],
+    image:['Image','Display an image on the board'],youtube:['YouTube','Play a YouTube video'],windowshare:['Window Share','Share a tab, window, or screen'],timer:['Visual Timer','Shape-based progress timer'],
+    dice:['Dice','Roll one to four dice'],seatingchart:['Seating Chart','Arrange your class and randomize seats'],fishtank:['Fish Tank','A quiet classroom brings more fish'],quietcritters:['Quiet Critters','Magical forest visitors appear when the room stays quiet'],chime:['Chime','Ring a meditation chime'],meditation:['Meditation','Follow a calming light as you breathe in and out'],transitionbell:['Transition Bell','Ring a classroom transition bell'],popsiclesticks:['Popsicle Sticks','Draw random student names from a cup'],
+    interactive:['Interactive Timers','Hourglass, candle, rocket, and sunflower'],clock:['Clock','Current time display'],date:['Date','Today’s date in your chosen style'],calendar:['Calendar','Events, birthdays, holidays, and months'],
+    stopwatch:['Stopwatch','Count up with lap times'],progressbar:['Progress Bar','Fill toward a set end time'],draw:['Draw','Draw freely across the board'],imagesearch:['Image Search','Find images and drag them onto the board'],dictionary:['Dictionary','Look up complete word entries'],translation:['Translation','Translate typed or spoken language'],attendance:['Attendance','Move student magnets for attendance check-ins'],writinglines:['Writing Lines','Handwriting practice template'],
+    abc:['ABC','Animated alphabet flashcards'],numberflashcards:['Number Flashcards','Animated number cards from 1 to 100'],cvcword:['CVC Word','Random animated CVC flashcards'],highfrequency:['High Frequency Words','Grade-level animated word flashcards'],robothfw:['Robot HFW','Blast flying robots carrying sight words'],customflashcards:['Custom Flashcards','Create reusable text and image card sets'],wordweb:['Word Web','Connect related words around a central idea'],venndiagram:['Venn Diagrams','Compare ideas with editable, draggable sets'],essentialquestion:['Essential Question','Display a quoted essential question with an optional subheading'],shapes:['Shapes','Explore sides, vertices, and shape facts'],numberline:['Number Line','Interactive expandable number line'],
+    hundredschart:['Hundreds Chart','Hide, reveal, and highlight 1–100'],tenframes:['Ten Frames','Build quantities with draggable counters'],ruler:['Ruler','Measure with draggable ruler points'],calculator:['Calculator','Basic classroom calculator'],
+    grapher:['Graphing Tool','Plot points and graph equations'],tablemaker:['Table Maker','Turn your data into animated charts'],tallychart:['Tally Chart','Count and compare results in real time'],periodictable:['Periodic Table','Explore all 118 elements'],money:['Money','Drag money manipulatives and total them'],noise:['Noise Meter','Live microphone sound level'],
+    collections:['Collections','Fill a class reward jar together'],prizeboard:['Prize Board','Create and redeem student or whole-class rewards'],pbisconsole:['PBIS Console','Manage every tracked PBIS stat in one place'],punchcards:['Punchcards','Punch reward cards for students or the whole class'],racer:['Racer','Move student racers toward the finish line'],meter:['Meter','Fill a thermometer or square meter toward your own goal'],stoplight:['Stoplight','Use a stoplight for various visual cues'],starchart:['Star Chart','Award stars to a class or individual students'],classmeter:['Class Meter','Hold to fill a whole-class reward meter'],classvsclass:['Class vs Class','Coming soon: class incentive competitions'],spinner:['Spinner','Spin a wheel to pick a name'],groupmaker:['Group Maker','Shuffle students into balanced groups'],
+    lunchcount:['Lunch Count','Tally lunches or sort student names'],voting:['Polls','Tally votes or sort student names'],ambiencevideo:['Ambience Video','Campfire, fireplace, and aquarium scenes'],hangman:['Hangman','Guess the hidden word'],
+    wordypuzzle:['Wordy Puzzle','Guess the teacher’s secret word'],minesweeper:['Minesweeper','Clear every safe square without hitting a mine'],boombox:['Soundscapes','Loop classroom soundscapes'],
+    livecaption:['Live Captions','Display speech as clear, readable text'],voicememo:['Voice Memos','Record and replay short audio notes'],photobooth:['Photobooth','Take filtered photos with your camera'],backgroundremover:['Background Remover','Remove image backgrounds and save transparent cutouts'],mirror:['Mirror','Use the camera as a classroom mirror'],
+    weather:['Weather','Compare current weather for several places'],weatherwheel:['Weather Wheel','Point to today’s weather'],seasonwheel:['Season Wheel','Explore spring, summer, fall, and winter'],temperature:['Temperature','Display the outdoor temperature your way'],worldmap:['World Map','Explore countries, continents, and hemispheres'],compass:['Compass','Explore directions and compass parts']
+  },
+  es:{
+    sticky:['Nota adhesiva','Escribe y da formato a notas'],textbubble:['Burbuja de texto','Texto simple que se adapta de tamaño'],todo:['Lista de tareas','Crea una lista personalizable'],visualschedule:['Horario visual','Crea un horario diario con imágenes'],lessonplannertile:['Planificador de lecciones','Muestra los planes de hoy o de esta semana'],
+    image:['Imagen','Muestra una imagen en el tablero'],youtube:['YouTube','Reproduce un video de YouTube'],windowshare:['Compartir ventana','Comparte una pestaña, ventana o pantalla'],timer:['Temporizador visual','Temporizador de progreso con formas'],
+    dice:['Dados','Lanza de uno a cuatro dados'],seatingchart:['Plano de asientos','Organiza los asientos de tu clase'],fishtank:['Acuario','El silencio atrae más peces'],quietcritters:['Criaturas silenciosas','Visitantes mágicos aparecen cuando el salón está en silencio'],chime:['Campanilla','Haz sonar una campanilla de meditación'],meditation:['Meditación','Sigue una luz relajante al inhalar y exhalar'],transitionbell:['Campana de transición','Haz sonar una campana de transición del aula'],popsiclesticks:['Palitos de helado','Saca nombres de estudiantes al azar de un vaso'],
+    interactive:['Temporizadores interactivos','Reloj de arena, vela, cohete y girasol'],clock:['Reloj','Muestra la hora actual'],date:['Fecha','La fecha de hoy en el estilo que elijas'],calendar:['Calendario','Eventos, cumpleaños, días festivos y meses'],
+    stopwatch:['Cronómetro','Cuenta el tiempo con vueltas'],progressbar:['Barra de progreso','Avanza hasta una hora final'],draw:['Dibujar','Dibuja libremente por el tablero'],imagesearch:['Buscar imágenes','Busca imágenes y arrástralas al tablero'],dictionary:['Diccionario','Busca entradas completas de palabras'],translation:['Traducción','Traduce texto escrito o hablado'],attendance:['Asistencia','Mueve los imanes de estudiantes de Inicio a Presente'],writinglines:['Líneas de escritura','Plantilla para practicar la escritura'],
+    abc:['ABC','Tarjetas animadas del alfabeto'],numberflashcards:['Tarjetas numéricas','Tarjetas animadas del 1 al 100'],cvcword:['Palabra CVC','Tarjetas animadas de palabras CVC'],highfrequency:['Palabras de alta frecuencia','Tarjetas animadas por nivel'],robothfw:['Robot HFW','Explota robots voladores con palabras de uso frecuente'],customflashcards:['Tarjetas personalizadas','Crea colecciones reutilizables con texto e imágenes'],wordweb:['Red de palabras','Conecta palabras relacionadas alrededor de una idea central'],venndiagram:['Diagramas de Venn','Compara ideas con conjuntos editables y arrastrables'],essentialquestion:['Pregunta esencial','Muestra una pregunta esencial entre comillas con un subtítulo opcional'],shapes:['Figuras','Explora lados, vértices y datos geométricos'],numberline:['Recta numérica','Recta numérica interactiva y ampliable'],
+    hundredschart:['Tabla del 100','Oculta, revela y resalta del 1 al 100'],tenframes:['Marcos de diez','Construye cantidades con fichas arrastrables'],ruler:['Regla','Mide con puntos de regla arrastrables'],calculator:['Calculadora','Calculadora básica para el aula'],
+    grapher:['Herramienta de gráficas','Traza puntos y grafica ecuaciones'],tablemaker:['Creador de tablas','Convierte tus datos en gráficas animadas'],tallychart:['Tabla de conteo','Cuenta y compara resultados en tiempo real'],periodictable:['Tabla periódica','Explora los 118 elementos'],money:['Dinero','Arrastra manipulativos de dinero y calcula el total'],noise:['Detector de ruido','Nivel de sonido en vivo con micrófono'],
+    collections:['Colecciones','Llena en grupo el frasco de recompensas de la clase'],prizeboard:['Tablero de premios','Crea y canjea recompensas individuales o para toda la clase'],pbisconsole:['Consola PBIS','Administra todas las estadísticas PBIS en un solo lugar'],punchcards:['Tarjetas de puntos','Completa tarjetas para estudiantes o toda la clase'],racer:['Carrera','Mueve a los estudiantes hacia la meta'],meter:['Medidor','Llena un termómetro o medidor cuadrado hacia tu propia meta'],stoplight:['Semáforo','Señal visual de SIGUE, ESCUCHA y ALTO'],starchart:['Tabla de estrellas','Otorga estrellas a la clase o a estudiantes'],classmeter:['Medidor de clase','Mantén pulsado para llenar una meta de toda la clase'],classvsclass:['Clase contra clase','Próximamente: competencias de incentivos'],spinner:['Ruleta','Gira una ruleta para elegir un nombre'],groupmaker:['Creador de grupos','Mezcla estudiantes en grupos equilibrados'],
+    lunchcount:['Conteo de almuerzo','Cuenta almuerzos u organiza nombres'],voting:['Votación','Cuenta votos u organiza nombres'],ambiencevideo:['Video ambiente','Escenas de fogata, chimenea y acuario'],hangman:['Ahorcado','Adivina la palabra oculta'],
+    wordypuzzle:['Rompecabezas de palabras','Adivina la palabra secreta del docente'],minesweeper:['Buscaminas','Despeja cada casilla segura sin tocar una mina'],boombox:['Paisajes sonoros','Repite paisajes sonoros del aula'],
+    livecaption:['Subtítulos en vivo','Muestra el habla como texto claro y legible'],voicememo:['Notas de voz','Graba y reproduce notas de audio cortas'],photobooth:['Fotomatón','Toma fotos con filtros usando tu cámara'],backgroundremover:['Quitar fondo','Elimina fondos de imágenes y guarda recortes transparentes'],mirror:['Espejo','Usa la cámara como espejo del aula'],
+    weather:['Clima','Compara el clima actual de varios lugares'],weatherwheel:['Rueda del clima','Señala el clima de hoy'],seasonwheel:['Rueda de estaciones','Explora primavera, verano, otoño e invierno'],temperature:['Temperatura','Muestra la temperatura exterior a tu manera'],worldmap:['Mapa mundial','Explora países, continentes y hemisferios'],compass:['Brújula','Explora direcciones y partes de la brújula']
   }
+};
 
-  function persistPlannerStateLocally() {
-    try {
-      localStorage.setItem(plannerStorageKey(PLANNERS_STORAGE_KEY), JSON.stringify(planners));
-      localStorage.setItem(plannerStorageKey(PLANNING_LIBRARY_KEY), JSON.stringify(planningLibrary));
-      if (activePlannerId) localStorage.setItem(plannerStorageKey(ACTIVE_PLANNER_KEY), activePlannerId);
-      else localStorage.removeItem(plannerStorageKey(ACTIVE_PLANNER_KEY));
-      localStorage.setItem(plannerStorageKey(LEGACY_STORAGE_KEY), JSON.stringify(blocks));
-    } catch {}
+const runtimeInterfaceTranslations={};
+const interfaceTranslationRequests=new Map();
+const INTERFACE_TRANSLATION_CACHE_VERSION='v5';
+
+
+window.TeacherTilesPreferences={
+  get(){return boardPreferenceSnapshot()},
+  apply(value,options){return applyAppPreferences(value,options)},
+  t:translateAppText
+};
+window.TeacherTilesI18n={t:translateAppText,get language(){return appPreferences.language},apply:applyAppLanguage};
+
+
+setupSettingsHub();
+
+const BOARD_WIDTH=12000;
+const BOARD_HEIGHT=8000;
+const boardCamera={x:0,y:0,scale:1};
+const BOARD_MIN_ZOOM=.35;
+const BOARD_MAX_ZOOM=1.8;
+const BOARD_OVERSCROLL=120;
+const zoomIndicator=document.getElementById('zoom-indicator');
+const boardMinimap=document.getElementById('board-minimap');
+const boardMinimapCanvas=document.getElementById('board-minimap-canvas');
+const boardFrameMenu=document.getElementById('board-frame-menu');
+const boardFrameCapture=document.getElementById('board-frame-capture');
+const boardFrameList=document.getElementById('board-frame-list');
+const boardFrameEmpty=document.getElementById('board-frame-empty');
+const boardFrameCount=document.getElementById('board-frame-count');
+const BOARD_FRAME_LIMIT=5;
+let boardFrames=[];
+let boardFrameKeyHeld=false;
+let boardFrameCloseTimer=0;
+let boardFrameJumpTimer=0;
+let boardFrameDragId='';
+let zoomIndicatorTimer=0;
+let boardZoomIntentPercent=100;
+let boardZoomWheelAt=0;
+let boardZoomPrecision=false;
+let boardMinimapShowTimer=0;
+let boardMinimapHideTimer=0;
+let boardMinimapFrame=0;
+
+
+boardFrameList?.addEventListener('dragover',event=>{
+  if(!boardFrameDragId)return;
+  event.preventDefault();
+  if(event.dataTransfer)event.dataTransfer.dropEffect='move';
+  const dragged=boardFrameList.querySelector(`.board-frame-row[data-frame-id="${CSS.escape(boardFrameDragId)}"]`);
+  const target=event.target instanceof Element?event.target.closest('.board-frame-row'):null;
+  boardFrameList.querySelectorAll('.board-frame-row').forEach(item=>item.classList.remove('is-drop-before','is-drop-after'));
+  if(!dragged||!target||target===dragged||!boardFrameList.contains(target))return;
+  const rect=target.getBoundingClientRect();
+  const after=event.clientY>rect.top+rect.height/2;
+  target.classList.add(after?'is-drop-after':'is-drop-before');
+  if(after)target.after(dragged);else target.before(dragged);
+});
+
+boardFrameList?.addEventListener('drop',event=>{
+  if(!boardFrameDragId)return;
+  event.preventDefault();
+  const ids=[...boardFrameList.querySelectorAll('.board-frame-row')].map(row=>row.dataset.frameId).filter(Boolean);
+  const byId=new Map(boardFrames.map(frame=>[frame.id,frame]));
+  const reordered=ids.map(id=>byId.get(id)).filter(Boolean);
+  if(reordered.length===boardFrames.length){
+    const changed=reordered.some((frame,index)=>frame!==boardFrames[index]);
+    boardFrames=reordered;
+    if(changed)persistBoardFrameChange('board-frame-reorder');
   }
+  boardFrameDragId='';
+  renderBoardFrames();
+});
 
-  function refreshPlannerUiFromState() {
-    renderTemplatePicker();
-    if (!panel.hidden && !library.hidden) renderLibrary();
-    if (!panel.hidden && !plannerWindow.hidden) {
-      const planner = activePlanner();
-      if (!planner) showPlannerLibrary({ focus: false });
-      else {
-        plannerTitle.textContent = planner.name;
-        syncPlannerSettingsUi();
-        renderAll();
-      }
-    }
-    if (!schedulingPanel.hidden) {
-      syncScheduleLibraryUi();
-      renderSchedulingList();
-    }
-    if (!templatesPanel.hidden) renderTemplateList();
-  }
-
-  function applyPlannerState(state, { render = true } = {}) {
-    const normalized = normalizePlannerState(state);
-    plannerCloudApplying = true;
-    try {
-      planners = normalized.planners;
-      planningLibrary = normalized.planningLibrary;
-      activePlannerId = normalized.activePlannerId;
-      blocks = readBlocks();
-      if (!planningLibrary.schedules.some(schedule => schedule.id === libraryScheduleId)) {
-        libraryScheduleId = planningLibrary.schedules[0]?.id || '';
-      }
-      persistPlannerStateLocally();
-    } finally {
-      plannerCloudApplying = false;
-    }
-    publishPlannerChange();
-    if (render) refreshPlannerUiFromState();
-  }
-
-  function markPlannerCloudMigrated(userId, { claimLegacy = false } = {}) {
-    if (!userId) return;
-    try {
-      localStorage.setItem(plannerMigrationKey(userId), '1');
-      if (claimLegacy && canImportLegacyPlannerData(userId)) {
-        localStorage.setItem(PLANNER_LEGACY_OWNER_KEY, userId);
-        [PLANNERS_STORAGE_KEY, PLANNING_LIBRARY_KEY, ACTIVE_PLANNER_KEY, LEGACY_STORAGE_KEY].forEach(key => localStorage.removeItem(key));
-      }
-    } catch {}
-  }
-
-  function queuePlannerCloudSave(delay = 5000) {
-    if (plannerCloudApplying || !plannerCloudUserId) return;
-    const currentJson = plannerCloudStateJson(capturePlannerState());
-    if (plannerCloudLastSyncedJson && currentJson === plannerCloudLastSyncedJson) {
-      plannerCloudDirty = false;
-      return;
-    }
-    plannerCloudDirty = true;
-    if (!plannerCloudHydrated || !plannerCloudConnected) return;
-    clearTimeout(plannerCloudSaveTimer);
-    plannerCloudSaveTimer = window.setTimeout(() => { void flushPlannerCloudSave({ automatic: true }); }, delay);
-  }
-
-  async function flushPlannerCloudSave({ automatic = false } = {}) {
-    if (!plannerCloudUserId || !plannerCloudDirty) return plannerCloudSavePromise;
-    if (plannerCloudSavePromise) return plannerCloudSavePromise;
-    const cloud = window.TeacherTilesLessonPlannerCloud;
-    if (!cloud?.save || !cloud?.load) return null;
-    if (!plannerCloudHydrated || !plannerCloudConnected) {
-      return syncPlannerCloudAccount(plannerCloudUserId, { force: true, preserveLocal: true });
-    }
-    clearTimeout(plannerCloudSaveTimer);
-    plannerCloudSaveTimer = 0;
-    const userId = plannerCloudUserId;
-    const generation = plannerCloudGeneration;
-    plannerCloudSavePromise = (async () => {
-      for (let attempt = 0; attempt < 3 && plannerCloudDirty; attempt += 1) {
-        if (plannerCloudUserId !== userId || plannerCloudGeneration !== generation) return;
-        const outgoing = capturePlannerCloudState();
-        const outgoingJson = plannerCloudStateJson(outgoing);
-        try {
-          const saved = await cloud.save(outgoing, { expectedRevision: plannerCloudRevision });
-          if (plannerCloudUserId !== userId || plannerCloudGeneration !== generation) return;
-          plannerCloudRevision = Number(saved?.revision) || (plannerCloudRevision + 1);
-          plannerCloudConnected = true;
-          plannerCloudLastReadAt = Date.now();
-          plannerCloudLastSyncedJson = outgoingJson;
-          plannerCloudDirty = plannerCloudStateJson(capturePlannerState()) !== outgoingJson;
-          markPlannerCloudMigrated(userId);
-          writePlannerCloudMeta(userId);
-          if (automatic) break;
-        } catch (error) {
-          if (error?.code !== 'planner-conflict') {
-            plannerCloudConnected = false;
-            console.warn('TeacherTiles could not save lesson planner data to the cloud', error);
-            return;
-          }
-          const remote = await cloud.load();
-          if (plannerCloudUserId !== userId || plannerCloudGeneration !== generation) return;
-          plannerCloudRevision = Number(remote?.revision) || 0;
-          plannerCloudConnected = true;
-          plannerCloudLastSyncedJson = plannerCloudStateJson(remote?.state);
-          const merged = mergePlannerStates(remote?.state, { ...outgoing, activePlannerId });
-          applyPlannerState(merged);
-          plannerCloudDirty = true;
-        }
-      }
-    })().finally(() => {
-      plannerCloudSavePromise = null;
-      if (plannerCloudDirty && plannerCloudConnected && plannerCloudUserId === userId && plannerCloudGeneration === generation) {
-        queuePlannerCloudSave(5000);
-      }
-    });
-    return plannerCloudSavePromise;
-  }
-
-  async function syncPlannerCloudAccount(userId, { force = false, preserveLocal = false } = {}) {
-    const nextUserId = String(userId || '');
-    if (!nextUserId) {
-      plannerCloudGeneration += 1;
-      clearTimeout(plannerCloudSaveTimer);
-      plannerCloudSaveTimer = 0;
-      plannerCloudUserId = '';
-      plannerStorageUserId = '';
-      plannerCloudHydrated = true;
-      plannerCloudConnected = false;
-      plannerCloudDirty = false;
-      plannerCloudRevision = 0;
-      plannerCloudLastSyncedJson = '';
-      plannerCloudLastReadAt = 0;
-      plannerCloudRefreshPromise = null;
-      applyPlannerState(readPlannerStateForScope(''));
-      return;
-    }
-    if (!force && plannerCloudUserId === nextUserId && plannerCloudHydrated) return;
-
-    const sameAccount = plannerCloudUserId === nextUserId;
-    const keepUnsyncedLocal = preserveLocal || (sameAccount && plannerCloudDirty);
-    const generation = ++plannerCloudGeneration;
-    clearTimeout(plannerCloudSaveTimer);
-    plannerCloudSaveTimer = 0;
-    plannerCloudUserId = nextUserId;
-    plannerStorageUserId = nextUserId;
-    plannerCloudHydrated = false;
-    plannerCloudConnected = false;
-    if (!keepUnsyncedLocal) plannerCloudDirty = false;
-    plannerCloudRevision = 0;
-    plannerCloudLastSyncedJson = '';
-
-    const hasScoped = hasPlannerStorage(nextUserId);
-    let importedLegacy = false;
-    let localState;
-    if (sameAccount && keepUnsyncedLocal) localState = capturePlannerState();
-    else if (hasScoped) localState = readPlannerStateForScope(nextUserId);
-    else if (canImportLegacyPlannerData(nextUserId)) {
-      localState = readPlannerStateForScope('');
-      importedLegacy = plannerStateHasData(localState);
-    } else localState = normalizePlannerState(null);
-    applyPlannerState(localState);
-
-    const cloud = window.TeacherTilesLessonPlannerCloud;
-    if (!cloud?.load || !cloud?.save) return;
-    const migrated = (() => { try { return localStorage.getItem(plannerMigrationKey(nextUserId)) === '1'; } catch { return false; } })();
-    const cachedMeta = !force && migrated ? readPlannerCloudMeta(nextUserId) : null;
-    if (cachedMeta?.syncedJson && cachedMeta.checkedAt > 0 && Date.now() - cachedMeta.checkedAt < PLANNER_CLOUD_RECHECK_TTL) {
-      plannerCloudRevision = cachedMeta.revision;
-      plannerCloudConnected = true;
-      plannerCloudHydrated = true;
-      plannerCloudLastReadAt = cachedMeta.checkedAt;
-      plannerCloudLastSyncedJson = cachedMeta.syncedJson;
-      plannerCloudDirty = plannerCloudStateJson(localState) !== cachedMeta.syncedJson;
-      applyPlannerState(localState);
-      if (plannerCloudDirty) queuePlannerCloudSave();
-      return;
-    }
-    try {
-      const remote = await cloud.load();
-      if (plannerCloudGeneration !== generation || plannerCloudUserId !== nextUserId) return;
-      plannerCloudLastReadAt = Date.now();
-      const remoteState = normalizePlannerState(remote?.state);
-      const remoteJson = plannerCloudStateJson(remoteState);
-      let chosen;
-      let shouldSave = false;
-
-      if (remote?.exists) {
-        if (keepUnsyncedLocal) {
-          chosen = mergePlannerStates(remoteState, localState);
-          shouldSave = plannerCloudStateJson(chosen) !== remoteJson;
-        } else if (!migrated && plannerStateHasData(localState)) {
-          chosen = mergePlannerStates(localState, remoteState);
-          shouldSave = plannerCloudStateJson(chosen) !== remoteJson;
-        } else chosen = remoteState;
-      } else {
-        chosen = localState;
-        shouldSave = plannerStateHasData(chosen);
-      }
-      const localActive = localState.activePlannerId;
-      chosen.activePlannerId = chosen.planners.some(planner => planner.id === localActive) ? localActive : chosen.planners[0]?.id || '';
-
-      plannerCloudRevision = Number(remote?.revision) || 0;
-      plannerCloudConnected = true;
-      plannerCloudHydrated = true;
-      plannerCloudLastSyncedJson = remoteJson;
-      plannerCloudDirty = shouldSave;
-      applyPlannerState(chosen);
-      if (!shouldSave) {
-        markPlannerCloudMigrated(nextUserId, { claimLegacy: importedLegacy });
-        writePlannerCloudMeta(nextUserId);
-      } else {
-        await flushPlannerCloudSave();
-        if (!plannerCloudDirty) markPlannerCloudMigrated(nextUserId, { claimLegacy: importedLegacy });
-      }
-    } catch (error) {
-      if (plannerCloudGeneration !== generation || plannerCloudUserId !== nextUserId) return;
-      plannerCloudConnected = false;
-      plannerCloudHydrated = false;
-      plannerCloudDirty = keepUnsyncedLocal || plannerCloudDirty;
-      console.warn('TeacherTiles could not load lesson planner data from the cloud', error);
-    }
-  }
-
-  function refreshPlannerCloudFromCloud({ force = false } = {}) {
-    const userId = plannerCloudUserId || String(window.TeacherTilesAuth?.user?.uid || '');
-    if (!userId) return Promise.resolve();
-    if (!force && plannerCloudLastReadAt && Date.now() - plannerCloudLastReadAt < PLANNER_CLOUD_RECHECK_TTL) return Promise.resolve();
-    if (plannerCloudRefreshPromise) return plannerCloudRefreshPromise;
-    plannerCloudRefreshPromise = (async () => {
-      if (plannerCloudDirty) await flushPlannerCloudSave();
-      if (plannerCloudDirty) return;
-      await syncPlannerCloudAccount(userId, { force: true });
-    })().finally(() => { plannerCloudRefreshPromise = null; });
-    return plannerCloudRefreshPromise;
-  }
-
-  function readLegacyBlocks() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(plannerStorageKey(LEGACY_STORAGE_KEY)) || '[]');
-      return Array.isArray(parsed) ? parsed.map(normalizeBlock).filter(Boolean).slice(0, 2500) : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function readPlanners() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(plannerStorageKey(PLANNERS_STORAGE_KEY)) || 'null');
-      if (Array.isArray(parsed)) return parsed.map(normalizePlanner).filter(Boolean).slice(0, PAID_PLANNER_LIMIT);
-    } catch {}
-    const legacy = readLegacyBlocks();
-    return legacy.length ? [{ id: 'planner-migrated-default', name: 'My Planner', color: COLORS[0].id, blocks: legacy, scheduleId: '', settings: { showWeekends: false, showTimeSlotLines: true } }] : [];
-  }
-
-  function readActivePlannerId() {
-    try { return String(localStorage.getItem(plannerStorageKey(ACTIVE_PLANNER_KEY)) || ''); } catch { return ''; }
-  }
-
-  function activePlanner() {
-    return planners.find(planner => planner.id === activePlannerId) || null;
-  }
-
-  function hasPlannerSubscription() {
-    const accountState = window.TeacherTilesAccount?.state;
-    return Boolean(accountState?.subscriptionActive||accountState?.subscriptionOverride);
-  }
-
-  function plannerLimit() {
-    return hasPlannerSubscription() ? PAID_PLANNER_LIMIT : FREE_PLANNER_LIMIT;
-  }
-
-  function savePlanners() {
-    try {
-      localStorage.setItem(plannerStorageKey(PLANNERS_STORAGE_KEY), JSON.stringify(planners));
-      if (activePlannerId) localStorage.setItem(plannerStorageKey(ACTIVE_PLANNER_KEY), activePlannerId);
-      else localStorage.removeItem(plannerStorageKey(ACTIVE_PLANNER_KEY));
-    } catch {}
-    queuePlannerCloudSave();
-  }
-
-  function readBlocks() {
-    const planner = activePlanner();
-    return planner ? planner.blocks.map(block => ({ ...block })) : [];
-  }
-
-  function publishPlannerChange() {
-    const snapshot = blocks.map(block => ({ ...block }));
-    const planner = activePlanner();
-    window.TeacherTilesRefreshLessonPlannerTiles?.(snapshot);
-    window.dispatchEvent(new CustomEvent('teachertiles:lessonplannerchange', {
-      detail: { blocks: snapshot, plannerId: planner?.id || '', plannerName: planner?.name || '' }
-    }));
-  }
-
-  function saveBlocks() {
-    blocks.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
-    const planner = activePlanner();
-    if (planner) planner.blocks = blocks.map(block => ({ ...block }));
-    savePlanners();
-    try { localStorage.setItem(plannerStorageKey(LEGACY_STORAGE_KEY), JSON.stringify(blocks)); } catch {}
-    publishPlannerChange();
-  }
-
-  function blocksForDate(date) {
-    const key = typeof date === 'string' ? date : dateKey(date);
-    return blocks.filter(block => block.date === key).sort((a, b) => a.start.localeCompare(b.start));
-  }
-
-  function isTeachingDate(value){return window.TeacherTilesTeachingCalendar.teaching(typeof value==='string'?value:dateKey(value),activePlanner()?.calendar);}
-
-  function scheduleForDate(date) {
-    if(!isTeachingDate(date))return [];
-    const target = typeof date === 'string' ? fromDateKey(date) : atNoon(date);
-    const schedule = activeSavedSchedule()?.blocks || [];
-    const weekday = target.getDay();
-    return schedule.filter(item => item.repeat === 'weekly' ? item.weekday === weekday : weekday >= 1 && weekday <= 5)
-      .slice().sort((a, b) => a.start.localeCompare(b.start));
-  }
-
-  function scheduleRepeatLabel(item) {
-    if (item.repeat === 'weekly') return `Every ${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][item.weekday]}`;
-    return 'Every weekday';
-  }
-
-  function make(tag, className, text) {
-    const element = document.createElement(tag);
-    if (className) element.className = className;
-    if (text !== undefined) element.textContent = text;
-    return element;
-  }
-
-
-  function plannerColor(planner, skin = window.TeacherTilesPlannerSkins.equipped(planner.skin)) {
-    const id = skin ? planner.skinColors?.[skin] : planner.color;
-    return COLORS.find(color => color.id === id) || DEFAULT_COVER_COLOR;
-  }
-
-  const librarySearch = document.getElementById('lesson-planner-search');
-  const noResults = document.getElementById('lesson-planner-no-results');
-  function closeBookPopovers() {
-    libraryGrid.querySelectorAll('.planner-book-popover:not([hidden])').forEach(panel => { panel.hidden = true; });
-    libraryGrid.querySelectorAll('.planner-book-tool-button[aria-expanded="true"]').forEach(button => button.setAttribute('aria-expanded', 'false'));
-    window.TeacherTilesPlannerSkins.close();
-  }
-  library.addEventListener('pointerdown', event => {
-    if (!event.target.closest('.planner-book-popover,.planner-book-tool-button')) closeBookPopovers();
+boardFrameCapture?.addEventListener('click',()=>{
+  if(boardFrames.length>=BOARD_FRAME_LIMIT)return;
+  const center=screenToBoard(innerWidth/2,innerHeight/2);
+  boardFrames.push({
+    id:`frame-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}`,
+    name:nextBoardFrameName(),
+    centerX:center.x,
+    centerY:center.y,
+    scale:boardCamera.scale
   });
-  function filterLibrary() {
-    const query = librarySearch.value.trim().toLocaleLowerCase();
-    let matches = 0;
-    for (const card of libraryGrid.querySelectorAll('.planner-book-card')) {
-      const name = card.querySelector('.planner-book-embossed-title').textContent;
-      card.hidden = !name.toLocaleLowerCase().includes(query);
-      if (!card.hidden) matches++;
-    }
-    noResults.hidden = !query || matches > 0;
-    createPlannerButton.hidden = !!query;
-  }
-  librarySearch.addEventListener('input', () => {
-    closeBookPopovers();
-    filterLibrary();
-  });
-
-  function renderLibrary() {
-    if (!libraryGrid) return;
-    window.TeacherTilesPlannerSkins.close();
-    const limit = plannerLimit();
-    const paid = hasPlannerSubscription();
-    libraryLimit.textContent = `${planners.length} / ${limit} Planners`;
-    libraryLimit.title = `${planners.length} of ${limit} planners used`;
-    libraryPlan.innerHTML = paid ? '<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg> Premium' : 'Basic';
-    const upgrade=document.getElementById('lesson-planner-library-upgrade');upgrade.hidden=paid;upgrade.innerHTML=paid?'':'<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg> Up to 10 planners with Premium';
-    libraryPlan.classList.toggle('is-subscriber', paid);
-    createPlannerButton.disabled = planners.length >= limit;
-    createPlannerButton.setAttribute('aria-disabled', String(createPlannerButton.disabled));
-    createPlannerButton.title = createPlannerButton.disabled ? `Planner limit reached (${limit})` : 'Create planner';
-    libraryGrid.replaceChildren();
-    planners.forEach(planner => {
-      const color = plannerColor(planner);
-      const card = make('article', 'planner-book-card');
-      card.dataset.plannerId = planner.id;
-      card.dataset.plannerColor = color.id;
-      card.style.setProperty('--planner-book-color', color.value);
-      card.style.setProperty('--planner-book-ink', color.ink);
-
-      const open = make('div', 'planner-book-open');
-      open.setAttribute('role', 'button');
-      open.tabIndex = 0;
-      open.setAttribute('aria-label', `Open ${planner.name}`);
-      open.innerHTML = '<span class="planner-book-art" aria-hidden="true"><span class="planner-book-loop"></span><span class="planner-book-cover"><span class="planner-book-cover-label"><b class="planner-book-embossed-title"></b><small>LESSON PLANNER</small></span><span class="planner-book-elastic"></span></span><span class="planner-book-binding">' + '<span></span>'.repeat(12) + '</span></span><span class="planner-book-copy"><strong title="Double-click to rename"></strong><em></em></span>';
-      open.querySelector('.planner-book-embossed-title').textContent = planner.name;
-      card.style.setProperty('--planner-title-size', planner.name.length > 38 ? '6.5cqi' : planner.name.length > 22 ? '11cqi' : '14cqi');
-      const name = open.querySelector('strong');
-      name.textContent = planner.name;
-      const count = planner.blocks.length;
-      open.querySelector('.planner-book-copy>em').textContent = `${count} ${count === 1 ? 'lesson block' : 'lesson blocks'}`;
-      open.addEventListener('click', event => {
-        if (event.target.closest('.planner-book-copy strong,.planner-book-name-input')) return;
-        openPlannerBook(planner.id);
-      });
-      open.addEventListener('keydown', event => {
-        if (event.target !== open || !['Enter', ' '].includes(event.key)) return;
-        event.preventDefault();
-        openPlannerBook(planner.id);
-      });
-      name.addEventListener('dblclick', event => {
-        event.preventDefault();
-        event.stopPropagation();
-        beginPlannerRename(card, planner);
-      });
-
-      const customize = make('button', 'planner-book-tool-button planner-book-customize');
-      customize.type = 'button';
-      customize.title = 'Planner color';
-      customize.setAttribute('aria-label', `Change ${planner.name} color`);
-      customize.setAttribute('aria-expanded', 'false');
-      const brush = document.querySelector('#customize-toggle svg');
-      if (brush) customize.appendChild(brush.cloneNode(true));
-      else customize.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.7 3.9a1.5 1.5 0 0 1 2.1 2.1l-8.2 8.2-2.8-2.8 8.9-7.5Z"/><path d="M8.8 12.4c-1.9 0-3.4 1.5-3.4 3.4 0 1.4-.7 2.6-2.1 3.5 1.2.7 2.7 1.1 4.2 1.1 3.2 0 5.4-1.8 5.4-4.4 0-1.9-1.8-3.6-4.1-3.6Z"/></svg>';
-
-      const colorPanel = make('div', 'planner-book-popover planner-book-color-panel');
-      colorPanel.hidden = true;
-      const colors = make('div', 'planner-book-colors');
-      colors.setAttribute('aria-label', `${planner.name} color`);
-      [DEFAULT_COVER_COLOR,...COLORS].forEach(option => {
-        const swatch = make('button', 'planner-book-color');
-        if(option.id==='default'){swatch.classList.add('planner-book-color--default');swatch.textContent='Default';}
-        swatch.type = 'button';
-        swatch.title = option.name;
-        swatch.setAttribute('aria-label', `Use ${option.name} for ${planner.name}`);
-        swatch.setAttribute('aria-pressed', String(option.id === color.id));
-        swatch.classList.toggle('is-selected', option.id === color.id);
-        swatch.style.setProperty('--planner-swatch', option.value);
-        swatch.addEventListener('click', event => {
-          event.stopPropagation();
-          const skin = window.TeacherTilesPlannerSkins.equipped(planner.skin);
-          if(skin){planner.skinColors ||= {};planner.skinColors[skin]=option.id;}
-          else planner.color = option.id;
-          savePlanners();
-          renderLibrary();
-        });
-        colors.append(swatch);
-      });
-      colorPanel.append(colors);
-
-      const settings = make('button', 'planner-book-tool-button planner-book-settings');
-      settings.type = 'button';
-      settings.title = 'Planner settings';
-      settings.setAttribute('aria-label', `Open ${planner.name} settings`);
-      settings.setAttribute('aria-expanded', 'false');
-      settings.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 3-.6 3-2 1-2.8-1-2 3.5 2.2 2v2L1.6 16l2 3.5 2.8-1 2 1L9 22h4l.6-2.5 2-1 2.8 1 2-3.5-2.2-2.5v-2l2.2-2-2-3.5-2.8 1-2-1L13 3Z"/><circle cx="11" cy="12.5" r="3"/></svg>';
-
-      const settingsPanel = make('div', 'planner-book-popover planner-book-settings-panel');
-      settingsPanel.hidden = true;
-      const actions = make('div', 'planner-book-actions');
-      const collaborate = make('button', 'planner-library-collaborate', 'Collaborate');
-      collaborate.type = 'button';
-      collaborate.dataset.comingSoon = 'Coming soon';
-      collaborate.setAttribute('aria-label', 'Collaborate — coming soon');
-      collaborate.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); });
-      const remove = make('button', 'planner-library-delete', 'Delete');
-      remove.type = 'button';
-      remove.addEventListener('click', event => {
-        event.stopPropagation();
-        if (!confirm(`Delete “${planner.name}” and its lesson blocks? Shared schedules and templates will be kept.`)) return;
-        planners = planners.filter(item => item.id !== planner.id);
-        if (activePlannerId === planner.id) activePlannerId = planners[0]?.id || '';
-        blocks = readBlocks();
-        savePlanners();
-        try { localStorage.setItem(plannerStorageKey(LEGACY_STORAGE_KEY), JSON.stringify(blocks)); } catch {}
-        publishPlannerChange();
-        renderLibrary();
-      });
-      actions.append(collaborate, remove);
-      settingsPanel.append(actions);
-
-      const toggleBookPopover = (event, button, popover) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const shouldOpen = popover.hidden;
-        closeBookPopovers();
-        if (shouldOpen) {
-          popover.hidden = false;
-          button.setAttribute('aria-expanded', 'true');
-        }
-      };
-      customize.addEventListener('click', event => toggleBookPopover(event, customize, colorPanel));
-      settings.addEventListener('click', event => toggleBookPopover(event, settings, settingsPanel));
-      card.append(open, customize, settings, colorPanel, settingsPanel);
-      window.TeacherTilesPlannerSkins.mount(card, planner, {save:savePlanners, render:renderLibrary, colorForSkin:id=>plannerColor(planner,id), openShop:id=>{closePlanner();window.TeacherTilesShop?.openProduct(id);}});
-      libraryGrid.append(card);
-    });
-    libraryGrid.append(createPlannerButton);
-    filterLibrary();
-  }
-
-  function beginPlannerRename(card, planner) {
-    const title = card.querySelector('.planner-book-copy strong');
-    if (!title || card.querySelector('.planner-book-name-input')) return;
-    const input = make('input', 'planner-book-name-input');
-    input.type = 'text';
-    input.maxLength = 60;
-    input.value = planner.name;
-    title.replaceWith(input);
-    input.addEventListener('pointerdown', event => event.stopPropagation());
-    input.addEventListener('click', event => event.stopPropagation());
-    input.addEventListener('dblclick', event => event.stopPropagation());
-    input.focus({ preventScroll: true });
-    input.select();
-    let done = false;
-    const finish = cancel => {
-      if (done) return;
-      done = true;
-      if (!cancel) planner.name = cleanPlannerName(input.value, planner.name);
-      savePlanners();
-      publishPlannerChange();
-      renderLibrary();
-    };
-    input.addEventListener('keydown', event => {
-      event.stopPropagation();
-      if (event.key === 'Enter') { event.preventDefault(); finish(false); }
-      if (event.key === 'Escape') { event.preventDefault(); finish(true); }
-    });
-    input.addEventListener('blur', () => finish(false), { once: true });
-  }
-
-  function createPlanner() {
-    const limit = plannerLimit();
-    if (planners.length >= limit) { renderLibrary(); return; }
-    const planner = {
-      id: plannerId(),
-      name: `Planner ${planners.length + 1}`,
-      color: 'default',
-      skinColors: {},
-      blocks: [],
-      scheduleId: planningLibrary.schedules[0]?.id || '',
-      settings: { showWeekends: false, showTimeSlotLines: true }
-    };
-    planners.push(planner);
-    activePlannerId = planner.id;
-    savePlanners();
-    renderLibrary();
-    requestAnimationFrame(() => {
-      const card = libraryGrid.querySelector(`[data-planner-id="${CSS.escape(planner.id)}"]`);
-      if (card) beginPlannerRename(card, planner);
-    });
-  }
-
-  function showPlannerLibrary({ focus = true } = {}) {
-    librarySearch.value = '';
-    cancelLessonDrag?.();
-    closeEditor();
-    closeScheduling();
-    closeTemplates();
-    closeSettingsMenu();
-    plannerWindow.hidden = true;
-    plannerWindow.setAttribute('aria-hidden', 'true');
-    library.hidden = false;
-    library.setAttribute('aria-hidden', 'false');
-    renderLibrary();
-    if (focus) requestAnimationFrame(() => library.querySelector('h1').focus({ preventScroll: true }));
-  }
-
-  function openPlannerBook(id) {
-    const planner = planners.find(item => item.id === id);
-    if (!planner) { showPlannerLibrary(); return; }
-    activePlannerId = planner.id;
-    if (!activeSavedSchedule(planner) && planningLibrary.schedules.length) { planner.scheduleId = planningLibrary.schedules[0].id; savePlanners(); }
-    closeScheduling();
-    closeTemplates();
-    closeSettingsMenu();
-    blocks = planner.blocks.map(block => ({ ...block }));
-    savePlanners();
-    try { localStorage.setItem(plannerStorageKey(LEGACY_STORAGE_KEY), JSON.stringify(blocks)); } catch {}
-    plannerTitle.textContent = planner.name;
-    syncPlannerSettingsUi();
-    library.hidden = true;
-    library.setAttribute('aria-hidden', 'true');
-    plannerWindow.hidden = false;
-    plannerWindow.setAttribute('aria-hidden', 'false');
-    currentDate = atNoon(new Date());
-    selectedDate = atNoon(new Date());
-    renderAll({ autoScrollTimeline: true });
-    publishPlannerChange();
-    requestAnimationFrame(() => document.getElementById('lesson-planner-new')?.focus({ preventScroll: true }));
-  }
-
-  function renderScheduleColors() {
-    schedulingColors.replaceChildren();
-    COLORS.forEach(color => {
-      const button = make('button', 'lesson-planner-color');
-      button.type = 'button';
-      button.style.setProperty('--lesson-color', color.value);
-      button.title = color.name;
-      button.setAttribute('aria-label', `${color.name} schedule color`);
-      button.setAttribute('aria-pressed', String(color.id === scheduleEditorColor));
-      button.classList.toggle('is-selected', color.id === scheduleEditorColor);
-      button.addEventListener('click', () => { scheduleEditorColor = color.id; renderScheduleColors(); });
-      schedulingColors.append(button);
-    });
-  }
-
-  function syncScheduleRepeatUi() {
-    schedulingWeekdayWrap.hidden = schedulingRepeat.value !== 'weekly';
-  }
-
-  function resetScheduleForm() {
-    editingScheduleId = '';
-    schedulingForm.reset();
-    schedulingStart.value = '08:00';
-    schedulingEnd.value = '09:00';
-    schedulingRepeat.value = 'daily';
-    schedulingWeekday.value = '1';
-    scheduleEditorColor = COLORS[0].id;
-    schedulingCancel.hidden = true;
-    schedulingForm.querySelector('.lesson-planner-schedule-save').textContent = 'Add Schedule Block';
-    syncScheduleRepeatUi();
-    renderScheduleColors();
-  }
-
-  function syncScheduleLibraryUi() {
-    if (!scheduleLibrarySelect) return;
-    const selected = managedSavedSchedule();
-    scheduleLibrarySelect.replaceChildren();
-    if (!planningLibrary.schedules.length) scheduleLibrarySelect.append(new Option('No saved schedules', ''));
-    planningLibrary.schedules.forEach(schedule => scheduleLibrarySelect.append(new Option(schedule.name, schedule.id)));
-    scheduleLibrarySelect.value = selected?.id || '';
-    scheduleLibraryCount.textContent = `${planningLibrary.schedules.length} / ${MAX_SAVED_SCHEDULES}`;
-    scheduleLibraryNew.disabled = planningLibrary.schedules.length >= MAX_SAVED_SCHEDULES;
-    scheduleLibraryNew.title = scheduleLibraryNew.disabled ? 'Saved schedule limit reached' : 'Create a new saved schedule';
-    scheduleLibraryRename.disabled = !selected;
-    scheduleLibraryDelete.disabled = !selected;
-    [...schedulingForm.elements].forEach(element => { element.disabled = !selected; });
-    schedulingForm.classList.toggle('is-disabled', !selected);
-  }
-
-  function createSavedSchedule() {
-    if (planningLibrary.schedules.length >= MAX_SAVED_SCHEDULES) return;
-    const schedule = normalizeSavedSchedule({ name: uniqueScheduleName(`Schedule ${planningLibrary.schedules.length + 1}`), blocks: [] }, planningLibrary.schedules.length);
-    planningLibrary.schedules.push(schedule);
-    if (schedulingLibraryMode) libraryScheduleId = schedule.id;
-    else {
-      const planner = activePlanner();
-      if (planner) planner.scheduleId = schedule.id;
-    }
-    savePlanningLibrary();
-    savePlanners();
-    resetScheduleForm();
-    syncScheduleLibraryUi();
-    renderSchedulingList();
-    if (!schedulingLibraryMode && activePlanner()) renderAll();
-  }
-
-  function renameSavedSchedule() {
-    const schedule = managedSavedSchedule();
-    if (!schedule) return;
-    const value = prompt('Rename saved schedule', schedule.name);
-    if (value == null) return;
-    const cleaned = String(value).replace(/\s+/g, ' ').trim().slice(0, 60);
-    if (!cleaned) return;
-    schedule.name = cleaned;
-    savePlanningLibrary();
-    syncScheduleLibraryUi();
-  }
-
-  function deleteSavedSchedule() {
-    const schedule = managedSavedSchedule();
-    if (!schedule || !confirm(`Delete saved schedule “${schedule.name}”? This removes the shared schedule, but does not delete any planners or lesson blocks.`)) return;
-    planningLibrary.schedules = planningLibrary.schedules.filter(item => item.id !== schedule.id);
-    const fallback = planningLibrary.schedules[0]?.id || '';
-    planners.forEach(planner => { if (planner.scheduleId === schedule.id) planner.scheduleId = fallback; });
-    if (libraryScheduleId === schedule.id) libraryScheduleId = fallback;
-    savePlanningLibrary();
-    savePlanners();
-    resetScheduleForm();
-    syncScheduleLibraryUi();
-    renderSchedulingList();
-    if (!schedulingLibraryMode && activePlanner()) renderAll();
-  }
-
-  function renderSchedulingList() {
-    const savedSchedule = managedSavedSchedule();
-    const schedule = savedSchedule?.blocks || [];
-    schedulingCount.textContent = savedSchedule ? `${schedule.length} ${schedule.length === 1 ? 'block' : 'blocks'}` : 'No schedule selected';
-    schedulingList.replaceChildren();
-    if (!savedSchedule) {
-      const empty = make('div', 'lesson-planner-schedule-list__empty');
-      empty.innerHTML = '<span aria-hidden="true">＋</span><strong>No saved schedule selected</strong><small>Create a saved schedule above, then add recurring background sections.</small>';
-      schedulingList.append(empty);
-      return;
-    }
-    if (!schedule.length) {
-      const empty = make('div', 'lesson-planner-schedule-list__empty');
-      empty.innerHTML = '<span aria-hidden="true">＋</span><strong>No schedule blocks yet</strong><small>Add a recurring time block on the left.</small>';
-      schedulingList.append(empty);
-      return;
-    }
-    schedule.slice().sort((a,b)=>a.start.localeCompare(b.start)).forEach(item => {
-      const color = blockColor(item.color);
-      const row = make('article', 'lesson-planner-schedule-item');
-      row.style.setProperty('--lesson-color', color.value);
-      row.innerHTML = '<i aria-hidden="true"></i><div><strong></strong><span></span><small></small></div><div class="lesson-planner-schedule-item__actions"></div>';
-      row.querySelector('strong').textContent = item.label;
-      row.querySelector('span').textContent = `${timeLabel(item.start)}–${timeLabel(item.end)}`;
-      row.querySelector('small').textContent = scheduleRepeatLabel(item);
-      const actions = row.querySelector('.lesson-planner-schedule-item__actions');
-      const edit = make('button', '', 'Edit'); edit.type='button';
-      const remove = make('button', 'is-delete', 'Delete'); remove.type='button';
-      edit.addEventListener('click', () => {
-        editingScheduleId = item.id;
-        schedulingLabel.value = item.label;
-        schedulingStart.value = item.start;
-        schedulingEnd.value = item.end;
-        schedulingRepeat.value = item.repeat;
-        schedulingWeekday.value = String(item.weekday);
-        scheduleEditorColor = item.color;
-        schedulingCancel.hidden = false;
-        schedulingForm.querySelector('.lesson-planner-schedule-save').textContent = 'Save Changes';
-        syncScheduleRepeatUi(); renderScheduleColors(); schedulingLabel.focus({preventScroll:true}); schedulingLabel.select();
-      });
-      remove.addEventListener('click', () => {
-        const savedSchedule = activeSavedSchedule(); if (!savedSchedule) return;
-        savedSchedule.blocks = savedSchedule.blocks.filter(scheduleItem => scheduleItem.id !== item.id);
-        if (editingScheduleId === item.id) resetScheduleForm();
-        savePlanningLibrary(); publishPlannerChange(); renderSchedulingList(); renderAll();
-      });
-      actions.append(edit, remove); row.append(actions); schedulingList.append(row);
-    });
-  }
-
-  function resetTemplateForm() {
-    editingTemplateId = '';
-    templateForm.reset();
-    templateDescriptionCount.textContent = '0';
-    templateCancel.hidden = true;
-    templateForm.querySelector('.lesson-planner-template-save').textContent = 'Add Template';
-  }
-
-  function renderTemplateList() {
-    const plannerTemplates = planningLibrary.templates || [];
-    templateCount.textContent = `${plannerTemplates.length} ${plannerTemplates.length === 1 ? 'template' : 'templates'}`;
-    templateList.replaceChildren();
-    if (!plannerTemplates.length) {
-      const empty = make('div', 'lesson-planner-template-list__empty');
-      empty.innerHTML = '<span aria-hidden="true">T</span><strong>No lesson templates yet</strong><small>Create reusable Plans and notes text on the left.</small>';
-      templateList.append(empty);
-      return;
-    }
-    plannerTemplates.forEach(item => {
-      const row = make('article', 'lesson-planner-template-item');
-      row.innerHTML = '<div><strong></strong><p></p></div><div class="lesson-planner-template-item__actions"></div>';
-      row.querySelector('strong').textContent = item.name;
-      row.querySelector('p').textContent = item.description;
-      const actions = row.querySelector('.lesson-planner-template-item__actions');
-      const edit = make('button', '', 'Edit'); edit.type = 'button';
-      const remove = make('button', 'is-delete', 'Delete'); remove.type = 'button';
-      edit.addEventListener('click', () => {
-        editingTemplateId = item.id;
-        templateName.value = item.name;
-        templateDescription.value = item.description;
-        templateDescriptionCount.textContent = String(item.description.length);
-        templateCancel.hidden = false;
-        templateForm.querySelector('.lesson-planner-template-save').textContent = 'Save Changes';
-        templateName.focus({ preventScroll: true });
-        templateName.select();
-      });
-      remove.addEventListener('click', () => {
-        planningLibrary.templates = planningLibrary.templates.filter(template => template.id !== item.id);
-        if (editingTemplateId === item.id) resetTemplateForm();
-        savePlanningLibrary();
-        renderTemplateList();
-        renderTemplatePicker();
-      });
-      actions.append(edit, remove);
-      row.append(actions);
-      templateList.append(row);
-    });
-  }
-
-  function renderTemplatePicker() {
-    if (!templatePicker) return;
-    const plannerTemplates = planningLibrary.templates || [];
-    const current = templatePicker.value;
-    templatePicker.replaceChildren(new Option('Choose a template…', ''));
-    plannerTemplates.forEach(item => templatePicker.append(new Option(item.name, item.id)));
-    templatePicker.value = plannerTemplates.some(item => item.id === current) ? current : '';
-    templatePicker.disabled = !plannerTemplates.length;
-    templatePickerWrap?.classList.toggle('is-empty', !plannerTemplates.length);
-  }
-
-  function openTemplates() {
-    closeScheduling();
-    resetTemplateForm();
-    renderTemplateList();
-    templatesPanel.hidden = false;
-    templatesPanel.setAttribute('aria-hidden', 'false');
-    requestAnimationFrame(() => templateName.focus({ preventScroll: true }));
-  }
-
-  function closeTemplates() {
-    if (!templatesPanel) return;
-    templatesPanel.hidden = true;
-    templatesPanel.setAttribute('aria-hidden', 'true');
-    editingTemplateId = '';
-  }
-
-  function openScheduling(preset = null, options = {}) {
-    schedulingLibraryMode = options.fromLibrary === true;
-    if (!schedulingLibraryMode && !activePlanner()) return;
-    if (scheduleLibraryLabel) scheduleLibraryLabel.textContent = schedulingLibraryMode ? 'Saved schedule to edit' : 'Schedule used by this planner';
-    if (schedulingHelp) schedulingHelp.textContent = schedulingLibraryMode
-      ? 'Save up to 4 shared schedules. Any planner can use them, and they stay saved if a planner book is deleted.'
-      : 'Save up to 4 shared schedules and choose which one this planner displays. Saved schedules stay even if a planner book is deleted.';
-    if (schedulingLibraryMode && !planningLibrary.schedules.some(schedule => schedule.id === libraryScheduleId)) {
-      libraryScheduleId = planningLibrary.schedules[0]?.id || '';
-    }
-    closeTemplates();
-    resetScheduleForm();
-    if (preset) {
-      schedulingStart.value = preset.start || schedulingStart.value;
-      schedulingEnd.value = preset.end || schedulingEnd.value;
-      schedulingRepeat.value = preset.repeat || 'weekly';
-      schedulingWeekday.value = String(preset.weekday ?? 1);
-      syncScheduleRepeatUi();
-    }
-    syncScheduleLibraryUi();
-    renderSchedulingList();
-    schedulingPanel.hidden = false;
-    schedulingPanel.setAttribute('aria-hidden', 'false');
-    requestAnimationFrame(() => schedulingLabel.focus({ preventScroll: true }));
-  }
-
-  function closeScheduling() {
-    schedulingPanel.hidden = true;
-    schedulingPanel.setAttribute('aria-hidden', 'true');
-    editingScheduleId = '';
-  }
-
-  function scheduleBackground(item) {
-    const color = blockColor(item.color);
-    const element = make('div', 'lesson-schedule-background');
-    element.style.setProperty('--lesson-color', color.value);
-    element.style.setProperty('--lesson-ink', color.ink);
-    element.setAttribute('role', 'presentation');
-    element.innerHTML = '<div class="lesson-schedule-background__heading"><strong></strong><small></small></div>';
-    element.querySelector('strong').textContent = item.label;
-    element.querySelector('small').textContent = `${timeLabel(item.start)}–${timeLabel(item.end)}`;
-    return element;
-  }
-
-  function scheduleVisualMinimum(durationMinutes) {
-    if (durationMinutes <= 5) return 34;
-    if (durationMinutes <= 10) return 38;
-    if (durationMinutes <= 15) return 42;
-    return SCHEDULE_HEADING_HEIGHT + 4;
-  }
-
-  function scheduleSectionForRange(dateValue, startValue, endValue = '') {
-    const date = typeof dateValue === 'string' ? fromDateKey(dateValue) : dateValue;
-    const start = minutes(startValue);
-    const end = endValue ? minutes(endValue) : start + 5;
-    return scheduleForDate(date)
-      .filter(item => start >= minutes(item.start) && end <= minutes(item.end))
-      .sort((a,b) => (minutes(a.end)-minutes(a.start)) - (minutes(b.end)-minutes(b.start)))[0] || null;
-  }
-
-  function renderEditorScheduleContext(section) {
-    if (!editorContext) return;
-    editorContext.hidden = !section;
-    if (!section) return;
-    editorContext.style.setProperty('--lesson-color', blockColor(section.color).value);
-    editorContextLabel.textContent = section.label;
-    editorContextTime.textContent = `${timeLabel(section.start)}–${timeLabel(section.end)}`;
-  }
-
-  function updateHeader() {
-    const selectedKey = dateKey(selectedDate);
-    focusWeekday.textContent = dateKey(new Date()) === selectedKey ? 'TODAY' : weekdayLong.format(selectedDate).toUpperCase();
-    focusDay.textContent = String(selectedDate.getDate());
-    focusMonth.textContent = monthLong.format(selectedDate);
-    viewTabs.forEach(button => {
-      const active = button.dataset.plannerView === view;
-      button.classList.toggle('is-active', active);
-      button.setAttribute('aria-selected', String(active));
-      button.tabIndex = active ? 0 : -1;
-    });
-    zoomInput.value = String(VIEWS.indexOf(view));
-    if (view === 'day') {
-      rangeKicker.textContent = weekdayLong.format(currentDate).toUpperCase();
-      rangeTitle.textContent = dayTitle.format(currentDate);
-    } else if (view === 'week') {
-      const dates = weekDates(currentDate);
-      const first = dates[0];
-      const last = dates[dates.length - 1];
-      rangeKicker.textContent = plannerShowsWeekends() ? 'WEEK VIEW · 7 DAYS' : 'WEEK VIEW · MON–FRI';
-      rangeTitle.textContent = first.getMonth() === last.getMonth()
-        ? `${monthDay.format(first)}–${last.getDate()}, ${last.getFullYear()}`
-        : `${monthDay.format(first)} – ${monthDay.format(last)}, ${last.getFullYear()}`;
-    } else if (view === 'month') {
-      rangeKicker.textContent = 'MONTH VIEW';
-      rangeTitle.textContent = monthLong.format(currentDate);
-    } else {
-      rangeKicker.textContent = 'YEAR AT A GLANCE';
-      rangeTitle.textContent = String(currentDate.getFullYear());
-    }
-  }
-
-  function renderAgenda() {
-    const dayBlocks = blocksForDate(selectedDate);
-    agendaCount.textContent = `${dayBlocks.length} ${dayBlocks.length === 1 ? 'block' : 'blocks'}`;
-    agendaList.replaceChildren();
-    if (!dayBlocks.length) {
-      const empty = make('div', 'lesson-planner-agenda__empty');
-      empty.innerHTML = isTeachingDate(selectedDate)?'<span aria-hidden="true">✎</span><strong>Open Space</strong><small>Add a lesson block for this day.</small>':'<strong>Non-Teaching Day</strong><small>Use Teaching Calendar to make this day plannable.</small>';
-      agendaList.append(empty);
-      return;
-    }
-    dayBlocks.forEach(block => {
-      const color = blockColor(block.color);
-      const button = make('div', 'lesson-planner-agenda-item');
-      button.type = 'button';
-      button.style.setProperty('--lesson-color', color.value);
-      button.style.setProperty('--lesson-ink', color.ink);
-      button.innerHTML = '<i aria-hidden="true"></i><span><strong></strong><small></small></span>';
-      button.querySelector('strong').textContent = block.label;
-      button.querySelector('small').textContent = `${timeLabel(block.start)}–${timeLabel(block.end)}`;
-      attachLessonDrag(button, block);
-      button.addEventListener('click', () => openEditor(block));
-      agendaList.append(button);
-    });
-  }
-
-  let cancelLessonDrag=null,suppressLessonClickUntil=0;
-  panel.addEventListener('click',event=>{if(performance.now()<suppressLessonClickUntil){event.preventDefault();event.stopImmediatePropagation()}},true);
-  function attachLessonDrag(button,block){
-    button.dataset.lessonBlock=block.id;
-    button.setAttribute('role','button');button.tabIndex=0;
-    button.setAttribute('aria-label',`Edit ${block.label}`);
-    button.addEventListener('keydown',event=>{
-      if(event.target===button&&(event.key==='Enter'||event.key===' ')){
-        event.preventDefault();button.click();
-      }
-    });
-    const remove=make('button','lesson-block-delete','×');remove.type='button';
-    remove.title=`Delete ${block.label}`;remove.setAttribute('aria-label',remove.title);
-    remove.addEventListener('pointerdown',event=>event.stopPropagation());
-    remove.addEventListener('dblclick',event=>event.stopPropagation());
-    remove.addEventListener('click',event=>{
-      event.preventDefault();event.stopPropagation();
-      cancelLessonDrag?.();
-      const scrollTop=canvas.scrollTop,scrollLeft=canvas.scrollLeft;
-      blocks=blocks.filter(item=>item.id!==block.id);
-      saveBlocks();renderAll();canvas.scrollTop=scrollTop;canvas.scrollLeft=scrollLeft;
-    });
-    button.appendChild(remove);
-    button.addEventListener('pointerdown',event=>{
-      if(event.button!==0)return;
-      cancelLessonDrag?.();
-      const originX=event.clientX,originY=event.clientY,duration=minutes(block.end)-minutes(block.start);
-      const sourceColumn=button.closest('.lesson-planner-day-column');
-      const sourceRect=sourceColumn?.getBoundingClientRect();
-      const sourceMinute=sourceColumn?._minuteFromClientY?sourceColumn._minuteFromClientY(originY):(sourceRect?DAY_START+(originY-sourceRect.top)/sourceRect.height*(DAY_END-DAY_START):minutes(block.start));
-      const offset=sourceMinute-minutes(block.start);
-      let x=originX,y=originY,dragging=false,ghost=null,target=null,placement=null,placeholder=null,raf=0;
-      const clearTarget=()=>{target?.classList.remove('is-lesson-drop-target');target=null;placement=null;placeholder?.remove();placeholder=null};
-      const update=()=>{
-        if(!dragging)return;
-        const bounds=canvas.getBoundingClientRect();
-        if(x>=bounds.left&&x<=bounds.right&&y>=bounds.top&&y<=bounds.bottom){
-          if(y<bounds.top+40)canvas.scrollTop-=12;else if(y>bounds.bottom-40)canvas.scrollTop+=12;
-          if(x<bounds.left+30)canvas.scrollLeft-=10;else if(x>bounds.right-30)canvas.scrollLeft+=10;
-        }
-        ghost.style.left=`${x+14}px`;ghost.style.top=`${y+14}px`;
-        clearTarget();
-        const hit=document.elementFromPoint(x,y)?.closest('[data-lesson-drop-date]');
-        if(hit&&canvas.contains(hit)&&isTeachingDate(hit.dataset.lessonDropDate)){
-          target=hit;target.classList.add('is-lesson-drop-target');
-          let start=minutes(block.start);
-          if(hit.classList.contains('lesson-planner-day-column')){
-            const rect=hit.getBoundingClientRect();
-            const pointerMinute=hit._minuteFromClientY?hit._minuteFromClientY(y):DAY_START+(y-rect.top)/rect.height*(DAY_END-DAY_START);
-            start=Math.round((pointerMinute-offset)/5)*5;
-            start=Math.max(0,Math.min(1439-duration,start));
-          }
-          const exactTime=total=>`${String(Math.floor(total/60)).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`;
-          placement={date:hit.dataset.lessonDropDate,start:exactTime(start),end:exactTime(start+duration)};
-          placeholder=make('div','lesson-planner-drop-placeholder');
-          placeholder.setAttribute('aria-hidden','true');
-          placeholder.textContent=`${block.label} · ${timeLabel(placement.start)}–${timeLabel(placement.end)}`;
-          if(hit.classList.contains('lesson-planner-day-column')){
-            const visibleStart=Math.max(DAY_START,start),visibleEnd=Math.min(DAY_END,start+duration);
-            if(hit._timelineYForMinute){
-              const top=hit._timelineYForMinute(visibleStart),bottom=hit._timelineYForMinute(visibleEnd);
-              placeholder.style.top=`${top}px`;
-              placeholder.style.height=`${Math.max(38,bottom-top)}px`;
-            }else{
-              placeholder.style.top=`${(visibleStart-DAY_START)/(DAY_END-DAY_START)*100}%`;
-              placeholder.style.height=`${Math.max(0,visibleEnd-visibleStart)/(DAY_END-DAY_START)*100}%`;
-              placeholder.style.minHeight='52px';
-            }
-          }
-          hit.appendChild(placeholder);
-          ghost.textContent=`${block.label} · ${monthDay.format(fromDateKey(placement.date))} · ${timeLabel(placement.start)}–${timeLabel(placement.end)}`;
-        }else ghost.textContent=`${block.label} · Drop on a day or time`;
-        raf=requestAnimationFrame(update);
-      };
-      const cleanup=()=>{
-        cancelAnimationFrame(raf);clearTarget();ghost?.remove();button.classList.remove('is-lesson-dragging');
-        window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',finish);window.removeEventListener('pointercancel',cancel);window.removeEventListener('blur',cancel);window.removeEventListener('keydown',key);
-        if(button.hasPointerCapture(event.pointerId))button.releasePointerCapture(event.pointerId);
-        cancelLessonDrag=null;
-      };
-      const cancel=()=>{if(dragging)suppressLessonClickUntil=performance.now()+250;cleanup()};
-      const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancel()}};
-      const move=e=>{
-        if(e.pointerId!==event.pointerId)return;x=e.clientX;y=e.clientY;
-        if(!dragging&&Math.hypot(x-originX,y-originY)>=6){
-          dragging=true;button.setPointerCapture(event.pointerId);button.classList.add('is-lesson-dragging');
-          ghost=make('div','lesson-planner-drag-preview');ghost.setAttribute('aria-hidden','true');document.body.appendChild(ghost);update();
-        }
-        if(dragging)e.preventDefault();
-      };
-      const finish=e=>{
-        if(e.pointerId!==event.pointerId)return;
-        if(!dragging){cleanup();return}
-        x=e.clientX;y=e.clientY;cancelAnimationFrame(raf);update();
-        const next=placement;const scrollTop=canvas.scrollTop,scrollLeft=canvas.scrollLeft;
-        suppressLessonClickUntil=performance.now()+250;cleanup();
-        if(!next||!blocks.includes(block))return;
-        if(next.date===block.date&&next.start===block.start)return;
-        Object.assign(block,next);selectedDate=fromDateKey(next.date);saveBlocks();renderAll();canvas.scrollTop=scrollTop;canvas.scrollLeft=scrollLeft;
-      };
-      cancelLessonDrag=cancel;
-      window.addEventListener('pointermove',move,{passive:false});window.addEventListener('pointerup',finish);window.addEventListener('pointercancel',cancel);window.addEventListener('blur',cancel);window.addEventListener('keydown',key);
-    });
-  }
-
-  function lessonBlockButton(block, compact = false) {
-    const color = blockColor(block.color);
-    const button = make('div', compact ? 'lesson-calendar-chip' : 'lesson-schedule-block');
-    button.type = 'button';
-    button.style.setProperty('--lesson-color', color.value);
-    button.style.setProperty('--lesson-ink', color.ink);
-    button.title = `${block.label} · ${timeLabel(block.start)}–${timeLabel(block.end)}`;
-    if (compact) {
-      button.innerHTML = '<i aria-hidden="true"></i><span></span>';
-      button.querySelector('span').textContent = block.label;
-    } else {
-      button.innerHTML = '<strong></strong><small></small><p></p>';
-      button.querySelector('strong').textContent = block.label;
-      button.querySelector('small').textContent = `${timeLabel(block.start)}–${timeLabel(block.end)}`;
-      button.querySelector('p').innerHTML = window.TeacherTilesLessonText.html(block);
-    }
-    attachLessonDrag(button,block);
-    button.addEventListener('click', event => { event.stopPropagation(); openEditor(block); });
-    return button;
-  }
-
-  function renderSchedule(dates) {
-    const schedule = make('section', `lesson-planner-schedule lesson-planner-schedule--${dates.length === 1 ? 'day' : 'week'}`);
-    schedule.classList.toggle('is-no-time-slots', activePlanner()?.settings?.showTimeSlotLines === false);
-    const head = make('header', 'lesson-planner-schedule__head');
-    head.style.setProperty('--planner-days', dates.length);
-    head.append(make('span', 'lesson-planner-time-corner', 'TIME'));
-    dates.forEach(date => {
-      const button = make('button', 'lesson-planner-day-heading');
-      button.type = 'button';
-      button.classList.toggle('is-today', dateKey(date) === dateKey(new Date()));
-      button.classList.toggle('is-selected', dateKey(date) === dateKey(selectedDate));
-      button.innerHTML = '<span></span><strong></strong>';
-      button.querySelector('span').textContent = weekdayLong.format(date).slice(0, 3).toUpperCase();
-      button.querySelector('strong').textContent = String(date.getDate());
-      button.addEventListener('click', () => { selectedDate = atNoon(date); renderAll(); });
-      const unit=window.TeacherTilesTeachingCalendar.unitDay(dateKey(date),activePlanner()?.calendar);if(unit)button.append(make('small','planner-unit-day',`Day ${unit}`));
-      head.append(button);
-    });
-
-    const body = make('div', 'lesson-planner-schedule__body');
-    body.style.setProperty('--planner-days', dates.length);
-    const baseMinuteTop = total => ((total - DAY_START) / (DAY_END - DAY_START)) * TIMELINE_HEIGHT;
-    const times = make('div', 'lesson-planner-times');
-    body.append(times);
-    schedule.append(head, body);
-    canvas.append(schedule);
-
-    body.addEventListener('pointerdown', event => {
-      if (event.button !== 0) return;
-      if (event.target.closest('.lesson-schedule-block,.lesson-block-delete,button,input,textarea,select,[contenteditable="true"]')) return;
-      const startY = event.clientY;
-      const startScrollTop = canvas.scrollTop;
-      let moved = false;
-      const move = moveEvent => {
-        if (moveEvent.pointerId !== event.pointerId) return;
-        const delta = moveEvent.clientY - startY;
-        if (!moved && Math.abs(delta) > 3) {
-          moved = true;
-          body.classList.add('is-panning');
-        }
-        if (!moved) return;
-        moveEvent.preventDefault();
-        canvas.scrollTop = startScrollTop - delta;
-      };
-      const finish = finishEvent => {
-        if (finishEvent.pointerId !== event.pointerId) return;
-        body.classList.remove('is-panning');
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', finish);
-        window.removeEventListener('pointercancel', finish);
-        if (moved) {
-          const until = performance.now() + 180;
-          const swallow = clickEvent => {
-            if (performance.now() > until) return;
-            clickEvent.preventDefault();
-            clickEvent.stopImmediatePropagation();
-          };
-          canvas.addEventListener('click', swallow, { capture: true, once: true });
-        }
-      };
-      window.addEventListener('pointermove', move, { passive: false });
-      window.addEventListener('pointerup', finish);
-      window.addEventListener('pointercancel', finish);
-    });
-
-    const dayRecords = [];
-    const lessonRecords = [];
-    const expansionByMinute = new Map();
-    const requestExpansion = (minute, amount) => {
-      const rounded = Math.max(0, Math.ceil(amount));
-      if (!rounded) return;
-      expansionByMinute.set(minute, Math.max(expansionByMinute.get(minute) || 0, rounded));
-    };
-
-    dates.forEach(date => {
-      const column = make('div', 'lesson-planner-day-column');
-      column.dataset.lessonDropDate = dateKey(date);
-      column.classList.toggle('is-non-teaching',!isTeachingDate(date));
-      if(!isTeachingDate(date))column.append(make('span','planner-non-teaching-label','Non-Teaching Day'));
-      column.classList.toggle('is-today', dateKey(date) === dateKey(new Date()));
-      const daySchedule = scheduleForDate(date).slice().sort((a,b) => minutes(a.start) - minutes(b.start) || minutes(a.end) - minutes(b.end));
-      const scheduleGeometry = daySchedule.map(item => {
-        const start = Math.max(DAY_START, minutes(item.start));
-        const end = Math.min(DAY_END, Math.max(start + 5, minutes(item.end)));
-        if (end <= DAY_START || start >= DAY_END) return null;
-        return { item, start, end, element: null };
-      }).filter(Boolean);
-
-      scheduleGeometry.forEach(section => {
-        const available = baseMinuteTop(section.end) - baseMinuteTop(section.start);
-        const duration = Math.max(5, section.end - section.start);
-        requestExpansion(section.end, scheduleVisualMinimum(duration) - available);
-      });
-
-      body.append(column);
-
-      scheduleGeometry.forEach(section => {
-        const background = scheduleBackground(section.item);
-        section.element = background;
-        background.style.top = `${baseMinuteTop(section.start)}px`;
-        background.style.height = `${Math.max(15, baseMinuteTop(section.end) - baseMinuteTop(section.start))}px`;
-        background.classList.toggle('is-compact', section.end - section.start < 30);
-        column.append(background);
-      });
-
-      blocksForDate(date).forEach(block => {
-        const start = Math.max(DAY_START, minutes(block.start));
-        const end = Math.min(DAY_END, Math.max(start + 5, minutes(block.end)));
-        if (end <= DAY_START || start >= DAY_END) return;
-        const element = lessonBlockButton(block);
-        const containingSchedule = scheduleGeometry
-          .filter(section => start >= section.start && end <= section.end)
-          .sort((a,b) => (a.end-a.start) - (b.end-b.start))[0] || null;
-        let provisionalTop = baseMinuteTop(start);
-        if (containingSchedule) {
-          provisionalTop = Math.max(provisionalTop, baseMinuteTop(containingSchedule.start) + SCHEDULE_HEADING_HEIGHT + SCHEDULE_LESSON_GAP);
-          element.classList.add('is-inside-schedule');
-          element.dataset.scheduleSection = containingSchedule.item.id;
-        }
-        const provisionalBottom = baseMinuteTop(end);
-        element.style.top = `${provisionalTop}px`;
-        element.style.height = `${Math.max(22, provisionalBottom - provisionalTop)}px`;
-        column.append(element);
-        lessonRecords.push({ element, block, start, end, containingSchedule, provisionalTop });
-      });
-
-      dayRecords.push({ date, column, scheduleGeometry, nowLine: null });
-    });
-
-    /* Measure every lesson at its real rendered width. If a short lesson needs more
-       room for its title/time/description, insert vertical space at its end time.
-       Because the same expansion map is used by every day column, week rows remain
-       aligned while later schedule sections are pushed down cleanly. */
-    lessonRecords.forEach(record => {
-      const naturalHeight = Math.max(38, Math.ceil(record.element.scrollHeight + 2));
-      const available = Math.max(1, baseMinuteTop(record.end) - record.provisionalTop);
-      requestExpansion(record.end, naturalHeight + 5 - available);
-      record.naturalHeight = naturalHeight;
-    });
-
-    const expansions = [...expansionByMinute.entries()].sort((a,b) => a[0] - b[0]);
-    const extraThrough = minute => expansions.reduce((sum, [at, amount]) => sum + (at <= minute ? amount : 0), 0);
-    const timelineY = minute => baseMinuteTop(minute) + extraThrough(minute);
-    const finalHeight = TIMELINE_HEIGHT + expansions.reduce((sum, [,amount]) => sum + amount, 0);
-    body.style.setProperty('--planner-timeline-height', `${finalHeight}px`);
-    body.style.height = `${finalHeight}px`;
-
-    const minutePoints = [];
-    for (let total = DAY_START; total <= DAY_END; total += 5) minutePoints.push({ minute: total, y: timelineY(total) });
-    const minuteAtLocalY = y => {
-      let best = minutePoints[0];
-      let bestDistance = Math.abs(y - best.y);
-      for (let index = 1; index < minutePoints.length; index += 1) {
-        const point = minutePoints[index];
-        const distance = Math.abs(y - point.y);
-        if (distance < bestDistance) { best = point; bestDistance = distance; }
-        else if (point.y > y && distance > bestDistance) break;
-      }
-      return best.minute;
-    };
-
-    times.replaceChildren();
-    for (let total = DAY_START; total <= DAY_END; total += 5) {
-      const notch = make('i', 'lesson-planner-minute-notch');
-      notch.style.top = `${timelineY(total)}px`;
-      if (total % 60 === 0) notch.classList.add('is-hour');
-      else if (total % 30 === 0) notch.classList.add('is-half-hour');
-      else if (total % 15 === 0) notch.classList.add('is-quarter-hour');
-      times.append(notch);
-      if (total % 60 === 0) {
-        const label = make('span', '', timeLabel(timeValue(total)).replace(':00', ''));
-        label.style.top = `${timelineY(total)}px`;
-        times.append(label);
-      }
-    }
-
-    dayRecords.forEach(record => {
-      const { date, column, scheduleGeometry } = record;
-      column._timelineYForMinute = timelineY;
-      column._minuteFromClientY = clientY => {
-        const rect = column.getBoundingClientRect();
-        return minuteAtLocalY(Math.max(0, Math.min(rect.height, clientY - rect.top)));
-      };
-
-      const lessonRangeAtPointer = event => {
-        const start = Math.max(DAY_START, Math.min(DAY_END - 5, column._minuteFromClientY(event.clientY)));
-        const section = scheduleGeometry.find(item => start >= item.start && start < item.end) || null;
-        if (!section) return { start, end: Math.min(DAY_END, start + 60), section: null };
-        const boundedStart = Math.max(section.start, start);
-        const boundedEnd = Math.max(boundedStart + 5, Math.min(section.end, boundedStart + 60));
-        return { start: boundedStart, end: boundedEnd, section };
-      };
-      column.addEventListener('dblclick', event => {
-        if (event.target !== column) return;
-        event.preventDefault();
-        event.stopPropagation();
-        const range = lessonRangeAtPointer(event);
-        selectedDate = atNoon(date);
-        openEditor(null, {
-          date: dateKey(date),
-          start: timeValue(range.start),
-          end: timeValue(range.end),
-          scheduleId: range.section?.item.id || '',
-          color: range.section?.item.color || COLORS[0].id
-        });
-      });
-
-      column.addEventListener('contextmenu', event => {
-        if (event.target !== column) return;
-        event.preventDefault();
-        event.stopPropagation();
-        const range = lessonRangeAtPointer(event);
-        selectedDate = atNoon(date);
-        openEditor(null, {
-          date: dateKey(date),
-          start: timeValue(range.start),
-          end: timeValue(range.end),
-          scheduleId: range.section?.item.id || '',
-          color: range.section?.item.color || COLORS[0].id
-        });
-      });
-
-      scheduleGeometry.forEach(section => {
-        const top = timelineY(section.start);
-        const bottom = timelineY(section.end);
-        section.element.style.top = `${top}px`;
-        section.element.style.height = `${Math.max(SCHEDULE_HEADING_HEIGHT + 4, bottom - top)}px`;
-      });
-
-      lessonRecords.filter(item => item.element.closest('.lesson-planner-day-column') === column).forEach(item => {
-        let top = timelineY(item.start);
-        if (item.containingSchedule) {
-          const headingBottom = timelineY(item.containingSchedule.start) + SCHEDULE_HEADING_HEIGHT + SCHEDULE_LESSON_GAP;
-          top = Math.max(top, headingBottom);
-        }
-        let bottom = timelineY(item.end);
-        if (bottom - top < item.naturalHeight) bottom = top + item.naturalHeight;
-        const height = Math.max(38, bottom - top);
-        item.element.style.top = `${top}px`;
-        item.element.style.height = `${height}px`;
-        item.element.classList.toggle('is-tight', height < 70);
-      });
-
-      if (dateKey(date) === dateKey(new Date())) {
-        const now = new Date();
-        const nowMinutes = now.getHours() * 60 + now.getMinutes();
-        if (nowMinutes >= DAY_START && nowMinutes <= DAY_END) {
-          const line = make('span', 'lesson-planner-now-line');
-          line.style.top = `${timelineY(nowMinutes)}px`;
-          column.append(line);
-        }
-      }
-    });
-  }
-
-  function renderMonth() {
-    const month = currentDate.getMonth();
-    const year = currentDate.getFullYear();
-    const first = new Date(year, month, 1, 12);
-    const start = addDays(first, -first.getDay());
-    const shell = make('section', 'lesson-planner-month');
-    const weekdays = make('div', 'lesson-planner-month__weekdays');
-    ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(day => weekdays.append(make('span', '', day)));
-    const grid = make('div', 'lesson-planner-month__grid');
-    for (let index = 0; index < 42; index++) {
-      const date = addDays(start, index);
-      const cell = make('article', 'lesson-planner-month-day');
-      cell.dataset.lessonDropDate=dateKey(date);
-      cell.classList.toggle('is-non-teaching',!isTeachingDate(date));
-      cell.classList.toggle('is-outside', date.getMonth() !== month);
-      cell.classList.toggle('is-today', dateKey(date) === dateKey(new Date()));
-      cell.classList.toggle('is-selected', dateKey(date) === dateKey(selectedDate));
-      const dayButton = make('button', 'lesson-planner-month-day__number', String(date.getDate()));
-      dayButton.type = 'button';
-      dayButton.setAttribute('aria-label', fullDate.format(date));
-      dayButton.addEventListener('click', () => { selectedDate = atNoon(date); currentDate = atNoon(date); renderAll(); });
-      cell.append(dayButton);
-      const unit=window.TeacherTilesTeachingCalendar.unitDay(dateKey(date),activePlanner()?.calendar);if(unit)cell.append(make('small','planner-unit-day',`Day ${unit}`));
-      const dayBlocks = blocksForDate(date);
-      dayBlocks.slice(0, 3).forEach(block => cell.append(lessonBlockButton(block, true)));
-      if (dayBlocks.length > 3) cell.append(make('small', 'lesson-planner-month-day__more', `+${dayBlocks.length - 3} more`));
-      cell.addEventListener('dblclick', event => { if (event.target.closest('.lesson-calendar-chip')) return; selectedDate = atNoon(date); currentDate = atNoon(date); setView('day'); });
-      grid.append(cell);
-    }
-    shell.append(weekdays, grid);
-    canvas.append(shell);
-  }
-
-  function renderYear() {
-    const year = currentDate.getFullYear();
-    const shell = make('section', 'lesson-planner-year');
-    for (let month = 0; month < 12; month++) {
-      const card = make('article', 'lesson-planner-year-month');
-      const title = make('button', 'lesson-planner-year-month__title', new Intl.DateTimeFormat(undefined, { month: 'long' }).format(new Date(year, month, 1)));
-      title.type = 'button';
-      title.addEventListener('click', () => { currentDate = atNoon(new Date(year, month, 1)); selectedDate = atNoon(currentDate); setView('month'); });
-      const weekdays = make('div', 'lesson-planner-year-month__weekdays');
-      ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(day => weekdays.append(make('span', '', day)));
-      const days = make('div', 'lesson-planner-year-month__days');
-      const first = new Date(year, month, 1, 12);
-      for (let blank = 0; blank < first.getDay(); blank++) days.append(make('span', 'is-blank'));
-      const totalDays = new Date(year, month + 1, 0).getDate();
-      for (let day = 1; day <= totalDays; day++) {
-        const date = atNoon(new Date(year, month, day));
-        const button = make('button', 'lesson-planner-year-day', String(day));
-        button.type = 'button';
-        const unit=window.TeacherTilesTeachingCalendar.unitDay(dateKey(date),activePlanner()?.calendar);if(unit){button.append(make('small','planner-unit-day',`Day ${unit}`));button.title=`Day ${unit}`;}
-        button.classList.toggle('is-non-teaching',!isTeachingDate(date));
-        button.classList.toggle('has-lessons', blocksForDate(date).length > 0);
-        button.classList.toggle('is-today', dateKey(date) === dateKey(new Date()));
-        {const count=blocksForDate(date).length;button.setAttribute('aria-label',`${fullDate.format(date)}${count?`, ${count} lesson blocks`:''}`);}
-        button.addEventListener('click', () => { currentDate = date; selectedDate = date; setView('day'); });
-        days.append(button);
-      }
-      card.append(title, weekdays, days);
-      shell.append(card);
-    }
-    canvas.append(shell);
-  }
-
-  function renderCanvas() {
-    canvas.replaceChildren();
-    if (view === 'day') renderSchedule([atNoon(currentDate)]);
-    else if (view === 'week') {
-      renderSchedule(weekDates(currentDate));
-    } else if (view === 'month') renderMonth();
-    else renderYear();
-  }
-
-  function timelineDatesForCurrentView() {
-    if (view === 'day') return [atNoon(currentDate)];
-    if (view === 'week') return weekDates(currentDate);
-    return [];
-  }
-
-  function earliestTimelineMinute(dates) {
-    let earliest = Infinity;
-    dates.forEach(date => {
-      scheduleForDate(date).forEach(item => {
-        const start = minutes(item.start);
-        const end = minutes(item.end);
-        if (end > DAY_START && start < DAY_END) earliest = Math.min(earliest, Math.max(DAY_START, start));
-      });
-      blocksForDate(date).forEach(block => {
-        const start = minutes(block.start);
-        const end = minutes(block.end);
-        if (end > DAY_START && start < DAY_END) earliest = Math.min(earliest, Math.max(DAY_START, start));
-      });
-    });
-    return Number.isFinite(earliest) ? earliest : null;
-  }
-
-  function scrollTimelineToEarliest() {
-    if (view !== 'day' && view !== 'week') {
-      canvas.scrollTop = 0;
-      return;
-    }
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      const head = canvas.querySelector('.lesson-planner-schedule__head');
-      if (!head) return;
-      const candidates = [...canvas.querySelectorAll('.lesson-schedule-background,.lesson-schedule-block')]
-        .filter(element => element.getClientRects().length);
-      if (!candidates.length) {
-        canvas.scrollTop = 0;
-        return;
-      }
-      const canvasRect = canvas.getBoundingClientRect();
-      const positioned = candidates.map(element => {
-        const rect = element.getBoundingClientRect();
-        return {
-          top: rect.top - canvasRect.top + canvas.scrollTop,
-          bottom: rect.bottom - canvasRect.top + canvas.scrollTop
-        };
-      }).sort((a,b) => a.top - b.top || a.bottom - b.bottom);
-      const first = positioned[0];
-      const margin = 12;
-      canvas.scrollTop = Math.max(0, first.top - head.offsetHeight - margin);
-    }));
-  }
-
-  function renderAll({ autoScrollTimeline = false } = {}) {
-    updateHeader();
-    renderAgenda();
-    renderCanvas();
-    if (autoScrollTimeline) scrollTimelineToEarliest();
-  }
-
-  function setView(next) {
-    if (!VIEWS.includes(next)) return;
-    view = next;
-    renderAll({ autoScrollTimeline: true });
-  }
-
-  function renderColors() {
-    colorsElement.replaceChildren();
-    COLORS.forEach(color => {
-      const button = make('button', 'lesson-planner-color');
-      button.type = 'button';
-      button.style.setProperty('--lesson-color', color.value);
-      button.title = color.name;
-      button.setAttribute('aria-label', `${color.name} block color`);
-      button.setAttribute('aria-pressed', String(color.id === editorColor));
-      button.classList.toggle('is-selected', color.id === editorColor);
-      button.addEventListener('click', () => { editorColor = color.id; renderColors(); });
-      colorsElement.append(button);
-    });
-  }
-
-  function openEditor(block = null, prefill = {}) {
-    editingId = block?.id || '';
-    const date = block?.date || prefill.date || dateKey(selectedDate);
-    if(!block&&!isTeachingDate(date)){bookTools.openCalendar?.();return;}
-    const start = block?.start || prefill.start || '08:00';
-    const end = block?.end || prefill.end || '09:00';
-    const section = (block?.scheduleId || prefill.scheduleId)
-      ? scheduleForDate(fromDateKey(date)).find(item => item.id === (block?.scheduleId || prefill.scheduleId)) || null
-      : scheduleSectionForRange(date, start, end);
-    editingScheduleId = section?.id || block?.scheduleId || prefill.scheduleId || '';
-    labelInput.value = block?.label || prefill.label || '';
-    dateInput.value = date;
-    dateInput.setCustomValidity('');
-    startInput.value = start;
-    endInput.value = end;
-    notesEditor.set(block?.description||'',block?.descriptionHtml||'');
-    descriptionCount.textContent = String(descriptionInput.value.length);
-    renderTemplatePicker();
-    templatePicker.value = '';
-    templatePickerWrap.hidden = Boolean(block);
-    editorColor = block?.color || prefill.color || COLORS[0].id;
-    deleteButton.hidden = !block;
-    duplicateButton.hidden = !block;
-    document.getElementById('lesson-planner-editor-title').textContent = block ? 'Edit Lesson' : 'Plan a Lesson';
-    renderEditorScheduleContext(section);
-    renderColors();
-    editor.hidden = false;
-    editor.setAttribute('aria-hidden', 'false');
-    requestAnimationFrame(() => labelInput.focus({ preventScroll: true }));
-  }
-
-  function closeEditor() {
-    editor.hidden = true;
-    editor.setAttribute('aria-hidden', 'true');
-    editingId = '';
-    editingScheduleId = '';
-  }
-
-  function openPlanner(requestedPlannerId = '') {
-    document.querySelector('[data-profile-close]')?.click();
-    panel.hidden = false;
-    panel.setAttribute('aria-hidden', 'false');
-    openButton.setAttribute('aria-expanded', 'true');
-    document.body.classList.add('lesson-planner-open');
-    void refreshPlannerCloudFromCloud({ force: true });
-    closeScheduling();
-    closeTemplates();
-    if(requestedPlannerId&&planners.some(planner=>planner.id===requestedPlannerId))openPlannerBook(requestedPlannerId);else showPlannerLibrary();
-  }
-
-  function closePlanner(reopenProfile = false) {
-    window.TeacherTilesPlannerSkins.close();
-    cancelLessonDrag?.();
-    closeEditor();
-    closeScheduling();
-    closeTemplates();
-    closeSettingsMenu();
-    library.hidden = false;
-    plannerWindow.hidden = true;
-    panel.hidden = true;
-    panel.setAttribute('aria-hidden', 'true');
-    openButton.setAttribute('aria-expanded', 'false');
-    document.body.classList.remove('lesson-planner-open');
-    if (reopenProfile) document.getElementById('profile-toggle')?.click();
-    else document.getElementById('profile-toggle')?.focus({ preventScroll: true });
-  }
-
-  function navigate(direction) {
-    if (view === 'day') currentDate = addDays(currentDate, direction);
-    else if (view === 'week') currentDate = addDays(currentDate, direction * 7);
-    else if (view === 'month') currentDate = addMonths(currentDate, direction);
-    else currentDate = atNoon(new Date(currentDate.getFullYear() + direction, currentDate.getMonth(), 1));
-    selectedDate = atNoon(currentDate);
-    renderAll({ autoScrollTimeline: true });
-  }
-
-  openButton.addEventListener('click', openPlanner);
-  createPlannerButton.addEventListener('click', createPlanner);
-  document.getElementById('lesson-planner-library-close').addEventListener('click', () => closePlanner(false));
-  document.getElementById('lesson-planner-library-back').addEventListener('click', () => closePlanner(true));
-  document.getElementById('lesson-planner-close').addEventListener('click', () => closePlanner(false));
-  document.getElementById('lesson-planner-back').addEventListener('click', () => showPlannerLibrary());
-  document.getElementById('lesson-planner-help')?.addEventListener('click', () => {
-    closePlanner(false);
-    if (document.getElementById('settings-modal')?.hidden) document.getElementById('settings-toggle')?.click();
-    const search = document.getElementById('help-search');
-    if (search) search.value = '';
-    document.querySelector('[data-settings-tab="help"]')?.click();
-    window.TeacherTilesPanelSearch?.refresh();
-    requestAnimationFrame(() => {
-      const heading = document.getElementById('help-lesson-planner-title');
-      heading?.focus({ preventScroll: true });
-      document.getElementById('help-lesson-planner')?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    });
-  });
-  schedulingButton.addEventListener('click', () => { closeSettingsMenu(); openScheduling(); });
-  templatesButton.addEventListener('click', () => { closeSettingsMenu(); openTemplates(); });
-  librarySchedulingButton?.addEventListener('click', () => openScheduling(null, { fromLibrary: true }));
-  libraryTemplatesButton?.addEventListener('click', openTemplates);
-  settingsButton?.addEventListener('click', event => { event.stopPropagation(); toggleSettingsMenu(); });
-  settingsMenu?.addEventListener('click', event => event.stopPropagation());
-  showTimeSlotLinesToggle?.addEventListener('change', () => {
-    const planner = activePlanner();
-    if (!planner) return;
-    planner.settings ||= { showWeekends: false };
-    planner.settings.showTimeSlotLines = showTimeSlotLinesToggle.checked;
-    savePlanners();
-    const scrollTop = canvas.scrollTop;
-    renderAll();
-    canvas.scrollTop = scrollTop;
-  });
-  showWeekendsToggle?.addEventListener('change', () => {
-    const planner = activePlanner();
-    if (!planner) return;
-    planner.settings ||= { showWeekends: false };
-    planner.settings.showWeekends = showWeekendsToggle.checked;
-    savePlanners();
-    if (view === 'week') renderAll({ autoScrollTimeline: true });
-  });
-  document.addEventListener('pointerdown', event => {
-    if (!settingsMenu?.hidden && !event.target.closest('.lesson-planner-settings-wrap')) closeSettingsMenu();
-  });
-  document.getElementById('lesson-planner-scheduling-close').addEventListener('click', closeScheduling);
-  document.getElementById('lesson-planner-templates-close').addEventListener('click', closeTemplates);
-  templatesPanel.querySelector('.lesson-planner-templates__backdrop').addEventListener('click', closeTemplates);
-  schedulingPanel.querySelector('.lesson-planner-scheduling__backdrop').addEventListener('click', closeScheduling);
-  scheduleLibraryNew?.addEventListener('click', createSavedSchedule);
-  scheduleLibraryRename?.addEventListener('click', renameSavedSchedule);
-  scheduleLibraryDelete?.addEventListener('click', deleteSavedSchedule);
-  scheduleLibrarySelect?.addEventListener('change', () => {
-    const nextId = planningLibrary.schedules.some(schedule => schedule.id === scheduleLibrarySelect.value) ? scheduleLibrarySelect.value : '';
-    if (schedulingLibraryMode) libraryScheduleId = nextId;
-    else {
-      const planner = activePlanner();
-      if (!planner) return;
-      planner.scheduleId = nextId;
-      savePlanners();
-    }
-    resetScheduleForm();
-    syncScheduleLibraryUi();
-    renderSchedulingList();
-    if (!schedulingLibraryMode && activePlanner()) renderAll();
-  });
-  schedulingRepeat.addEventListener('change', syncScheduleRepeatUi);
-  schedulingStart.addEventListener('change',()=>{if(minutes(schedulingEnd.value)<=minutes(schedulingStart.value))schedulingEnd.value=timeValue(minutes(schedulingStart.value)+60)});
-  schedulingCancel.addEventListener('click', resetScheduleForm);
-  schedulingForm.addEventListener('submit',event=>{
-    event.preventDefault();
-    const savedSchedule=managedSavedSchedule();if(!savedSchedule)return;
-    const item=normalizeScheduleItem({id:editingScheduleId||scheduleId(),label:schedulingLabel.value,start:schedulingStart.value,end:schedulingEnd.value,repeat:schedulingRepeat.value,weekday:Number(schedulingWeekday.value),color:scheduleEditorColor});
-    if(!item)return;
-    const existing=savedSchedule.blocks.findIndex(value=>value.id===item.id);if(existing>=0)savedSchedule.blocks[existing]=item;else savedSchedule.blocks.push(item);
-    savePlanningLibrary();publishPlannerChange();resetScheduleForm();renderSchedulingList();if(!schedulingLibraryMode&&activePlanner())renderAll();
-  });
-  templateDescription.addEventListener('input', () => templateDescriptionCount.textContent = String(templateDescription.value.length));
-  templateCancel.addEventListener('click', resetTemplateForm);
-  templateForm.addEventListener('submit', event => {
-    event.preventDefault();
-    const item = normalizeTemplate({ id: editingTemplateId || templateId(), name: templateName.value, description: templateDescription.value }, planningLibrary.templates.length);
-    if (!item) return;
-    const existing = planningLibrary.templates.findIndex(value => value.id === item.id);
-    if (existing >= 0) planningLibrary.templates[existing] = item; else planningLibrary.templates.push(item);
-    savePlanningLibrary();
-    resetTemplateForm();
-    renderTemplateList();
-    renderTemplatePicker();
-  });
-  templatePicker.addEventListener('change', () => {
-    const template = planningLibrary.templates.find(item => item.id === templatePicker.value);
-    if (!template) return;
-    notesEditor.set(template.description);
-    descriptionCount.textContent = String(descriptionInput.value.length);
-    notesEditor.focus();
-  });
-  panel.querySelector('.lesson-planner-backdrop').addEventListener('click', () => closePlanner(false));
-  panel.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && settingsMenu && !settingsMenu.hidden) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeSettingsMenu();
-      settingsButton?.focus({ preventScroll: true });
-    }
-  });
-  window.addEventListener('teachertiles:authchange', event => {
-    void syncPlannerCloudAccount(event?.detail?.userId || '');
-  });
-  window.addEventListener('teachertiles:shopownershipchange', () => {if (!panel.hidden && !library.hidden) renderLibrary();});
-  window.addEventListener('teachertiles:accountchange', event => {
-    const userId = String(event?.detail?.userId || window.TeacherTilesAuth?.user?.uid || '');
-    if (userId !== plannerCloudUserId) void syncPlannerCloudAccount(userId);
-    if (!panel.hidden && !library.hidden) renderLibrary();
-  });
-  window.addEventListener('focus', () => { void refreshPlannerCloudFromCloud(); });
-  window.addEventListener('online', () => { void refreshPlannerCloudFromCloud({ force: true }); });
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') void flushPlannerCloudSave();
-    else void refreshPlannerCloudFromCloud();
-  });
-  document.getElementById('lesson-planner-prev').addEventListener('click', () => navigate(-1));
-  document.getElementById('lesson-planner-next').addEventListener('click', () => navigate(1));
-  document.getElementById('lesson-planner-today').addEventListener('click', () => { currentDate = atNoon(new Date()); selectedDate = atNoon(new Date()); view = 'day'; renderAll({ autoScrollTimeline: true }); });
-  const addLessonButton = document.getElementById('lesson-planner-new');
-  const lessonDragSource = document.getElementById('lesson-planner-drag-source');
-  addLessonButton.addEventListener('click', () => {
-    const date = atNoon(selectedDate || currentDate || new Date());
-    const firstSection = scheduleForDate(date)[0] || null;
-    const start = firstSection ? Math.max(DAY_START, minutes(firstSection.start)) : 8 * 60;
-    const end = firstSection ? Math.max(start + 5, Math.min(DAY_END, minutes(firstSection.end), start + 60)) : 9 * 60;
-    selectedDate = date;
-    openEditor(null, {
-      date: dateKey(date),
-      start: timeValue(start),
-      end: timeValue(end),
-      scheduleId: firstSection?.id || '',
-      color: firstSection?.color || COLORS[0].id
-    });
-  });
-  lessonDragSource.addEventListener('click', event => event.preventDefault());
-  lessonDragSource.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || (view !== 'day' && view !== 'week')) return;
-    const originX = event.clientX;
-    const originY = event.clientY;
-    let x = originX;
-    let y = originY;
-    let dragging = false;
-    let ghost = null;
-    let target = null;
-    let placeholder = null;
-    let placement = null;
-    const clearDropPreview = () => {
-      target?.classList.remove('is-lesson-drop-target');
-      target = null;
-      placeholder?.remove();
-      placeholder = null;
-      placement = null;
-    };
-    const updateDropPreview = () => {
-      clearDropPreview();
-      const column = document.elementFromPoint(x, y)?.closest('.lesson-planner-day-column');
-      if (!column || !canvas.contains(column)||!isTeachingDate(column.dataset.lessonDropDate)) return;
-      const dropDate = column.dataset.lessonDropDate;
-      const date = fromDateKey(dropDate);
-      const dragLessonDuration = 10;
-      const start = Math.max(DAY_START, Math.min(DAY_END - dragLessonDuration, column._minuteFromClientY(y)));
-      const section = scheduleForDate(date)
-        .map(item => ({ item, start: minutes(item.start), end: minutes(item.end) }))
-        .find(item => start >= item.start && start < item.end) || null;
-      const end = start + dragLessonDuration;
-      target = column;
-      target.classList.add('is-lesson-drop-target');
-      placement = { column, date, dropDate, start, end, section };
-      placeholder = make('div', 'lesson-planner-drop-placeholder lesson-planner-new-drop-placeholder');
-      placeholder.setAttribute('aria-hidden', 'true');
-      placeholder.textContent = `New lesson · ${timeLabel(timeValue(start))}–${timeLabel(timeValue(end))}`;
-      const top = column._timelineYForMinute ? column._timelineYForMinute(start) : 0;
-      const bottom = column._timelineYForMinute ? column._timelineYForMinute(end) : top + 60;
-      placeholder.style.top = `${top}px`;
-      placeholder.style.height = `${Math.max(46, bottom - top)}px`;
-      column.append(placeholder);
-    };
-    const move = moveEvent => {
-      if (moveEvent.pointerId !== event.pointerId) return;
-      x = moveEvent.clientX;
-      y = moveEvent.clientY;
-      if (!dragging && Math.hypot(x - originX, y - originY) >= 5) {
-        dragging = true;
-        lessonDragSource.classList.add('is-dragging');
-        ghost = make('div', 'lesson-planner-new-drag-ghost', 'Lesson block');
-        ghost.setAttribute('aria-hidden', 'true');
-        document.body.append(ghost);
-      }
-      if (!dragging) return;
-      moveEvent.preventDefault();
-      const bounds = canvas.getBoundingClientRect();
-      if (y < bounds.top + 36 && y >= bounds.top) canvas.scrollTop -= 12;
-      else if (y > bounds.bottom - 36 && y <= bounds.bottom) canvas.scrollTop += 12;
-      ghost.style.left = `${x + 14}px`;
-      ghost.style.top = `${y + 14}px`;
-      updateDropPreview();
-    };
-    const finish = finishEvent => {
-      if (finishEvent.pointerId !== event.pointerId) return;
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', finish);
-      window.removeEventListener('pointercancel', cancel);
-      lessonDragSource.classList.remove('is-dragging');
-      ghost?.remove();
-      if (!dragging) { clearDropPreview(); return; }
-      updateDropPreview();
-      const drop = placement;
-      clearDropPreview();
-      if (!drop) return;
-      selectedDate = atNoon(drop.date);
-      openEditor(null, {
-        date: drop.dropDate,
-        start: timeValue(drop.start),
-        end: timeValue(drop.end),
-        scheduleId: drop.section?.item.id || '',
-        color: drop.section?.item.color || COLORS[0].id
-      });
-    };
-    const cancel = cancelEvent => {
-      if (cancelEvent.pointerId != null && cancelEvent.pointerId !== event.pointerId) return;
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', finish);
-      window.removeEventListener('pointercancel', cancel);
-      lessonDragSource.classList.remove('is-dragging');
-      ghost?.remove();
-      clearDropPreview();
-    };
-    window.addEventListener('pointermove', move, { passive: false });
-    window.addEventListener('pointerup', finish);
-    window.addEventListener('pointercancel', cancel);
-  });
-  viewTabs.forEach(button => button.addEventListener('click', () => setView(button.dataset.plannerView)));
-  zoomInput.addEventListener('input', () => setView(VIEWS[Number(zoomInput.value)] || 'week'));
-  document.getElementById('lesson-planner-editor-close').addEventListener('click', closeEditor);
-  editor.querySelector('.lesson-planner-editor__backdrop').addEventListener('click', closeEditor);
-  descriptionInput.addEventListener('input', () => descriptionCount.textContent = String(descriptionInput.value.length));
-  const refreshEditorScheduleContext = () => {
-    if (editor.hidden) return;
-    const section = scheduleSectionForRange(dateInput.value, startInput.value, endInput.value);
-    editingScheduleId = section?.id || '';
-    renderEditorScheduleContext(section);
+  renderBoardFrames();
+  persistBoardFrameChange('board-frame-capture');
+});
+
+boardFrameMenu?.addEventListener('pointerenter',()=>clearTimeout(boardFrameCloseTimer));
+boardFrameMenu?.addEventListener('pointerleave',()=>scheduleBoardFrameMenuClose(120));
+boardFrameMenu?.addEventListener('focusin',()=>clearTimeout(boardFrameCloseTimer));
+boardFrameMenu?.addEventListener('focusout',()=>scheduleBoardFrameMenuClose(120));
+
+
+window.addEventListener('keydown',event=>{
+  const isFrameKey=event.code==='KeyF'||String(event.key||'').toLowerCase()==='f';
+  if(!isFrameKey||event.ctrlKey||event.metaKey||event.altKey)return;
+  const boardsView=document.getElementById('boards-view');
+  if(boardsView&&!boardsView.hidden)return;
+  const target=event.target instanceof Element?event.target:null;
+  if(isVisibleTypingTarget(target)||isVisibleTypingTarget(document.activeElement))return;
+  event.preventDefault();
+  event.stopPropagation();
+  if(event.repeat)return;
+  boardFrameKeyHeld=true;
+  openBoardFrameMenu();
+},{capture:true});
+
+window.addEventListener('keyup',event=>{
+  const isFrameKey=event.code==='KeyF'||String(event.key||'').toLowerCase()==='f';
+  if(!isFrameKey)return;
+  boardFrameKeyHeld=false;
+  scheduleBoardFrameMenuClose(120);
+},{capture:true});
+
+window.addEventListener('blur',()=>resetBoardFrameHotkey());
+window.addEventListener('pageshow',()=>resetBoardFrameHotkey({blurTypingFocus:true}));
+window.addEventListener('teachertiles:boardloaded',()=>{
+  // Board setup can queue focus() calls while restoring tiles. The boardloaded
+  // event is dispatched on the next animation frame after restore, so clearing
+  // typing focus here removes restore-created focus without affecting normal use.
+  resetBoardFrameHotkey({blurTypingFocus:true});
+});
+
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!boardFrameMenu?.hidden)closeBoardFrameMenu({force:true});
+},{capture:true});
+
+renderBoardFrames();
+
+
+boardMinimapCanvas?.addEventListener('pointerdown',event=>{
+  if(event.button!==0)return;
+  event.preventDefault();
+  clearTimeout(boardMinimapHideTimer);
+  boardMinimap?.classList.add('is-dragging');
+  boardMinimapCanvas.setPointerCapture(event.pointerId);
+  centerBoardFromMinimapPointer(event);
+  const move=next=>centerBoardFromMinimapPointer(next);
+  const end=()=>{
+    boardMinimap?.classList.remove('is-dragging');
+    boardMinimapCanvas.removeEventListener('pointermove',move);
+    boardMinimapCanvas.removeEventListener('pointerup',end);
+    boardMinimapCanvas.removeEventListener('pointercancel',end);
+    scheduleBoardMinimapHide(1300);
   };
-  startInput.addEventListener('change', () => {
-    if (minutes(endInput.value) <= minutes(startInput.value)) endInput.value = timeValue(minutes(startInput.value) + 60);
-    refreshEditorScheduleContext();
-  });
-  endInput.addEventListener('change', refreshEditorScheduleContext);
-  dateInput.addEventListener('change',()=>{dateInput.setCustomValidity('');refreshEditorScheduleContext()});
-  form.addEventListener('submit', event => {
+  boardMinimapCanvas.addEventListener('pointermove',move);
+  boardMinimapCanvas.addEventListener('pointerup',end);
+  boardMinimapCanvas.addEventListener('pointercancel',end);
+});
+
+
+workspace.style.width=`${BOARD_WIDTH}px`;
+workspace.style.height=`${BOARD_HEIGHT}px`;
+workspace.style.transformOrigin='0 0';
+workspace.spellcheck=false;
+workspace.setAttribute('spellcheck','false');
+
+
+centerBoardCamera();
+
+workspace.addEventListener('wheel',e=>{
+  if(e.ctrlKey)return;
+  e.preventDefault();
+  const wheelDelta=e.deltaY||e.deltaX;
+  if(!wheelDelta)return;
+  const now=performance.now();
+  let next;
+  if(e.shiftKey){
+    boardZoomPrecision=true;
+    boardZoomIntentPercent=Math.round(boardCamera.scale*100);
+    boardZoomWheelAt=now;
+    const nextPercent=clamp(boardZoomIntentPercent+(wheelDelta<0?1:-1),BOARD_MIN_ZOOM*100,BOARD_MAX_ZOOM*100);
+    boardZoomIntentPercent=nextPercent;
+    next=nextPercent/100;
+  }else{
+    boardZoomPrecision=false;
+    if(now-boardZoomWheelAt>220)boardZoomIntentPercent=Math.round(boardCamera.scale*100);
+    boardZoomWheelAt=now;
+    const delta=e.deltaMode===1?wheelDelta*16:e.deltaMode===2?wheelDelta*innerHeight:wheelDelta;
+    boardZoomIntentPercent=clamp(boardZoomIntentPercent-delta*.12*(appPreferences.scrollSpeed/100),BOARD_MIN_ZOOM*100,BOARD_MAX_ZOOM*100);
+    next=clamp(Math.round(boardZoomIntentPercent)/100,BOARD_MIN_ZOOM,BOARD_MAX_ZOOM);
+  }
+  showZoomIndicator(next,{precise:e.shiftKey});
+  if(Math.abs(next-boardCamera.scale)<.0001)return;
+  const anchor=screenToBoard(e.clientX,e.clientY);
+  boardCamera.scale=next;
+  boardCamera.x=e.clientX-anchor.x*next;
+  boardCamera.y=e.clientY-anchor.y*next;
+  applyBoardCamera();
+},{passive:false});
+
+window.addEventListener('keydown',event=>{
+  if(event.key!=='Shift'||event.repeat)return;
+  if(document.body.classList.contains('is-module-dragging'))return;
+  boardZoomPrecision=true;
+  showZoomIndicator(boardCamera.scale,{precise:true});
+});
+window.addEventListener('keyup',event=>{
+  if(event.key!=='Shift')return;
+  boardZoomPrecision=false;
+  if(document.body.classList.contains('is-module-dragging'))return;
+  showZoomIndicator(boardCamera.scale,{precise:false});
+});
+window.addEventListener('blur',()=>{
+  boardZoomPrecision=false;
+  zoomIndicator?.classList.remove('is-precise','is-visible');
+});
+
+
+window.addEventListener('keyup',event=>{if(event.code==='Space'&&!isSpaceTypingTarget(event.target)&&!isSpaceTypingTarget(document.activeElement)&&!boardKeyboardPanBlocked(true)){event.preventDefault();event.stopImmediatePropagation()}},{capture:true});
+window.addEventListener('keydown',event=>{
+  if(event.code!=='Space'||event.ctrlKey||event.metaKey||event.altKey)return;
+  const target=event.target instanceof Element?event.target:null;
+  if(isSpaceTypingTarget(target)||isSpaceTypingTarget(document.activeElement))return;
+
+  if(boardKeyboardPanBlocked(true))return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  lastUiInteractionWasKeyboard=false;document.body.classList.remove('is-keyboard-navigation');
+  if(document.activeElement instanceof HTMLElement&&!isSpaceTypingTarget(document.activeElement))document.activeElement.blur();
+  if(event.repeat)return;
+  const defaultScale=clamp((Number(appPreferences.defaultViewSize)||100)/100,BOARD_MIN_ZOOM,BOARD_MAX_ZOOM);
+  setCurrentBoardViewSize(appPreferences.defaultViewSize);
+  boardZoomIntentPercent=Math.round(defaultScale*100);
+  showZoomIndicator(defaultScale,{precise:false});
+},{capture:true});
+
+
+const boardPanKeys=new Set();
+let boardKeyboardPanFrame=0;
+let boardKeyboardPanTime=0;
+const BOARD_KEYBOARD_PAN_SPEED=720;
+const boardPanKeyDirection={
+  arrowup:[0,1],
+  arrowdown:[0,-1],
+  arrowleft:[1,0],
+  arrowright:[-1,0]
+};
+
+
+window.addEventListener('blur',stopBoardKeyboardPan);
+document.addEventListener('keyup',e=>{
+  const key=e.key.toLowerCase();
+  if(!boardPanKeyDirection[key])return;
+  boardPanKeys.delete(key);
+  if(!boardPanKeys.size)stopBoardKeyboardPan();
+});
+
+const selectionMarquee=document.createElement('div');
+selectionMarquee.className='board-selection-marquee';
+selectionMarquee.setAttribute('aria-hidden','true');
+selectionMarquee.hidden=true;
+document.body.appendChild(selectionMarquee);
+
+
+workspace.addEventListener('pointerdown',e=>{
+  if(e.target instanceof Element&&e.target.classList.contains('board-drawing-canvas'))return;
+  if(e.button===1){beginBoardPan(e);return}
+  if(e.button===0&&e.target===workspace){
+    if(e.shiftKey)beginBoardSelection(e);
+    else beginBoardPan(e);
+  }
+},true);
+
+workspace.addEventListener('auxclick',e=>{
+  if(e.button===1)e.preventDefault();
+});
+
+let boardClipboard=null;
+let boardClipboardPasteCount=0;
+
+
+document.addEventListener('keydown',e=>{
+  if(isTypingTarget(e.target)||isTypingTarget(document.activeElement))return;
+  const command=e.ctrlKey||e.metaKey;
+  const key=e.key.toLowerCase();
+  if(command&&!e.altKey&&!e.shiftKey&&key==='c'){
+    if(selectedModules.size){
+      e.preventDefault();
+      copyBoardSelection();
+    }
+    return;
+  }
+  if(command&&!e.altKey&&!e.shiftKey&&key==='v'){
+    if(boardClipboard?.objects?.length){
+      e.preventDefault();
+      pasteBoardClipboard();
+    }
+    return;
+  }
+  if(command&&!e.altKey&&!e.shiftKey&&key==='d'){
+    e.preventDefault();
+    if(selectedModules.size)duplicateBoardSelection();
+    return;
+  }
+  if(command&&!e.altKey&&key==='a'&&!boardKeyboardPanBlocked()){
+    e.preventDefault();
+    const modules=[...workspace.querySelectorAll('.module')];
+    const allSelected=modules.length>0&&modules.every(module=>selectedModules.has(module));
+    if(allSelected){
+      clearSelection();
+    }else{
+      clearSelection();
+      for(const module of modules)selectModule(module);
+    }
+    return;
+  }
+  if(command&&!e.altKey&&(key==='z'||key==='y')){
+    e.preventDefault();
+    if(key==='y'||(key==='z'&&e.shiftKey))redoBoardAction();
+    else undoBoardAction();
+    return;
+  }
+  if((e.key==='Delete'||e.key==='Backspace')&&selectedModules.size){
+    e.preventDefault();
+    deleteModules([...selectedModules]);
+    return;
+  }
+  if(!command&&!e.altKey&&boardPanKeyDirection[key]&&!boardKeyboardPanBlocked()){
+    e.preventDefault();
+    startBoardKeyboardPan(key);
+  }
+});
+
+window.addEventListener('resize',applyBoardCamera);
+
+
+workspace.addEventListener('contextmenu',e=>{
+  if(e.target instanceof Element&&e.target.closest('.richtext-editor.module-text-edit-active'))return;
+  e.preventDefault();spawn=screenToBoard(e.clientX,e.clientY);if(menuSearch)menuSearch.value='';menuGroup=null;menuScrollPositions.clear();setMenuCategory('all');menu.classList.remove('is-open');void menu.offsetWidth;menu.style.left=`${e.clientX}px`;menu.style.top=`${e.clientY}px`;menu.classList.add('is-open');const r={width:menu.offsetWidth,height:menu.offsetHeight};menu.style.left=`${clamp(e.clientX,8,innerWidth-r.width-8)}px`;menu.style.top=`${clamp(e.clientY,8,innerHeight-r.height-8)}px`;menu.setAttribute('aria-hidden','false');keepTileMenuOnScreen();
+});
+document.addEventListener('pointerdown',e=>{
+  if(!menu.contains(e.target)&&!e.target.closest?.('.halloween-subscription-dialog[open]'))closeMenu();
+});
+
+document.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!selectedModules.size)return;
+  if(e.shiftKey&&workspace.contains(e.target))return;
+  const target=e.target instanceof Element?e.target:null;
+  const module=target?.closest('.module');
+  if(module&&selectedModules.has(module))return;
+  clearSelection();
+},true);
+
+
+new ResizeObserver(keepTileMenuOnScreen).observe(menu);
+window.addEventListener('resize',keepTileMenuOnScreen);
+window.visualViewport?.addEventListener('resize',keepTileMenuOnScreen);
+window.visualViewport?.addEventListener('scroll',keepTileMenuOnScreen);
+keepTileMenuOnScreen();
+
+const menuSearch=menu.querySelector('#context-menu-search');
+const menuSearchClear=menu.querySelector('.context-menu__search-clear');
+const menuNoResults=menu.querySelector('.context-menu__no-results');
+const menuItems=[...menu.querySelectorAll('.context-menu__item[data-category]')];
+menuItems.forEach(item=>{if(item.dataset.comingSoon==='true'||item.classList.contains('context-menu__item--coming-soon')||/coming soon/i.test(item.querySelector('small')?.textContent||'')){item.classList.add('context-menu__item--coming-soon');item.dataset.comingSoon='true';item.disabled=true;item.setAttribute('aria-disabled','true');item.setAttribute('aria-label',`${item.querySelector('strong')?.textContent}: Coming soon`)}});
+// The board and portal both read the default free lineup from the Add Tile catalog.
+const menuTilesByType=new Map(menuItems.filter(item=>item.dataset.module).map(item=>[item.dataset.module,item]));
+const subscriberCrown=menu.querySelector('.holiday-subscriber-crown').cloneNode(true);
+function applyMenuTileAccess(item,metadata){
+  // Featured access is temporary. Preserve the underlying plan and crown.
+  const featured=metadata?.featured??(item.dataset.featuredDefault==='true');
+  const premium=metadata?.premium??!item.dataset.basicOrder;
+  const locked=premium&&!featured;
+  const changed=item.dataset.premium!==String(premium)||item.dataset.subscriberOnly!==String(locked)||item.dataset.featured!==String(featured);
+  item.dataset.subscriberOnly=String(locked);
+  item.dataset.featured=String(featured);
+  item.dataset.premium=String(premium);
+  let crown=item.querySelector('.holiday-subscriber-crown');
+  if(!premium||window.ClassConnectPolicy)crown?.remove();
+  else{
+    if(!crown){
+      crown=subscriberCrown.cloneNode(true);
+      item.append(crown);
+    }
+    crown.title=featured?'Premium tile · Temporarily free while featured':subscriberCrown.title;
+    crown.setAttribute('aria-label',crown.title);
+  }
+  return changed;
+}
+menuItems.forEach(item=>applyMenuTileAccess(item));
+const menuBack=menu.querySelector('.tile-browser-back');
+const menuHomeTitle=menu.querySelector('.context-menu__title');
+const menuHeading=menu.querySelector('.tile-browser-heading');
+const menuHolidays=['Christmas','Hanukkah','Halloween','Valentine’s Day','St. Patrick’s Day','Thanksgiving'];
+const menuGroups=[
+  {id:'favorites',label:'Favorites'},
+  {id:'basic',label:'Basic',children:['basics','accessibility','audio','classconnect','media','sel','text','time','tools']},
+  {id:'plan',label:'Planning',children:['basics','planning','tools','misc']},
+  {id:'academics',label:'Academics',children:['art','classconnect','geography','language','literacy','math','music','pbis','science','sel']},
+  {id:'holidays',label:'Holidays',children:menuHolidays.map((_,i)=>'holiday:'+i)},
+  {id:'activities',label:'Misc & Activities',children:['misc','games','sel']},
+];
+const menuCategoryOrder=[...new Set(menuGroups.flatMap(group=>group.children||[]))];
+menuGroups.unshift({id:'featured',label:'Featured'},{id:'all',label:'All',children:menuCategoryOrder});
+let menuGroup=null, activeMenuCategory='all';
+const menuScrollPositions=new Map();
+const menuFavoritesStorageKey='teacherTiles.tileFavorites.v1';
+const menuFavorites=new Set();
+try{const saved=JSON.parse(localStorage.getItem(menuFavoritesStorageKey)||'[]');if(Array.isArray(saved))saved.filter(id=>typeof id==='string').forEach(id=>menuFavorites.add(id))}catch{}
+const menuItemKey=item=>item.dataset.module||`coming-soon:${item.querySelector('strong')?.textContent.trim()}`;
+menu.addEventListener('click',event=>{
+  const star=event.target.closest('[data-tile-favorite]');if(!star)return;
+  event.preventDefault();event.stopPropagation();
+  const id=star.dataset.tileFavorite;
+  if(menuFavorites.has(id))menuFavorites.delete(id);else menuFavorites.add(id);
+  try{window.TeacherTilesCollectionPreferences.write(menuFavoritesStorageKey,JSON.stringify([...menuFavorites]))}catch{}
+  const list=menu.querySelector('.context-menu__list'),scroll=list.scrollTop;
+  applyMenuView();list.scrollTop=scroll;
+  const next=[...menu.querySelectorAll('[data-tile-favorite]')].find(button=>button.dataset.tileFavorite===id);
+  (next||menuBack)?.focus({preventScroll:true});
+});
+
+// Reuse the synced category IDs so existing pins carry over as favorites.
+const menuFavoriteCategories=new Set();
+try{const saved=JSON.parse(localStorage.getItem('teacherTiles.categoryPins.v1')||'[]');if(Array.isArray(saved))saved.filter(id=>(menuCategoryOrder.includes(id)||/^holiday:[0-5]$/.test(id))&&!['all','holidays'].includes(id)).forEach(id=>menuFavoriteCategories.add(id))}catch{}
+
+menu.addEventListener('click',event=>{
+  const button=event.target.closest('[data-category-favorite]');if(!button)return;
+  event.preventDefault();event.stopPropagation();const id=button.dataset.categoryFavorite;if(['all','holidays'].includes(id))return;
+  if(menuFavoriteCategories.has(id))menuFavoriteCategories.delete(id);else menuFavoriteCategories.add(id);
+  try{window.TeacherTilesCollectionPreferences.write('teacherTiles.categoryPins.v1',JSON.stringify([...menuFavoriteCategories]))}catch{}
+  const list=menu.querySelector('.context-menu__list'),scroll=list.scrollTop;
+  applyMenuView();list.scrollTop=scroll;
+  [...menu.querySelectorAll('[data-category-favorite]')].find(button=>button.dataset.categoryFavorite===id)?.focus({preventScroll:true});
+});
+
+// A keyboard-accessible corner grip resizes the catalog without changing board zoom.
+const menuResizeGrip=document.createElement('button');menuResizeGrip.type='button';menuResizeGrip.className='context-menu__resize';menuResizeGrip.setAttribute('aria-label','Resize Add tile menu');menuResizeGrip.title='Drag to resize. Arrow keys adjust size.';menu.appendChild(menuResizeGrip);
+const menuResetSize=document.createElement('button');menuResetSize.type='button';menuResetSize.className='context-menu__reset-size';menuResetSize.setAttribute('aria-label','Reset Scale');menuResetSize.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M3 3l6 6M16 21h5v-5m0 5-6-6M21 8V3h-5m5 0-6 6M3 16v5h5m-5 0 6-6"/></svg>';menuResetSize.title='Reset Scale';menuResetSize.hidden=true;
+menu.querySelector('.context-menu__actions').insertBefore(menuResetSize,menu.querySelector('.context-menu__close'));
+
+menuResetSize.addEventListener('click',event=>{
+  event.stopPropagation();menu.style.removeProperty('--tile-menu-width');menu.style.removeProperty('--tile-menu-height');
+  try{localStorage.removeItem('teacherTiles.menuSize.v1')}catch{}
+  syncMenuResetSize();
+  const rect=menu.getBoundingClientRect();menu.style.left=`${Math.max(8,Math.min(rect.left,innerWidth-rect.width-8))}px`;menu.style.top=`${Math.max(8,Math.min(rect.top,innerHeight-rect.height-8))}px`;
+  menu.querySelector('.context-menu__close')?.focus({preventScroll:true});
+});
+
+
+try{const saved=JSON.parse(localStorage.getItem('teacherTiles.menuSize.v1')||'null');if(saved&&Number.isFinite(saved.width)&&Number.isFinite(saved.height)){menu.style.setProperty('--tile-menu-width',`${Math.max(360,saved.width)}px`);menu.style.setProperty('--tile-menu-height',`${Math.max(280,saved.height)}px`)}}catch{}
+syncMenuResetSize();
+menuResizeGrip.addEventListener('pointerdown',event=>{
+  if(event.button!==0)return;event.preventDefault();event.stopPropagation();
+  const rect=menu.getBoundingClientRect(),x=event.clientX,y=event.clientY;menuResizeGrip.setPointerCapture(event.pointerId);
+  const move=e=>sizeTileMenu(Math.max(360,rect.width+e.clientX-x),Math.max(280,rect.height+e.clientY-y));
+  const end=e=>{menuResizeGrip.removeEventListener('pointermove',move);menuResizeGrip.removeEventListener('pointerup',end);menuResizeGrip.removeEventListener('pointercancel',cancel);try{menuResizeGrip.releasePointerCapture(e.pointerId)}catch{}saveTileMenuSize()};
+  const cancel=e=>{sizeTileMenu(rect.width,rect.height);end(e)};
+  menuResizeGrip.addEventListener('pointermove',move);menuResizeGrip.addEventListener('pointerup',end);menuResizeGrip.addEventListener('pointercancel',cancel);
+});
+menuResizeGrip.addEventListener('keydown',event=>{
+  const steps={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]},step=steps[event.key];if(!step)return;
+  event.preventDefault();event.stopPropagation();const rect=menu.getBoundingClientRect();sizeTileMenu(Math.max(360,rect.width+step[0]),Math.max(280,rect.height+step[1]));saveTileMenuSize();
+});
+menu.querySelector('.context-menu__close')?.addEventListener('click',closeMenu);
+const menuDragHeader=menu.querySelector('.context-menu__title-row');
+menuDragHeader.addEventListener('pointerdown',event=>{
+  if(event.button!==0||event.target.closest('button,input'))return;
+  event.preventDefault();event.stopPropagation();
+  const rect=menu.getBoundingClientRect(),startX=event.clientX,startY=event.clientY;
+  menuDragHeader.setPointerCapture(event.pointerId);menu.classList.add('is-menu-dragging');
+  const move=e=>{
+    if(e.pointerId!==event.pointerId)return;
+    menu.style.left=`${Math.max(8,Math.min(rect.left+e.clientX-startX,innerWidth-menu.offsetWidth-8))}px`;
+    menu.style.top=`${Math.max(8,Math.min(rect.top+e.clientY-startY,innerHeight-menu.offsetHeight-8))}px`;
+  };
+  const end=e=>{
+    if(e.pointerId!==event.pointerId)return;
+    menu.classList.remove('is-menu-dragging');
+    menuDragHeader.removeEventListener('pointermove',move);
+    menuDragHeader.removeEventListener('pointerup',end);
+    menuDragHeader.removeEventListener('pointercancel',end);
+    menuDragHeader.removeEventListener('lostpointercapture',end);
+    if(menuDragHeader.hasPointerCapture(event.pointerId))menuDragHeader.releasePointerCapture(event.pointerId);
+  };
+  menuDragHeader.addEventListener('pointermove',move);
+  menuDragHeader.addEventListener('pointerup',end);
+  menuDragHeader.addEventListener('pointercancel',end);
+  menuDragHeader.addEventListener('lostpointercapture',end);
+});
+
+menu.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();closeMenu()}});
+
+
+menuBack.addEventListener('click',backInMenu);
+window.addEventListener('teachertiles:accountchange',()=>{
+  if(menu.classList.contains('is-open')&&!window.ClassConnectPolicy?.student)applyMenuView();
+});
+// Cycle only while the open picker is idle. Keep the real value and accessible name stable.
+(()=>{
+  const examples=['noise meters','PBIS','Math'];
+  let timer,index=0;
+  function hint(){
+    const language=document.documentElement.lang;
+    const base=translateAppText('context.search');
+    const prefix=language.startsWith('es')?'Prueba buscar':language.startsWith('en')?'Try searching':'';
+    menuSearch.placeholder=index&&prefix?prefix+' - "'+examples[index-1]+'"':base;
+  }
+  function sync(){
+    clearInterval(timer);
+    index=0;
+    hint();
+    if(menu.classList.contains('is-open')&&!document.hidden&&!menuSearch.value&&!menuSearch.matches(':focus')){
+      timer=setInterval(()=>{index=(index+1)%(examples.length+1);hint()},3500);
+    }
+  }
+  new MutationObserver(sync).observe(menu,{attributes:true,attributeFilter:['class']});
+  for(const event of ['focus','blur','input'])menuSearch.addEventListener(event,sync);
+  document.addEventListener('visibilitychange',sync);
+})();
+menuSearch?.addEventListener('input',applyMenuView);
+menuSearch?.addEventListener('pointerdown',e=>e.stopPropagation());
+menuSearch?.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    e.stopPropagation();
+    if(menuSearch.value){
+      clearMenuSearch();
+    }else{
+      closeMenu();
+    }
+  }
+});
+menuSearchClear?.addEventListener('click',e=>{
+  e.stopPropagation();
+  clearMenuSearch();
+  menuSearch?.focus();
+});
+
+const menuDice=menu.querySelector('.context-menu__dice');
+function menuItemAvailable(item){
+  const type=item.dataset.module;
+  return !!type&&!item.disabled&&item.dataset.comingSoon!=='true'&&item.dataset.tileDisabled!=='true'&&
+    !!document.getElementById(type+'-template')&&canPlaceBoardTile(type);
+}
+function randomTileChoices(){
+  return menuItems.filter(item=>menuItemAvailable(item)&&menuItemPassesFilters(item));
+}
+function placeMenuTile(item){
+  const type=item.dataset.module;
+  const tile=createModule(type,spawn.x,spawn.y);
+  if(!tile)return;
+  window.TeacherTilesTileFilters?.record(type);
+  if(!window.ClassConnectPolicy){
+    window.dispatchEvent(new CustomEvent('teachertiles:placed-from-menu',{detail:type}));
+  }
+  closeMenu();
+}
+menuDice.addEventListener('click',()=>{
+  const choices=randomTileChoices();
+  if(choices.length)placeMenuTile(choices[Math.floor(Math.random()*choices.length)]);
+});
+menu.addEventListener('click',event=>{
+  const item=event.target.closest('.context-menu__item[data-module]');
+  if(item&&!item.disabled&&item.dataset.comingSoon!=='true'&&item.dataset.tileDisabled!=='true')placeMenuTile(item);
+});
+
+setMenuCategory('all');
+window.addEventListener('teachertiles:languagechange',()=>requestAnimationFrame(applyMenuView));
+
+const TILE_SKIN_CATALOG=Object.freeze([
+  Object.freeze({id:'santaslist-frosted',productId:'tile-skin-santaslist-frosted',tileType:'santaslist',tileLabel:"Santa's List",name:'Frosted List',description:'An icy blue scroll with snowflakes and elegant winter lettering.',tags:'christmas holiday santa list frosted snowflakes',released:90,preview:'tiles/santas-list/assets/frosted-preview.png?v=20261127-wide-list'}),
+  Object.freeze({"id": "christmastimer-snowman", "productId": "tile-skin-christmastimer-snowman", "tileType": "christmastimer", "tileLabel": "Christmas Timer", "name": "Snowman", "description": "Six cheerful snowman faces with cozy hats and frosty details.", "tags": "christmas holiday timer snowman", "released": 88, "preview": "tiles/christmas-timer/assets/snowman-preview.svg?v=4"}),
+  Object.freeze({"id": "christmastimer-cookies", "productId": "tile-skin-christmastimer-cookies", "tileType": "christmastimer", "tileLabel": "Christmas Timer", "name": "Christmas Cookies", "description": "Six iced Christmas cookies, including a gingerbread friend.", "tags": "christmas holiday timer christmas cookies", "released": 89, "preview": "tiles/christmas-timer/assets/cookies-preview.svg?v=4"}),
+  Object.freeze({"id":"ruler-clear","productId":"tile-skin-ruler-clear","tileType":"ruler","tileLabel":"Ruler","name":"No Background","description":"The classic ruler floats directly on your board without a tile background.","tags":"ruler measurement No Background","released":85,"preview":"tiles/ruler/assets/clear-preview.svg"}),
+  Object.freeze({"id":"ruler-metal","productId":"tile-skin-ruler-metal","tileType":"ruler","tileLabel":"Ruler","name":"Brushed Metal","description":"A silver ruler with brushed metal texture and crisp dark measurement marks.","tags":"ruler measurement Brushed Metal","released":86,"preview":"tiles/ruler/assets/metal-preview.svg"}),
+  Object.freeze({"id":"ruler-rainbow","productId":"tile-skin-ruler-rainbow","tileType":"ruler","tileLabel":"Ruler","name":"Rainbow Acrylic","description":"A pastel rainbow ruler with a glossy acrylic finish and clear measurement marks.","tags":"ruler measurement Rainbow Acrylic","released":87,"preview":"tiles/ruler/assets/rainbow-preview.svg"}),
+  Object.freeze({"id":"date-desk","productId":"tile-skin-date-desk","tileType":"date","tileLabel":"Date","name":"Desk Calendar","description":"A coral desk calendar with cream pages and silver binding rings.","tags":"date calendar Desk Calendar","released":82,"preview":"tiles/date/assets/desk-preview.svg"}),
+  Object.freeze({"id":"date-botanical","productId":"tile-skin-date-botanical","tileType":"date","tileLabel":"Date","name":"Botanical Calendar","description":"A soft sage calendar framed by delicate leafy corners.","tags":"date calendar Botanical Calendar","released":83,"preview":"tiles/date/assets/botanical-preview.svg?v=3"}),
+  Object.freeze({"id":"date-midnight","productId":"tile-skin-date-midnight","tileType":"date","tileLabel":"Date","name":"Midnight Calendar","description":"A midnight-blue calendar with a golden moon and subtle star details.","tags":"date calendar Midnight Calendar","released":84,"preview":"tiles/date/assets/midnight-preview.svg"}),
+  Object.freeze({"id":"writinglines-blocks","productId":"tile-skin-writinglines-blocks","tileType":"writinglines","tileLabel":"Writing Lines","name":"Alphabet Blocks","description":"Warm wood edging with colorful block corners for your handwriting practice.","tags":"writing lines handwriting Alphabet Blocks","released":77,"preview":"tiles/writing-lines/assets/blocks-preview.svg"}),
+  Object.freeze({"id":"writinglines-storybook","productId":"tile-skin-writinglines-storybook","tileType":"writinglines","tileLabel":"Writing Lines","name":"Storybook","description":"Sage book covers and a warm illustrated page for every writing line.","tags":"writing lines handwriting Storybook","released":78,"preview":"tiles/writing-lines/assets/storybook-preview.svg"}),
+  Object.freeze({"id":"writinglines-notebook","productId":"tile-skin-writinglines-notebook","tileType":"writinglines","tileLabel":"Writing Lines","name":"Spiral Notebook","description":"Cream notebook paper with a red margin and tidy spiral binding.","tags":"writing lines handwriting Spiral Notebook","released":79,"preview":"tiles/writing-lines/assets/notebook-preview.svg"}),
+  Object.freeze({"id":"writinglines-arcade","productId":"tile-skin-writinglines-arcade","tileType":"writinglines","tileLabel":"Writing Lines","name":"Arcade","description":"A midnight writing board with cyan and violet arcade trim.","tags":"writing lines handwriting Arcade","released":80,"preview":"tiles/writing-lines/assets/arcade-preview.svg"}),
+  Object.freeze({"id":"writinglines-index","productId":"tile-skin-writinglines-index","tileType":"writinglines","tileLabel":"Writing Lines","name":"Index Cards","description":"Crisp ivory cardstock with colorful stacked edges and clear writing guides.","tags":"writing lines handwriting Index Cards","released":81,"preview":"tiles/writing-lines/assets/index-preview.svg"}),
+  Object.freeze({"id":"flashcard-blocks","productId":"tile-skin-flashcard-blocks","tileType":"flashcards","tileTypes":Object.freeze(["abc","numberflashcards","cvcword","highfrequency","customflashcards"]),"tileLabel":"Flashcard Tile","name":"Alphabet Blocks","description":"Colorful wooden edges frame a clean flashcard.","tags":"ABC Alphabet Blocks flashcards","released":67,"preview":"tiles/shared/flashcard-art/flashcard-blocks-preview.svg"}),
+  Object.freeze({"id":"flashcard-storybook","productId":"tile-skin-flashcard-storybook","tileType":"flashcards","tileTypes":Object.freeze(["abc","numberflashcards","cvcword","highfrequency","customflashcards"]),"tileLabel":"Flashcard Tile","name":"Storybook","description":"An illustrated sage book frame with warm paper pages.","tags":"ABC Storybook flashcards","released":68,"preview":"tiles/shared/flashcard-art/flashcard-storybook-preview.svg"}),
+  Object.freeze({"id":"flashcard-grid","productId":"tile-skin-flashcard-grid","tileType":"flashcards","tileTypes":Object.freeze(["abc","numberflashcards","cvcword","highfrequency","customflashcards"]),"tileLabel":"Flashcard Tile","name":"Counting Grid","description":"Blue graph paper with a counting-bead border.","tags":"Number Flashcards Counting Grid flashcards","released":69,"preview":"tiles/shared/flashcard-art/flashcard-grid-preview.svg"}),
+  Object.freeze({"id":"flashcard-arcade","productId":"tile-skin-flashcard-arcade","tileType":"flashcards","tileTypes":Object.freeze(["abc","numberflashcards","cvcword","highfrequency","customflashcards"]),"tileLabel":"Flashcard Tile","name":"Arcade","description":"A midnight arcade display with cyan and violet trim.","tags":"Number Flashcards Arcade flashcards","released":70,"preview":"tiles/shared/flashcard-art/flashcard-arcade-preview.svg"}),
+  Object.freeze({"id":"flashcard-notebook","productId":"tile-skin-flashcard-notebook","tileType":"flashcards","tileTypes":Object.freeze(["abc","numberflashcards","cvcword","highfrequency","customflashcards"]),"tileLabel":"Flashcard Tile","name":"Phonics Notebook","description":"Cream notebook paper, blue rules, and a red margin.","tags":"CVC Word Phonics Notebook flashcards","released":71,"preview":"tiles/shared/flashcard-art/flashcard-notebook-preview.svg"}),
+  Object.freeze({"id":"flashcard-letter-tiles","productId":"tile-skin-flashcard-letter-tiles","tileType":"flashcards","tileTypes":Object.freeze(["abc","numberflashcards","cvcword","highfrequency","customflashcards"]),"tileLabel":"Flashcard Tile","name":"Letter Tiles","description":"A mint learning board with a warm letter-tile frame.","tags":"CVC Word Letter Tiles flashcards","released":72,"preview":"tiles/shared/flashcard-art/flashcard-letter-tiles-preview.svg"}),
+  Object.freeze({"id":"flashcard-library","productId":"tile-skin-flashcard-library","tileType":"flashcards","tileTypes":Object.freeze(["abc","numberflashcards","cvcword","highfrequency","customflashcards"]),"tileLabel":"Flashcard Tile","name":"Library Card","description":"A classic library pocket with ruled ivory cardstock.","tags":"High Frequency Words Library Card flashcards","released":73,"preview":"tiles/shared/flashcard-art/flashcard-library-preview.svg"}),
+  Object.freeze({"id":"flashcard-spotlight","productId":"tile-skin-flashcard-spotlight","tileType":"flashcards","tileTypes":Object.freeze(["abc","numberflashcards","cvcword","highfrequency","customflashcards"]),"tileLabel":"Flashcard Tile","name":"Spotlight","description":"Deep blue stage lighting and a soft golden frame.","tags":"High Frequency Words Spotlight flashcards","released":74,"preview":"tiles/shared/flashcard-art/flashcard-spotlight-preview.svg"}),
+  Object.freeze({"id":"flashcard-photo","productId":"tile-skin-flashcard-photo","tileType":"flashcards","tileTypes":Object.freeze(["abc","numberflashcards","cvcword","highfrequency","customflashcards"]),"tileLabel":"Flashcard Tile","name":"Photo Frame","description":"A taped photo frame with a clean space for pictures and words.","tags":"Custom Flashcards Photo Frame flashcards","released":75,"preview":"tiles/shared/flashcard-art/flashcard-photo-preview.svg"}),
+  Object.freeze({"id":"flashcard-index","productId":"tile-skin-flashcard-index","tileType":"flashcards","tileTypes":Object.freeze(["abc","numberflashcards","cvcword","highfrequency","customflashcards"]),"tileLabel":"Flashcard Tile","name":"Index Cards","description":"Crisp ruled cards with colorful stacked edges.","tags":"Custom Flashcards Index Cards flashcards","released":76,"preview":"tiles/shared/flashcard-art/flashcard-index-preview.svg"}),
+  Object.freeze({"id": "sticky-taped", "productId": "tile-skin-sticky-taped", "tileType": "sticky", "tileLabel": "Sticky Note", "name": "Taped Up", "description": "A softly textured strip of tape holds your note on the board.", "tags": "Sticky Note Taped Up", "released": 21}),
+  Object.freeze({"id": "sticky-ripped", "productId": "tile-skin-sticky-ripped", "tileType": "sticky", "tileLabel": "Sticky Note", "name": "Ripped-Edge", "description": "A paper note with a naturally torn bottom edge.", "tags": "Sticky Note Ripped-Edge", "released": 22}),
+  Object.freeze({"id": "sticky-pinned", "productId": "tile-skin-sticky-pinned", "tileType": "sticky", "tileLabel": "Sticky Note", "name": "Pinned", "description": "A glossy red thumbtack pins your note in place.", "tags": "Sticky Note Pinned", "released": 23}),
+  Object.freeze({id:'textbubble-speech',productId:'tile-skin-textbubble-speech',tileType:'textbubble',tileLabel:'Text Bubble',name:'Speech Bubble',description:'A rounded speech bubble with a playful pointed tail.',tags:'text bubble speech bubble',released:47}),
+  Object.freeze({id:'textbubble-scrap',productId:'tile-skin-textbubble-scrap',tileType:'textbubble',tileLabel:'Text Bubble',name:'Scrap Paper',description:'A torn scrap of paper with soft fibers and uneven edges.',tags:'text bubble scrap paper',released:48}),
+  Object.freeze({"id": "textbubble-clear", "productId": "tile-skin-textbubble-clear", "tileType": "textbubble", "tileLabel": "Text Bubble", "name": "No Background", "description": "Your text floats directly on the board.", "tags": "Text Bubble No Background", "released": 24}),
+  Object.freeze({"id": "richtext-clear", "productId": "tile-skin-richtext-clear", "tileType": "richtext", "tileLabel": "Rich Text", "name": "No Background", "description": "Your formatted document floats directly on the board with no tile shell.", "tags": "Rich Text No Background transparent clear floating text document", "released": 27}),
+  Object.freeze({id:'spinner-carnival',productId:'tile-skin-spinner-carnival',tileType:'spinner',tileLabel:'Spinner',name:'Carnival Spinner',description:'A colorful carnival wheel with golden trim and chasing lights on every segment.',tags:'spinner carnival fairground wheel lights marquee names',released:42}),
+  Object.freeze({id:'popsicle-gumball',productId:'tile-skin-popsicle-gumball',tileType:'popsiclesticks',tileLabel:'Popsicle Sticks',name:'Gumball Machine',description:'Turn the handle and dispense a colorful gumball with a student’s name.',tags:'popsicle sticks gumball machine candy student name picker',released:44}),
+  Object.freeze({id:'halloweentimer-ghost',tileType:'halloweentimer',tileLabel:'Halloween Timer',name:'Ghost',description:'A round little ghost with six expressive faces and a soft radial countdown.',productId:'tile-skin-halloweentimer-ghost',tags:'halloween ghost timer faces',released:66,preview:'tiles/halloween/assets/ghost-timer.svg?v=4'}),
+  Object.freeze({id:'pumpkinpatch-graveyard',tileType:'pumpkinpatch',tileLabel:'Pumpkin Patch',name:'Graveyard',description:'A moonlit pumpkin garden with an old manor, weathered graves, and drifting fog.',productId:'tile-skin-pumpkinpatch-graveyard',tags:'halloween pumpkin patch graveyard haunted manor fog',released:65,preview:'tiles/halloween/assets/graveyard-scene.png'}),
+  Object.freeze({id:'lavalamp-neon',productId:'tile-skin-lavalamp-neon',tileType:'lavalamp',tileLabel:'Lava Lamp',name:'Neon',description:'Electric colors and a soft neon glow.',tags:'lava lamp neon electric bright glowing',released:45}),
+  Object.freeze({id:'lavalamp-clear',productId:'tile-skin-lavalamp-clear',tileType:'lavalamp',tileLabel:'Lava Lamp',name:'No Background',description:'A glowing lava lamp floating directly on your board.',tags:'lava lamp clear transparent no background',released:43}),
+  Object.freeze({id:'spinner-clear',productId:'tile-skin-spinner-clear',tileType:'spinner',tileLabel:'Spinner',name:'No Background',description:'A colorful spinning wheel floating directly on your board.',tags:'spinner wheel clear transparent no background names',released:41}),
+  Object.freeze({"id": "chime-clear", "productId": "tile-skin-chime-clear", "tileType": "chime", "tileLabel": "Chime", "name": "No Background", "description": "Let the classroom chime float directly on the board with no tile shell.", "tags": "Chime No Background clear transparent sel calm mindfulness mallet", "released": 28}),
+  Object.freeze({"id": "clock-digital", "productId": "tile-skin-clock-digital", "tileType": "clock", "tileLabel": "Clock", "name": "Digital Clock", "description": "A bedside clock with a dark casing and glowing digital display.", "tags": "Clock Digital Clock", "released": 25}),
+  Object.freeze({"id": "clock-analog-clear", "productId": "tile-skin-clock-analog-clear", "tileType": "clock", "tileLabel": "Clock", "name": "No Background Analog", "description": "A classic round analog clock floating directly on the board.", "tags": "Clock No Background Analog", "released": 26}),
+  Object.freeze({id:'dice-clear',productId:'tile-skin-dice-clear',tileType:'dice',tileLabel:'Dice',name:'No Background',description:'Loose dice on the board, with no tile background.',tags:'dice clear transparent floating math tools',released:20}),
+  Object.freeze({
+    id:'magnifier-classic',
+    productId:'tile-skin-magnifier-classic',
+    tileType:'magnifier',
+    tileLabel:'Magnifier',
+    name:'Classic Magnifying Glass',
+    description:'The original round lens with a steel rim and angled handle.',
+    tags:'accessibility lens glass round classic original',
+    released:1
+  }),
+  Object.freeze({
+    id:'youtube-retro-tv',productId:'tile-skin-youtube-retro-tv',tileType:'youtube',tileLabel:'YouTube',
+    name:'Vintage Television',description:'A woodgrain television with rounded glass, speaker vents, and tuning knobs.',
+    tags:'youtube video tv television retro vintage old fashioned wood',released:2
+  }),
+  Object.freeze({
+    id:'todo-clipboard',productId:'tile-skin-todo-clipboard',tileType:'todo',tileLabel:'To-Do',
+    name:'Classroom Clipboard',description:'A paper checklist clipped onto a warm wooden board.',
+    tags:'todo to-do checklist clipboard paper classroom office',released:3
+  }),
+  Object.freeze({
+    id:'calendar-paper-stack',productId:'tile-skin-calendar-paper-stack',tileType:'calendar',tileLabel:'Calendar',
+    name:'Page-Stack Calendar',description:'A bound paper calendar with dimensional pages layered underneath.',
+    tags:'calendar paper pages stack realistic bound depth',released:4
+  }),
+  Object.freeze({
+    id:'attendance-beehive',productId:'tile-skin-attendance-beehive',tileType:'attendance',tileLabel:'Attendance',
+    name:'Beehive',description:'Students become busy bees that check in by flying into a warm classroom hive.',
+    tags:'attendance bee bees beehive hive honey garden yellow classroom',magnetSrc:'assets/attendance/bee.png',released:5
+  }),
+  Object.freeze({
+    id:'attendance-monkeys',productId:'tile-skin-attendance-monkeys',tileType:'attendance',tileLabel:'Attendance',
+    name:'Monkeys',description:'Students become playful monkeys that check in on a leafy jungle tree.',
+    tags:'attendance monkey monkeys jungle tree forest animal green',magnetSrc:'assets/attendance/monkey.png',released:6
+  }),
+  Object.freeze({
+    id:'attendance-froggies',productId:'tile-skin-attendance-froggies',tileType:'attendance',tileLabel:'Attendance',
+    name:'Froggies',description:'Students become little frogs that hop onto a giant lily pad in the pond.',
+    tags:'attendance frog frogs froggies pond lily pad lilypad water animal',magnetSrc:'assets/attendance/froggie.png',released:7
+  }),
+  Object.freeze({
+    id:'attendance-bubble-tea',productId:'tile-skin-attendance-bubble-tea',tileType:'attendance',tileLabel:'Attendance',
+    name:'Bubble Tea',description:'Students become boba pearls that drop into a colorful bubble tea cup.',
+    tags:'attendance bubble tea boba pearls drink cup cafe',magnetSrc:'assets/attendance/boba.png',released:8
+  }),
+  Object.freeze({
+    id:'stoplight-freestanding',productId:'tile-skin-stoplight-freestanding',tileType:'stoplight',tileLabel:'Stoplight',
+    name:'No Background',description:'The stoplight itself becomes the tile, floating cleanly on the board.',
+    tags:'stoplight traffic light freestanding floating object sel',released:9
+  }),
+  Object.freeze({
+    id:'stoplight-simplistic',productId:'tile-skin-stoplight-simplistic',tileType:'stoplight',tileLabel:'Stoplight',
+    name:'Simplistic Stoplight',description:'A simplified version of the stoplight with minimalistic design.',
+    tags:'stoplight traffic light simple simplistic classroom gray',released:10
+  }),
+  Object.freeze({
+    id:'progressbar-capsule',productId:'tile-skin-progressbar-capsule',tileType:'progressbar',tileLabel:'Progress Bar',
+    name:'No Background',description:'A large pill-shaped progress bar without a rectangular tile shell.',
+    tags:'progress bar capsule pill floating freestanding timer',released:11
+  }),
+  Object.freeze({
+    id:'timer-freestanding',productId:'tile-skin-timer-freestanding',tileType:'timer',tileLabel:'Visual Timer',
+    name:'No Background',description:'The animated timer shape becomes the tile and floats directly on the board.',
+    tags:'visual timer floating freestanding object clock countdown',released:12
+  }),
+  Object.freeze({id:'calculator-retro',productId:'tile-skin-calculator-retro',tileType:'calculator',tileLabel:'Calculator',name:'Retro Desk',description:'Cream keys, a sage display, and vintage desktop details.',tags:'calculator retro desk',released:49}),
+  Object.freeze({id:'calculator-glass',productId:'tile-skin-calculator-glass',tileType:'calculator',tileLabel:'Calculator',name:'Midnight Glass',description:'Smoky glass keys with cool blue and violet accents.',tags:'calculator midnight glass',released:50}),
+  Object.freeze({id:'timer-neon',productId:'tile-skin-timer-neon',tileType:'timer',tileLabel:'Visual Timer',name:'Neon',description:'Eight electric colors with luminous edges and a soft neon glow.',tags:'visual timer neon',released:46}),
+  Object.freeze({id:'timer-solid',productId:'tile-skin-timer-solid',tileType:'timer',tileLabel:'Visual Timer',name:'Solid',description:'A bold timer that starts empty and fills with solid color as time passes.',tags:'visual timer solid vivid bold',released:13}),
+  Object.freeze({id:'timer-liquid',productId:'tile-skin-timer-liquid',tileType:'timer',tileLabel:'Visual Timer',name:'Liquid Fill',description:'Your timer shape fills with gently moving liquid as time passes.',tags:'visual timer liquid fill water wave',released:14}),
+  Object.freeze({id:'visualschedule-planner',productId:'tile-skin-visualschedule-planner',tileType:'visualschedule',tileLabel:'Visual Schedule',name:'Planner Book',description:'A spiral-bound blue planner with paper pages for your daily schedule.',tags:'visual schedule planner book spiral notebook',released:34}),
+  Object.freeze({id:'interactive-wonders',productId:'tile-skin-interactive-wonders',tileType:'interactive',tileLabel:'Interactive Timers',name:'Interactive Pack I',description:'Four playful timers: Firework, Ice, Ice Cream, and Ants.',tags:'interactive timer firework ice cream ants pizza',released:40}),
+  Object.freeze({id:'meditation-rainbow',productId:'tile-skin-meditation-rainbow',tileType:'meditation',tileLabel:'Meditation',name:'Rainbow Breath',description:'Translucent rainbow bands rise together on the inhale and recede on the exhale.',tags:'meditation rainbow breath breathing sel',released:33,preferredSize:Object.freeze({width:640,height:440})}),
+  Object.freeze({id:'squishy-gel-cube',productId:'tile-skin-squishy-gel-cube',tileType:'squishy',tileLabel:'Squishy',name:'3D Squishy',description:'Grab, stretch, rotate, and toss a soft 3D gel cube with spring physics.',tags:'squishy gel cube 3d sensory',released:32}),
+  Object.freeze({id:'soundscapes-vinyl',productId:'tile-skin-soundscapes-vinyl',tileType:'boombox',tileLabel:'Soundscapes',name:'Vinyl',description:'Turn Soundscapes into a spinning record player.',tags:'soundscapes audio vinyl record music ambient sound',released:29}),
+  Object.freeze({id:'soundscapes-music-player',productId:'tile-skin-soundscapes-music-player',tileType:'boombox',tileLabel:'Soundscapes',name:'Music Player',description:'A polished modern music-player layout for classroom soundscapes.',tags:'soundscapes audio music player modern ambient sound',released:30}),
+  Object.freeze({id:'soundscapes-ipod',productId:'tile-skin-soundscapes-ipod',tileType:'boombox',tileLabel:'Soundscapes',name:'iPod',description:'A classic click-wheel player look for your classroom soundscapes.',tags:'soundscapes audio ipod click wheel retro music ambient sound',released:31,preferredSize:Object.freeze({width:270,height:430})})
+]);
+const CURSOR_COLOR_PACK_PRODUCT_ID='cursor-color-pack';
+const CURSOR_CATALOG=Object.freeze([
+  Object.freeze({id:'default',productId:'',name:'Default',description:'Use your normal device cursor.',color:'#252a31'}),
+  Object.freeze({id:'blue',productId:CURSOR_COLOR_PACK_PRODUCT_ID,name:'Electric Blue',description:'Bright and crisp.',color:'#3182f6'}),
+  Object.freeze({id:'red',productId:CURSOR_COLOR_PACK_PRODUCT_ID,name:'Cherry Red',description:'Bold classroom red.',color:'#ef4444'}),
+  Object.freeze({id:'green',productId:CURSOR_COLOR_PACK_PRODUCT_ID,name:'Marker Green',description:'Lively marker green.',color:'#22a860'}),
+  Object.freeze({id:'purple',productId:CURSOR_COLOR_PACK_PRODUCT_ID,name:'Violet',description:'Rich violet purple.',color:'#8b5cf6'}),
+  Object.freeze({id:'gold',productId:CURSOR_COLOR_PACK_PRODUCT_ID,name:'Golden Chalk',description:'Warm golden yellow.',color:'#e2a51f'}),
+  ...window.TeacherTilesCursorPacks.flatMap(pack=>pack.cursors)
+]);
+const ACTIVE_CURSOR_KEY='teacherTilesActiveCursor';
+const SHOP_OWNED_PRODUCTS_KEY='teacherTilesOwnedShopPacks';
+const ADDITIONAL_STICKER_PACKS=window.TeacherTilesStickerPacks;
+const COLLECTION_PACK_PRODUCTS=Object.freeze({
+  ...Object.fromEntries(window.TeacherTilesMotionScenes.packs.flatMap(p=>[[p.id+'-theme-pack',p.productId],[p.id+'-theme-fan',p.productId]])),
+'autumn-forest-theme-pack':'theme-autumn-forest','autumn-forest-theme-fan':'theme-autumn-forest','feast-theme-pack':'theme-feast','feast-theme-fan':'theme-feast','leaves-theme-pack':'theme-leaves','leaves-theme-fan':'theme-leaves',
+
+'deep-theme-pack':'theme-deep','deep-theme-fan':'theme-deep','pastels2-theme-pack':'theme-pastels2','pastels2-theme-fan':'theme-pastels2','flowers-theme-pack':'theme-flowers','flowers-theme-fan':'theme-flowers',
+  'webbed-theme-pack':'theme-webbed','webbed-theme-fan':'theme-webbed','haunted-house-theme-pack':'theme-haunted-house','haunted-house-theme-fan':'theme-haunted-house','pumpkin-theme-pack':'theme-pumpkin','pumpkin-theme-fan':'theme-pumpkin',
+  'fireplace-theme-pack':'theme-fireplace','campfire-theme-pack':'theme-campfire','fireflies-theme-pack':'theme-fireflies','beach-theme-pack':'theme-beach','christmas-tree-theme-pack':'theme-christmas-tree',
+  'outer-space-theme-pack':'theme-outer-space','frosted-window-theme-pack':'theme-frosted-window',
+  'basic-theme-pack':'theme-basic',
+  'bamboo-theme-pack':'theme-bamboo',
+  'underwater-theme-pack':'theme-underwater','rainy-window-theme-pack':'theme-rainy-window',
+  'pastel-theme-pack':'theme-pastel',
+  'polka-dot-theme-pack':'theme-polka-dot',
+  'programmer-theme-pack':'theme-programmer',
+  'wood-theme-pack':'theme-wood',
+  'notebook-theme-pack':'theme-notebook',
+  'cardboard-theme-pack':'theme-cardboard',
+  'metal-theme-pack':'theme-metal',
+  'cosmos-theme-pack':'theme-cosmos',
+  'corkboard-theme-pack':'theme-corkboard',
+  'emoji-sticker-pack':'sticker-emoji',
+  'nature-emojis-sticker-pack':'sticker-nature-emojis',
+  'weather-emojis-sticker-pack':'sticker-weather-emojis',
+  'animal-emojis-sticker-pack':'sticker-animal-emojis',
+  'more-faces-sticker-pack':'sticker-more-faces',
+  'symbols-sticker-pack':'sticker-symbols',
+  'food-sticker-pack':'sticker-food',
+  'colored-hearts-sticker-pack':'sticker-colored-hearts',
+  'decorative-hearts-sticker-pack':'sticker-decorative-hearts',
+  'country-flags-sticker-pack':'sticker-country-flags',
+  ...Object.fromEntries(ADDITIONAL_STICKER_PACKS.map(pack=>[`${pack.id}-sticker-pack`,pack.productId]))
+});
+const THEME_CHOICE_PRODUCTS=Object.freeze({
+  ...Object.fromEntries(window.TeacherTilesMotionScenes.packs.map(p=>[p.id,p.productId])),
+'autumn-forest':'theme-autumn-forest','feast':'theme-feast','leaves':'theme-leaves',
+'deep':'theme-deep','pastels2':'theme-pastels2','flowers':'theme-flowers',
+  'webbed':'theme-webbed','haunted-house':'theme-haunted-house','pumpkin':'theme-pumpkin',
+  'fireplace':'theme-fireplace','campfire':'theme-campfire','fireflies':'theme-fireflies','beach':'theme-beach','christmas':'theme-christmas-tree',
+  outer:'theme-outer-space',frosted:'theme-frosted-window',
+  basic:'theme-basic',
+  bamboo:'theme-bamboo',
+  underwater:'theme-underwater',rainy:'theme-rainy-window',
+  pastel:'theme-pastel',polka:'theme-polka-dot',programmer:'theme-programmer',wood:'theme-wood',notebook:'theme-notebook',cardboard:'theme-cardboard',metal:'theme-metal',cosmos:'theme-cosmos',corkboard:'theme-corkboard'
+});
+
+
+// Render crown hints outside cards and drawers so overflow cannot clip them.
+(()=>{
+  let hint=null,anchor=null;
+  function hide(){hint?.remove();hint=null;anchor=null}
+  function show(target){
+    if(anchor===target)return;
+    hide();anchor=target;
+    hint=document.createElement('div');hint.className='subscription-access-tooltip';
+    hint.setAttribute('role','tooltip');hint.textContent=target.getAttribute('aria-label');
+    (document.fullscreenElement||document.body).append(hint);
+    const rect=target.getBoundingClientRect(),box=hint.getBoundingClientRect();
+    hint.style.left=Math.max(8,Math.min(rect.left,innerWidth-box.width-8))+'px';
+    hint.style.top=Math.max(8,rect.bottom+8+box.height<=innerHeight-8?rect.bottom+8:rect.top-box.height-8)+'px';
+  }
+  document.addEventListener('pointerover',event=>{const target=event.target.closest?.('.subscription-access-crown');if(target)show(target)});
+  document.addEventListener('pointerout',event=>{if(anchor?.contains(event.target)&&!anchor.contains(event.relatedTarget))hide()});
+  document.addEventListener('focusin',event=>{if(event.target.matches('.subscription-access-crown'))show(event.target)});
+  document.addEventListener('focusout',event=>{if(event.target===anchor)hide()});
+  document.addEventListener('scroll',hide,true);window.addEventListener('resize',hide);
+  document.addEventListener('pointerdown',hide,true);
+  document.addEventListener('keydown',event=>{if(event.key==='Escape')hide()});
+  new MutationObserver(()=>{if(anchor&&!anchor.isConnected)hide()}).observe(document.documentElement,{childList:true,subtree:true});
+})();
+
+
+const cursorSpriteLoads=new Map();
+let cursorEquipGeneration=0;
+
+
+migrateLegacyCursorOwnership();
+applyAppCursor(localStorage.getItem(ACTIVE_CURSOR_KEY)||'default',{persist:false});
+
+
+// Optional controls for standalone tile files use the board's existing
+// palette, typography, state notification and keyboard interaction helpers.
+
+
+const TILE_AUDIO_SETTING_TYPES=new Set([
+  'hangman','wordypuzzle','minesweeper',
+  'christmastimer','thanksgivingtimer','cookafeast','timer','halloweentimer','interactive','classmeter','racer','punchcards','collections','money','shapemanipulatives','spinner',
+  'flyswat','quietcritters','trickortreat','pumpkinpatch','robothfw','chime','transitionbell','meditation','rainbowbreath','squishy'
+]);
+const TILE_AUDIO_TITLES=Object.freeze({
+  hangman:'Hangman',wordypuzzle:'Wordy Puzzle',minesweeper:'Minesweeper',
+  pumpkinpatch:'Pumpkin Patch',trickortreat:'Trick or Treat',
+  christmastimer:'Christmas Timers',thanksgivingtimer:'Thanksgiving Timers',cookafeast:'Cook-A-Feast',halloweentimer:'Halloween Timer',squishy:'Squishy',timer:'Visual Timer',interactive:'Interactive Timers',classmeter:'Class Meter',meter:'Meter',racer:'Racer',punchcards:'Punchcards',
+  collections:'Collections',money:'Money',shapemanipulatives:'Shape Manipulatives',spinner:'Spinner',flyswat:'Fly Swat',
+  rainbowbreath:'Rainbow Breath',meditation:'Meditation',quietcritters:'Quiet Critters',robothfw:'Robot HFW',chime:'Chime',transitionbell:'Transition Bell'
+});
+const TILE_AUDIO_HOSTS=Object.freeze({
+  pumpkinpatch:'.halloween-toolbar',trickortreat:'.trick-controls',
+  christmastimer:'.timer-customization',thanksgivingtimer:'.timer-customization',cookafeast:'.progress-bar-customization',halloweentimer:'.timer-customization',timer:'.timer-customization',interactive:'.interactive-customization',racer:'.racer-customization',punchcards:'.punchcard-customization',
+  money:'.money-customization',shapemanipulatives:'.shape-manipulatives-customization',spinner:'.spinner-customization',
+  rainbowbreath:'.meditation-controls',meditation:'.meditation-controls',robothfw:'.robothfw-customization',chime:'.chime-controls',transitionbell:'.transition-bell-controls'
+});
+
+
+function setupModuleByType(m,type){
+  setupCommon(m);
+  if(type==='presentation')window.TeacherTilesPresentationTile.setup(m);
+  if(window.TeacherTilesChoice.isChoice(type))TeacherTilesChoice.setup(m);
+  if(type==='wordcloud'||type==='respond')window.TeacherTilesWordCloud.setup(m);
+  if(type==='dice')window.TeacherTilesDice.setup(m);
+  if(type==='flyswat')window.TeacherTilesFlySwat.setup(m);
+  if(type==='seatingchart')window.TeacherTilesSeating.setup(m);
+  if(type==='fishtank')window.TeacherTilesFishTank.setup(m);
+  if(type==='sleepymonster')window.TeacherTilesSleepyMonster.setup(m);
+  if(type==='quietcritters')window.TeacherTilesQuietCritters.setup(m);
+  if(type==='chime')window.TeacherTilesChime.setup(m);
+  if(type==='meditation'||type==='rainbowbreath')window.TeacherTilesMeditation.setup(m);
+  if(type==='sentenceexpansion')window.TeacherTilesSentenceExpansion.setup(m);
+  if(type==='spreadsheet')window.TeacherTilesSpreadsheet.setup(m);
+  if(type==='reminders')window.TeacherTilesReminders.setup(m);
+  if(type==='glitterjar')window.TeacherTilesGlitterJar.setup(m);
+  if(type==='transitionbell')window.TeacherTilesTransitionBell.setup(m);
+  if(type==='popsiclesticks')window.TeacherTilesPopsicleSticks.setup(m);
+  if(type==='butterflygarden')window.TeacherTilesButterflyGarden.setup(m);
+  if(type==='backgroundremover'){setupBoardPhotoDrop();window.TeacherTilesBackgroundRemover.setup(m);}
+  if(type==='wordoftheday')window.TeacherTilesWordOfTheDay.setup(m);
+  if(type==='quoteoftheday')window.TeacherTilesQuoteOfTheDay.setup(m);
+  if(type==='visualdirections')window.TeacherTilesVisualDirections.setup(m);
+  if(type==='colorpicker')window.TeacherTilesColorpicker.setup(m);
+  if(type==='rainbow')window.TeacherTilesRainbow.setup(m);
+  if(type==='piano')window.TeacherTilesPiano.setup(m);
+  if(type==='musicscore')window.TeacherTilesMusicscore.setup(m);
+  if(type==='richtext')window.TeacherTilesRichText.setup(m);
+  if(type==='vocabulary')window.TeacherTilesVocabulary.setup(m);
+  if(type==='essentialquestion')window.TeacherTilesEssentialQuestion.setup(m);
+  if(type==='wordweb')window.TeacherTilesWordWeb.setup(m);
+  if(type==='venndiagram')window.TeacherTilesVennDiagrams.setup(m);
+  if(type==='timestables')window.TeacherTilesTimesTables.setup(m);
+  if(type==='google')window.TeacherTilesGoogle.setup(m);
+  if(type==='link')window.TeacherTilesLink.setup(m);
+  if(m.classList.contains('classroom-widget')||['dice','seatingchart','fishtank','sleepymonster','quietcritters','butterflygarden','backgroundremover','boombox'].includes(type))setupClassroomTileControls(m);
+  if(type==='sticky')setupSticky(m);
+  if(type==='timer'||type==='halloweentimer'||type==='thanksgivingtimer'||type==='christmastimer')setupTimer(m);
+  if(type==='pumpkincarving')window.TeacherTilesPumpkinCarving.setup(m);
+  if(type==='pumpkinpatch')window.TeacherTilesPumpkinPatch.setup(m);
+  if(type==='adventcalendar')window.TeacherTilesAdvent.setup(m);
+  if(type==='trickortreat')window.TeacherTilesTrickOrTreat.setup(m);
+  if(type==='interactive')setupHourglass(m);
+  if(type==='clock')setupClock(m);
+  if(type==='stopwatch')setupStopwatch(m);
+  if(type==='draw')setupDraw(m);
+  if(type==='magnifier')setupMagnifier(m);
+  if(type==='dictionary')setupDictionary(m);
+  if(type==='translation')setupTranslation(m);
+  if(type==='attendance')setupAttendance(m);
+  if(type==='livecaption')setupLiveCaption(m);
+  if(type==='voicememo')setupVoiceMemo(m);
+  if(type==='photobooth')setupPhotobooth(m);
+  if(type==='mirror')setupMirror(m);
+  if(type==='weather')setupWeather(m);
+  if(type==='weatherwheel')setupWeatherWheel(m);
+  if(type==='seasonwheel')setupSeasonWheel(m);
+  if(type==='temperature')setupTemperature(m);
+  if(type==='worldmap'||type==='usstates')setupWorldMap(m);
+  if(type==='compass')setupCompass(m);
+  if(type==='writinglines')setupWritingLines(m);
+  if(type==='noise')window.TeacherTilesNoiseMeter.setup(m);
+  if(type==='classroomjobs')window.TeacherTilesClassroomJobs.setup(m);
+  if(type==='countdown')window.TeacherTilesCountdown.setup(m);
+  if(type==='scoreboard')window.TeacherTilesScoreboard.setup(m);
+  if(type==='qrcode'||type==='embed')window.TeacherTilesUrlTile.setup(m);
+  if(type==='pdf')window.TeacherTilesPdf.setup(m);
+  if(type==='soundboxes')window.TeacherTilesSoundBoxes.setup(m);
+  if(type==='counters')setupCounters(m);
+  if(type==='tenssticks')window.TeacherTilesTensSticks.setup(m);
+  if(type==='tensblock')window.TeacherTilesTensSticks.setupBlock(m);
+  if(type==='lavalamp')window.TeacherTilesLavaLamp.setup(m);
+  if(window.TeacherTilesHanukkah.types.has(type))TeacherTilesHanukkah.setup(m);
+  if(type==='coinflip')window.TeacherTilesCoinFlip.setup(m);
+  if(type==='squishy')window.TeacherTilesSquishy.setup(m);
+  if(type==='starchart')setupStarChart(m);
+  if(type==='classmeter')setupClassMeter(m);
+  if(type==='meter')TeacherTilesMeter.setup(m);
+  if(type==='collections')setupCollections(m);
+  if(type==='prizeboard')setupPrizeBoard(m);
+  if(type==='pbisconsole')setupPbisConsole(m);
+  if(type==='punchcards')setupPunchcards(m);
+  if(type==='egghatching'||type==='flowerpots')window.TeacherTilesGrowthRewards.setup(m);
+  if(type==='racer')setupRacer(m);
+  if(type==='stoplight')setupStoplight(m);
+  if(type==='groupmaker')setupGroupMaker(m);
+  if(type==='lunchcount')setupLunchCount(m);
+  if(type==='voting')setupVoting(m);
+  if(type==='image')setupImage(m);
+  if(type==='imagesearch')window.TeacherTilesImageSearch.setup(m);
+  if(type==='youtube')setupYoutube(m);
+  if(type==='ambiencevideo')setupAmbienceVideo(m);
+  if(type==='windowshare')setupWindowShare(m);
+  if(type==='boombox')window.TeacherTilesSoundscapes.setup(m);
+  if(type==='christmastree')window.TeacherTilesChristmasTree.setup(m);
+  if(type==='santaslist')window.TeacherTilesSantasList.setup(m);
+  if(type==='christmascarols')window.TeacherTilesChristmasCarols.setup(m);
+  if(type==='spinner')setupSpinner(m);
+  if(type==='hangman')setupHangman(m);
+  if(type==='wordypuzzle')setupWordyPuzzle(m);
+  if(type==='minesweeper')setupMinesweeper(m);
+  if(type==='cvcword')setupCVCWord(m);
+  if(type==='highfrequency')setupHighFrequencyWords(m);
+  if(type==='robothfw')setupRobotHfw(m);
+  if(type==='customflashcards')setupCustomFlashcards(m);
+  if(type==='abc')setupABC(m);
+  if(type==='numberflashcards')setupNumberFlashcards(m);
+  if(type==='ruler')setupRuler(m);
+  if(type==='calculator')setupCalculator(m);
+  if(type==='grapher')setupGrapher(m);
+  if(type==='tablemaker')setupTableMaker(m);
+  if(type==='tallychart')setupTallyChart(m);
+  if(type==='periodictable')setupPeriodicTable(m);
+  if(type==='money')setupMoney(m);
+  if(type==='patternmaker')setupPatternMaker(m);
+  if(type==='shapemanipulatives')setupShapeManipulatives(m);
+  if(type==='shapes')setupShapes(m);
+  if(type==='numberline')setupNumberLine(m);
+  if(type==='hundredschart')setupHundredsChart(m);
+  if(type==='tenframes')setupTenFrames(m);
+  if(type==='textbubble')setupTextBubble(m);
+  if(type==='todo')setupTodo(m);
+  if(type==='visualschedule')setupVisualSchedule(m);
+  if(type==='lessonplannertile')setupLessonPlannerTile(m);
+  if(type==='progressbar')setupProgressBar(m);
+  if(type==='thankfulturkey')TeacherTilesThanksgiving.setupTurkey(m);
+  if(type==='cookafeast')TeacherTilesThanksgiving.setupFeast(m);
+  if(type==='date')setupDate(m);
+  if(type==='calendar')setupCalendar(m);
+  setupTilePresentationControls(m,type);
+  window.TeacherTilesMathControls.setup(m);
+}
+
+
+window.TeacherTilesPdf.enableBoardDrop(workspace);
+const workspaceEmptyHint=document.getElementById('workspace-empty-hint');
+
+
+const workspaceModuleObserver=new MutationObserver(updateWorkspaceEmptyState);
+workspaceModuleObserver.observe(workspace,{childList:true,subtree:false});
+updateWorkspaceEmptyState();
+
+const workspaceSpellcheckObserver=new MutationObserver(records=>{
+  for(const record of records){
+    for(const node of record.addedNodes){
+      if(node instanceof Element&&(node.classList.contains('module')||node.closest('.module')))disableModuleSpellcheck(node);
+    }
+  }
+});
+workspaceSpellcheckObserver.observe(workspace,{childList:true,subtree:true});
+
+let snapGroupSequence=0;
+
+
+const TEXT_ENTRY_SELECTOR='textarea,[contenteditable]:not([contenteditable="false"]),[role="textbox"],input:not([type]),input[type="text"],input[type="search"],input[type="email"],input[type="url"],input[type="tel"],input[type="password"]';
+let activeModuleTextEditor=null;
+const moduleTextClickState=new WeakMap();
+
+
+const FLOATING_TILE_SKIN_IDS=new Set(['stoplight-freestanding','progressbar-capsule','timer-freestanding','magnifier-classic']);
+
+const TILE_FULLSCREEN_ENTER_ICON='<svg class="module-fullscreen-icon module-fullscreen-icon--enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5"/></svg>';
+const TILE_FULLSCREEN_EXIT_ICON='<svg class="module-fullscreen-icon module-fullscreen-icon--exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M15 20v-5h5M9 20v-5H4"/></svg>';
+const TILE_PIN_OFF_ICON='<svg class="module-pin-icon module-pin-icon--off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l-1 5 3 3v2H6v-2l3-3-1-5Z"/><path d="M12 14v6"/></svg>';
+const TILE_PIN_ON_ICON='<svg class="module-pin-icon module-pin-icon--on" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l-1 5 3 3v2H6v-2l3-3-1-5Z" fill="currentColor"/><path d="M12 14v6"/></svg>';
+
+
+document.addEventListener('pointerdown',event=>{
+  if(!activeModuleTextEditor||!(event.target instanceof Node))return;
+  if(event.target instanceof Element&&event.target.closest('[data-preserve-text-edit="true"]'))return;
+  if(event.target===activeModuleTextEditor||activeModuleTextEditor.contains(event.target))return;
+  exitModuleTextEdit(activeModuleTextEditor);
+},true);
+
+document.addEventListener('pointerdown',event=>{
+  const field=document.activeElement;
+  if(!(field instanceof HTMLElement)||!field.matches(TEXT_ENTRY_SELECTOR)||!(event.target instanceof Node))return;
+  if(event.target instanceof Element&&event.target.closest('[data-preserve-text-edit="true"]'))return;
+  if(event.target===field||field.contains(event.target))return;
+  collapseTextEntrySelection(field);
+},true);
+
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&activeModuleTextEditor){
     event.preventDefault();
-    if(!isTeachingDate(dateInput.value)){dateInput.setCustomValidity('This is a Non-Teaching Day. Choose another date or update Teaching Calendar.');dateInput.reportValidity();return;}
-    dateInput.setCustomValidity('');
-    const start = startInput.value;
-    const end = endInput.value;
-    if (minutes(end) <= minutes(start)) {
-      endInput.setCustomValidity('The lesson must end after it starts.');
-      endInput.reportValidity();
+    exitModuleTextEdit(activeModuleTextEditor);
+  }
+},true);
+
+
+const shapePaths={
+  circle:'M50 4 A46 46 0 1 1 49.999 4 Z',
+  triangle:'M50 5 L96 92 L4 92 Z',
+  square:'M8 8 H92 V92 H8 Z',
+  diamond:'M50 4 L96 50 L50 96 L4 50 Z',
+  pentagon:'M50 4 L93.8 35.8 L77.1 87.2 H22.9 L6.2 35.8 Z',
+  hexagon:'M25 6 H75 L96 50 L75 94 H25 L4 50 Z',
+  star:'M50 4 L61.4 36.2 L95.5 36.9 L68.4 57.7 L78.2 90.4 L50 71 L21.8 90.4 L31.6 57.7 L4.5 36.9 L38.6 36.2 Z',
+  heart:'M50 91 C42 82 10 63 7 35 C5 16 18 6 33 6 C42 6 48 11 50 18 C52 11 58 6 67 6 C82 6 95 16 93 35 C90 63 58 82 50 91 Z'
+};
+
+
+const timerSyncSoundEnds=new Map();
+
+
+const PRIZE_STAT_OPTIONS=Object.freeze([
+  Object.freeze({id:'studentEggPoints',label:'Egg Hatching Points',icon:'🥚',scope:'student'}),
+  Object.freeze({id:'studentFlowerPoints',label:'Flower Pot Points',icon:'🌷',scope:'student'}),
+  Object.freeze({id:'studentStars',label:'Student Stars',icon:'★',scope:'student'}),
+  Object.freeze({id:'studentPunchcardPoints',label:'Punchcard Points',icon:'●',scope:'student'}),
+  Object.freeze({id:'studentRaceWins',label:'Race Wins',icon:'🏁',scope:'student'}),
+  Object.freeze({id:'classStars',label:'Whole-Class Stars',icon:'★',scope:'class'}),
+  Object.freeze({id:'meterWins',label:'Class Meter Wins',icon:'🏆',scope:'class'}),
+  Object.freeze({id:'jarsFilled',label:'Jars Filled',icon:'🫙',scope:'class'}),
+  Object.freeze({id:'classPunchcardPoints',label:'Whole-Class Punchcard Points',icon:'●',scope:'class'})
+]);
+
+
+const LUNCH_COUNT_ICONS=[
+  {src:'assets/lunch-icons/30.png',label:'Burger'},{src:'assets/lunch-icons/31.png',label:'Chicken sandwich'},
+  {src:'assets/lunch-icons/32.png',label:'Pizza'},{src:'assets/lunch-icons/33.png',label:'Hot dog'},
+  {src:'assets/lunch-icons/34.png',label:'Yogurt'},{src:'assets/lunch-icons/35.png',label:'Sandwich'},
+  {src:'assets/lunch-icons/36.png',label:'Pasta'},{src:'assets/lunch-icons/37.png',label:'Spaghetti'},
+  {src:'assets/lunch-icons/38.png',label:'Rice bowl'},{src:'assets/lunch-icons/39.png',label:'Snack'},
+  {src:'assets/lunch-icons/40.png',label:'Chips'},{src:'assets/lunch-icons/41.png',label:'Taco'}
+];
+
+
+const EDITABLE_TILE_HEADINGS={
+  livepolls:'.wordcloud-heading',moodcheckin:'.wordcloud-heading',respond:'.wordcloud-heading',wordcloud:'.wordcloud-heading',
+  thankfulturkey:'.thanksgiving-heading',
+  wordoftheday:'.widget-title',
+  quoteoftheday:'.widget-title',
+  colorpicker:'.widget-title',
+  rainbow:'.widget-title',
+  meditation:'.meditation-title',rainbowbreath:'.meditation-title',
+  noise:'.nm-heading',
+  squishy:'.squishy-heading',
+  countdown:'.countdown-heading',
+  scoreboard:'.board-tool-title',qrcode:'.board-tool-title',pdf:'.board-tool-title',embed:'.board-tool-title',
+  soundboxes:'.soundboxes-title',tenssticks:'.tens-heading',counters:'.counter-title',
+  lavalamp:'.lava-heading',
+  pumpkincarving:'.halloween-heading',pumpkinpatch:'.halloween-heading',trickortreat:'.halloween-heading',
+  adventcalendar:'.advent-heading',dreidel:'.hanukkah-heading',menorah:'.hanukkah-heading',
+  coinflip:'.coinflip-heading',
+  spreadsheet:'.sheet-heading',
+  sentenceexpansion:'.sentence-heading',
+  reminders:'.reminders-heading',
+  glitterjar:'.glitter-jar-heading',
+  piano:'.widget-title',
+  musicscore:'.widget-title',
+  vocabulary:'.widget-title',
+  visualdirections:'.widget-title',
+  timestables:'.widget-title',
+  google:'.widget-title',
+  link:'.widget-title',
+  dice:'.dice-module h2',
+  fishtank:'.fish-heading h2',
+  sleepymonster:'.sleepymonster-heading h2',
+  quietcritters:'.quietcritters-heading h2',
+  chime:'.widget-title',
+  butterflygarden:'.butterflygarden-heading h2',
+  seatingchart:'.seating-title',
+  imagesearch:'.image-search-header h2',
+
+  collections:'.collection-title',
+  groupmaker:'.groupmaker-heading strong',
+  lunchcount:'.lunchcount-heading strong',
+  voting:'.voting-heading strong',
+  ruler:'.ruler-header>div>span',
+  calculator:'.calculator-header>span',
+  grapher:'.grapher-header strong',
+  tablemaker:'.table-maker-title',
+  tallychart:'.tally-chart-title',
+  periodictable:'.periodic-header strong',
+  money:'.money-header strong:first-of-type',
+  cvcword:'.cvcword-header>div>span:first-child',
+  highfrequency:'.highfrequency-header>div>span:first-child',
+  customflashcards:'.customflashcards-header>div>span:first-child',
+  abc:'.abc-header>div>span:first-child',
+  numberflashcards:'.number-flashcards-header>div>span:first-child',
+  numberline:'.numberline-heading>span:first-child',
+  hundredschart:'.hundreds-header>div>span:first-child',
+  tenframes:'.tenframes-heading>span:first-child',
+  dictionary:'.dictionary-header strong',
+  translation:'.translation-title',
+  attendance:'.attendance-title',
+  livecaption:'.livecaption-title',
+  voicememo:'.voicememo-title',
+  worldmap:'.worldmap-title',usstates:'.worldmap-title',
+  compass:'.compass-title',
+  shapes:'.shapes-header>div>span:first-child',
+  hangman:'.hangman-kicker',
+  wordypuzzle:'.wordy-kicker',
+  photobooth:'.photobooth-title',
+  backgroundremover:'.backgroundremover-title',
+  mirror:'.mirror-title',
+  weather:'.weather-title',
+  temperature:'.temperature-title'
+};
+
+const TILE_HEADING_VISIBILITY_SELECTORS={
+  livepolls:'.wordcloud-heading',moodcheckin:'.wordcloud-heading',respond:'.wordcloud-heading',wordcloud:'.wordcloud-heading',
+  cookafeast:'.progress-bar-title',
+  ...EDITABLE_TILE_HEADINGS,
+  essentialquestion:'.widget-title',
+  popsiclesticks:'.popsicle-sticks-title',
+  ambiencevideo:'.ambience-video-heading',
+  lessonplannertile:'.lesson-plan-tile__header>div',
+  visualschedule:'.visual-schedule-title'
+};
+
+
+const PHOTOBOOTH_FILTERS={
+  normal:'none',
+  mono:'grayscale(1) contrast(1.12)',
+  sepia:'sepia(.82) saturate(1.18) contrast(1.04)',
+  pop:'saturate(1.75) contrast(1.18) brightness(1.04)',
+  cool:'saturate(1.12) contrast(1.06) hue-rotate(176deg)',
+  warm:'sepia(.24) saturate(1.32) contrast(1.05) brightness(1.04)'
+};
+let boardPhotoDropReady=false;
+
+
+const activeCameraStreams=new Map();
+
+
+window.addEventListener('pagehide',releaseAllCameraStreams);
+
+
+const WEATHER_CODES={
+  0:['Clear sky','☀'],1:['Mostly clear','🌤'],2:['Partly cloudy','⛅'],3:['Overcast','☁'],
+  45:['Fog','≋'],48:['Icy fog','≋'],51:['Light drizzle','🌦'],53:['Drizzle','🌦'],55:['Heavy drizzle','🌧'],
+  56:['Freezing drizzle','🌧'],57:['Freezing drizzle','🌧'],61:['Light rain','🌦'],63:['Rain','🌧'],65:['Heavy rain','🌧'],
+  66:['Freezing rain','🌧'],67:['Freezing rain','🌧'],71:['Light snow','🌨'],73:['Snow','🌨'],75:['Heavy snow','❄'],77:['Snow grains','❄'],
+  80:['Rain showers','🌦'],81:['Rain showers','🌧'],82:['Heavy showers','🌧'],85:['Snow showers','🌨'],86:['Heavy snow showers','❄'],
+  95:['Thunderstorm','⛈'],96:['Thunderstorm with hail','⛈'],99:['Thunderstorm with hail','⛈']
+};
+let localCoordinatesPromise=null;
+
+
+const WEATHER_WHEEL_ITEMS=[
+  {name:'Sunny',icon:'☀️',color:'#ffd66b'},
+  {name:'Partly cloudy',icon:'🌤️',color:'#bcdff4'},
+  {name:'Cloudy',icon:'☁️',color:'#b8c3d1'},
+  {name:'Rainy',icon:'🌧️',color:'#77b6df'},
+  {name:'Stormy',icon:'⛈️',color:'#8b82b8'},
+  {name:'Snowy',icon:'🌨️',color:'#d8edf7'},
+  {name:'Windy',icon:'💨',color:'#9bd8d0'},
+  {name:'Foggy',icon:'🌫️',color:'#c8ced3'}
+];
+const SEASON_WHEEL_ITEMS=[
+  {name:'Spring',icon:'🌷',color:'#a9dfa9'},
+  {name:'Summer',icon:'☀️',color:'#ffd66b'},
+  {name:'Fall',icon:'🍂',color:'#e9a064'},
+  {name:'Winter',icon:'❄️',color:'#a9d8ee'}
+];
+
+
+const WORLD_MAP_REGIONS=[
+  {id:'north-america',name:'North America',hemisphere:'Northern and Western Hemispheres',fact:'North America stretches from the Arctic to the tropics and includes 23 independent countries.'},
+  {id:'south-america',name:'South America',hemisphere:'Mostly Southern and Western Hemispheres',fact:'South America is home to the Andes, the world’s longest continental mountain range.'},
+  {id:'europe',name:'Europe',hemisphere:'Northern Hemisphere; Eastern and Western Hemispheres',fact:'Europe and Asia share one large landmass called Eurasia.'},
+  {id:'africa',name:'Africa',hemisphere:'All four hemispheres',fact:'Both the Equator and Prime Meridian cross Africa, placing it in all four hemispheres.'},
+  {id:'asia',name:'Asia',hemisphere:'Mostly Northern and Eastern Hemispheres',fact:'Asia is the largest continent by both land area and population.'},
+  {id:'australia',name:'Australia',hemisphere:'Southern and Eastern Hemispheres',fact:'Australia is the smallest continent and is surrounded by the Indian and Pacific Oceans.'},
+  {id:'antarctica',name:'Antarctica',hemisphere:'Southern Hemisphere',fact:'Antarctica surrounds the South Pole and is the coldest continent on Earth.'}
+];
+
+
+const COMPASS_PARTS={
+  needle:{name:'Direction needle',copy:'The colored end points toward the selected heading. Grab the compass and spin it to practice finding directions.'},
+  cardinal:{name:'Cardinal directions',copy:'North, east, south, and west are the four main—or cardinal—directions.'},
+  intercardinal:{name:'Intercardinal directions',copy:'Northeast, southeast, southwest, and northwest sit halfway between the cardinal directions.'},
+  degrees:{name:'Degree ring',copy:'A full turn is 360°. North is 0°, east is 90°, south is 180°, and west is 270°.'}
+};
+
+
+const SHAPES_TILE_DATA=[
+  {id:'circle',name:'Circle',path:'M44 100 A76 76 0 0 1 196 100 A76 76 0 0 1 44 100 Z',sides:'0',vertices:'0',family:'Curved shape',fact:'A circle is perfectly round. Every point on its edge is the same distance from its center.'},
+  {id:'square',name:'Square',path:'M48 28 H192 V172 H48 Z',sides:'4',vertices:'4',family:'Quadrilateral',fact:'A square has four equal sides and four right angles. Opposite sides are parallel.'},
+  {id:'star',name:'Star',path:'M120 14 L145 70 L206 75 L159 115 L176 177 L120 143 L64 177 L81 115 L34 75 L95 70 Z',sides:'10',vertices:'10',family:'Concave polygon',fact:'This five-point star has ten straight sides and ten vertices: five outer points and five inner corners.'},
+  {id:'triangle',name:'Triangle',path:'M120 22 L218 174 H22 Z',sides:'3',vertices:'3',family:'Triangle',fact:'Every triangle has three straight sides, three vertices, and interior angles that add to 180°.'},
+  {id:'oval',name:'Oval',path:'M20 100 A100 58 0 0 1 220 100 A100 58 0 0 1 20 100 Z',sides:'0',vertices:'0',family:'Curved shape',fact:'An oval is a closed curved shape that is longer in one direction. It has no straight sides or vertices.'},
+  {id:'diamond',name:'Diamond',path:'M120 16 L222 100 L120 184 L18 100 Z',sides:'4',vertices:'4',family:'Rhombus',fact:'A diamond, or rhombus, has four equal sides. Its opposite sides are parallel and opposite angles are equal.'},
+  {id:'hexagon',name:'Hexagon',path:'M72 18 H168 L216 100 L168 182 H72 L24 100 Z',sides:'6',vertices:'6',family:'Polygon',fact:'A hexagon has six straight sides and six vertices. A regular hexagon has six equal sides and angles.'},
+  {id:'rectangle',name:'Rectangle',path:'M24 52 H216 V148 H24 Z',sides:'4',vertices:'4',family:'Quadrilateral',fact:'A rectangle has four right angles. Its opposite sides are equal in length and parallel.'},
+  {id:'pentagon',name:'Pentagon',path:'M120 14 L210 80 L176 186 H64 L30 80 Z',sides:'5',vertices:'5',family:'Polygon',fact:'A pentagon has five straight sides and five vertices. A regular pentagon has five equal sides.'},
+  {id:'octagon',name:'Octagon',path:'M70 14 H170 L226 70 V130 L170 186 H70 L14 130 V70 Z',sides:'8',vertices:'8',family:'Polygon',fact:'An octagon has eight straight sides and eight vertices. Stop signs are shaped like regular octagons.'}
+];
+
+
+const VISUAL_SCHEDULE_ICONS=[
+  {src:'assets/schedule-icons/15.png',label:'Lunch'},
+  {src:'assets/schedule-icons/16.png',label:'Math'},
+  {src:'assets/schedule-icons/17.png',label:'Reading'},
+  {src:'assets/schedule-icons/18.png',label:'Recess'},
+  {src:'assets/schedule-icons/19.png',label:'Science'},
+  {src:'assets/schedule-icons/20.png',label:'Celebration'},
+  {src:'assets/schedule-icons/21.png',label:'Morning'},
+  {src:'assets/schedule-icons/22.png',label:'Arrival'},
+  {src:'assets/schedule-icons/23.png',label:'Spanish'},
+  {src:'assets/schedule-icons/24.png',label:'Writing'},
+  {src:'assets/schedule-icons/25.png',label:'Art'},
+  {src:'assets/schedule-icons/26.png',label:'PE'},
+  {src:'assets/schedule-icons/27.png',label:'Rest'},
+  {src:'assets/schedule-icons/28.png',label:'Computer'},
+  {src:'assets/schedule-icons/29.png',label:'Music'}
+];
+
+
+const CALENDAR_STORAGE_KEY='teachertiles-calendar-events-v1';
+
+
+window.TeacherTilesRefreshLessonPlannerTiles=()=>{
+  const tiles=[...document.querySelectorAll('.lesson-plan-tile')];
+  tiles.forEach(tile=>tile._refreshLessonPlans?.());
+  if(tiles.length)notifyBoardChanged('lesson-planner-plans');
+};
+
+
+const TABLE_MAKER_COLORS=['#4f8fe8','#ef6f78','#f0b44d','#55ae7b','#8d6bdd','#38aab7','#e47ca8','#7e91a8','#dd7a43','#74a84f','#5965c9','#c35c84'];
+
+
+workspace.addEventListener('dragover',e=>{const types=[...e.dataTransfer.types];if(types.includes('Files')||types.includes('text/uri-list')||types.includes('text/html')||types.includes('text/plain'))e.preventDefault()});
+workspace.addEventListener('drop',e=>{if(e.target.closest('.image-module'))return;const src=getDraggedImageSource(e.dataTransfer);if(!src)return;e.preventDefault();const p=screenToBoard(e.clientX,e.clientY);const m=createModule('image',p.x,p.y);if(src.file)m?._setImage?.(src.file);else if(src.url)m?._setImageUrl?.(src.url,{attribution:src.attribution})});
+
+const THEME_STORAGE_KEY='modular-space-theme';
+const TEACHERTILES_THEMES=new Set([
+  ...window.TeacherTilesMotionScenes.choices.map(v=>v.id),
+'autumn-forest','autumn-forest-light','feast','feast-light','leaves','leaves-light',
+  'webbed-light','webbed','haunted-house-light','haunted-house','pumpkin-orange','pumpkin-yellow',
+  'fireplace-light','fireplace','campfire-light','campfire','fireflies-light','fireflies','beach-light','beach','christmas-tree-light','christmas-tree',
+  "outer-space-light","outer-space","frosted-window-light","frosted-window",
+  "basic-red","basic-orange","basic-yellow","basic-green","basic-blue","basic-indigo","basic-violet","bamboo-yellow","bamboo-brown","bamboo-green",
+  'underwater-ocean','rainy-window','underwater-ocean-light','rainy-window-light',
+  'light','dark','gray',
+'deep-midnight-blue','deep-aurora-purple','deep-cosmic-depths','pastels2-peach','pastels2-apricot','pastels2-mint','pastels2-aqua','pastels2-blush','flowers-rose','flowers-sage','flowers-sky','flowers-lilac','flowers-buttercream',
+  'pastel-red','pastel-yellow','pastel-green','pastel-blue','pastel-lilac',
+  'polka-berry','polka-sunshine','polka-mint','polka-sky','polka-lavender',
+  'programmer-green','programmer-red','programmer-yellow','programmer-blue',
+  'wood-oak','wood-spruce','wood-redwood','wood-cherry',
+  'notebook-red','notebook-blue','notebook-black',
+  'cardboard-kraft','cardboard-white','cardboard-blue','cardboard-rose',
+  'metal-copper','metal-iron','metal-dark-steel','metal-cobalt',
+  'cosmos-nebula','cosmos-pulsar','cosmos-milky-way','cosmos-red-dwarf',
+  'corkboard-red','corkboard-blue','corkboard-green','corkboard-gold'
+]);
+const THEME_BODY_CLASSES=[
+  ...window.TeacherTilesMotionScenes.choices.map(v=>'theme-'+v.id),
+'theme-autumn-forest','theme-autumn-forest-light','theme-feast','theme-feast-light','theme-leaves','theme-leaves-light',
+'theme-deep-midnight-blue','theme-deep-aurora-purple','theme-deep-cosmic-depths','theme-pastels2-peach','theme-pastels2-apricot','theme-pastels2-mint','theme-pastels2-aqua','theme-pastels2-blush','theme-flowers-rose','theme-flowers-sage','theme-flowers-sky','theme-flowers-lilac','theme-flowers-buttercream',
+  'theme-webbed-light','theme-webbed','theme-haunted-house-light','theme-haunted-house','theme-pumpkin-orange','theme-pumpkin-yellow',
+  'theme-fireplace-light','theme-fireplace','theme-campfire-light','theme-campfire','theme-fireflies-light','theme-fireflies','theme-beach-light','theme-beach','theme-christmas-tree-light','theme-christmas-tree',
+  "theme-outer-space-light","theme-outer-space","theme-frosted-window-light","theme-frosted-window",
+  "theme-basic-red","theme-basic-orange","theme-basic-yellow","theme-basic-green","theme-basic-blue","theme-basic-indigo","theme-basic-violet","theme-bamboo-yellow","theme-bamboo-brown","theme-bamboo-green",
+  'theme-underwater-ocean','theme-rainy-window','theme-underwater-ocean-light','theme-rainy-window-light',
+  'dark','theme-gray',
+  'theme-pastel-red','theme-pastel-yellow','theme-pastel-green','theme-pastel-blue','theme-pastel-lilac',
+  'theme-polka-berry','theme-polka-sunshine','theme-polka-mint','theme-polka-sky','theme-polka-lavender',
+  'theme-programmer-green','theme-programmer-red','theme-programmer-yellow','theme-programmer-blue',
+  'theme-wood-oak','theme-wood-spruce','theme-wood-redwood','theme-wood-cherry',
+  'theme-notebook-red','theme-notebook-blue','theme-notebook-black',
+  'theme-cardboard-kraft','theme-cardboard-white','theme-cardboard-blue','theme-cardboard-rose',
+  'theme-metal-copper','theme-metal-iron','theme-metal-dark-steel','theme-metal-cobalt',
+  'theme-cosmos-nebula','theme-cosmos-pulsar','theme-cosmos-milky-way','theme-cosmos-red-dwarf',
+  'theme-corkboard-red','theme-corkboard-blue','theme-corkboard-green','theme-corkboard-gold'
+];
+
+
+const THEME_ENTITLEMENT_PREFIXES=[
+  ...window.TeacherTilesMotionScenes.packs.map(p=>[p.id,p.productId]),
+['autumn-forest','theme-autumn-forest'],['feast','theme-feast'],['leaves','theme-leaves'],
+['deep-','theme-deep'],['pastels2-','theme-pastels2'],['flowers-','theme-flowers'],
+  ['webbed','theme-webbed'],['haunted-house','theme-haunted-house'],['pumpkin','theme-pumpkin'],
+  ['fireplace','theme-fireplace'],['campfire','theme-campfire'],['fireflies','theme-fireflies'],['beach','theme-beach'],['christmas-tree','theme-christmas-tree'],
+  ['outer-space','theme-outer-space'],['frosted-window','theme-frosted-window'],
+  ['basic-','theme-basic'],
+  ['bamboo-','theme-bamboo'],
+  ['underwater-','theme-underwater'],['rainy-','theme-rainy-window'],
+  ['pastel-','theme-pastel'],['polka-','theme-polka-dot'],['programmer-','theme-programmer'],
+  ['wood-','theme-wood'],['notebook-','theme-notebook'],['cardboard-','theme-cardboard'],
+  ['metal-','theme-metal'],['cosmos-','theme-cosmos'],['corkboard-','theme-corkboard']
+];
+const SHELF_ENTITLEMENTS={
+  ...Object.fromEntries(window.TeacherTilesMotionScenes.packs.flatMap(p=>[[p.id+'-theme-pack',p.productId],[p.id+'-theme-fan',p.productId]])),
+'autumn-forest-theme-pack':'theme-autumn-forest','autumn-forest-theme-fan':'theme-autumn-forest','feast-theme-pack':'theme-feast','feast-theme-fan':'theme-feast','leaves-theme-pack':'theme-leaves','leaves-theme-fan':'theme-leaves',
+
+'deep-theme-pack':'theme-deep','deep-theme-fan':'theme-deep','pastels2-theme-pack':'theme-pastels2','pastels2-theme-fan':'theme-pastels2','flowers-theme-pack':'theme-flowers','flowers-theme-fan':'theme-flowers',
+  'webbed-theme-pack':'theme-webbed','webbed-theme-fan':'theme-webbed','haunted-house-theme-pack':'theme-haunted-house','haunted-house-theme-fan':'theme-haunted-house','pumpkin-theme-pack':'theme-pumpkin','pumpkin-theme-fan':'theme-pumpkin',
+  'fireplace-theme-pack':'theme-fireplace','fireplace-theme-fan':'theme-fireplace','campfire-theme-pack':'theme-campfire','campfire-theme-fan':'theme-campfire','fireflies-theme-pack':'theme-fireflies','fireflies-theme-fan':'theme-fireflies','beach-theme-pack':'theme-beach','beach-theme-fan':'theme-beach','christmas-tree-theme-pack':'theme-christmas-tree','christmas-tree-theme-fan':'theme-christmas-tree',
+  'outer-space-theme-pack':'theme-outer-space','outer-space-theme-fan':'theme-outer-space','frosted-window-theme-pack':'theme-frosted-window','frosted-window-theme-fan':'theme-frosted-window',
+  'basic-theme-pack':'theme-basic','basic-theme-fan':'theme-basic',
+  'bamboo-theme-pack':'theme-bamboo','bamboo-theme-fan':'theme-bamboo',
+  'underwater-theme-pack':'theme-underwater','underwater-theme-fan':'theme-underwater',
+  'rainy-window-theme-pack':'theme-rainy-window','rainy-window-theme-fan':'theme-rainy-window',
+  'pastel-theme-pack':'theme-pastel','pastel-theme-fan':'theme-pastel',
+  'polka-dot-theme-pack':'theme-polka-dot','polka-dot-theme-fan':'theme-polka-dot',
+  'programmer-theme-pack':'theme-programmer','programmer-theme-fan':'theme-programmer',
+  'wood-theme-pack':'theme-wood','wood-theme-fan':'theme-wood',
+  'notebook-theme-pack':'theme-notebook','notebook-theme-fan':'theme-notebook',
+  'cardboard-theme-pack':'theme-cardboard','cardboard-theme-fan':'theme-cardboard',
+  'metal-theme-pack':'theme-metal','metal-theme-fan':'theme-metal',
+  'cosmos-theme-pack':'theme-cosmos','cosmos-theme-fan':'theme-cosmos',
+  'corkboard-theme-pack':'theme-corkboard','corkboard-theme-fan':'theme-corkboard',
+  'emoji-sticker-pack':'sticker-emoji','emoji-sticker-drawer':'sticker-emoji',
+  'nature-emojis-sticker-pack':'sticker-nature-emojis','nature-emojis-sticker-drawer':'sticker-nature-emojis',
+  'animal-emojis-sticker-pack':'sticker-animal-emojis','animal-emojis-sticker-drawer':'sticker-animal-emojis',
+  'more-faces-sticker-pack':'sticker-more-faces','more-faces-sticker-drawer':'sticker-more-faces',
+  'symbols-sticker-pack':'sticker-symbols','symbols-sticker-drawer':'sticker-symbols',
+  'food-sticker-pack':'sticker-food','food-sticker-drawer':'sticker-food',
+  'colored-hearts-sticker-pack':'sticker-colored-hearts','colored-hearts-sticker-drawer':'sticker-colored-hearts',
+  'decorative-hearts-sticker-pack':'sticker-decorative-hearts','decorative-hearts-sticker-drawer':'sticker-decorative-hearts',
+  'country-flags-sticker-pack':'sticker-country-flags','country-flags-sticker-drawer':'sticker-country-flags'
+};
+
+
+window.addEventListener('teachertiles:accountchange',syncCosmeticEntitlements);
+
+
+let activeBoardTheme='light';
+
+
+applyTeacherTheme('light',{persist:false});
+window.TeacherTilesTheme={get selected(){return activeBoardTheme},showBoard:()=>applyTeacherTheme(activeBoardTheme,{persist:false,presentation:true}),hideBoard:()=>applyTeacherTheme('light',{persist:false,presentation:true})};
+
+fullscreenToggle.addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{}});
+document.addEventListener('fullscreenchange',()=>{
+  const fullscreenElement=document.fullscreenElement;
+  const active=Boolean(fullscreenElement);
+  fullscreenToggle.classList.toggle('is-fullscreen-active',active);
+  fullscreenToggle.setAttribute('aria-label',active?'Exit fullscreen':'Enter fullscreen');
+  syncTileFullscreenControls();syncPinnedTilesToCamera();
+  {
+    document.querySelectorAll('.module').forEach(module=>{
+      if(module._tileFullscreenGeometry)restoreTileFullscreenGeometry(module);
+    });
+  }
+});
+// Viewport resizing does not change coordinates on the fixed-size board. Fullscreen
+// layout can briefly report offsetLeft/Top as zero; never persist those offsets.
+window.addEventListener('resize',()=>syncPinnedTilesToCamera());
+
+
+populateGeneratedStickerPacks();
+setupCollectionShelf();
+
+
+setupCustomizeLauncher();
+
+
+const PERIODIC_ELEMENTS=[{"n":1,"symbol":"H","name":"Hydrogen","mass":"1.008","period":1,"group":1,"row":1,"col":1,"category":"Reactive nonmetal","categoryKey":"reactive-nonmetal","block":"s"},{"n":2,"symbol":"He","name":"Helium","mass":"4.003","period":1,"group":18,"row":1,"col":18,"category":"Noble gas","categoryKey":"noble-gas","block":"p"},{"n":3,"symbol":"Li","name":"Lithium","mass":"6.941","period":2,"group":1,"row":2,"col":1,"category":"Alkali metal","categoryKey":"alkali-metal","block":"s"},{"n":4,"symbol":"Be","name":"Beryllium","mass":"9.012","period":2,"group":2,"row":2,"col":2,"category":"Alkaline earth metal","categoryKey":"alkaline-earth-metal","block":"s"},{"n":5,"symbol":"B","name":"Boron","mass":"10.812","period":2,"group":13,"row":2,"col":13,"category":"Metalloid","categoryKey":"metalloid","block":"p"},{"n":6,"symbol":"C","name":"Carbon","mass":"12.011","period":2,"group":14,"row":2,"col":14,"category":"Reactive nonmetal","categoryKey":"reactive-nonmetal","block":"p"},{"n":7,"symbol":"N","name":"Nitrogen","mass":"14.007","period":2,"group":15,"row":2,"col":15,"category":"Reactive nonmetal","categoryKey":"reactive-nonmetal","block":"p"},{"n":8,"symbol":"O","name":"Oxygen","mass":"15.999","period":2,"group":16,"row":2,"col":16,"category":"Reactive nonmetal","categoryKey":"reactive-nonmetal","block":"p"},{"n":9,"symbol":"F","name":"Fluorine","mass":"18.998","period":2,"group":17,"row":2,"col":17,"category":"Halogen","categoryKey":"halogen","block":"p"},{"n":10,"symbol":"Ne","name":"Neon","mass":"20.18","period":2,"group":18,"row":2,"col":18,"category":"Noble gas","categoryKey":"noble-gas","block":"p"},{"n":11,"symbol":"Na","name":"Sodium","mass":"22.99","period":3,"group":1,"row":3,"col":1,"category":"Alkali metal","categoryKey":"alkali-metal","block":"s"},{"n":12,"symbol":"Mg","name":"Magnesium","mass":"24.305","period":3,"group":2,"row":3,"col":2,"category":"Alkaline earth metal","categoryKey":"alkaline-earth-metal","block":"s"},{"n":13,"symbol":"Al","name":"Aluminium","mass":"26.982","period":3,"group":13,"row":3,"col":13,"category":"Post-transition metal","categoryKey":"post-transition-metal","block":"p"},{"n":14,"symbol":"Si","name":"Silicon","mass":"28.086","period":3,"group":14,"row":3,"col":14,"category":"Metalloid","categoryKey":"metalloid","block":"p"},{"n":15,"symbol":"P","name":"Phosphorus","mass":"30.974","period":3,"group":15,"row":3,"col":15,"category":"Reactive nonmetal","categoryKey":"reactive-nonmetal","block":"p"},{"n":16,"symbol":"S","name":"Sulfur","mass":"32.067","period":3,"group":16,"row":3,"col":16,"category":"Reactive nonmetal","categoryKey":"reactive-nonmetal","block":"p"},{"n":17,"symbol":"Cl","name":"Chlorine","mass":"35.453","period":3,"group":17,"row":3,"col":17,"category":"Halogen","categoryKey":"halogen","block":"p"},{"n":18,"symbol":"Ar","name":"Argon","mass":"39.948","period":3,"group":18,"row":3,"col":18,"category":"Noble gas","categoryKey":"noble-gas","block":"p"},{"n":19,"symbol":"K","name":"Potassium","mass":"39.098","period":4,"group":1,"row":4,"col":1,"category":"Alkali metal","categoryKey":"alkali-metal","block":"s"},{"n":20,"symbol":"Ca","name":"Calcium","mass":"40.078","period":4,"group":2,"row":4,"col":2,"category":"Alkaline earth metal","categoryKey":"alkaline-earth-metal","block":"s"},{"n":21,"symbol":"Sc","name":"Scandium","mass":"44.956","period":4,"group":3,"row":4,"col":3,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":22,"symbol":"Ti","name":"Titanium","mass":"47.867","period":4,"group":4,"row":4,"col":4,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":23,"symbol":"V","name":"Vanadium","mass":"50.944","period":4,"group":5,"row":4,"col":5,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":24,"symbol":"Cr","name":"Chromium","mass":"51.996","period":4,"group":6,"row":4,"col":6,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":25,"symbol":"Mn","name":"Manganese","mass":"54.938","period":4,"group":7,"row":4,"col":7,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":26,"symbol":"Fe","name":"Iron","mass":"55.845","period":4,"group":8,"row":4,"col":8,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":27,"symbol":"Co","name":"Cobalt","mass":"58.933","period":4,"group":9,"row":4,"col":9,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":28,"symbol":"Ni","name":"Nickel","mass":"58.693","period":4,"group":10,"row":4,"col":10,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":29,"symbol":"Cu","name":"Copper","mass":"63.546","period":4,"group":11,"row":4,"col":11,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":30,"symbol":"Zn","name":"Zinc","mass":"65.39","period":4,"group":12,"row":4,"col":12,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":31,"symbol":"Ga","name":"Gallium","mass":"69.723","period":4,"group":13,"row":4,"col":13,"category":"Post-transition metal","categoryKey":"post-transition-metal","block":"p"},{"n":32,"symbol":"Ge","name":"Germanium","mass":"72.61","period":4,"group":14,"row":4,"col":14,"category":"Metalloid","categoryKey":"metalloid","block":"p"},{"n":33,"symbol":"As","name":"Arsenic","mass":"74.922","period":4,"group":15,"row":4,"col":15,"category":"Metalloid","categoryKey":"metalloid","block":"p"},{"n":34,"symbol":"Se","name":"Selenium","mass":"78.96","period":4,"group":16,"row":4,"col":16,"category":"Reactive nonmetal","categoryKey":"reactive-nonmetal","block":"p"},{"n":35,"symbol":"Br","name":"Bromine","mass":"79.904","period":4,"group":17,"row":4,"col":17,"category":"Halogen","categoryKey":"halogen","block":"p"},{"n":36,"symbol":"Kr","name":"Krypton","mass":"83.8","period":4,"group":18,"row":4,"col":18,"category":"Noble gas","categoryKey":"noble-gas","block":"p"},{"n":37,"symbol":"Rb","name":"Rubidium","mass":"85.468","period":5,"group":1,"row":5,"col":1,"category":"Alkali metal","categoryKey":"alkali-metal","block":"s"},{"n":38,"symbol":"Sr","name":"Strontium","mass":"87.62","period":5,"group":2,"row":5,"col":2,"category":"Alkaline earth metal","categoryKey":"alkaline-earth-metal","block":"s"},{"n":39,"symbol":"Y","name":"Yttrium","mass":"88.906","period":5,"group":3,"row":5,"col":3,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":40,"symbol":"Zr","name":"Zirconium","mass":"91.224","period":5,"group":4,"row":5,"col":4,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":41,"symbol":"Nb","name":"Niobium","mass":"92.906","period":5,"group":5,"row":5,"col":5,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":42,"symbol":"Mo","name":"Molybdenum","mass":"95.94","period":5,"group":6,"row":5,"col":6,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":43,"symbol":"Tc","name":"Technetium","mass":"98","period":5,"group":7,"row":5,"col":7,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":44,"symbol":"Ru","name":"Ruthenium","mass":"101.07","period":5,"group":8,"row":5,"col":8,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":45,"symbol":"Rh","name":"Rhodium","mass":"102.906","period":5,"group":9,"row":5,"col":9,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":46,"symbol":"Pd","name":"Palladium","mass":"106.42","period":5,"group":10,"row":5,"col":10,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":47,"symbol":"Ag","name":"Silver","mass":"107.868","period":5,"group":11,"row":5,"col":11,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":48,"symbol":"Cd","name":"Cadmium","mass":"112.412","period":5,"group":12,"row":5,"col":12,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":49,"symbol":"In","name":"Indium","mass":"114.818","period":5,"group":13,"row":5,"col":13,"category":"Post-transition metal","categoryKey":"post-transition-metal","block":"p"},{"n":50,"symbol":"Sn","name":"Tin","mass":"118.711","period":5,"group":14,"row":5,"col":14,"category":"Post-transition metal","categoryKey":"post-transition-metal","block":"p"},{"n":51,"symbol":"Sb","name":"Antimony","mass":"121.76","period":5,"group":15,"row":5,"col":15,"category":"Metalloid","categoryKey":"metalloid","block":"p"},{"n":52,"symbol":"Te","name":"Tellurium","mass":"127.6","period":5,"group":16,"row":5,"col":16,"category":"Metalloid","categoryKey":"metalloid","block":"p"},{"n":53,"symbol":"I","name":"Iodine","mass":"126.904","period":5,"group":17,"row":5,"col":17,"category":"Halogen","categoryKey":"halogen","block":"p"},{"n":54,"symbol":"Xe","name":"Xenon","mass":"131.29","period":5,"group":18,"row":5,"col":18,"category":"Noble gas","categoryKey":"noble-gas","block":"p"},{"n":55,"symbol":"Cs","name":"Caesium","mass":"132.905","period":6,"group":1,"row":6,"col":1,"category":"Alkali metal","categoryKey":"alkali-metal","block":"s"},{"n":56,"symbol":"Ba","name":"Barium","mass":"137.328","period":6,"group":2,"row":6,"col":2,"category":"Alkaline earth metal","categoryKey":"alkaline-earth-metal","block":"s"},{"n":57,"symbol":"La","name":"Lanthanum","mass":"138.906","period":6,"group":3,"row":6,"col":3,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":58,"symbol":"Ce","name":"Cerium","mass":"140.116","period":6,"group":null,"row":8,"col":4,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":59,"symbol":"Pr","name":"Praseodymium","mass":"140.908","period":6,"group":null,"row":8,"col":5,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":60,"symbol":"Nd","name":"Neodymium","mass":"144.24","period":6,"group":null,"row":8,"col":6,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":61,"symbol":"Pm","name":"Promethium","mass":"145","period":6,"group":null,"row":8,"col":7,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":62,"symbol":"Sm","name":"Samarium","mass":"150.36","period":6,"group":null,"row":8,"col":8,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":63,"symbol":"Eu","name":"Europium","mass":"151.964","period":6,"group":null,"row":8,"col":9,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":64,"symbol":"Gd","name":"Gadolinium","mass":"157.25","period":6,"group":null,"row":8,"col":10,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":65,"symbol":"Tb","name":"Terbium","mass":"158.925","period":6,"group":null,"row":8,"col":11,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":66,"symbol":"Dy","name":"Dysprosium","mass":"162.5","period":6,"group":null,"row":8,"col":12,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":67,"symbol":"Ho","name":"Holmium","mass":"164.93","period":6,"group":null,"row":8,"col":13,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":68,"symbol":"Er","name":"Erbium","mass":"167.26","period":6,"group":null,"row":8,"col":14,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":69,"symbol":"Tm","name":"Thulium","mass":"168.934","period":6,"group":null,"row":8,"col":15,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":70,"symbol":"Yb","name":"Ytterbium","mass":"173.04","period":6,"group":null,"row":8,"col":16,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":71,"symbol":"Lu","name":"Lutetium","mass":"174.967","period":6,"group":null,"row":8,"col":17,"category":"Lanthanide","categoryKey":"lanthanide","block":"f"},{"n":72,"symbol":"Hf","name":"Hafnium","mass":"178.49","period":6,"group":4,"row":6,"col":4,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":73,"symbol":"Ta","name":"Tantalum","mass":"180.948","period":6,"group":5,"row":6,"col":5,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":74,"symbol":"W","name":"Tungsten","mass":"183.84","period":6,"group":6,"row":6,"col":6,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":75,"symbol":"Re","name":"Rhenium","mass":"186.207","period":6,"group":7,"row":6,"col":7,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":76,"symbol":"Os","name":"Osmium","mass":"190.23","period":6,"group":8,"row":6,"col":8,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":77,"symbol":"Ir","name":"Iridium","mass":"192.217","period":6,"group":9,"row":6,"col":9,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":78,"symbol":"Pt","name":"Platinum","mass":"195.078","period":6,"group":10,"row":6,"col":10,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":79,"symbol":"Au","name":"Gold","mass":"196.967","period":6,"group":11,"row":6,"col":11,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":80,"symbol":"Hg","name":"Mercury","mass":"200.59","period":6,"group":12,"row":6,"col":12,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":81,"symbol":"Tl","name":"Thallium","mass":"204.383","period":6,"group":13,"row":6,"col":13,"category":"Post-transition metal","categoryKey":"post-transition-metal","block":"p"},{"n":82,"symbol":"Pb","name":"Lead","mass":"207.2","period":6,"group":14,"row":6,"col":14,"category":"Post-transition metal","categoryKey":"post-transition-metal","block":"p"},{"n":83,"symbol":"Bi","name":"Bismuth","mass":"208.98","period":6,"group":15,"row":6,"col":15,"category":"Post-transition metal","categoryKey":"post-transition-metal","block":"p"},{"n":84,"symbol":"Po","name":"Polonium","mass":"209","period":6,"group":16,"row":6,"col":16,"category":"Post-transition metal","categoryKey":"post-transition-metal","block":"p"},{"n":85,"symbol":"At","name":"Astatine","mass":"210","period":6,"group":17,"row":6,"col":17,"category":"Halogen","categoryKey":"halogen","block":"p"},{"n":86,"symbol":"Rn","name":"Radon","mass":"222","period":6,"group":18,"row":6,"col":18,"category":"Noble gas","categoryKey":"noble-gas","block":"p"},{"n":87,"symbol":"Fr","name":"Francium","mass":"223","period":7,"group":1,"row":7,"col":1,"category":"Alkali metal","categoryKey":"alkali-metal","block":"s"},{"n":88,"symbol":"Ra","name":"Radium","mass":"226","period":7,"group":2,"row":7,"col":2,"category":"Alkaline earth metal","categoryKey":"alkaline-earth-metal","block":"s"},{"n":89,"symbol":"Ac","name":"Actinium","mass":"227","period":7,"group":3,"row":7,"col":3,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":90,"symbol":"Th","name":"Thorium","mass":"232.038","period":7,"group":null,"row":9,"col":4,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":91,"symbol":"Pa","name":"Protactinium","mass":"231.036","period":7,"group":null,"row":9,"col":5,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":92,"symbol":"U","name":"Uranium","mass":"238.029","period":7,"group":null,"row":9,"col":6,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":93,"symbol":"Np","name":"Neptunium","mass":"237","period":7,"group":null,"row":9,"col":7,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":94,"symbol":"Pu","name":"Plutonium","mass":"244","period":7,"group":null,"row":9,"col":8,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":95,"symbol":"Am","name":"Americium","mass":"243","period":7,"group":null,"row":9,"col":9,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":96,"symbol":"Cm","name":"Curium","mass":"247","period":7,"group":null,"row":9,"col":10,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":97,"symbol":"Bk","name":"Berkelium","mass":"247","period":7,"group":null,"row":9,"col":11,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":98,"symbol":"Cf","name":"Californium","mass":"251","period":7,"group":null,"row":9,"col":12,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":99,"symbol":"Es","name":"Einsteinium","mass":"252","period":7,"group":null,"row":9,"col":13,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":100,"symbol":"Fm","name":"Fermium","mass":"257","period":7,"group":null,"row":9,"col":14,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":101,"symbol":"Md","name":"Mendelevium","mass":"258","period":7,"group":null,"row":9,"col":15,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":102,"symbol":"No","name":"Nobelium","mass":"259","period":7,"group":null,"row":9,"col":16,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":103,"symbol":"Lr","name":"Lawrencium","mass":"262","period":7,"group":null,"row":9,"col":17,"category":"Actinide","categoryKey":"actinide","block":"f"},{"n":104,"symbol":"Rf","name":"Rutherfordium","mass":"267","period":7,"group":4,"row":7,"col":4,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":105,"symbol":"Db","name":"Dubnium","mass":"268","period":7,"group":5,"row":7,"col":5,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":106,"symbol":"Sg","name":"Seaborgium","mass":"269","period":7,"group":6,"row":7,"col":6,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":107,"symbol":"Bh","name":"Bohrium","mass":"270","period":7,"group":7,"row":7,"col":7,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":108,"symbol":"Hs","name":"Hassium","mass":"269","period":7,"group":8,"row":7,"col":8,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":109,"symbol":"Mt","name":"Meitnerium","mass":"278","period":7,"group":9,"row":7,"col":9,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":110,"symbol":"Ds","name":"Darmstadtium","mass":"281","period":7,"group":10,"row":7,"col":10,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":111,"symbol":"Rg","name":"Roentgenium","mass":"281","period":7,"group":11,"row":7,"col":11,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":112,"symbol":"Cn","name":"Copernicium","mass":"285","period":7,"group":12,"row":7,"col":12,"category":"Transition metal","categoryKey":"transition-metal","block":"d"},{"n":113,"symbol":"Nh","name":"Nihonium","mass":"284","period":7,"group":13,"row":7,"col":13,"category":"Post-transition metal","categoryKey":"post-transition-metal","block":"p"},{"n":114,"symbol":"Fl","name":"Flerovium","mass":"289","period":7,"group":14,"row":7,"col":14,"category":"Post-transition metal","categoryKey":"post-transition-metal","block":"p"},{"n":115,"symbol":"Mc","name":"Moscovium","mass":"288","period":7,"group":15,"row":7,"col":15,"category":"Post-transition metal","categoryKey":"post-transition-metal","block":"p"},{"n":116,"symbol":"Lv","name":"Livermorium","mass":"293","period":7,"group":16,"row":7,"col":16,"category":"Post-transition metal","categoryKey":"post-transition-metal","block":"p"},{"n":117,"symbol":"Ts","name":"Tennessine","mass":"292","period":7,"group":17,"row":7,"col":17,"category":"Halogen","categoryKey":"halogen","block":"p"},{"n":118,"symbol":"Og","name":"Oganesson","mass":"294","period":7,"group":18,"row":7,"col":18,"category":"Noble gas","categoryKey":"noble-gas","block":"p"}];
+
+const CVC_WORD_SETS={"a":["cab","dab","jab","lab","tab","nab","tad","bad","dad","had","lad","pad","mad","rad","sad","wag","bag","gag","lag","nag","sag","rag","tag","hag","Sam","dam","ham"],"e":["bed","wed","fed","led","red","Ted","zed","Jed","Ned","beg","leg","peg","keg","Meg","neg","Ben","den","men","pen","ten","hen","Zen","Ken","Yen","bet","get","jet"],"i":["bib","fib","rib","jib","sib","bid","did","hid","kid","lid","rid","big","dig","fig","pig","rig","wig","jig","zig","dim","him","Kim","rim","Tim","Jim","Vim","bin"],"o":["cob","gob","job","lob","mob","rob","sob","dog","fog","jog","log","cop","hop","mop","pop","top","cot","dot","hot","not","pot","God","rod","pod","mod","cod","bop"],"u":["cub","hub","rub","pug","sub","tub","nub","rug","pub","dub","bud","tug","dud","mud","cud","gum","bug","dug","hug","hum","jug","lug","mug","mum"]};
+
+
+const HIGH_FREQUENCY_WORD_SETS={"k":["can","I","the","we","see","a","like","to","and","go","you","do","my","are","with","he","is","little","she","was","for","have","of","they","said","want","here","me","this","what","help","too","has","play","where","look","good","who","come","does"],"1":["a","can","do","go","has","the","I","like","to","you","this","is","my","look","little","where","here","play","we","one","me","she","with","for","and","have","said","see","was","does","not","school","what","down","out","up","very","be","come","good","pull","fun","make","they","too","jump","move","run","two","again","help","new","there","use","could","live","then","three","eat","no","of","under","who","all","call","day","her","want","around","by","many","place","walk","away","now","some","today","way","why","green","grow","pretty","should","together","water","any","from","happy","once","so","upon","ago","boy","girl","how","old","people","after","buy","done","every","soon","work","about","animal","carry","eight","give","our","because","blue","into","or","other","small","find","food","more","over","start","warm","caught","flew","know","laugh","listen","were","found","hard","near","woman","would","write","four","large","none","only","put","round","another","climb","full","great","poor","through","began","better","guess","learn","right","sure","color","early","instead","nothing","oh","thought","above","build","fall","knew","money","toward","answer","brought","busy","door","enough","eyes","brother","father","friend","love","mother","picture","been","children","month","question","their","year","before","front","heard","push","tomorrow","your","favorite","few","gone","surprise","wonder","young"],"2":["ball","blue","both","even","for","help","put","there","why","yellow","could","find","funny","green","how","little","one","or","see","sounds","boy","by","girl","he","here","she","small","want","were","what","another","done","into","move","now","show","too","water","year","your","all","any","goes","new","number","other","right","says","understands","work"],"3plus":["a","about","after","again","all","also","always","am","an","and","another","any","are","around","as","ask","at","ate","away","back","be","because","been","before","best","better","big","black","blue","both","think","this","those","three","through","time","today","together","under","upon","very","want","water","went","where","which","would","write","years","yellow","yes","you","your"]};
+
+
+const BOARD_SAVE_SCHEMA_VERSION=2;
+const BOARD_TRANSIENT_CLASSES=new Set([
+  'is-resize-threshold',
+  'is-selected','is-over-trash','is-dragging','trash-delete','sticker-placed',
+  'is-sticker-resizing','is-sticker-rotating','is-snap-grouped','is-tug-armed','stoplight-pop','is-flipping',
+  'is-appearance-open','is-fitting','is-shuffling','is-dragover','is-drop-target','is-meter-filling','is-meter-filled','is-collection-filled','has-tile-settings-open','is-pointer-over','has-keyboard-focus',
+  'is-delete-hotzone','is-tile-options-hotzone','is-tab-options-hotzone','is-tile-fullscreen','is-tile-pinned','is-composing-reminder'
+]);
+let activeTeacherTilesBoardId='';
+
+
+let unrestoredBoardObjects=[];
+
+
+workspace.addEventListener('input',event=>{
+  if(event.target instanceof Element&&event.target.closest('.module')&&!event.target.closest('[data-skip-board-save]'))notifyBoardChanged('input');
+},true);
+workspace.addEventListener('change',event=>{
+  if(event.target instanceof Element&&event.target.closest('.module')&&!event.target.closest('[data-skip-board-save]'))notifyBoardChanged('change');
+},true);
+workspace.addEventListener('click',event=>{
+  if(event.target instanceof Element&&event.target.closest('.module')&&!event.target.closest('[data-skip-board-save]'))setTimeout(()=>notifyBoardChanged('module-action'),0);
+},true);
+document.addEventListener('pointerup',event=>{
+  const target=event.target;
+  if(target instanceof Element&&!target.closest('[data-skip-board-save]')&&(target.closest('.module')||target.classList.contains('board-drawing-canvas')))notifyBoardChanged('pointer-action');
+},true);
+
+window.TeacherTilesBoard={
+  schemaVersion:BOARD_SAVE_SCHEMA_VERSION,
+  capture:captureTeacherTilesBoard,
+  load:loadTeacherTilesBoard,
+  blank:blankTeacherTilesBoard,
+  clear:()=>withBoardChangesSuspended(clearTeacherTilesBoard),
+  isTypeAvailable:boardTypeAvailable,
+  isStickerAvailable:boardStickerAvailable,
+  setActiveBoardId(id){activeTeacherTilesBoardId=String(id||'')},
+  get activeBoardId(){return activeTeacherTilesBoardId},
+  markChanged:notifyBoardChanged
+};
+
+
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',setupChangelog,{once:true});
+}else{
+  setupChangelog();
+}
+
+(async function setupTeacherTilesIntro() {
+  const intro = document.getElementById('teachertiles-intro');
+  if (!intro) return;
+
+  await window.TeacherTilesSplashReady;
+  intro.classList.remove('is-pending');
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const holdTime = reduced ? 220 : 1260;
+
+  if (!reduced) window.setTimeout(() => playUiSfx('intro'), 830);
+
+  window.setTimeout(() => {
+    intro.classList.add('is-leaving');
+    window.setTimeout(() => intro.remove(), reduced ? 150 : 430);
+  }, holdTime);
+})();
+
+
+// A captured pointer can keep sending events after leaving the browser.
+function isBoardPointerInViewport(event) {
+  return event.clientX >= 0 && event.clientX < window.innerWidth &&
+    event.clientY >= 0 && event.clientY < window.innerHeight;
+}
+
+(() => {
+  const topRightTray = document.querySelector('.workspace-controls');
+  const bottomLeftTray = document.querySelector('.workspace-upcoming-controls');
+  const topLeftButtons = [...document.querySelectorAll('#profile-toggle, #boards-toggle')];
+  if (!topRightTray || !bottomLeftTray || !topLeftButtons.length) return;
+
+  const FULL_X = 250;
+  const FULL_Y = 175;
+  const NEAR_X = 330;
+  const NEAR_Y = 235;
+  let pointerX = -1;
+  let pointerY = -1;
+
+  const setState = (target, full, near) => {
+    target.classList.toggle('is-revealed', full);
+    target.classList.toggle('is-near', !full && near);
+  };
+
+  const hasKeyboardFocus = target => lastUiInteractionWasKeyboard && target.matches(':focus-within');
+  const update = () => {
+    const pointerKnown = pointerX >= 0 && pointerY >= 0;
+    const topRightFull = pointerKnown && pointerX >= window.innerWidth - FULL_X && pointerY <= FULL_Y;
+    const topRightNear = pointerKnown && pointerX >= window.innerWidth - NEAR_X && pointerY <= NEAR_Y;
+    const bottomLeftFull = pointerKnown && pointerX <= FULL_X && pointerY >= window.innerHeight - FULL_Y;
+    const bottomLeftNear = pointerKnown && pointerX <= NEAR_X && pointerY >= window.innerHeight - NEAR_Y;
+    const topLeftFull = pointerKnown && pointerX <= FULL_X && pointerY <= FULL_Y;
+    const topLeftNear = pointerKnown && pointerX <= NEAR_X && pointerY <= NEAR_Y;
+
+    setState(topRightTray, topRightFull || topRightTray.matches(':hover') || hasKeyboardFocus(topRightTray), topRightNear);
+    setState(bottomLeftTray, bottomLeftFull || bottomLeftTray.matches(':hover') || hasKeyboardFocus(bottomLeftTray), bottomLeftNear);
+    const revealLeft = topLeftFull || topLeftButtons.some(button => button.matches(':hover') || hasKeyboardFocus(button));
+    topLeftButtons.forEach(button => setState(button, revealLeft, topLeftNear));
+  };
+
+  document.addEventListener('pointermove', event => {
+    if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+    if (!isBoardPointerInViewport(event)) return clearCornerProximity();
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    update();
+  }, { passive:true });
+
+  document.addEventListener('pointerdown', event => {
+    if (!event.pointerType || event.pointerType === 'mouse' || event.pointerType === 'pen') {
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+    }
+    requestAnimationFrame(update);
+  }, { passive:true });
+
+  document.addEventListener('focusin', () => requestAnimationFrame(update));
+  document.addEventListener('focusout', () => requestAnimationFrame(update));
+  window.addEventListener('resize', update);
+  function clearCornerProximity() {
+    pointerX = -1;
+    pointerY = -1;
+    setState(topRightTray, false, false);
+    setState(bottomLeftTray, false, false);
+    topLeftButtons.forEach(button => setState(button, false, false));
+  }
+  window.addEventListener('blur', clearCornerProximity);
+  document.addEventListener('pointerleave', clearCornerProximity);
+
+  topRightTray.addEventListener('pointerenter', () => setState(topRightTray, true, true));
+  bottomLeftTray.addEventListener('pointerenter', () => setState(bottomLeftTray, true, true));
+  topLeftButtons.forEach(button => button.addEventListener('pointerenter', update));
+  topRightTray.addEventListener('pointerleave', () => requestAnimationFrame(update));
+  bottomLeftTray.addEventListener('pointerleave', () => requestAnimationFrame(update));
+  topLeftButtons.forEach(button => button.addEventListener('pointerleave', () => requestAnimationFrame(update)));
+})();
+
+(() => {
+  const IDLE_DELAY=10000;
+  let idleTimer=0,lastInputAt=performance.now(),lastPointer=null;
+  // Native fullscreen sits above the body's idle shield. Keep a shield inside
+  // that top-layer element too, including over embedded content and controls.
+  const fullscreenIdleShield=document.createElement('div');
+  fullscreenIdleShield.id='fullscreen-idle-cursor-shield';
+  fullscreenIdleShield.setAttribute('aria-hidden','true');
+  const syncFullscreenIdleShield=()=>{
+    const target=document.fullscreenElement;
+    if(document.body.classList.contains('is-board-idle')&&target&&target!==document.documentElement&&target!==document.body){
+      if(fullscreenIdleShield.parentElement!==target)target.append(fullscreenIdleShield);
+    }else fullscreenIdleShield.remove();
+  };
+  document.addEventListener('fullscreenchange',syncFullscreenIdleShield);
+
+  const clearIdleTimer=()=>{
+    if(idleTimer)clearTimeout(idleTimer);
+    idleTimer=0;
+  };
+  const boardHasTiles=()=>Boolean(workspace.querySelector('.module'));
+  const clearIdleModuleState=()=>{
+    workspace.querySelectorAll('.module.is-idle-unhovered').forEach(module=>module.classList.remove('is-idle-unhovered'));
+  };
+  const wake=()=>{
+    clearIdleTimer();
+    document.body.classList.remove('is-board-idle');
+    fullscreenIdleShield.remove();
+    clearIdleModuleState();
+  };
+  const enterIdle=()=>{
+    idleTimer=0;
+    if(!boardHasTiles()){
+      wake();
       return;
     }
-    endInput.setCustomValidity('');
-    const saved = normalizeBlock({
-      id: editingId || `lesson-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      label: labelInput.value.trim(), date: dateInput.value, start, end,
-      color: editorColor, description: descriptionInput.value.trim(), descriptionHtml:notesEditor.html(), scheduleId: editingScheduleId
-    });
-    if (!saved) return;
-    const existing = blocks.findIndex(block => block.id === saved.id);
-    if (existing >= 0) blocks[existing] = saved; else blocks.push(saved);
-    selectedDate = fromDateKey(saved.date);
-    currentDate = atNoon(selectedDate);
-    saveBlocks();
-    closeEditor();
-    renderAll();
-  });
-  deleteButton.addEventListener('click', () => {
-    const block = blocks.find(item => item.id === editingId);
-    if (!block || !confirm(`Delete “${block.label}”?`)) return;
-    blocks = blocks.filter(item => item.id !== editingId);
-    saveBlocks();
-    closeEditor();
-    renderAll();
-  });
-  duplicateButton.addEventListener('click', () => {
-    const block = blocks.find(item => item.id === editingId);
-    if (!block) return;
-    editingId = '';
-    editingScheduleId = '';
-    labelInput.value = `${block.label} copy`.slice(0, 80);
-    document.getElementById('lesson-planner-editor-title').textContent = 'Duplicate lesson';
-    deleteButton.hidden = true;
-    duplicateButton.hidden = true;
-    templatePickerWrap.hidden = false;
-    renderTemplatePicker();
-    templatePicker.value = '';
-    labelInput.focus({ preventScroll: true });
-    labelInput.select();
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || panel.hidden) return;
-    event.preventDefault();
-    if (!templatesPanel.hidden) closeTemplates();
-    else if (!schedulingPanel.hidden) closeScheduling();
-    else if (!editor.hidden) closeEditor();
-    else if (!plannerWindow.hidden) showPlannerLibrary();
-    else closePlanner(false);
-  });
-
-  window.TeacherTilesLessonPlanner = Object.freeze({
-    getBlocks: plannerId => {const planner=planners.find(item=>item.id===(plannerId||activePlannerId));return planner?planner.blocks.map(block=>({...block})):[]},
-    getSchedules: plannerId => {const planner=planners.find(item=>item.id===(plannerId||activePlannerId));const schedule=planner?planningLibrary.schedules.find(item=>item.id===planner.scheduleId):null;return schedule?schedule.blocks.map(item=>({...item})):[]},
-    getSavedSchedules: () => planningLibrary.schedules.map(schedule => ({...schedule,blocks:schedule.blocks.map(item=>({...item}))})),
-    getTemplates: () => planningLibrary.templates.map(item => ({...item})),
-    getPlanners: () => planners.map(planner => {const schedule=planningLibrary.schedules.find(item=>item.id===planner.scheduleId);return { ...planner, calendar:structuredClone(planner.calendar), blocks: planner.blocks.map(block => ({ ...block })), schedule:(schedule?.blocks||[]).map(item=>({...item})), templates:planningLibrary.templates.map(item=>({...item})) }}),
-    getActivePlannerId: () => activePlannerId,
-    flushCloud: flushPlannerCloudSave,
-    refreshCloud: refreshPlannerCloudFromCloud,
-    open: openPlanner,
-    close: () => closePlanner(false)
-  });
-  const bookTools=window.setupPlannerBookTools({
-    snapshot:()=>{const planner=activePlanner();return planner?{planner:structuredClone(planner),blocks:blocks.map(b=>({...b})),schedule:structuredClone(activeSavedSchedule()?.blocks||[]),date:dateKey(selectedDate)}:null},
-    closeSettings:closeSettingsMenu,
-    applyCalendar:(base,calendar,nextBlocks)=>{
-      const planner=activePlanner();
-      if(!planner||planner.id!==base.planner.id||JSON.stringify(blocks)!==JSON.stringify(base.blocks)||JSON.stringify(planner.calendar)!==JSON.stringify(base.planner.calendar))throw Error('This planner changed. Reopen Teaching Calendar before saving.');
-      planner.calendar=window.TeacherTilesTeachingCalendar.normalize(calendar);blocks=nextBlocks.map(b=>({...b}));saveBlocks();renderAll();
+    if(activeModuleTextEditor)exitModuleTextEdit(activeModuleTextEditor);
+    const active=document.activeElement;
+    if(active instanceof HTMLElement&&workspace.contains(active))active.blur();
+    clearSelection();
+    for(const module of workspace.querySelectorAll('.module')){
+      module.classList.remove('is-pointer-over','has-keyboard-focus','is-settings-open');
+      module.dispatchEvent(new Event('teachertiles:idle'));
+      module.classList.add('is-idle-unhovered');
     }
-  });
-  const initialPlannerUserId = String(window.TeacherTilesAuth?.user?.uid || '');
-  if (initialPlannerUserId) void syncPlannerCloudAccount(initialPlannerUserId);
-  renderColors();
-  renderScheduleColors();
-  renderTemplatePicker();
-  syncScheduleRepeatUi();
+    document.body.classList.add('is-board-idle');
+    syncFullscreenIdleShield();
+  };
+  const arm=()=>{
+    clearIdleTimer();
+    if(!boardHasTiles()){
+      wake();
+      return;
+    }
+    idleTimer=setTimeout(enterIdle,Math.max(0,IDLE_DELAY-(performance.now()-lastInputAt)));
+  };
+  const activity=event=>{
+    if(event instanceof MouseEvent && !isBoardPointerInViewport(event)){
+      lastPointer=null;
+      return;
+    }
+    if(event?.type==='pointermove'){
+      const point=event.clientX+','+event.clientY;
+      if(point===lastPointer&&!event.movementX&&!event.movementY)return;
+      lastPointer=point;
+    }
+    lastInputAt=performance.now();
+    wake();
+    arm();
+  };
+
+  document.addEventListener('pointerleave',()=>{lastPointer=null;});
+  document.addEventListener('pointermove',activity,{capture:true,passive:true});
+  document.addEventListener('pointerdown',activity,{capture:true,passive:true});
+  document.addEventListener('wheel',activity,{capture:true,passive:true});
+  document.addEventListener('keydown',activity,true);
+  document.addEventListener('touchstart',activity,{capture:true,passive:true});
+  document.addEventListener('focusin',activity,true);
+  document.addEventListener('input',activity,true);
+  window.addEventListener('focus',activity);
+  window.addEventListener('blur',()=>{clearIdleTimer();enterIdle()});
+  document.addEventListener('fullscreenchange',()=>{syncFullscreenIdleShield();arm();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)arm();});
+
+  new MutationObserver(()=>{
+    if(!boardHasTiles())wake();
+    else if(!document.body.classList.contains('is-board-idle')&&!idleTimer)arm();
+  }).observe(workspace,{childList:true});
+  arm();
 })();
 
-;
-/* Local-only diagnostics. Never store document contents, identifiers or telemetry remotely. */
-(()=>{'use strict';
-  const totals=new Map();
-  function caller(){return (new Error().stack||'').split('\n').find(line=>line.includes('firebase-auth.js'))?.trim().replace(/(?:https?:\/\/|file:\/\/\/)[^ )]*\/firebase-auth\.js(?:\?[^ ):]*)?/g,'firebase-auth.js')||'unknown'}
-  function record(operation,source,documents,error=false){const key=operation+' · '+source,row=totals.get(key)||{operation,source,calls:0,documents:0,errors:0};row.calls++;row.documents+=documents;if(error)row.errors++;totals.set(key,row)}
-  function wrap(sdk){
-    const wrapped={...sdk};
-    for(const operation of ['getDoc','getDocs','getDocFromServer','getDocsFromServer']){
-      wrapped[operation]=async(...args)=>{const source=caller();try{const result=await sdk[operation](...args);record(operation,source,result.metadata?.fromCache?0:Math.max(1,result.docs?.length??1));return result}catch(error){record(operation,source,0,true);throw error}};
-    }
-    wrapped.runTransaction=(db,callback,...options)=>{const source=caller();return sdk.runTransaction(db,transaction=>callback(new Proxy(transaction,{get(target,key){if(key==='get')return async ref=>{try{const result=await target.get(ref);record('transaction.get',source,1);return result}catch(error){record('transaction.get',source,0,true);throw error}};const value=Reflect.get(target,key);return typeof value==='function'?value.bind(target):value}})),...options)};
-    return wrapped;
+
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setupTeacherTilesShop,{once:true});else setupTeacherTilesShop();
+
+window.addEventListener('teachertiles:collectionpreferences',()=>{
+  for(const [set,key] of [[menuFavorites,menuFavoritesStorageKey],[menuFavoriteCategories,'teacherTiles.categoryPins.v1']]){
+    set.clear();try{for(const id of JSON.parse(localStorage.getItem(key)||'[]'))set.add(id)}catch{}
   }
-  window.TeacherTilesReadDiagnostics=Object.freeze({wrap,summary:()=>({note:'Client reads in this page session only; excludes backend, console, rule-dependent reads and index billing.',operations:[...totals.values()].map(row=>({...row}))}),reset:()=>totals.clear()});
-})();
+  applyMenuView();
+});
+
+// Keep the original catalog elements, including those currently hidden or cloned.
+window.TeacherTilesTileMenu = {element:menu, items:menuItems, applyAccess:applyMenuTileAccess, hasSubscription:menuHasSubscription, available:menuItemAvailable, refresh(){applyMenuView();}};
+
+// Shared native tile appearance and settings initialization for board and slide hosts.
+function setupTilePresentationControls(m,type){
+  window.TeacherTilesFlashcardNavigation?.setup(m);
+  setupTileAudioSettings(m,type);
+  setupEditableTileHeading(m,type);
+  window.TeacherTilesAppearance.setup(m,{fonts:FONT_OPTIONS,onChange:m._presentationChanged||notifyBoardChanged});
+  setupTileHeadingVisibility(m,type);
+  if(!m.dataset.presentationEmbedded)window.TeacherTilesSkins.setup(m,{catalog:TILE_SKIN_CATALOG,owned:tileSkinIsOwned,apply:applyTileSkinToModule});
+}

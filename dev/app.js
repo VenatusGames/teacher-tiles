@@ -1271,6 +1271,9 @@ function setupModuleByType(m,type){
   if(type==='noise')window.TeacherTilesNoiseMeter.setup(m);
   if(type==='classroomjobs')window.TeacherTilesClassroomJobs.setup(m);
   if(type==='countdown')window.TeacherTilesCountdown.setup(m);
+  if(type==='scoreboard')window.TeacherTilesScoreboard.setup(m);
+  if(type==='qrcode'||type==='embed')window.TeacherTilesUrlTile.setup(m);
+  if(type==='pdf')window.TeacherTilesPdf.setup(m);
   if(type==='soundboxes')window.TeacherTilesSoundBoxes.setup(m);
   if(type==='counters')setupCounters(m);
   if(type==='tenssticks')window.TeacherTilesTensSticks.setup(m);
@@ -1338,6 +1341,7 @@ function setupModuleByType(m,type){
 }
 
 
+window.TeacherTilesPdf.enableBoardDrop(workspace);
 const workspaceEmptyHint=document.getElementById('workspace-empty-hint');
 
 
@@ -1442,6 +1446,7 @@ const EDITABLE_TILE_HEADINGS={
   noise:'.nm-heading',
   squishy:'.squishy-heading',
   countdown:'.countdown-heading',
+  scoreboard:'.board-tool-title',qrcode:'.board-tool-title',pdf:'.board-tool-title',embed:'.board-tool-title',
   soundboxes:'.soundboxes-title',tenssticks:'.tens-heading',counters:'.counter-title',
   lavalamp:'.lava-heading',
   pumpkincarving:'.halloween-heading',pumpkinpatch:'.halloween-heading',trickortreat:'.halloween-heading',
