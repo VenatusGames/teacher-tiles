@@ -217,26 +217,39 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
       await page.locator('.site-header .brand').click();
       await page.waitForFunction(()=>scrollY===0);
     }
-    // Scroll past the hero, read the rest of the tall tour and move back up.
-    await page.setViewportSize({width:1366,height:768});
-    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    // Scroll past the hero in one gesture per section, even on short screens.
+    for(const [width,height] of [[390,844],[375,667],[360,640],[768,1024],[1280,720],[1440,900],[1366,768]]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      const overflow=await page.evaluate(()=>{
+        const header=parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+        const tooTall=()=>[...document.querySelectorAll('main > section')].filter(section=>{
+          const top=section.id==='top'?section.offsetTop:header;
+          const footer=section.matches('.closing')?document.querySelector('.site-footer').offsetHeight:0;
+          return top+section.offsetHeight+footer>innerHeight+1;
+        }).map(section=>section.id||'closing');
+        const issues=[];
+        for(const id of ['planning','routines','pbis','screen-time']){
+          document.getElementById(id).click();
+          issues.push(...tooTall());
+        }
+        return [...new Set(issues)];
+      });
+      assert.deepEqual(overflow,[],`Every section fits at ${width}x${height}`);
+    }
+    await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
     await page.mouse.move(12,420);
     const aligned=selector=>page.waitForFunction(s=>Math.abs(document.querySelector(s).getBoundingClientRect().top-110)<2,selector);
-    const tourBottom=()=>page.waitForFunction(()=>{
-      const tour=document.querySelector('.tour');
-      const end=tour.getBoundingClientRect().bottom-parseFloat(getComputedStyle(tour).paddingBottom);
-      return Math.abs(end+12-innerHeight)<2;
-    });
     await page.mouse.wheel(0,120);
     await aligned('.tour');
-    await page.keyboard.press('PageDown');
-    await tourBottom();
     assert(await page.locator('.demo-launch').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+    await page.mouse.wheel(0,120);
+    await aligned('#testimonials');
     await page.keyboard.press('PageDown');
+    await aligned('#tools');
+    await page.keyboard.press('PageUp');
     await aligned('#testimonials');
     await page.mouse.wheel(0,-120);
-    await tourBottom();
-    await page.keyboard.press('PageUp');
     await aligned('.tour');
     await page.mouse.wheel(0,-120);
     await page.waitForFunction(()=>scrollY===0);

@@ -6,9 +6,10 @@
   <meta name="description" content="Meet your classroom needs, all in one place. Classroom tools, lesson planning, PBIS, and purposeful screen time with TeacherTiles.">
   <meta name="tt-catalog-source" content="board.html"><meta name="tt-catalog-reader" content="tiles/shared/tile-catalog.js">
   <title>TeacherTiles — All in One Place</title>
-  <link rel="icon" href="home-site/assets/teacher-tiles-logo.png"><link rel="stylesheet" href="home-site/assets/fonts/fonts.css"><link rel="stylesheet" href="home-site/assets/native/icons.css"><link rel="stylesheet" href="home-site/styles.css?v=section-scroll">
+  <link rel="icon" href="home-site/assets/teacher-tiles-logo.png"><link rel="stylesheet" href="home-site/assets/fonts/fonts.css"><link rel="stylesheet" href="home-site/assets/native/icons.css"><link rel="stylesheet" href="home-site/styles.css?v=section-fit">
   <link rel="stylesheet" href="home-site/tour.css?v=3">
-  <script type="module" src="home-site/script.js?v=section-scroll"></script>
+  <link rel="stylesheet" href="home-site/sections.css?v=1">
+  <script type="module" src="home-site/script.js?v=section-fit"></script>
   <script type="module" src="home-site/tour.js?v=6"></script>
   <script type="module" src="home-site/playground.js"></script>
   <script type="module" src="home-site/testimonials.js"></script>
@@ -51,12 +52,12 @@
       </div>
     </section>
 
-    <section class="tour shell" aria-labelledby="board-heading">
+    <section class="tour shell" id="board-demo" aria-labelledby="board-heading">
       <div class="tour-intro">
         <p class="eyebrow">THE TEACHERTILES TOUR</p>
         <h2 id="board-heading">See it <span class="marker">in action.</span></h2>
       </div>
-      <div class="tour-tabs" id="board-demo" role="group" aria-label="Tour chapters">
+      <div class="tour-tabs" role="group" aria-label="Tour chapters">
         <button type="button" data-chapter="board" aria-pressed="true"><span data-tool-icon="timer"></span>The Board</button>
         <button type="button" data-chapter="planning" aria-pressed="false"><span data-tool-icon="lessonplannertile"></span>Planning</button>
         <button type="button" data-chapter="class" aria-pressed="false"><span data-tool-icon="starchart"></span>Class View</button>
