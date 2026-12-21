@@ -1,12 +1,16 @@
 /* Each stop fills the view below the floating navigation. Size media before
    text and keep the layout in normal flow for zoom and expanded content. */
-html { --nav-space:110px; --page:calc(100dvh - var(--nav-space)); scroll-padding-top:var(--nav-space) }
+html { --nav-space:110px; --viewport-height:100dvh; --page:calc(var(--viewport-height) - var(--nav-space)); scroll-padding-top:var(--nav-space) }
 .scrolled .site-header::before {
   content:""; position:absolute; z-index:-1; inset:-15px 0 auto;
   height:var(--nav-space); background:var(--paper); pointer-events:none;
 }
+/* Browser controls appearing mid-swipe must not move every snap point. */
+@media(pointer:coarse) and (min-height:568px){
+  html { --viewport-height:100svh; overscroll-behavior-y:none }
+}
 main > section:not([hidden]) { min-height:var(--page); align-content:center; margin-block:0; padding-block:12px }
-main > section.hero { min-height:calc(100dvh - 84px); justify-content:center; padding-block:12px }
+main > section.hero { min-height:calc(var(--viewport-height) - 84px); justify-content:center; padding-block:12px }
 .hero-scene { max-height:calc(var(--page) - 30px) }
 .stories { margin-top:0 }
 .story-deck { max-width:calc((var(--page) - 56px)*.5625) }
@@ -130,7 +134,7 @@ main > section.closing { min-height:calc(var(--page) - var(--footer-height,180px
 }
 @media(max-width:960px){
   .scrolled .site-header::before { top:-8px }
-  main > section.hero { min-height:calc(100dvh - 76px) }
+  main > section.hero { min-height:calc(var(--viewport-height) - 76px) }
 }
 @media(max-width:720px){
   html { --nav-space:84px }
@@ -158,7 +162,7 @@ main > section.closing { min-height:calc(var(--page) - var(--footer-height,180px
   .hero-description,.hero-actions { margin-top:16px }
 }
 @media(max-width:600px){
-  main > section.hero { min-height:calc(100dvh - 72px) }
+  main > section.hero { min-height:calc(var(--viewport-height) - 72px) }
 }
 @media(max-width:680px){
   .tour { max-width:525px }

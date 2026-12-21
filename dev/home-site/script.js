@@ -27,7 +27,16 @@ function syncMotion(){document.body.classList.toggle('motion-paused',motionPause
 syncMotion();$$('[data-motion-toggle]').forEach(button=>button.addEventListener('click',()=>{motionPaused=!motionPaused;syncMotion();document.dispatchEvent(new CustomEvent('home-motion',{detail:{paused:motionPaused}}))}));reduced.addEventListener('change',event=>{motionPaused=event.matches;syncMotion()});
 const revealObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('visible');revealObserver.unobserve(entry.target)}},{threshold:.07});$$('.reveal').forEach(el=>revealObserver.observe(el));
 const highlightObserver=new IntersectionObserver(entries=>{for(const entry of entries)entry.target.classList.toggle('highlight-visible',entry.isIntersecting)},{threshold:.7,rootMargin:'0px 0px -45px 0px'});$$('.marker').forEach(el=>highlightObserver.observe(el));
-function updateHeader(){document.body.classList.toggle('scrolled',scrollY>45)}updateHeader();addEventListener('scroll',updateHeader,{passive:true});
+let lastScroll=0,headerRaised=false;
+function updateHeader(){
+  lastScroll=performance.now();
+  const raised=scrollY>45;
+  if(raised===headerRaised)return;
+  headerRaised=raised;
+  document.body.classList.toggle('scrolled',raised);
+}
+updateHeader();
+addEventListener('scroll',updateHeader,{passive:true});
 $('.menu-toggle').addEventListener('click',()=>{const open=$('#navigation').classList.toggle('is-open');$('.menu-toggle').setAttribute('aria-expanded',String(open))});$$('#navigation a').forEach(a=>a.addEventListener('click',()=>{$('#navigation').classList.remove('is-open');$('.menu-toggle').setAttribute('aria-expanded','false')}));
 // Anchor links, wheel gestures and Page Up/Down share one animation. Only an
 // explicit link should move focus or write a new history entry.
@@ -37,29 +46,25 @@ const sections=$$('main > section');
 const footer=$('.site-footer');
 new ResizeObserver(()=>document.documentElement.style.setProperty('--footer-height',footer.offsetHeight+'px')).observe(footer);
 const headerSpace=()=>parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0;
-let jumpFrame=0,wheelDelta=0,lastWheel=0,previousStep=0;
+// Let the browser animate scrolling on the compositor. A stream of wheel
+// events must not keep starting the same transition from a new position.
+let destination=null,wheelDelta=0,lastWheel=0,previousStep=0;
+function clearDestination(){destination=null}
 function stopJump(){
-  cancelAnimationFrame(jumpFrame);
-  jumpFrame=wheelDelta=0;
+  wheelDelta=0;
+  if(destination===null)return;
+  clearDestination();
+  window.scrollTo({top:scrollY,behavior:'instant'});
 }
-for(const type of ['touchstart','pointerdown','keydown','popstate','home-motion']){
+for(const type of ['touchstart','pointerdown','popstate','home-motion','resize']){
   addEventListener(type,stopJump,{passive:true,capture:true});
 }
 reduced.addEventListener('change',stopJump);
-function jumpTo(destination,onArrival){
-  stopJump();
-  const start=scrollY,begin=performance.now();
-  const duration=Math.min(820,350+Math.abs(destination()-start)*.09);
-  function step(now){
-    const t=Math.max(0,Math.min(1,(now-begin)/duration));
-    const eased=t<.5?4*t*t*t:1-4*(1-t)**3;
-    // Recalculate as images and demo frames settle.
-    window.scrollTo({top:start+(destination()-start)*eased,behavior:'instant'});
-    if(t<1){jumpFrame=requestAnimationFrame(step);return;}
-    jumpFrame=0;
-    onArrival?.();
-  }
-  jumpFrame=requestAnimationFrame(step);
+addEventListener('scrollend',clearDestination);
+function jumpTo(top){
+  if(destination===top)return;
+  destination=top;
+  window.scrollTo({top,behavior:'smooth'});
 }
 document.addEventListener('click',event=>{
   const link=event.target.closest('a[href^="#"]');
@@ -69,28 +74,26 @@ document.addEventListener('click',event=>{
   event.preventDefault();
   if(location.hash!==link.hash)history.pushState(null,'',link.hash);
   const offset=headerSpace()+(parseFloat(getComputedStyle(target).scrollMarginTop)||0);
-  jumpTo(()=>link.hash==='#top'?0:scrollY+target.getBoundingClientRect().top-offset,()=>{
-    if(!target.hasAttribute('tabindex')){
-      target.tabIndex=-1;
-      target.addEventListener('blur',()=>target.removeAttribute('tabindex'),{once:true});
-    }
-    target.focus({preventScroll:true});
-  });
+  if(!target.hasAttribute('tabindex')){
+    target.tabIndex=-1;
+    target.addEventListener('blur',()=>target.removeAttribute('tabindex'),{once:true});
+  }
+  target.focus({preventScroll:true});
+  jumpTo(link.hash==='#top'?0:scrollY+target.getBoundingClientRect().top-offset);
 });
 
 function stepSection(direction){
-  const offset=headerSpace();
-  const stops=sections.map(section=>()=>section.id==='top'?0:section.offsetTop-offset);
-  const limit=()=>document.documentElement.scrollHeight-innerHeight;
-  // Keep the footer reachable if increased text size makes it taller.
-  if(limit()-stops.at(-1)()>3)stops.push(limit);
-  const next=(direction>0?stops:stops.reverse()).find(stop=>direction*(Math.min(limit(),stop())-scrollY)>3);
-  if(next)jumpTo(next);
-  else stopJump();
+  const offset=headerSpace(),position=scrollY;
+  const limit=document.documentElement.scrollHeight-innerHeight;
+  const stops=sections.map(section=>section.id==='top'?0:Math.min(limit,section.offsetTop-offset));
+  if(limit-stops.at(-1)>3)stops.push(limit);
+  const next=(direction>0?stops:stops.reverse()).find(top=>direction*(top-position)>3);
+  if(next!==undefined)jumpTo(next);
+  else if(destination!==null&&direction*(destination-position)<0)stopJump();
 }
 
-function wheelStep(delta){
-  const now=performance.now(),direction=Math.sign(delta);
+function wheelStep(delta,now=performance.now()){
+  const direction=Math.sign(delta);
   const continuing=now-lastWheel<165;
   lastWheel=now;
   // A trackpad sends many events, including a long tail after fingers lift.
@@ -112,9 +115,10 @@ addEventListener('wheel',event=>{
   if(!event.cancelable||!useSectionSteps()||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||
     Math.abs(event.deltaY)<=Math.abs(event.deltaX)||event.target.closest?.('textarea,select,[contenteditable]'))return;
   event.preventDefault();
-  wheelStep(event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1));
+  wheelStep(event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1),event.timeStamp);
 },{passive:false});
 addEventListener('keydown',event=>{
+  if(['ArrowDown','ArrowUp','Home','End',' '].includes(event.key))stopJump();
   if(!['PageDown','PageUp'].includes(event.key)||!useSectionSteps()||event.defaultPrevented||
     event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.target.closest?.('input,textarea,select,[contenteditable]'))return;
   event.preventDefault();
@@ -138,6 +142,7 @@ $$('.classroom-tabs [role=tab]').forEach(tab=>{
   const featureTabs=tabsFor(tab),index=featureTabs.indexOf(tab);
   tab.addEventListener('click',()=>{
     selectFeature(tab);
+    if(tab.closest('#features'))mountDemo(document.getElementById(tab.getAttribute('aria-controls')).querySelector('[data-demo]'));
     history.replaceState(history.state,'','#'+tab.id);
   });
   tab.addEventListener('keydown',event=>{
@@ -181,17 +186,30 @@ function mountDemo(root){
   root.replaceChildren(iframe);
 }
 function unmountLater(root){clearTimeout(timers.get(root));timers.set(root,setTimeout(()=>root.replaceChildren(),20000))}
-// Prepare both feature tabs before they scroll into view. A hidden tab by
-// itself never intersects, so observe their common section.
+// Each preview boots a full board. Warm up the visible one first, between
+// gestures, and wait for its ready message before preparing the other tab.
+let warmup;
+function preparePreview(){
+  clearTimeout(warmup);
+  if(document.hidden||!demoRoots.some(root=>root.dataset.visible==='true'))return;
+  const wait=100-(performance.now()-lastScroll);
+  if(wait>0){
+    warmup=setTimeout(preparePreview,wait);
+    return;
+  }
+  const active=demoRoots.find(root=>!root.closest('[hidden]'));
+  if(!active)return;
+  if(!active.querySelector('iframe'))mountDemo(active);
+  else if(active.querySelector('iframe.is-ready'))demoRoots.forEach(mountDemo);
+}
 const demoObserver=new IntersectionObserver(([entry])=>{
   for(const root of demoRoots){
     root.dataset.visible=String(entry.isIntersecting);
-    if(entry.isIntersecting){
-      clearTimeout(timers.get(root));
-      mountDemo(root);
-    }else unmountLater(root);
+    if(entry.isIntersecting)clearTimeout(timers.get(root));
+    else unmountLater(root);
   }
-},{rootMargin:'550px'});
+  preparePreview();
+},{rootMargin:Math.round(innerHeight*1.5)+'px 0px'});
 demoObserver.observe($('#features'));
 // All three steps share the current board bundle and keep edits while switching examples.
 const planningRoot=$('#planning-preview');
@@ -233,6 +251,7 @@ addEventListener('message',event=>{
     if(root===planningRoot)showExample(root.dataset.example);
     else iframe.contentWindow.showPbis?.(root.dataset.demo);
     iframe.classList.add('is-ready');
+    preparePreview();
   }
   if(data?.type==='demo-height'&&Number.isFinite(data.height)){
     root.style.height=Math.min(2100,Math.max(300,data.height))+'px';
@@ -242,7 +261,11 @@ addEventListener('message',event=>{
     else window.scrollBy({top:Math.max(-1000,Math.min(1000,data.delta)),behavior:'instant'});
   }
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden){demoRoots.forEach(unmountLater)}else demoRoots.filter(root=>root.dataset.visible==='true').forEach(root=>{clearTimeout(timers.get(root));mountDemo(root)})});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return demoRoots.forEach(unmountLater);
+  for(const root of demoRoots)if(root.dataset.visible==='true')clearTimeout(timers.get(root));
+  preparePreview();
+});
 
 // Both moving strips and the searchable library are rebuilt from the same current catalog.
 let catalog=null,iconRenderer=null,loading=false,lastRefresh=0,signature='';
