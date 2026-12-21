@@ -9,7 +9,7 @@ import {createTileManagementPanel} from './tile-management.js?v=20261211-feature
 import {adminBoardPreview} from './board-preview.js?v=20261026-ruler-skins';
 import {createBugReports} from './bug-reports.js?v=20260930-title-case';
 import {createTemplateLibrary} from '../templates/ui.js?v=20261103-news-captions';
-import {createInsights} from './insights.js?v=20261221-workspace';
+import {createInsights} from './insights.js?v=20261221-blueprints';
 import {firebaseConfig} from '../firebase-config.js';
 import {verifyAccess,accessError} from './access-client.js';
 import {createUsersPanel} from './users.js?v=20261122-patch-names';

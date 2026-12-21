@@ -125,6 +125,7 @@ function axis(low,high) {
   const max=Math.max(min+step,Math.ceil(high/step)*step);
   return {min,max,step};
 }
+let nextGradient=0;
 export function drawChart(host,{series,style,label,loaded,failed}) {
   const bars=style==='bar';
   const points=(bars?series.slots:series.line).filter(p=>valid(p.value));
@@ -151,29 +152,55 @@ export function drawChart(host,{series,style,label,loaded,failed}) {
     }
     let previous=null,hasGap=false;
     const barWidth=Math.min(48,(right-left)/series.slots.length*.72);
-    for (const point of points) {
-      const cx=x(point.at),cy=y(point.value);
-      if (!bars && previous) {
-        const gap=point.at-previous.at>series.step*1.5;
-        hasGap ||= gap;
-        chart.append(svg('line',{x1:x(previous.at),y1:y(previous.value),x2:cx,y2:cy,class:'overview-line'+(gap?' overview-gap':'')}));
+    if (!bars) {
+      // Close each recorded run at the baseline. Missing intervals stay unshaded.
+      const gradient=svg('linearGradient',{id:'trend-'+nextGradient++,x1:0,y1:0,x2:0,y2:1});
+      gradient.append(svg('stop',{offset:'0%','stop-color':'var(--accent)','stop-opacity':.25}),
+        svg('stop',{offset:'100%','stop-color':'var(--accent)','stop-opacity':.02}));
+      const defs=svg('defs',{});
+      defs.append(gradient);
+      chart.append(defs);
+      const area=svg('g',{fill:'url(#'+gradient.id+')','pointer-events':'none'});
+      chart.append(area);
+      let run=[];
+      function finishRun() {
+        if (run.length>1) {
+          const coords=run.map(p=>x(p.at)+','+y(p.value)).join(' ');
+          area.append(svg('polygon',{points:x(run[0].at)+','+bottom+' '+coords+' '+x(run.at(-1).at)+','+bottom}));
+        }
+        run=[];
       }
-      previous=point;
+      for (const point of points) {
+        if (previous) {
+          const gap=point.at-previous.at>series.step*1.5;
+          if (gap) { hasGap=true; finishRun(); }
+          chart.append(svg('line',{x1:x(previous.at),y1:y(previous.value),x2:x(point.at),y2:y(point.value),class:'overview-line'+(gap?' overview-gap':'')}));
+        }
+        run.push(point);
+        previous=point;
+      }
+      finishRun();
     }
+    const guide=svg('line',{class:'overview-guide',y1:top,y2:bottom,visibility:'hidden'});
+    chart.append(guide);
     for (const point of points) {
       const cx=x(point.at),cy=y(point.value),h=Math.max(2,bottom-cy);
-      const mark=bars ? svg('rect',{x:cx-barWidth/2,y:bottom-h,width:barWidth,height:h,rx:Math.min(3,h/2),class:'overview-bar'})
+      const mark=bars ? svg('rect',{x:cx-barWidth/2,y:bottom-h,width:barWidth,height:h,rx:Math.min(6,h/2,barWidth/3),class:'overview-bar'})
         : svg('circle',{cx,cy:y(point.value),r:points.length>60?2.5:4,class:'overview-dot'});
       if (point.partial) mark.classList.add('is-partial');
       const text=count(point.value)+' · '+point.label;
       mark.setAttribute('aria-label',label+' · '+text);
       mark.setAttribute('tabindex','0');
       const show=()=>{
+        guide.setAttribute('x1',cx);
+        guide.setAttribute('x2',cx);
+        guide.setAttribute('visibility','visible');
         tip.textContent=text; tip.hidden=false;
+        tip.style.top=(cy<top+42 ? cy+16 : cy-tip.offsetHeight-14)+'px';
         const half=tip.offsetWidth/2;
         tip.style.left=Math.min(width-half,Math.max(half,cx))+'px';
       };
-      const hide=()=>{tip.hidden=true;};
+      const hide=()=>{tip.hidden=true;guide.setAttribute('visibility','hidden');};
       mark.onfocus=mark.onpointerenter=show; mark.onblur=mark.onpointerleave=hide;
       mark.onkeydown=e=>{if(e.key==='Escape')hide();};
       chart.append(mark);
