@@ -583,7 +583,7 @@
     if (!panel.hidden && !library.hidden) renderLibrary();
     if (!panel.hidden && !plannerWindow.hidden) {
       const planner = activePlanner();
-      if (!planner) showPlannerLibrary({ focus: false });
+      if (!planner||!plannerAccess().allowed(planner.id)) showPlannerLibrary({ focus: false });
       else {
         plannerTitle.textContent = planner.name;
         syncPlannerSettingsUi();
@@ -838,10 +838,16 @@
   }
 
   function hasPlannerSubscription() {
-    const accountState = window.TeacherTilesAccount?.state;
-    return Boolean(accountState?.subscriptionActive||accountState?.subscriptionOverride);
+    return TeacherTilesPlanAccess.premium();
   }
 
+  function plannerAccess(){
+    return TeacherTilesPlanAccess.get('planners',planners);
+  }
+  function usablePlanners(){
+    const access=plannerAccess();
+    return planners.filter(p=>access.allowed(p.id));
+  }
   function plannerLimit() {
     return hasPlannerSubscription() ? PAID_PLANNER_LIMIT : FREE_PLANNER_LIMIT;
   }
@@ -951,6 +957,7 @@
     createPlannerButton.disabled = planners.length >= limit;
     createPlannerButton.setAttribute('aria-disabled', String(createPlannerButton.disabled));
     createPlannerButton.title = createPlannerButton.disabled ? `Planner limit reached (${limit})` : 'Create planner';
+    const access=plannerAccess();
     libraryGrid.replaceChildren();
     planners.forEach(planner => {
       const color = plannerColor(planner);
@@ -1065,9 +1072,11 @@
       settings.addEventListener('click', event => toggleBookPopover(event, settings, settingsPanel));
       card.append(open, customize, settings, colorPanel, settingsPanel);
       window.TeacherTilesPlannerSkins.mount(card, planner, {save:savePlanners, render:renderLibrary, colorForSkin:id=>plannerColor(planner,id), openShop:id=>{closePlanner();window.TeacherTilesShop?.openProduct(id);}});
+      access.decorate(card,planner);
       libraryGrid.append(card);
     });
     libraryGrid.append(createPlannerButton);
+    access.offer(libraryGrid);
     filterLibrary();
   }
 
@@ -1139,6 +1148,7 @@
   }
 
   function openPlannerBook(id) {
+    if(!plannerAccess().allowed(id)){showPlannerLibrary();plannerAccess().action();return;}
     const planner = planners.find(item => item.id === id);
     if (!planner) { showPlannerLibrary(); return; }
     activePlannerId = planner.id;
@@ -2231,8 +2241,16 @@
   window.addEventListener('teachertiles:accountchange', event => {
     const userId = String(event?.detail?.userId || window.TeacherTilesAuth?.user?.uid || '');
     if (userId !== plannerCloudUserId) void syncPlannerCloudAccount(userId);
-    if (!panel.hidden && !library.hidden) renderLibrary();
+    refreshPlannerAccess();
   });
+  function refreshPlannerAccess(){
+    if(!panel.hidden){
+      if(!plannerWindow.hidden&&!plannerAccess().allowed(activePlannerId))showPlannerLibrary();
+      else if(!library.hidden)renderLibrary();
+    }
+    window.dispatchEvent(new Event('teachertiles:lessonplannerchange'));
+  }
+  window.addEventListener('teachertiles:planchoices',refreshPlannerAccess);
   window.addEventListener('focus', () => { void refreshPlannerCloudFromCloud(); });
   window.addEventListener('online', () => { void refreshPlannerCloudFromCloud({ force: true }); });
   document.addEventListener('visibilitychange', () => {
@@ -2432,11 +2450,12 @@
   });
 
   window.TeacherTilesLessonPlanner = Object.freeze({
-    getBlocks: plannerId => {const planner=planners.find(item=>item.id===(plannerId||activePlannerId));return planner?planner.blocks.map(block=>({...block})):[]},
-    getSchedules: plannerId => {const planner=planners.find(item=>item.id===(plannerId||activePlannerId));const schedule=planner?planningLibrary.schedules.find(item=>item.id===planner.scheduleId):null;return schedule?schedule.blocks.map(item=>({...item})):[]},
+    getBlocks: plannerId => {const planner=usablePlanners().find(item=>item.id===(plannerId||activePlannerId));return planner?planner.blocks.map(block=>({...block})):[]},
+    getSchedules: plannerId => {const planner=usablePlanners().find(item=>item.id===(plannerId||activePlannerId));const schedule=planner?planningLibrary.schedules.find(item=>item.id===planner.scheduleId):null;return schedule?schedule.blocks.map(item=>({...item})):[]},
     getSavedSchedules: () => planningLibrary.schedules.map(schedule => ({...schedule,blocks:schedule.blocks.map(item=>({...item}))})),
     getTemplates: () => planningLibrary.templates.map(item => ({...item})),
-    getPlanners: () => planners.map(planner => {const schedule=planningLibrary.schedules.find(item=>item.id===planner.scheduleId);return { ...planner, calendar:structuredClone(planner.calendar), blocks: planner.blocks.map(block => ({ ...block })), schedule:(schedule?.blocks||[]).map(item=>({...item})), templates:planningLibrary.templates.map(item=>({...item})) }}),
+    isLocked: id => Boolean(id&&planners.some(item=>item.id===id)&&!plannerAccess().allowed(id)),
+    getPlanners: () => usablePlanners().map(planner => {const schedule=planningLibrary.schedules.find(item=>item.id===planner.scheduleId);return { ...planner, calendar:structuredClone(planner.calendar), blocks: planner.blocks.map(block => ({ ...block })), schedule:(schedule?.blocks||[]).map(item=>({...item})), templates:planningLibrary.templates.map(item=>({...item})) }}),
     getActivePlannerId: () => activePlannerId,
     flushCloud: flushPlannerCloudSave,
     refreshCloud: refreshPlannerCloudFromCloud,

@@ -50,10 +50,10 @@
       if(!overlay){
         m._deactivate?.();
         overlay=document.createElement('button');
-        overlay.type='button';overlay.className='halloween-locked';
-        overlay.innerHTML='<span>Subscription Required</span><small></small>';
-        overlay.querySelector('small').textContent='Subscribe to use this '+holiday+' tile';
-        overlay.onclick=prompt;
+        overlay.type='button';overlay.className='halloween-locked plan-tile-action';
+        overlay.innerHTML=TeacherTilesPlanAccess.lock+'<span>Upgrade</span>';
+        overlay.setAttribute('aria-label','Upgrade to unlock this tile');
+        overlay.onclick=event=>{event.stopPropagation();prompt();};
       }
       for(const child of m.children){
         if(child!==overlay&&!child.inert&&!child.matches('.module-delete,.module-drag-handle')){

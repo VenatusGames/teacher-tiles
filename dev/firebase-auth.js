@@ -7,7 +7,7 @@ import {createSubscriberCoinNotice} from './account/subscriber-coins.js?v=202610
 import {createEntrance} from './support/entrance.js?v=20261212-scroll';
 import {setupSubscriptionManagement} from './profile/subscription.js?v=20261211-plan';
 import {createTicketNotifications} from './support/notifications.js?v=20261211-inbox';
-import {boardCosmetics,cosmeticAccessDialog,openCosmeticShop} from './boards/access.js?v=20261211-support';
+import {boardCosmetics,cosmeticAccessDialog,openCosmeticShop} from './boards/access.js?v=plan-access';
 import {setupNickname} from './profile/nickname.js?v=20260926-edit';
 import {setupBugReports} from './support/tickets.js?v=20261211-inbox';
 import {previewThemeClass,layoutBoardPreviewObjects,createMiniObject,createBoardPreview} from './boards/preview.js?v=20261202-meter-layout';
@@ -1947,7 +1947,22 @@ async function inviteToOrganization(event) {
   }
 }
 
+function boardPlan(){
+  return TeacherTilesPlanAccess.get('boards',boardList);
+}
+function enforceBoardPlan(){
+  if(!currentUser||boardLoading||!activeBoardId||!shopAccountState.ready)return;
+  if(!boardsView?.hidden)renderBoards();
+  else if(!boardPlan().allowed(activeBoardId))void openBoardsView();
+}
+window.addEventListener('teachertiles:planchoices',enforceBoardPlan);
+window.addEventListener('teachertiles:boardloaded',enforceBoardPlan);
 function closeBoardsView() {
+  if(currentUser&&activeBoardId&&!boardPlan().allowed(activeBoardId)){
+    if(boardsView.hidden)void openBoardsView();
+    else boardPlan().action();
+    return;
+  }
   if(lockedCosmeticBoard){void reviewLockedBoard();return;}
   if (!boardsView) return;
   // Always synchronize the DOM and body state. A stale boards-screen-open class
@@ -1969,8 +1984,10 @@ let communityTemplates;
 function templateLibrary(){
   return communityTemplates ||= createTemplateLibrary({element:boardTemplatesPanel,call:callShopFunction,
     renderPreview:snapshot=>createBoardPreview({theme:snapshot.theme,inlineObjects:snapshot.objects}),
-    listBoards:async()=>{await saveCurrentBoard({immediate:true});return boardList.map(board=>({...board,snapshot:{theme:board.theme,objects:board.inlineObjects||board.previewObjects||[]}}));},
-    readBoard:async id=>id===activeBoardId?(lockedCosmeticBoard?.snapshot||boardApi().capture()):(await resolveBoardSnapshot(id)).snapshot,
+    listBoards:async()=>{await saveCurrentBoard({immediate:true});const access=boardPlan();return boardList.filter(b=>access.allowed(b.id)).map(board=>({...board,snapshot:{theme:board.theme,objects:board.inlineObjects||board.previewObjects||[]}}));},
+    readBoard:async id=>{
+      if(!boardPlan().allowed(id))throw Error('This board is locked on Basic.');
+      return id===activeBoardId?(lockedCosmeticBoard?.snapshot||boardApi().capture()):(await resolveBoardSnapshot(id)).snapshot;},
 getUid:()=>currentUser?.uid,capture:()=>lockedCosmeticBoard?.snapshot||boardApi()?.capture(),knownTypes:()=>[...document.querySelectorAll('template[id$="-template"]')].map(t=>t.id.slice(0,-9)).concat('sticker'),importBoard:async(id,requestId)=>{
     if(boardList.length>=membershipBoardLimit()){showBoardLimitPopup();throw new Error('You have reached your board limit.');}
     const uid=currentUser?.uid;
@@ -3427,7 +3444,7 @@ function showBoardLimitPopup() {
   popup.querySelector(".board-limit-popup__close")?.focus({ preventScroll: true });
 }
 
-function membershipBoardLimit(){const state=window.TeacherTilesAccount?.state||{};return shopAccountState.subscriptionActive||shopAccountState.subscriptionOverride||state.subscriptionActive||state.subscriptionOverride?20:2}
+function membershipBoardLimit(){return shopAccountState.subscriptionActive||shopAccountState.subscriptionOverride||TeacherTilesPlanAccess.premium()?20:TeacherTilesPlanAccess.limits.boards}
 
 async function createBlankBoard({ skipSave = false, closeView = true } = {}) {
   if (!currentUser || !firestoreSdk || !db) return;
@@ -3533,7 +3550,8 @@ async function deleteBoard(boardId) {
       boardApi()?.setActiveBoardId("");
       localStorage.removeItem(activeBoardStorageKey(currentUser.uid));
 
-      const next = sortBoards(boardList)[0];
+      const access=boardPlan();
+      const next = sortBoards(boardList).find(b=>access.allowed(b.id))||boardList[0];
       if (next) await loadBoard(next.id, { closeView: false });
       else await createBlankBoard({ skipSave: true, closeView: false });
     }
@@ -3690,6 +3708,7 @@ function createBoardCard(board) {
 
   openButton.addEventListener("click", async () => {
     if (boardLoading || boardDeleting || boardRenaming) return;
+    if(!boardPlan().allowed(board.id)){boardPlan().action();return;}
     if (board.id === activeBoardId) {
       openButton.disabled = true;
       try { await refreshActiveBoardFromCloud({ force: boardNeedsOpenCloudCheck(board.id) }); }
@@ -3777,12 +3796,18 @@ function createNewBoardCard() {
 }
 
 function updateBoardCapacity(){const badge=document.getElementById("boards-capacity");if(!badge)return;const limit=membershipBoardLimit();badge.textContent=`${boardList.length} / ${limit} Boards`;badge.setAttribute("aria-label",`${boardList.length} of ${limit} boards used`);badge.classList.toggle("is-full",boardList.length>=limit);}
-window.addEventListener("teachertiles:accountchange",()=>{updateBoardCapacity();if(!boardsView?.hidden)renderBoards();});
+window.addEventListener("teachertiles:accountchange",()=>{updateBoardCapacity();enforceBoardPlan();});
 function renderBoards() {
   updateBoardCapacity();
   if (!boardsGrid) return;
   boardsGrid.replaceChildren();
-  for (const board of sortBoards(boardList)) boardsGrid.appendChild(createBoardCard(board));
+  const access=boardPlan();
+  for(const board of sortBoards(boardList)){
+    const card=createBoardCard(board);
+    access.decorate(card,board);
+    boardsGrid.appendChild(card);
+  }
+  access.offer(boardsGrid);
   boardsGrid.appendChild(createNewBoardCard());
   boardsLoading.hidden = true;
 }
@@ -3894,6 +3919,7 @@ async function initializeBoardsForUser(user) {
     } else setBoardStatus("Cloud save unavailable", true);
   } finally {
     boardLoading = false;
+    enforceBoardPlan();
   }
 }
 
@@ -3901,6 +3927,7 @@ async function renderUser(user) {
   const isInitialAuthResolution = !authReady;
   const previousUser = currentUser;
   if(currentUser?.uid!==user?.uid){lockedCosmeticBoard=null;shopAccessCheckedAt=0;shopAccessRequest=null;Object.assign(shopAccountState,{ready:false,accessVerified:false,impactSurveyWeek:null,patchAwards:{},patchCatalog:{},ownedProductIds:[],subscriptionActive:false,subscriptionOverride:false,districtPremium:false});document.getElementById('workspace').inert=false;document.querySelectorAll('.board-access-dialog').forEach(d=>d.close());}
+  window.TeacherTilesPlanAccess.setUser(user?.uid||'',firestoreSdk,db);
   window.TeacherTilesCollectionPreferences?.setUser(user?.uid||'',firestoreSdk,db);
   subscriberCoinNotice.reset(user?.uid||"");
   currentUser = user || null;

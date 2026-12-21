@@ -622,6 +622,48 @@ body>.profile-organizations-panel{padding:0;background:var(--surface-solid,#fff)
 @keyframes organizationDistrictShine{0%,25%{transform:translateX(-160%) skewX(-22deg)}70%,100%{transform:translateX(360%) skewX(-22deg)}}
 @media(prefers-reduced-motion:reduce){.organization-district-badge::after{animation:none;display:none}}
 
+.basic-choices {
+  box-sizing:border-box; width:min(490px,94vw); max-height:85dvh; padding:24px; color:var(--text,#243047);
+  background:var(--surface-solid,#fff); border:1px solid var(--border,#dce2eb); border-radius:24px;
+  box-shadow:0 20px 70px #101b3b30; font-family:var(--site-font-family,Inter,sans-serif);
+}
+.basic-choices[open] { display:flex; flex-direction:column; gap:14px }
+.basic-choices::backdrop { background:#12203955; backdrop-filter:blur(4px) }
+.basic-choices header small { font-size:10px; font-weight:800; letter-spacing:.12em; color:#5883d8 }
+.basic-choices h2 { font-size:25px; letter-spacing:-.04em; margin:6px 0 }
+.basic-choices p { margin:0; font-size:13px; line-height:1.5; color:var(--muted,#68768c) }
+.basic-choices section { display:grid; overflow:auto; min-height:0; gap:7px; scrollbar-width:thin; padding:3px }
+.basic-choices button { display:flex; align-items:center; gap:10px; padding:12px 14px; font:inherit; font-size:14px; font-weight:600;
+  background:var(--surface-soft,#f4f6fa); color:inherit; border:1px solid var(--border,#dce2eb); border-radius:14px; cursor:pointer }
+.basic-choices strong { overflow-wrap:anywhere; text-align:left }
+.basic-choices section small { margin-left:auto; white-space:nowrap; font-weight:400 }
+.basic-choices button[aria-pressed]::before { content:''; display:grid; place-items:center; flex:none; width:20px; height:20px; border:1px solid #a1afc5; border-radius:50% }
+.basic-choices button[aria-pressed=true] { border-color:#3776eb; background:#3776eb18 }
+.basic-choices button[aria-pressed=true]::before { content:'✓'; background:#2866da; border-color:#2866da; color:white }
+.basic-choices button:disabled { opacity:.55; cursor:default }
+.basic-choices footer { display:flex; justify-content:space-between; gap:8px }
+.basic-choices .basic-confirm { background:#2866da; color:white; border-color:transparent }
+.plan-locked-card { position:relative; isolation:isolate }
+.plan-locked-card > [inert] { opacity:.6; pointer-events:none }
+.plan-locked-card > button.plan-card-action,.module > button.plan-tile-action {
+  position:absolute; inset:0; width:100%; height:100%; z-index:10000; border:0; border-radius:inherit; padding:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+  background:#e9f1ff35; color:#1b355e; cursor:pointer; font:600 13px/1.2 Inter,system-ui,sans-serif;
+}
+.plan-locked-card > button.plan-card-action svg,.module > button.plan-tile-action svg {
+  display:block; width:30px; height:30px; max-width:34%; max-height:38%; filter:drop-shadow(0 1px 3px #ffffffbf); color:#173361;
+}
+.plan-locked-card > button.plan-card-action span,.module > button.plan-tile-action span {
+  background:#2165df; border-radius:999px; color:white; padding:8px 16px; box-shadow:0 3px 10px #0d409330;
+  font:600 13px/1.2 Inter,system-ui,sans-serif; transition:transform .16s;
+}
+.plan-locked-card > button.plan-card-action:hover span,.module > button.plan-tile-action:hover span { transform:scale(1.045); background:#1252c4 }
+.module > button.plan-tile-action {
+  background:#e1ebfc85; backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px); container-type:size;
+}
+.module > button.plan-tile-action span { font-size:clamp(9px,16cqmin,14px); padding:clamp(2px,6cqmin,9px) clamp(5px,10cqmin,18px) }
+.module:has(> .plan-tile-action) > .module-delete { z-index:10001 }
+
 .cs-tool,.cs-modal{box-sizing:border-box;color:var(--text,#243047);font-family:var(--site-font-family,Inter,sans-serif);background:var(--surface-solid,#fff);border:1px solid var(--border,#dce2eb)}
 .cs-tool{inset:0;margin:0;padding:0;width:100vw;max-width:none;height:100dvh;max-height:none;border:0;overflow:hidden}
 .cs-tool[open]{display:flex;flex-direction:column}

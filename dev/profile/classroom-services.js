@@ -323,8 +323,13 @@ function writeClassRacer(classId,value){
   return roster.racer;
 }
 
+// Only filter the picker. Save and sync paths must retain every encrypted roster.
+function availableClassRosters(){
+  const rows=readClassRosters(),access=TeacherTilesPlanAccess.get('classes',rows);
+  return rows.filter(row=>access.allowed(row.id));
+}
 function readPbisClassRosters(){
-  return readClassRosters().filter(roster=>TeacherTilesClassGrades.allowsPbis(roster.gradeLevel));
+  return availableClassRosters().filter(roster=>TeacherTilesClassGrades.allowsPbis(roster.gradeLevel));
 }
 
 function classRosterId(){
@@ -338,7 +343,7 @@ function attachClassRosterLoader(anchor,onLoad){
   const module=anchor.closest('.module');
   const pbisTypes=['starchart','classmeter','collections','prizeboard','pbisconsole','punchcards','racer','egghatching','flowerpots'];
   const isPbisTile=pbisTypes.includes(module?.dataset.type);
-  const rosters=isPbisTile?readPbisClassRosters:readClassRosters;
+  const rosters=isPbisTile?readPbisClassRosters:availableClassRosters;
   if(isPbisTile){
     module.classList.add('pbis-tile');
     if(!module.classList.contains('growth-module'))movePbisClassActionsToFooter(module);
@@ -374,8 +379,9 @@ function attachClassRosterLoader(anchor,onLoad){
   row.append(select,load);
   anchor.before(row);
   refresh();
-  window.addEventListener('teachertiles:classeschange',refresh);
-  return()=>window.removeEventListener('teachertiles:classeschange',refresh);
+  const events=['teachertiles:classeschange','teachertiles:planchoices','teachertiles:accountchange'];
+  for(const event of events)window.addEventListener(event,refresh);
+  return()=>{for(const event of events)window.removeEventListener(event,refresh);};
 }
 
 function fitNameModuleToRoster(module,count,{namesPerRow=5,rowHeight=31,threshold=10}={}){
