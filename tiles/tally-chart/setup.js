@@ -24,8 +24,9 @@ function setupTallyChart(m){
     }
   };
   const updateTotal=()=>{totalNode.textContent=rows.reduce((sum,row)=>sum+row.count,0).toLocaleString()};
+  const items=new Map();
   const renderRows=({animate=true}={})=>{
-    list.replaceChildren();empty.hidden=rows.length>0;list.hidden=rows.length===0;updateTotal();addButton.disabled=rows.length>=16;addButton.textContent=rows.length>=16?'16 category limit':'+ Add Category';resetButton.disabled=!rows.some(row=>row.count>0);
+    items.clear();list.replaceChildren();empty.hidden=rows.length>0;list.hidden=rows.length===0;updateTotal();addButton.disabled=rows.length>=16;addButton.textContent=rows.length>=16?'16 category limit':'+ Add Category';resetButton.disabled=!rows.some(row=>row.count>0);
     const ordered=rows.map((row,index)=>({row,index}));if(sort==='highest')ordered.sort((a,b)=>b.row.count-a.row.count||a.index-b.index);
     const max=Math.max(1,...rows.map(row=>row.count));
     ordered.forEach(({row,index},visualIndex)=>{
@@ -49,10 +50,57 @@ function setupTallyChart(m){
       minus.addEventListener('click',()=>adjust(index,-1));plus.addEventListener('click',()=>adjust(index,1));remove.addEventListener('click',()=>{rows.splice(index,1);renderRows();(m._presentationChanged||notifyBoardChanged)('tally-remove-category')});
       color.addEventListener('input',()=>{row.color=color.value;item.style.setProperty('--tally-color',row.color);(m._presentationChanged||notifyBoardChanged)('tally-color')});
       label.addEventListener('input',()=>{row.label=label.value.slice(0,28)});
+      items.set(index,{item,display,count,minus,plus});
+      plus.disabled=row.count>=999;
       actions.append(minus,plus,remove);item.append(category,display,count,actions);list.appendChild(item);
     });
   };
-  const adjust=(index,amount)=>{const row=rows[index];if(!row)return;row.count=Math.max(0,Math.min(999,row.count+amount));renderRows({animate:false});(m._presentationChanged||notifyBoardChanged)('tally-count')};
+  const adjust=(index,amount)=>{
+    const row=rows[index];
+    if(!row||row.count+amount<0||row.count+amount>999)return;
+    row.count+=amount;
+    const {item,display,count,minus,plus}=items.get(index);
+    item.classList.add('is-count-update');
+    count.textContent=String(row.count);
+    minus.disabled=!row.count;
+    plus.disabled=row.count>=999;
+    if(view==='bars'){
+      const max=Math.max(1,...rows.map(r=>r.count));
+      items.forEach((entry,i)=>entry.display.firstElementChild.style.width=100*rows[i].count/max+'%');
+    }else if(!row.count||row.count===1&&amount>0){
+      renderTallies(display,row.count);
+    }else if(amount>0){
+      if(row.count%5===1){
+        const group=document.createElement('span');
+        group.className='tally-mark-group';
+        display.append(group);
+      }
+      const group=display.lastElementChild;
+      group.classList.toggle('is-five',row.count%5===0);
+      group.append(document.createElement(row.count%5===0?'b':'i'));
+    }else{
+      const group=display.lastElementChild;
+      group.lastElementChild.remove();
+      group.classList.remove('is-five');
+      if(!group.childElementCount)group.remove();
+    }
+    if(view==='tallies'&&row.count){
+      display.lastElementChild.lastElementChild.classList.toggle('tally-new',amount>0);
+      display.scrollLeft=display.scrollWidth;
+    }
+    if(sort==='highest'){
+      const ordered=[...items.keys()].sort((a,b)=>rows[b].count-rows[a].count||a-b);
+      const position=ordered.indexOf(index);
+      if(list.children[position]!==item){
+        const focused=document.activeElement;
+        list.insertBefore(item,items.get(ordered[position+1])?.item||null);
+        if(item.contains(focused))focused.focus({preventScroll:true});
+      }
+    }
+    updateTotal();
+    resetButton.disabled=!rows.some(r=>r.count>0);
+    (m._presentationChanged||notifyBoardChanged)('tally-count');
+  };
   list.addEventListener('wheel',event=>event.stopPropagation(),{passive:true});
   viewButtons.forEach(button=>button.addEventListener('click',()=>{view=button.dataset.tallyView==='bars'?'bars':'tallies';m.dataset.tallyView=view;viewButtons.forEach(item=>{const active=item===button;item.classList.toggle('is-active',active);item.setAttribute('aria-pressed',String(active))});renderRows();(m._presentationChanged||notifyBoardChanged)('tally-view')}));
   sortButton.addEventListener('click',()=>{sort=sort==='added'?'highest':'added';m.dataset.tallySort=sort;sortButton.lastChild.textContent=sort==='highest'?' Highest First':' Added Order';sortButton.classList.toggle('is-active',sort==='highest');sortButton.setAttribute('aria-pressed',String(sort==='highest'));renderRows();(m._presentationChanged||notifyBoardChanged)('tally-sort')});

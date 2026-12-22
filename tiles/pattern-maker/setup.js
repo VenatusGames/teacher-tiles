@@ -27,9 +27,17 @@ function setupPatternMaker(m){
 
   const paint=(rowIndex,cellIndex)=>{
     if(!rows[rowIndex]||cellIndex<0||cellIndex>=length)return;
+    if(rows[rowIndex][cellIndex]===selectedColor)return;
     rows[rowIndex][cellIndex]=selectedColor;
     const cell=board.querySelector(`[data-pattern-row="${rowIndex}"][data-pattern-cell="${cellIndex}"]`);
-    if(cell){cell.dataset.color=selectedColor;cell.style.setProperty('--pattern-cell-color',colorById(selectedColor)?.value||'transparent')}
+    if(cell){
+      const color=colorById(selectedColor);
+      cell.classList.remove('pattern-built');
+      cell.style.removeProperty('animation-delay');
+      cell.dataset.color=selectedColor;
+      cell.style.setProperty('--pattern-cell-color',color.value);
+      cell.setAttribute('aria-label',`Row ${rowIndex+1}, square ${cellIndex+1}, ${color.label}`);
+    }
   };
 
   const renderBoard=()=>{
@@ -54,7 +62,11 @@ function setupPatternMaker(m){
         cell.setAttribute('aria-label',`Row ${rowIndex+1}, square ${cellIndex+1}${colorId?`, ${colorById(colorId)?.label}`:''}`);
         cell.addEventListener('click',()=>{paint(rowIndex,cellIndex);notify('paint')});
         cell.addEventListener('contextmenu',event=>{
-          event.preventDefault();event.stopPropagation();rows[rowIndex][cellIndex]='';renderBoard();notify('erase');
+          event.preventDefault();event.stopPropagation();rows[rowIndex][cellIndex]='';
+          cell.dataset.color='';
+          cell.style.removeProperty('--pattern-cell-color');
+          cell.setAttribute('aria-label',`Row ${rowIndex+1}, square ${cellIndex+1}`);
+          notify('erase');
         });
         cells.appendChild(cell);
       });
@@ -116,7 +128,12 @@ function setupPatternMaker(m){
     const start=Math.max(0,colors.findIndex(color=>color.id===selectedColor));
     const patternColors=[colors[start],colors[(start+1)%colors.length],colors[(start+2)%colors.length]];
     rows=rows.map(()=>Array.from({length},(_,index)=>patternColors[sequence[index%sequence.length]].id));
-    renderBoard();notify('preset');
+    renderBoard();
+    board.querySelectorAll('.pattern-maker-cell').forEach(cell=>{
+      cell.classList.add('pattern-built');
+      cell.style.animationDelay=Number(cell.dataset.patternCell)*18+'ms';
+    });
+    notify('preset');
   };
   applyButton.addEventListener('click',applyPattern);
   typeSelect.addEventListener('change',()=>{applyButton.disabled=typeSelect.value==='free';notify('type')});

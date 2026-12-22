@@ -4,7 +4,13 @@ const types=['tenframes','timestables','shapes','patternmaker','numberline','hun
 (async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
  const page=await browser.newPage({viewport:{width:1500,height:1050}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(process.cwd(),decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));if(u.hostname!=='tiles.test'||!fs.existsSync(f)||!fs.statSync(f).isFile())return r.abort();return r.fulfill(f.endsWith('index.html')?{contentType:'text/html',body:fs.readFileSync(f,'utf8').replace(/<script[^>]+src="(?:firebase-auth|sandbox\/board-gate)[^"]*"[^>]*><\/script>/g,'')}:{path:f})});
- await page.goto('http://tiles.test/');await page.waitForTimeout(4500);await page.evaluate(()=>document.getElementById('profile-modal').hidden=true);
+ await page.goto('http://tiles.test/');await page.waitForTimeout(4500);await page.evaluate(()=>{
+   window.TeacherTilesAccount={state:{signedIn:true,ready:true,subscriptionActive:true}};
+   applyMenuView();
+   document.querySelector('#profile-modal').hidden=true;
+   document.querySelector('#boards-view').hidden=true;
+   document.getElementById('teachertiles-intro')?.remove();
+ });
  for(const type of types){
   await page.mouse.move(1450,1000);
   await page.evaluate(type=>{document.querySelectorAll('#workspace .module').forEach(m=>{m._cleanup?.();m.remove()});const point=screenToBoard(100,100);window.mathTile=createModule(type,point.x,point.y,{record:false});mathTile.style.left=point.x+'px';mathTile.style.top=point.y+'px'},type);

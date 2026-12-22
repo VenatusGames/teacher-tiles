@@ -1,0 +1,9 @@
+.counters-module[data-tile-skin="counters-bears"] .counter-disc,
+.counter-disc.counter-drag-preview[data-tile-skin="counters-bears"] {
+  border:0; box-shadow:none; background:transparent var(--bear-art) center/contain no-repeat;
+  filter:drop-shadow(0 2px 1px #14283830); border-radius:20%;
+}
+.counter-disc[data-color="red"] { --bear-art:url("math-bears.svg#red"); }
+.counter-disc[data-color="blue"] { --bear-art:url("math-bears.svg#blue"); }
+.counter-disc[data-color="green"] { --bear-art:url("math-bears.svg#green"); }
+.counter-disc[data-color="yellow"] { --bear-art:url("math-bears.svg#yellow"); }

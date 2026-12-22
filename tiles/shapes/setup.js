@@ -1,6 +1,5 @@
 function setupShapes(m){
   const picker=m.querySelector('.shapes-picker');
-  const stage=m.querySelector('.shapes-stage');
   const path=m.querySelector('.shapes-path');
   const visual=m.querySelector('.shapes-visual');
   const title=m.querySelector('.shapes-title');
@@ -29,7 +28,7 @@ function setupShapes(m){
       button.classList.toggle('is-active',active);
       button.setAttribute('aria-pressed',String(active));
     });
-    if(animate&&stage.animate)stage.animate([
+    if(animate&&visual.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)visual.animate([
       {opacity:.55,transform:'scale(.94) translateY(4px)'},
       {opacity:1,transform:'scale(1.015) translateY(0)',offset:.72},
       {opacity:1,transform:'scale(1) translateY(0)'}

@@ -970,6 +970,7 @@ setMenuCategory('all');
 window.addEventListener('teachertiles:languagechange',()=>requestAnimationFrame(applyMenuView));
 
 const TILE_SKIN_CATALOG=Object.freeze([
+  Object.freeze({id:'counters-bears',productId:'tile-skin-counters-bears',tileType:'counters',tileLabel:'Counters',name:'Math Bears',description:'Count, sort, and make patterns with four colors of little bears.',tags:'math bear counters counting sorting manipulatives teddy',released:91,preview:'tiles/counters/math-bears.svg'}),
   Object.freeze({id:'santaslist-frosted',productId:'tile-skin-santaslist-frosted',tileType:'santaslist',tileLabel:"Santa's List",name:'Frosted List',description:'An icy blue scroll with snowflakes and elegant winter lettering.',tags:'christmas holiday santa list frosted snowflakes',released:90,preview:'tiles/santas-list/assets/frosted-preview.png?v=20261127-wide-list'}),
   Object.freeze({"id": "christmastimer-snowman", "productId": "tile-skin-christmastimer-snowman", "tileType": "christmastimer", "tileLabel": "Christmas Timer", "name": "Snowman", "description": "Six cheerful snowman faces with cozy hats and frosty details.", "tags": "christmas holiday timer snowman", "released": 88, "preview": "tiles/christmas-timer/assets/snowman-preview.svg?v=4"}),
   Object.freeze({"id": "christmastimer-cookies", "productId": "tile-skin-christmastimer-cookies", "tileType": "christmastimer", "tileLabel": "Christmas Timer", "name": "Christmas Cookies", "description": "Six iced Christmas cookies, including a gingerbread friend.", "tags": "christmas holiday timer christmas cookies", "released": 89, "preview": "tiles/christmas-timer/assets/cookies-preview.svg?v=4"}),
@@ -1273,6 +1274,7 @@ function setupModuleByType(m,type){
   if(type==='countdown')window.TeacherTilesCountdown.setup(m);
   if(type==='manipulativeclock')window.TeacherTilesPracticeClock.setup(m);
   if(type==='pieslicer')window.TeacherTilesPieSlicer.setup(m);
+  if(type==='scale')window.TeacherTilesScale.setup(m);
   if(type==='scoreboard')window.TeacherTilesScoreboard.setup(m);
   if(type==='qrcode'||type==='embed')window.TeacherTilesUrlTile.setup(m);
   if(type==='pdf')window.TeacherTilesPdf.setup(m);
@@ -1448,7 +1450,7 @@ const EDITABLE_TILE_HEADINGS={
   noise:'.nm-heading',
   squishy:'.squishy-heading',
   countdown:'.countdown-heading',
-  manipulativeclock:'.board-tool-title',pieslicer:'.board-tool-title',
+  manipulativeclock:'.board-tool-title',pieslicer:'.board-tool-title',scale:'.board-tool-title',
   scoreboard:'.board-tool-title',qrcode:'.board-tool-title',pdf:'.board-tool-title',embed:'.board-tool-title',
   soundboxes:'.soundboxes-title',tenssticks:'.tens-heading',counters:'.counter-title',
   lavalamp:'.lava-heading',

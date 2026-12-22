@@ -127,7 +127,13 @@ function setupShapeManipulatives(m){
     const piece=selectedPiece();if(!piece)return;
     piece.rotation=((Number(piece.rotation)||0)+amount)%360;
     const el=workspaceEl.querySelector(`[data-shape-piece="${piece.id}"]`);
-    const snapped=snapPiece(piece);syncPieceElement(piece,el);if(snapped)pulseSnap(el);
+    const snapped=snapPiece(piece);
+    syncPieceElement(piece,el);
+    // Animate the incremental turn, including the step across 360 degrees.
+    if(el&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      el.animate([{rotate:`${-amount}deg`},{rotate:'0deg'}],{duration:190,easing:'cubic-bezier(.2,.82,.25,1)'});
+    }
+    if(snapped)pulseSnap(el);
     notify('rotate');
   };
   const removeSelected=()=>{
@@ -195,8 +201,19 @@ function setupShapeManipulatives(m){
   };
   const addPiece=(type,x=null,y=null)=>{
     const def=definition(type);if(!def)return;
-    const piece={id:++nextId,type,x:x??Math.max(8,(workspaceEl.clientWidth-def.width)/2+(Math.random()-.5)*70),y:y??Math.max(8,(workspaceEl.clientHeight-def.height)/2+(Math.random()-.5)*45),rotation:0};
-    clampPiece(piece);pieces.push(piece);selectedId=piece.id;renderPieces();playUiSfx('click',1,m);notify('add');
+    if(x===null||y===null){
+      const occupied=pieces.map(p=>{
+        const vertices=worldVertices(p);
+        const xs=vertices.map(v=>v.x),ys=vertices.map(v=>v.y);
+        const left=Math.min(...xs),top=Math.min(...ys);
+        return {x:left,y:top,w:Math.max(...xs)-left,h:Math.max(...ys)-top};
+      });
+      ({x,y}=TeacherTilesMathControls.placement(workspaceEl.clientWidth,workspaceEl.clientHeight,def.width,def.height,occupied,30));
+    }
+    const piece={id:++nextId,type,x,y,rotation:0};
+    clampPiece(piece);pieces.push(piece);selectedId=piece.id;renderPieces();
+    workspaceEl.querySelector(`[data-shape-piece="${piece.id}"]`).classList.add('math-piece-new');
+    playUiSfx('click',1,m);notify('add');
   };
 
   definitions.forEach(def=>{

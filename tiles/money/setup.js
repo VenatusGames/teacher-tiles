@@ -58,14 +58,20 @@ function setupMoney(m){
     const d=denom(denomId);
     if(!d)return;
 
-    const piece={
-      id:++nextId,
-      denom:denomId,
-      x:x===null?Math.max(8,(workspaceEl.clientWidth-76)/2+(Math.random()-.5)*70):x,
-      y:y===null?Math.max(8,(workspaceEl.clientHeight-76)/2+(Math.random()-.5)*50):y
-    };
+    const size=pieceSize(denomId);
+    if(x===null||y===null){
+      const occupied=pieces.map(p=>{
+        const {width:w,height:h}=pieceSize(p.denom);
+        return {x:p.x,y:p.y,w,h};
+      });
+      ({x,y}=TeacherTilesMathControls.placement(workspaceEl.clientWidth,workspaceEl.clientHeight,size.width,size.height,occupied));
+    }
+    const piece={id:++nextId,denom:denomId,x,y};
+    piece.x=Math.max(0,Math.min(workspaceEl.clientWidth-size.width,x));
+    piece.y=Math.max(0,Math.min(workspaceEl.clientHeight-size.height,y));
     pieces.push(piece);
     renderPieces();
+    workspaceEl.querySelector(`[data-money-piece="${piece.id}"]`).classList.add('math-piece-new');
     playUiSfx('money',1,m);
   };
 

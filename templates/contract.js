@@ -84,6 +84,11 @@
     pumpkinpatch:s=>({layoutVersion:3,plants:list(s.plants,24).filter(p=>p&&typeof p==='object').map(p=>({sprite:num(p.sprite,1,4,1),color:['orange','green','yellow'].includes(p.color)?p.color:'orange',x:num(p.x,5,95,50),y:num(p.y,48,94,75),size:num(p.size,7,27,15),growth:num(p.growth,0,1,0)})),progress:0,mode:'ambient',threshold:num(s.threshold,15,85,55)}),
     trickortreat:s=>({variant:Math.round(num(s.variant,0,7,0)),lastKnock:-1,reward:null}),
     manipulativeclock:s=>({minutes:Math.round(num(s.minutes,0,719,610)),showTime:s.showTime!==false}),
+    scale:s=>{
+      const weight=v=>Math.round(num(v,.01,9999.99,3)*100)/100;
+      const pan=values=>list(values,30).filter(v=>['apple','cube','ball','bell'].includes(v)||Number.isFinite(v)).map(v=>typeof v==='number'?weight(v):v);
+      return {left:pan(s.left),right:pan(s.right),custom:weight(s.custom),totals:s.totals!==false};
+    },
     pieslicer:s=>{
       const parts=Math.round(num(s.parts,1,16,4));
       return {parts,donut:s.donut===true,selected:Array.from({length:parts},(_,i)=>s.selected?.[i]===true)};

@@ -12,35 +12,36 @@ function setupHundredsChart(m){
     return false;
   };
 
+  // Keep the cell buttons mounted so focus and reveal transitions survive each turn.
+  const updateCell=(button,n)=>{
+    const covered=hidden.has(n);
+    button.setAttribute('aria-label',covered?'Reveal hidden number':`Hide ${n}`);
+    button.classList.toggle('is-hidden',covered);
+    button.classList.toggle('is-highlighted',isHighlighted(n));
+  };
+  const cells=Array.from({length:100},(_,index)=>{
+    const n=index+1;
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='hundreds-cell';
+    button.dataset.number=String(n);
+    const span=document.createElement('span');
+    span.textContent=String(n);
+    button.appendChild(span);
+    button.addEventListener('click',()=>{
+      if(hidden.has(n))hidden.delete(n);
+      else hidden.add(n);
+      updateCell(button,n);
+      updateControls();
+    });
+    return button;
+  });
+  grid.replaceChildren(...cells);
   const render=()=>{
-    grid.replaceChildren();
-
-    for(let n=1;n<=100;n++){
-      const button=document.createElement('button');
-      button.type='button';
-      button.className='hundreds-cell';
-      button.dataset.number=String(n);
-      button.setAttribute('aria-label',hidden.has(n)?`Reveal ${n}`:`Hide ${n}`);
-      button.classList.toggle('is-hidden',hidden.has(n));
-      button.classList.toggle('is-highlighted',isHighlighted(n));
-
-      const span=document.createElement('span');
-      span.textContent=String(n);
-      button.appendChild(span);
-
-      button.addEventListener('click',()=>{
-        if(hidden.has(n))hidden.delete(n);
-        else hidden.add(n);
-
-        button.classList.remove('hundreds-cell-pop');
-        void button.offsetWidth;
-        button.classList.add('hundreds-cell-pop');
-        render();
-      });
-
-      grid.appendChild(button);
-    }
-
+    cells.forEach((button,index)=>updateCell(button,index+1));
+    updateControls();
+  };
+  function updateControls(){
     toggleAll.textContent=hidden.size===100?'Show All':'Hide All';
     highlightButton.textContent=highlight==='off'
       ?'Highlight: Off'
