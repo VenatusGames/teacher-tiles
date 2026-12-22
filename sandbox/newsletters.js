@@ -104,7 +104,6 @@ export function createNewsletterPanel(call,getUid) {
           <div class="nl-add"><button data-type="text">+ Text</button><button data-type="heading">+ Heading</button><button data-type="button">+ Button</button><button data-type="image">+ Image</button><button data-type="attachment">+ Attach Image</button></div>
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
           <small data-size></small>
-          <label>Mailing Address<input name="address" maxlength="220" placeholder="TeacherTiles postal address or P.O. box"></label>
           <div class="nl-row nl-send"><button class="quiet" data-test>Send Test to Me</button><button class="primary" data-review>Review &amp; Send</button></div>
         </section>
         <aside class="nl-paper nl-preview">
@@ -114,7 +113,7 @@ export function createNewsletterPanel(call,getUid) {
       </div>
     </div>
     <dialog aria-labelledby="nl-check-title"><h2 id="nl-check-title"></h2><p data-summary></p>
-      <label class="nl-consent"><input type="checkbox"> I’ve checked the audience, permission to email these users, and the mailing address.</label>
+      <label class="nl-consent"><input type="checkbox"> I’ve checked the audience and permission to email these users.</label>
       <div class="nl-row"><button class="quiet" data-cancel>Cancel</button><button class="primary" data-confirm>Send Newsletter</button></div>
     </dialog>`;
   const q=s=>element.querySelector(s);
@@ -132,7 +131,7 @@ export function createNewsletterPanel(call,getUid) {
     if(text && notice.getBoundingClientRect().top<0) notice.scrollIntoView({block:'nearest'});
   }
   function data() {
-    return {template, ...Object.fromEntries(['subject','preheader','title','audience','address'].map(k=>[k,field(k).value.trim()])),
+    return {template, ...Object.fromEntries(['subject','preheader','title','audience'].map(k=>[k,field(k).value.trim()])),
       blocks:[...blocks.children].map(el=>el.readBlock())};
   }
   function preview() {
@@ -167,14 +166,18 @@ export function createNewsletterPanel(call,getUid) {
         content.append(img);
       }
     }
-    footer.append('TeacherTiles · '+(d.address||'Mailing Address'),create('br'),create('u','','Unsubscribe from TeacherTiles newsletters'));
+    footer.append('TeacherTiles',create('br'),create('u','','Unsubscribe from TeacherTiles newsletters'));
     if(files) footer.append(create('div','',files+' attached image'+(files===1?'':'s')));
     mail.replaceChildren(header,content,footer);
     const bytes=new Blob([JSON.stringify(d.blocks)]).size;
     q('[data-size]').textContent=Math.ceil(bytes/1000)+' / 780 KB · Up to 6 images. Images are resized and converted to JPEG.';
     q('[data-size]').classList.toggle('problem',bytes>780000);
   }
-  function edit(){dirty=true;preview();}
+  function edit(event){
+    if(!event || event.target===invalidField) clearIssue();
+    dirty=true;
+    preview();
+  }
   editor.addEventListener('input',edit);
   function addBlock(block) {
     if(blocks.children.length>=24) {notify('A newsletter can have up to 24 blocks.',true);return;}
@@ -247,8 +250,9 @@ export function createNewsletterPanel(call,getUid) {
     blocks.append(el);
   }
   function loadDraft(d) {
+    clearIssue();
     template=d.template;
-    for(const key of ['subject','preheader','title','audience','address']) field(key).value=d[key]||'';
+    for(const key of ['subject','preheader','title','audience']) field(key).value=d[key]||'';
     blocks.replaceChildren();
     d.blocks.forEach(addBlock);
     for(const b of q('.nl-templates').children) b.setAttribute('aria-pressed',String(b.dataset.id===template));
@@ -261,7 +265,7 @@ export function createNewsletterPanel(call,getUid) {
     if(id==='digest') sections.push({type:'heading',text:'This Week’s Highlights'},{type:'text',runs:[{text:'Share your favorite tips and updates here.'}]});
     if(id==='feature') sections.push({type:'heading',text:'How It Works'},{type:'text',runs:[{text:'Explain the feature in a few simple steps.'}]});
     sections.push({type:'button',text:cta,href:'https://teachertiles.com/'});
-    loadDraft({template:id,title,subject:title,audience:'all',address:field('address').value,blocks:sections});
+    loadDraft({template:id,title,subject:title,audience:'all',blocks:sections});
   }
   for(const [id,[label,color]] of Object.entries(presets)) {
     const b=button('',()=>{
@@ -310,15 +314,44 @@ export function createNewsletterPanel(call,getUid) {
     busy=value;
     for(const el of element.querySelectorAll('[data-save],[data-new],[data-review],[data-test],[data-refresh]')) el.disabled=value;
   }
+  const issue=create('small','nl-validation problem');
+  issue.id='nl-validation';
+  issue.setAttribute('role','alert');
+  let invalidField=null;
+  function clearIssue() {
+    if(!invalidField) return;
+    invalidField.removeAttribute('aria-invalid');
+    invalidField.removeAttribute('aria-errormessage');
+    invalidField=null;
+    issue.remove();
+  }
+  function flag(control,message) {
+    invalidField=control;
+    control.setAttribute('aria-invalid','true');
+    control.setAttribute('aria-errormessage',issue.id);
+    issue.textContent=message;
+    (control.closest('label,.nl-add')||control).after(issue);
+    control.focus({preventScroll:true});
+    control.scrollIntoView({block:'center',behavior:'instant'});
+    return false;
+  }
   function review(d) {
-    if(!d.subject||!d.title||!d.address||!d.blocks.length) return 'Enter a subject, headline, mailing address and message.';
-    for(const block of d.blocks) {
-      if(block.type==='text'&&!block.runs.some(r=>r.text.trim())) return 'Fill or remove the blank text blocks.';
-      if(block.type==='heading'&&!block.text) return 'Enter heading text.';
-      if(block.type==='button'&&(!block.text||!validLink(block.href))) return 'Each button needs a title and full HTTPS link.';
+    clearIssue();
+    notify('');
+    if(!d.subject) return flag(field('subject'),'Enter an email subject.');
+    if(!d.title) return flag(field('title'),'Enter a headline for the newsletter.');
+    if(!d.blocks.length) return flag(q('[data-type=text]'),'Add a message using the buttons above.');
+    for(const [i,block] of d.blocks.entries()) {
+      const el=blocks.children[i];
+      if(block.type==='text'&&!block.runs.some(r=>r.text.trim())) return flag(el.querySelector('.nl-rich'),'Write a message here or remove this empty paragraph.');
+      if(block.type==='heading'&&!block.text) return flag(el.querySelector('input'),'Enter a heading or remove this block.');
+      if(block.type==='button') {
+        if(!block.text) return flag(el.querySelector('input'),'Enter the text for this button.');
+        if(!validLink(block.href)) return flag(el.lastElementChild,'Enter a full HTTPS link for this button.');
+      }
     }
-    if(new Blob([JSON.stringify(d.blocks)]).size>780000) return 'The email is too large. Remove an image or use a smaller one.';
-    return '';
+    if(new Blob([JSON.stringify(d.blocks)]).size>780000) return flag(q('[data-type=image]'),'The email is too large. Remove an image or use a smaller one.');
+    return true;
   }
   function confirmAction(title,summary,label,action) {
     q('#nl-check-title').textContent=title;
@@ -401,16 +434,16 @@ export function createNewsletterPanel(call,getUid) {
   }
   q('[data-cancel]').onclick=()=>dialog.close();
   q('[data-review]').onclick=()=>{
-    const d=data(), problem=review(d);
-    if(problem) return notify(problem,true);
+    const d=data();
+    if(!review(d)) return;
     const summary='“'+d.subject+'”\nFrom teachertiles@gmail.com to '+groups[d.audience]+
       '.\n\nThis sends real email to eligible users in this Firebase project. Email opt-outs are excluded. Keep this page open while sending. The portal limits sending to 450 messages per rolling day.';
     const id=Array.from(crypto.getRandomValues(new Uint8Array(18)),byte=>byte.toString(16).padStart(2,'0')).join('');
     confirmAction('Send to '+groups[d.audience]+'?',summary,'Send Newsletter',()=>deliver(id,d));
   };
   q('[data-test]').onclick=async()=>{
-    const d=data(),problem=review(d);
-    if(problem) return notify(problem,true);
+    const d=data();
+    if(!review(d)) return;
     const token=generation;
     setBusy(true);notify('Sending a test to your admin email…');
     try {
@@ -448,6 +481,7 @@ export function createNewsletterPanel(call,getUid) {
     preset('update');
   }
   function reset() {
+    clearIssue();
     generation++;sending='';loaded=false;dirty=false;items=[];setBusy(false);showHistory(false);
     if(dialog.open) dialog.close();
     blocks.replaceChildren();

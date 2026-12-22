@@ -50,9 +50,32 @@ const root = path.resolve(__dirname,'..');
     });
     const q=s=>page.locator('.nl '+s);
     page.on('dialog',d=>d.accept());
+    async function expectIssue(selector,pattern) {
+      await q('[data-review]').click();
+      assert.match(await q('.nl-validation').innerText(),pattern);
+      assert.ok(await q(selector).first().evaluate(el=>el===document.activeElement &&
+        el.getAttribute('aria-invalid')==='true' && el.getBoundingClientRect().top>=0 &&
+        el.getBoundingClientRect().bottom<=innerHeight));
+      assert.equal(await q('dialog').isVisible(),false);
+      assert.equal(await page.evaluate(()=>calls.length),0);
+    }
+    assert.equal(await q('[name=address]').count(),0);
+    await q('[data-review]').click();
+    assert.ok(await q('dialog').isVisible());
+    await q('[data-cancel]').click();
+    for(const [key,pattern] of [['subject',/subject/],['title',/headline/]]) {
+      const selector='[name='+key+']';
+      await q(selector).fill('   ');
+      await expectIssue(selector,pattern);
+      await q(selector).fill('Example');
+      assert.equal(await q('[aria-invalid=true]').count(),0);
+    }
+    await q('.nl-rich').first().fill('');
+    await expectIssue('.nl-rich',/empty paragraph/);
+    while(await q('.nl-block').count()) await q('.nl-block [aria-label^=Remove]').first().click();
+    await expectIssue('[data-type=text]',/Add a message/);
     await q('[data-id=digest]').click();
     await q('[name=audience]').selectOption('basic');
-    await q('[name=address]').fill('PO Box 1, Example City');
     await q('.nl-rich').first().fill('Test <b>plain</b> text');
     await page.keyboard.press('Control+a');
     await q('button[aria-label=Bold]').first().click();
@@ -69,10 +92,18 @@ const root = path.resolve(__dirname,'..');
     await q('[data-width]').click();
     assert.ok((await q('.nl-message').boundingBox()).width<=341);
     await q('[data-save]').click();
-    await page.evaluate(()=>{panel.reset();panel.load();});
+    await page.evaluate(()=>{
+      const key=Object.keys(localStorage).find(k=>k.startsWith('tt.newsletter.'));
+      const oldDraft={...JSON.parse(localStorage.getItem(key)),address:'Old mailing address'};
+      localStorage.setItem(key,JSON.stringify(oldDraft));
+      panel.reset();
+      panel.load();
+    });
+    assert.doesNotMatch(await q('.nl-message').innerText(),/Old mailing address/);
     assert.equal(await q('.nl-block img').count(),2);
     await q('[data-test]').click();
     assert.deepEqual(await page.evaluate(()=>calls.map(c=>c.action)),['test']);
+    assert.equal(await page.evaluate(()=>'address' in calls[0].newsletter),false);
     await q('[data-review]').click();
     assert(await q('[data-confirm]').isDisabled());
     await q('[data-cancel]').click();
@@ -89,6 +120,7 @@ const root = path.resolve(__dirname,'..');
     assert.deepEqual(await page.evaluate(()=>calls.map(c=>c.action)),['test','create','send','send']);
     const d=await page.evaluate(()=>calls[1].newsletter);
     assert.equal(d.audience,'basic');
+    assert.equal('address' in d,false);
     assert.equal(d.blocks[3].type,'image');
     assert.equal(d.blocks[5].attachment,true);
     assert.ok(d.blocks[0].runs[0].bold);
@@ -98,6 +130,6 @@ const root = path.resolve(__dirname,'..');
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
     assert.deepEqual(errors,[]);
-    console.log('PASS: newsletter templates, rich text, images, draft, confirmation, pause/resume and responsive layout.');
+    console.log('PASS: newsletter field validation, address-free drafts and sends, templates, rich text, images, draft, confirmation, pause/resume and responsive layout.');
   } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,4 +1,4 @@
-import {createNewsletterPanel} from './newsletters.js?v=20261221';
+import {createNewsletterPanel} from './newsletters.js?v=20261221-newsletter-fields';
 import './portal-sidebar.js?v=20261219-navigation';
 import {createNewsPanel} from './news.js?v=20261103-news-captions';
 import {createOrganizationsPanel} from './organizations.js?v=20261025-district-seats';
