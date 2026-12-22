@@ -6075,7 +6075,6 @@ function setupCompass(m){
 ;
 function setupShapes(m){
   const picker=m.querySelector('.shapes-picker');
-  const stage=m.querySelector('.shapes-stage');
   const path=m.querySelector('.shapes-path');
   const visual=m.querySelector('.shapes-visual');
   const title=m.querySelector('.shapes-title');
@@ -6104,7 +6103,7 @@ function setupShapes(m){
       button.classList.toggle('is-active',active);
       button.setAttribute('aria-pressed',String(active));
     });
-    if(animate&&stage.animate)stage.animate([
+    if(animate&&visual.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)visual.animate([
       {opacity:.55,transform:'scale(.94) translateY(4px)'},
       {opacity:1,transform:'scale(1.015) translateY(0)',offset:.72},
       {opacity:1,transform:'scale(1) translateY(0)'}
@@ -7596,8 +7595,9 @@ function setupTallyChart(m){
     }
   };
   const updateTotal=()=>{totalNode.textContent=rows.reduce((sum,row)=>sum+row.count,0).toLocaleString()};
+  const items=new Map();
   const renderRows=({animate=true}={})=>{
-    list.replaceChildren();empty.hidden=rows.length>0;list.hidden=rows.length===0;updateTotal();addButton.disabled=rows.length>=16;addButton.textContent=rows.length>=16?'16 category limit':'+ Add Category';resetButton.disabled=!rows.some(row=>row.count>0);
+    items.clear();list.replaceChildren();empty.hidden=rows.length>0;list.hidden=rows.length===0;updateTotal();addButton.disabled=rows.length>=16;addButton.textContent=rows.length>=16?'16 category limit':'+ Add Category';resetButton.disabled=!rows.some(row=>row.count>0);
     const ordered=rows.map((row,index)=>({row,index}));if(sort==='highest')ordered.sort((a,b)=>b.row.count-a.row.count||a.index-b.index);
     const max=Math.max(1,...rows.map(row=>row.count));
     ordered.forEach(({row,index},visualIndex)=>{
@@ -7621,10 +7621,57 @@ function setupTallyChart(m){
       minus.addEventListener('click',()=>adjust(index,-1));plus.addEventListener('click',()=>adjust(index,1));remove.addEventListener('click',()=>{rows.splice(index,1);renderRows();(m._presentationChanged||notifyBoardChanged)('tally-remove-category')});
       color.addEventListener('input',()=>{row.color=color.value;item.style.setProperty('--tally-color',row.color);(m._presentationChanged||notifyBoardChanged)('tally-color')});
       label.addEventListener('input',()=>{row.label=label.value.slice(0,28)});
+      items.set(index,{item,display,count,minus,plus});
+      plus.disabled=row.count>=999;
       actions.append(minus,plus,remove);item.append(category,display,count,actions);list.appendChild(item);
     });
   };
-  const adjust=(index,amount)=>{const row=rows[index];if(!row)return;row.count=Math.max(0,Math.min(999,row.count+amount));renderRows({animate:false});(m._presentationChanged||notifyBoardChanged)('tally-count')};
+  const adjust=(index,amount)=>{
+    const row=rows[index];
+    if(!row||row.count+amount<0||row.count+amount>999)return;
+    row.count+=amount;
+    const {item,display,count,minus,plus}=items.get(index);
+    item.classList.add('is-count-update');
+    count.textContent=String(row.count);
+    minus.disabled=!row.count;
+    plus.disabled=row.count>=999;
+    if(view==='bars'){
+      const max=Math.max(1,...rows.map(r=>r.count));
+      items.forEach((entry,i)=>entry.display.firstElementChild.style.width=100*rows[i].count/max+'%');
+    }else if(!row.count||row.count===1&&amount>0){
+      renderTallies(display,row.count);
+    }else if(amount>0){
+      if(row.count%5===1){
+        const group=document.createElement('span');
+        group.className='tally-mark-group';
+        display.append(group);
+      }
+      const group=display.lastElementChild;
+      group.classList.toggle('is-five',row.count%5===0);
+      group.append(document.createElement(row.count%5===0?'b':'i'));
+    }else{
+      const group=display.lastElementChild;
+      group.lastElementChild.remove();
+      group.classList.remove('is-five');
+      if(!group.childElementCount)group.remove();
+    }
+    if(view==='tallies'&&row.count){
+      display.lastElementChild.lastElementChild.classList.toggle('tally-new',amount>0);
+      display.scrollLeft=display.scrollWidth;
+    }
+    if(sort==='highest'){
+      const ordered=[...items.keys()].sort((a,b)=>rows[b].count-rows[a].count||a-b);
+      const position=ordered.indexOf(index);
+      if(list.children[position]!==item){
+        const focused=document.activeElement;
+        list.insertBefore(item,items.get(ordered[position+1])?.item||null);
+        if(item.contains(focused))focused.focus({preventScroll:true});
+      }
+    }
+    updateTotal();
+    resetButton.disabled=!rows.some(r=>r.count>0);
+    (m._presentationChanged||notifyBoardChanged)('tally-count');
+  };
   list.addEventListener('wheel',event=>event.stopPropagation(),{passive:true});
   viewButtons.forEach(button=>button.addEventListener('click',()=>{view=button.dataset.tallyView==='bars'?'bars':'tallies';m.dataset.tallyView=view;viewButtons.forEach(item=>{const active=item===button;item.classList.toggle('is-active',active);item.setAttribute('aria-pressed',String(active))});renderRows();(m._presentationChanged||notifyBoardChanged)('tally-view')}));
   sortButton.addEventListener('click',()=>{sort=sort==='added'?'highest':'added';m.dataset.tallySort=sort;sortButton.lastChild.textContent=sort==='highest'?' Highest First':' Added Order';sortButton.classList.toggle('is-active',sort==='highest');sortButton.setAttribute('aria-pressed',String(sort==='highest'));renderRows();(m._presentationChanged||notifyBoardChanged)('tally-sort')});
@@ -10273,6 +10320,33 @@ function setupGrapher(m){
     return el;
   };
 
+  // Point edits leave the plotted function and the other points in place.
+  function drawPoint(point,added=false){
+    const x=mapX(point.x),y=mapY(point.y);
+    const group=makeSvg('g',{class:'grapher-point',tabindex:'0',role:'button'});
+    const circle=makeSvg('circle',{cx:x,cy:y,r:7});
+    const flip=x>W-120;
+    const label=makeSvg('text',{x:x+(flip?-11:11),y:y<pad+10?y+18:y-11,'text-anchor':flip?'end':'start'});
+    label.textContent=`(${Number(point.x.toFixed(2))}, ${Number(point.y.toFixed(2))})`;
+    group.setAttribute('aria-label','Remove point '+label.textContent);
+    group.append(circle,label);
+    if(added)group.classList.add('math-plot-new');
+    const remove=event=>{
+      event.stopPropagation();
+      const index=points.indexOf(point);
+      if(index<0)return;
+      points.splice(index,1);
+      group.remove();
+      const last=points.at(-1);
+      coordinateReadout.textContent=last?`Last point: (${Number(last.x.toFixed(2))}, ${Number(last.y.toFixed(2))})`:'Click the plane to place points';
+    };
+    group.addEventListener('click',remove);
+    group.addEventListener('keydown',event=>{
+      if(['Enter',' ','Delete','Backspace'].includes(event.key)){event.preventDefault();remove(event)}
+    });
+    svg.appendChild(group);
+  }
+
   const render=()=>{
     svg.replaceChildren();
 
@@ -10332,19 +10406,7 @@ function setupGrapher(m){
       error.textContent=err.message||'Could not graph that equation.';
     }
 
-    points.forEach((point,index)=>{
-      const group=makeSvg('g',{class:'grapher-point',tabindex:'0'});
-      const circle=makeSvg('circle',{cx:mapX(point.x),cy:mapY(point.y),r:7});
-      const label=makeSvg('text',{x:mapX(point.x)+10,y:mapY(point.y)-10});
-      label.textContent=`(${Number(point.x.toFixed(2))}, ${Number(point.y.toFixed(2))})`;
-      group.append(circle,label);
-      group.addEventListener('click',event=>{
-        event.stopPropagation();
-        points.splice(index,1);
-        render();
-      });
-      svg.appendChild(group);
-    });
+    points.forEach(point=>drawPoint(point));
 
     svg.setAttribute('aria-label',`Coordinate plane from x ${range.xmin} to ${range.xmax} and y ${range.ymin} to ${range.ymax}.`);
   };
@@ -10358,7 +10420,7 @@ function setupGrapher(m){
     points.push({x,y});
     coordinateReadout.textContent=`Last point: (${Number(x.toFixed(2))}, ${Number(y.toFixed(2))})`;
     error.textContent='';
-    render();
+    drawPoint(points.at(-1),true);
   };
 
   svg.addEventListener('click',event=>{
@@ -10372,7 +10434,11 @@ function setupGrapher(m){
   });
 
   addPointButton.addEventListener('click',()=>addPoint(Number(pointX.value),Number(pointY.value)));
-  clearPoints.addEventListener('click',()=>{points=[];coordinateReadout.textContent='Click the plane to place points';render();});
+  clearPoints.addEventListener('click',()=>{
+    points=[];
+    coordinateReadout.textContent='Click the plane to place points';
+    svg.querySelectorAll('.grapher-point').forEach(node=>node.remove());
+  });
 
   const graphEquation=()=>{
     equation=equationInput.value.trim()||'x';
@@ -10578,14 +10644,20 @@ function setupMoney(m){
     const d=denom(denomId);
     if(!d)return;
 
-    const piece={
-      id:++nextId,
-      denom:denomId,
-      x:x===null?Math.max(8,(workspaceEl.clientWidth-76)/2+(Math.random()-.5)*70):x,
-      y:y===null?Math.max(8,(workspaceEl.clientHeight-76)/2+(Math.random()-.5)*50):y
-    };
+    const size=pieceSize(denomId);
+    if(x===null||y===null){
+      const occupied=pieces.map(p=>{
+        const {width:w,height:h}=pieceSize(p.denom);
+        return {x:p.x,y:p.y,w,h};
+      });
+      ({x,y}=TeacherTilesMathControls.placement(workspaceEl.clientWidth,workspaceEl.clientHeight,size.width,size.height,occupied));
+    }
+    const piece={id:++nextId,denom:denomId,x,y};
+    piece.x=Math.max(0,Math.min(workspaceEl.clientWidth-size.width,x));
+    piece.y=Math.max(0,Math.min(workspaceEl.clientHeight-size.height,y));
     pieces.push(piece);
     renderPieces();
+    workspaceEl.querySelector(`[data-money-piece="${piece.id}"]`).classList.add('math-piece-new');
     playUiSfx('money',1,m);
   };
 
@@ -10804,9 +10876,17 @@ function setupPatternMaker(m){
 
   const paint=(rowIndex,cellIndex)=>{
     if(!rows[rowIndex]||cellIndex<0||cellIndex>=length)return;
+    if(rows[rowIndex][cellIndex]===selectedColor)return;
     rows[rowIndex][cellIndex]=selectedColor;
     const cell=board.querySelector(`[data-pattern-row="${rowIndex}"][data-pattern-cell="${cellIndex}"]`);
-    if(cell){cell.dataset.color=selectedColor;cell.style.setProperty('--pattern-cell-color',colorById(selectedColor)?.value||'transparent')}
+    if(cell){
+      const color=colorById(selectedColor);
+      cell.classList.remove('pattern-built');
+      cell.style.removeProperty('animation-delay');
+      cell.dataset.color=selectedColor;
+      cell.style.setProperty('--pattern-cell-color',color.value);
+      cell.setAttribute('aria-label',`Row ${rowIndex+1}, square ${cellIndex+1}, ${color.label}`);
+    }
   };
 
   const renderBoard=()=>{
@@ -10831,7 +10911,11 @@ function setupPatternMaker(m){
         cell.setAttribute('aria-label',`Row ${rowIndex+1}, square ${cellIndex+1}${colorId?`, ${colorById(colorId)?.label}`:''}`);
         cell.addEventListener('click',()=>{paint(rowIndex,cellIndex);notify('paint')});
         cell.addEventListener('contextmenu',event=>{
-          event.preventDefault();event.stopPropagation();rows[rowIndex][cellIndex]='';renderBoard();notify('erase');
+          event.preventDefault();event.stopPropagation();rows[rowIndex][cellIndex]='';
+          cell.dataset.color='';
+          cell.style.removeProperty('--pattern-cell-color');
+          cell.setAttribute('aria-label',`Row ${rowIndex+1}, square ${cellIndex+1}`);
+          notify('erase');
         });
         cells.appendChild(cell);
       });
@@ -10893,7 +10977,12 @@ function setupPatternMaker(m){
     const start=Math.max(0,colors.findIndex(color=>color.id===selectedColor));
     const patternColors=[colors[start],colors[(start+1)%colors.length],colors[(start+2)%colors.length]];
     rows=rows.map(()=>Array.from({length},(_,index)=>patternColors[sequence[index%sequence.length]].id));
-    renderBoard();notify('preset');
+    renderBoard();
+    board.querySelectorAll('.pattern-maker-cell').forEach(cell=>{
+      cell.classList.add('pattern-built');
+      cell.style.animationDelay=Number(cell.dataset.patternCell)*18+'ms';
+    });
+    notify('preset');
   };
   applyButton.addEventListener('click',applyPattern);
   typeSelect.addEventListener('change',()=>{applyButton.disabled=typeSelect.value==='free';notify('type')});
@@ -10995,7 +11084,9 @@ function setupCounters(tile){
     if(pieces.length>=200)return;
     const slot=pieces.length%40;
     pieces.push({color,...(point||{x:64+(slot%8)*48,y:46+Math.floor(slot/8)*42})});
-    render();return true;
+    render();
+    area.lastElementChild.classList.add('math-piece-new');
+    return true;
   }
   function dropPoint(e,dx=0,dy=0){
     const at=local(e);
@@ -11014,6 +11105,7 @@ function setupCounters(tile){
       const preview=document.createElement('span'),size=disc.getBoundingClientRect();
       preview.className='counter-disc counter-drag-preview';
       preview.dataset.color=disc.dataset.color;
+      if(tile.dataset.tileSkin==='counters-bears')preview.dataset.tileSkin='counters-bears';
       preview.setAttribute('aria-hidden','true');
       preview.setAttribute('popover','manual');
       preview.style.width=size.width+'px';preview.style.height=size.height+'px';
@@ -11216,7 +11308,13 @@ function setupShapeManipulatives(m){
     const piece=selectedPiece();if(!piece)return;
     piece.rotation=((Number(piece.rotation)||0)+amount)%360;
     const el=workspaceEl.querySelector(`[data-shape-piece="${piece.id}"]`);
-    const snapped=snapPiece(piece);syncPieceElement(piece,el);if(snapped)pulseSnap(el);
+    const snapped=snapPiece(piece);
+    syncPieceElement(piece,el);
+    // Animate the incremental turn, including the step across 360 degrees.
+    if(el&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      el.animate([{rotate:`${-amount}deg`},{rotate:'0deg'}],{duration:190,easing:'cubic-bezier(.2,.82,.25,1)'});
+    }
+    if(snapped)pulseSnap(el);
     notify('rotate');
   };
   const removeSelected=()=>{
@@ -11284,8 +11382,19 @@ function setupShapeManipulatives(m){
   };
   const addPiece=(type,x=null,y=null)=>{
     const def=definition(type);if(!def)return;
-    const piece={id:++nextId,type,x:x??Math.max(8,(workspaceEl.clientWidth-def.width)/2+(Math.random()-.5)*70),y:y??Math.max(8,(workspaceEl.clientHeight-def.height)/2+(Math.random()-.5)*45),rotation:0};
-    clampPiece(piece);pieces.push(piece);selectedId=piece.id;renderPieces();playUiSfx('click',1,m);notify('add');
+    if(x===null||y===null){
+      const occupied=pieces.map(p=>{
+        const vertices=worldVertices(p);
+        const xs=vertices.map(v=>v.x),ys=vertices.map(v=>v.y);
+        const left=Math.min(...xs),top=Math.min(...ys);
+        return {x:left,y:top,w:Math.max(...xs)-left,h:Math.max(...ys)-top};
+      });
+      ({x,y}=TeacherTilesMathControls.placement(workspaceEl.clientWidth,workspaceEl.clientHeight,def.width,def.height,occupied,30));
+    }
+    const piece={id:++nextId,type,x,y,rotation:0};
+    clampPiece(piece);pieces.push(piece);selectedId=piece.id;renderPieces();
+    workspaceEl.querySelector(`[data-shape-piece="${piece.id}"]`).classList.add('math-piece-new');
+    playUiSfx('click',1,m);notify('add');
   };
 
   definitions.forEach(def=>{
@@ -11435,6 +11544,7 @@ function setupNumberLine(m){
     const direction=valueB>valueA?1:-1;
     const hops=Math.abs(valueB-valueA);
 
+    const delay=Math.min(60,400/hops);
     for(let i=0;i<hops;i++){
       const from=valueA+i*direction;
       const to=from+direction;
@@ -11445,7 +11555,7 @@ function setupNumberLine(m){
       const path=document.createElementNS('http://www.w3.org/2000/svg','path');
       path.setAttribute('d',`M ${x1} 101 Q ${mid} 63 ${x2} 101`);
       path.setAttribute('class','numberline-hop');
-      path.style.setProperty('--hop-delay',`${i*70}ms`);
+      path.style.setProperty('--hop-delay',`${i*delay}ms`);
       svg.appendChild(path);
 
       const arrow=document.createElementNS('http://www.w3.org/2000/svg','path');
@@ -11456,7 +11566,7 @@ function setupNumberLine(m){
           :`M ${x2+8} 96 L ${x2} 101 L ${x2+8} 106`
       );
       arrow.setAttribute('class','numberline-hop-arrow');
-      arrow.style.setProperty('--hop-delay',`${i*70+110}ms`);
+      arrow.style.setProperty('--hop-delay',`${i*delay+110}ms`);
       svg.appendChild(arrow);
     }
   };
@@ -11464,58 +11574,75 @@ function setupNumberLine(m){
   const render=({fit=true,resetWidth=false}={})=>{
     if(fit)fitModuleToRange({resetWidth});
 
-    svg.replaceChildren();
-
     const {spacing,left,right,totalWidth,xFor}=geometry();
-    svg.setAttribute('viewBox',`0 0 ${totalWidth} 200`);
-    svg.style.width=`${totalWidth}px`;
-    svg.style.minWidth=`${totalWidth}px`;
-    svg.style.maxWidth=`${totalWidth}px`;
+    // Keep the axis and marker nodes when stepping, so a second move can
+    // continue smoothly from a marker that is already in motion.
+    if(fit){
+      svg.replaceChildren();
 
-    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
-    line.setAttribute('x1',String(left));
-    line.setAttribute('x2',String(right));
-    line.setAttribute('y1','105');
-    line.setAttribute('y2','105');
-    line.setAttribute('class','numberline-axis');
-    svg.appendChild(line);
+      svg.setAttribute('viewBox',`0 0 ${totalWidth} 200`);
+      svg.style.width=`${totalWidth}px`;
+      svg.style.minWidth=`${totalWidth}px`;
+      svg.style.maxWidth=`${totalWidth}px`;
 
-    const leftArrow=document.createElementNS('http://www.w3.org/2000/svg','path');
-    leftArrow.setAttribute('d',`M ${left} 105 l 15 -9 v 18 z`);
-    leftArrow.setAttribute('class','numberline-arrow');
-    svg.appendChild(leftArrow);
+      const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1',String(left));
+      line.setAttribute('x2',String(right));
+      line.setAttribute('y1','105');
+      line.setAttribute('y2','105');
+      line.setAttribute('class','numberline-axis');
+      svg.appendChild(line);
 
-    const rightArrow=document.createElementNS('http://www.w3.org/2000/svg','path');
-    rightArrow.setAttribute('d',`M ${right} 105 l -15 -9 v 18 z`);
-    rightArrow.setAttribute('class','numberline-arrow');
-    svg.appendChild(rightArrow);
+      const leftArrow=document.createElementNS('http://www.w3.org/2000/svg','path');
+      leftArrow.setAttribute('d',`M ${left} 105 l 15 -9 v 18 z`);
+      leftArrow.setAttribute('class','numberline-arrow');
+      svg.appendChild(leftArrow);
 
-    renderHops(xFor);
+      const rightArrow=document.createElementNS('http://www.w3.org/2000/svg','path');
+      rightArrow.setAttribute('d',`M ${right} 105 l -15 -9 v 18 z`);
+      rightArrow.setAttribute('class','numberline-arrow');
+      svg.appendChild(rightArrow);
 
-    for(let n=start;n<=end;n++){
-      const x=xFor(n);
 
-      const tick=document.createElementNS('http://www.w3.org/2000/svg','line');
-      tick.setAttribute('x1',String(x));
-      tick.setAttribute('x2',String(x));
-      tick.setAttribute('y1',n%5===0?'84':'91');
-      tick.setAttribute('y2',n%5===0?'126':'119');
-      tick.setAttribute('class','numberline-tick');
-      tick.dataset.value=String(n);
-      svg.appendChild(tick);
+      for(let n=start;n<=end;n++){
+        const x=xFor(n);
 
-      const label=document.createElementNS('http://www.w3.org/2000/svg','text');
-      label.setAttribute('x',String(x));
-      label.setAttribute('y','158');
-      label.setAttribute('text-anchor','middle');
-      label.setAttribute('class','numberline-label');
-      label.textContent=String(n);
-      label.dataset.value=String(n);
-      svg.appendChild(label);
+        const tick=document.createElementNS('http://www.w3.org/2000/svg','line');
+        tick.setAttribute('x1',String(x));
+        tick.setAttribute('x2',String(x));
+        tick.setAttribute('y1',n%5===0?'84':'91');
+        tick.setAttribute('y2',n%5===0?'126':'119');
+        tick.setAttribute('class','numberline-tick');
+        tick.dataset.value=String(n);
+        svg.appendChild(tick);
+
+        const label=document.createElementNS('http://www.w3.org/2000/svg','text');
+        label.setAttribute('x',String(x));
+        label.setAttribute('y','158');
+        label.setAttribute('text-anchor','middle');
+        label.setAttribute('class','numberline-label');
+        label.textContent=String(n);
+        label.dataset.value=String(n);
+        svg.appendChild(label);
+      }
+
     }
-
-    svg.appendChild(makeMarker('a',valueA,xFor));
-    if(valueB!==null)svg.appendChild(makeMarker('b',valueB,xFor));
+    const hopsKey=`${start}:${valueA}:${valueB}`;
+    if(fit||svg.dataset.hops!==hopsKey){
+      svg.dataset.hops=hopsKey;
+      svg.querySelectorAll('.numberline-hop,.numberline-hop-arrow').forEach(node=>node.remove());
+      renderHops(xFor);
+    }
+    for(const [point,value] of [['a',valueA],['b',valueB]]){
+      const marker=svg.querySelector(`[data-numberline-marker-point="${point}"]`);
+      if(value===null)marker?.remove();
+      else if(!marker)svg.appendChild(makeMarker(point,value,xFor));
+      else{
+        marker.classList.toggle('is-active',point===activePoint);
+        marker.querySelector('text').textContent=String(value);
+        marker.style.setProperty('--numberline-x',`${xFor(value)}px`);
+      }
+    }
 
     valueAEl.textContent=String(valueA);
     valueBEl.textContent=valueB===null?'':String(valueB);
@@ -11693,35 +11820,36 @@ function setupHundredsChart(m){
     return false;
   };
 
+  // Keep the cell buttons mounted so focus and reveal transitions survive each turn.
+  const updateCell=(button,n)=>{
+    const covered=hidden.has(n);
+    button.setAttribute('aria-label',covered?'Reveal hidden number':`Hide ${n}`);
+    button.classList.toggle('is-hidden',covered);
+    button.classList.toggle('is-highlighted',isHighlighted(n));
+  };
+  const cells=Array.from({length:100},(_,index)=>{
+    const n=index+1;
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='hundreds-cell';
+    button.dataset.number=String(n);
+    const span=document.createElement('span');
+    span.textContent=String(n);
+    button.appendChild(span);
+    button.addEventListener('click',()=>{
+      if(hidden.has(n))hidden.delete(n);
+      else hidden.add(n);
+      updateCell(button,n);
+      updateControls();
+    });
+    return button;
+  });
+  grid.replaceChildren(...cells);
   const render=()=>{
-    grid.replaceChildren();
-
-    for(let n=1;n<=100;n++){
-      const button=document.createElement('button');
-      button.type='button';
-      button.className='hundreds-cell';
-      button.dataset.number=String(n);
-      button.setAttribute('aria-label',hidden.has(n)?`Reveal ${n}`:`Hide ${n}`);
-      button.classList.toggle('is-hidden',hidden.has(n));
-      button.classList.toggle('is-highlighted',isHighlighted(n));
-
-      const span=document.createElement('span');
-      span.textContent=String(n);
-      button.appendChild(span);
-
-      button.addEventListener('click',()=>{
-        if(hidden.has(n))hidden.delete(n);
-        else hidden.add(n);
-
-        button.classList.remove('hundreds-cell-pop');
-        void button.offsetWidth;
-        button.classList.add('hundreds-cell-pop');
-        render();
-      });
-
-      grid.appendChild(button);
-    }
-
+    cells.forEach((button,index)=>updateCell(button,index+1));
+    updateControls();
+  };
+  function updateControls(){
     toggleAll.textContent=hidden.size===100?'Show All':'Hide All';
     highlightButton.textContent=highlight==='off'
       ?'Highlight: Off'
@@ -11775,15 +11903,9 @@ function setupTenFrames(m){
   const clearButton=m.querySelector('.tenframes-clear');
 
   const trash=manipulativeTrash(m);
-  trash.zone.addEventListener('dragover',e=>{if(draggedIndex>=0){e.preventDefault();trash.move(e);}});
-  trash.zone.addEventListener('dragleave',()=>trash.zone.classList.remove('is-armed'));
-  trash.zone.addEventListener('drop',e=>{
-    if(draggedIndex<0)return;
-    e.preventDefault();placements[draggedIndex]=false;draggedIndex=-1;trash.close();render();notifyBoardChanged('tenframe-remove');
-  });
   let frameCount=1;
   let placements=Array(10).fill(false);
-  let draggedIndex=-1;
+  let drag,handledCounter=false;
 
   const capacity=()=>frameCount*10;
   const countCounters=()=>placements.slice(0,capacity()).filter(Boolean).length;
@@ -11812,89 +11934,129 @@ function setupTenFrames(m){
     render();
   };
 
-  const moveCounter=(from,to)=>{
-    if(from===to||from<0||to<0||from>=capacity()||to>=capacity())return;
-    if(!placements[from])return;
-
-    if(placements[to]){
-      placements[from]=false;
-    }else{
-      placements[from]=false;
-      placements[to]=true;
-    }
-
-    render();
+  // Touch, pen, and mouse share one drag path.
+  const slotAt=e=>{
+    const slot=document.elementFromPoint(e.clientX,e.clientY)?.closest('.tenframe-slot');
+    return slot && board.contains(slot) ? slot : null;
   };
-
-  const render=()=>{
-    while(placements.length<capacity())placements.push(false);
-    if(placements.length>capacity())placements=placements.slice(0,capacity());
-
-    board.replaceChildren();
-
-    for(let frameIndex=0;frameIndex<frameCount;frameIndex++){
-      const frame=document.createElement('section');
-      frame.className='tenframe';
-      frame.setAttribute('aria-label',`Ten frame ${frameIndex+1}`);
-
-      for(let cell=0;cell<10;cell++){
-        const absolute=frameIndex*10+cell;
-        const slot=document.createElement('button');
-        slot.type='button';
-        slot.className='tenframe-slot';
-        slot.dataset.slot=String(absolute);
-        slot.setAttribute('aria-label',placements[absolute]?`Counter in box ${absolute+1}. Click to remove.`:`Empty box ${absolute+1}. Click to add counter.`);
-
-        if(placements[absolute]){
-          const counter=document.createElement('span');
-          counter.className='tenframe-counter';
-          counter.draggable=true;
-          counter.dataset.counter=String(absolute);
-
-          counter.addEventListener('dragstart',event=>{
-            draggedIndex=absolute;trash.show();
-            counter.classList.add('is-dragging');
-            event.dataTransfer?.setData('text/plain',String(absolute));
-            if(event.dataTransfer)event.dataTransfer.effectAllowed='move';
-          });
-
-          counter.addEventListener('dragend',()=>{
-            draggedIndex=-1;trash.close();
-            counter.classList.remove('is-dragging');
-            board.querySelectorAll('.is-drop-target').forEach(node=>node.classList.remove('is-drop-target'));
-          });
-
-          slot.appendChild(counter);
-        }
-
-        slot.addEventListener('click',event=>{
-          if(event.target.closest('.tenframe-counter'))return;
-          placements[absolute]=!placements[absolute];
-          render();
-        });
-
-        slot.addEventListener('dragover',event=>{
-          event.preventDefault();
-          slot.classList.add('is-drop-target');
-          if(event.dataTransfer)event.dataTransfer.dropEffect='move';
-        });
-
-        slot.addEventListener('dragleave',()=>{
-          slot.classList.remove('is-drop-target');
-        });
-
-        slot.addEventListener('drop',event=>{
-          event.preventDefault();
-          slot.classList.remove('is-drop-target');
-          const from=draggedIndex>=0?draggedIndex:Number(event.dataTransfer?.getData('text/plain'));
-          if(Number.isInteger(from))moveCounter(from,absolute);
-        });
-
-        frame.appendChild(slot);
-      }
-
-      board.appendChild(frame);
+  const cancelDrag=()=>{
+    if(!drag)return;
+    drag.counter.classList.remove('is-dragging');
+    drag.ghost?.remove();
+    drag.target?.classList.remove('is-drop-target');
+    trash.close();
+    drag=null;
+  };
+  board.addEventListener('pointerdown',e=>{
+    if(drag||!e.isPrimary||e.button!==0)return;
+    const counter=e.target.closest('.tenframe-counter');
+    handledCounter=Boolean(counter);
+    if(!counter)return;
+    e.preventDefault();
+    const slot=counter.parentElement;
+    drag={id:e.pointerId,counter,from:Number(slot.dataset.slot),x:e.clientX,y:e.clientY};
+    board.setPointerCapture(e.pointerId);
+  });
+  board.addEventListener('pointermove',e=>{
+    if(drag?.id!==e.pointerId)return;
+    if(!drag.ghost){
+      if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;
+      const ghost=document.createElement('span');
+      ghost.className='tenframe-counter frame-drag-ghost';
+      ghost.style.width=drag.counter.offsetWidth+'px';
+      m.append(ghost);
+      drag.ghost=ghost;
+      drag.counter.classList.add('is-dragging');
+      trash.show();
     }
+    const rect=m.getBoundingClientRect();
+    drag.ghost.style.left=100*(e.clientX-rect.left)/rect.width+'%';
+    drag.ghost.style.top=100*(e.clientY-rect.top)/rect.height+'%';
+    const target=slotAt(e);
+    drag.target?.classList.remove('is-drop-target');
+    drag.target=target && !placements[target.dataset.slot] ? target : null;
+    drag.target?.classList.add('is-drop-target');
+    trash.move(e);
+  });
+  board.addEventListener('pointerup',e=>{
+    if(drag?.id!==e.pointerId)return;
+    const {from,ghost}=drag;
+    const target=slotAt(e);
+    const remove=ghost ? trash.finish(e) : Number(target?.dataset.slot)===from;
+    cancelDrag();
+    if(!remove){
+      if(!ghost||!target||placements[target.dataset.slot])return;
+      placements[target.dataset.slot]=true;
+    }
+    placements[from]=false;
+    render();
+    notifyBoardChanged('tenframe-move');
+  });
+  for(const event of ['pointercancel','lostpointercapture']){
+    board.addEventListener(event,e=>{if(drag?.id===e.pointerId)cancelDrag()});
+  }
+  const addFrame=()=>{
+    const frame=document.createElement('section');
+    const index=board.childElementCount;
+    frame.className='tenframe';
+    frame.setAttribute('aria-label',`Ten frame ${index+1}`);
+    for(let cell=0;cell<10;cell++){
+      const absolute=index*10+cell;
+      const slot=document.createElement('button');
+      slot.type='button';
+      slot.className='tenframe-slot';
+      slot.dataset.slot=String(absolute);
+      slot.addEventListener('click',event=>{
+        // Touch can dispatch a click on the vacated slot after pointer capture ends.
+        if(event.detail && handledCounter)return;
+        placements[absolute]=!placements[absolute];
+        render();
+      });
+      frame.append(slot);
+    }
+    board.append(frame);
+  };
+  // Fit complete 5-by-2 frames. Keep a minimum tap size on crowded boards.
+  const fit=()=>{
+    const width=board.clientWidth-4,height=board.clientHeight-4;
+    if(width<=0||height<=0)return;
+    let best=0,columns=1;
+    for(let cols=1;cols<=frameCount;cols++){
+      const rows=Math.ceil(frameCount/cols);
+      const available=(width-12*(cols-1))/cols;
+      if(available<125)break;
+      const size=Math.min(available,2.5*(height-12*(rows-1))/rows);
+      if(size>best){columns=cols;best=size}
+    }
+    board.style.setProperty('--frame-width',Math.max(125,Math.floor(best))+'px');
+    board.style.setProperty('--frame-columns',columns);
+  };
+  const resize=new ResizeObserver(fit);
+  resize.observe(board);
+  const cleanup=m._cleanup;
+  m._cleanup=()=>{resize.disconnect();cancelDrag();cleanup?.()};
+  const render=(restore=false)=>{
+    cancelDrag();
+    while(placements.length<capacity())placements.push(false);
+    placements.length=capacity();
+    const layoutChanged=board.childElementCount!==frameCount;
+    while(board.childElementCount>frameCount)board.lastElementChild.remove();
+    while(board.childElementCount<frameCount)addFrame();
+    if(layoutChanged)fit();
+    let added=0;
+    board.querySelectorAll('.tenframe-slot').forEach((slot,i)=>{
+      const filled=placements[i];
+      slot.setAttribute('aria-label',filled?`Counter in box ${i+1}. Click to remove.`:`Empty box ${i+1}. Click to add counter.`);
+      if(!filled)slot.firstElementChild?.remove();
+      else if(!slot.firstElementChild){
+        const counter=document.createElement('span');
+        counter.className='tenframe-counter';
+        counter.dataset.counter=String(i);
+        if(restore)counter.style.animation='none';
+        else counter.style.animationDelay=Math.min(added++*24,216)+'ms';
+        slot.append(counter);
+      }
+    });
 
     const total=countCounters();
     countEl.textContent=String(total);
@@ -11959,7 +12121,7 @@ function setupTenFrames(m){
     frameCount=Math.max(1,Math.min(10,Math.round(Number(state?.frameCount)||1)));
     placements=Array.isArray(state?.placements)?state.placements.slice(0,frameCount*10).map(Boolean):Array(frameCount*10).fill(false);
     while(placements.length<frameCount*10)placements.push(false);
-    render();
+    render(true);
   };
 
   render();

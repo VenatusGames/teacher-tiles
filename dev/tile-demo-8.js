@@ -8576,6 +8576,20 @@ window.TeacherTilesQuotes=Object.freeze([
       const row=body.insertRow(),label=document.createElement('th');label.scope='row';label.textContent=String(y);row.append(label);
       for(let x=0;x<=12;x++){const cell=row.insertCell();cell.textContent=String(x*y);cell.setAttribute('aria-label',`${y} times ${x} equals ${y*x}`);}
     }
+    // Trace a product back to its two factors without obscuring the numbers.
+    let traced=[];
+    const trace=cell=>{
+      for(const item of traced)item.classList.remove('times-trace','times-product');
+      traced=[];
+      if(!cell)return;
+      const row=cell.parentElement, column=cell.cellIndex;
+      traced=[...row.cells,...Array.from(table.rows,r=>r.cells[column])];
+      for(const item of traced)item.classList.add('times-trace');
+      cell.classList.add('times-product');
+    };
+    table.addEventListener('pointerover',e=>trace(e.target.closest('td')));
+    table.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')trace(null)});
+    table.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')trace(e.target.closest('td'))});
     grid.append(table);
   }
   function setup(m){
@@ -8585,6 +8599,13 @@ window.TeacherTilesQuotes=Object.freeze([
     for(let n=0;n<=12;n++){
       const button=document.createElement('button');button.type='button';button.className='times-family';button.textContent=String(n);button.setAttribute('aria-label',`${n} times table`);button.dataset.family=String(n);
       button.addEventListener('click',()=>{state.families=state.families.includes(n)?state.families.filter(x=>x!==n):[...state.families,n].sort((a,b)=>a-b);revealed.clear();render();changed();});picker.append(button);
+    }
+    function showAnswer(row,shown){
+      const [family,multiplier]=row.dataset.fact.split(':').map(Number);
+      const answer=family*multiplier;
+      row.lastElementChild.textContent=shown?`= ${answer}`:'= ?';
+      row.setAttribute('aria-label',`${family} times ${multiplier}${shown?` equals ${answer}`:'. Reveal answer'}`);
+      row.setAttribute('aria-pressed',String(shown));
     }
     function render(){
       from.value=state.start;to.value=state.end;
@@ -8601,13 +8622,21 @@ window.TeacherTilesQuotes=Object.freeze([
         const group=document.createElement('section');group.className='times-family-card';
         const heading=document.createElement('h3');heading.textContent=`${family}×`;group.append(heading);
         for(let multiplier=state.start;multiplier<=state.end;multiplier++){
-          const key=`${family}:${multiplier}`,answer=family*multiplier,shown=!state.practice||revealed.has(key);
+          const key=`${family}:${multiplier}`,shown=!state.practice||revealed.has(key);
           const row=document.createElement('button');row.type='button';row.className='times-fact';
           const fact=document.createElement('span');fact.textContent=`${family} × ${multiplier}`;
-          const result=document.createElement('strong');result.textContent=shown?`= ${answer}`:'= ?';row.append(fact,result);
-          row.setAttribute('aria-label',`${family} times ${multiplier}${shown?` equals ${answer}`:'. Reveal answer'}`);row.setAttribute('aria-pressed',String(shown));
-          row.addEventListener('click',()=>{if(!state.practice)return;if(revealed.has(key))revealed.delete(key);else revealed.add(key);render();changed();grid.querySelector(`[data-fact="${key}"]`)?.focus({preventScroll:true});});row.dataset.fact=key;group.append(row);
+          row.append(fact,document.createElement('strong'));
+          row.dataset.fact=key;
+          showAnswer(row,shown);
+          row.addEventListener('click',()=>{
+            if(!state.practice)return;
+            if(revealed.has(key))revealed.delete(key);else revealed.add(key);
+            showAnswer(row,revealed.has(key));
+            changed();
+          });
+          group.append(row);
         }
+        group.style.setProperty('--facts',state.end-state.start+1);
         grid.append(group);
       });
       m.querySelector('.times-summary').textContent=`${state.families.length} ${state.families.length===1?'family':'families'} · ×${state.start}–${state.end}${state.practice?' · Tap a fact to reveal':''}`;

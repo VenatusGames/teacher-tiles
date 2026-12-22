@@ -57,5 +57,19 @@
     },{...options,capture:true});
     const cleanup=m._cleanup;m._cleanup=()=>{controller.abort();cleanup?.()};
   }
-  window.TeacherTilesMathControls=Object.freeze({setup,bindHover});
+  // Palette clicks fill open spaces in reading order. Explicit drops keep their coordinates.
+  function placement(width,height,w,h,occupied,top=10){
+    const gap=8;
+    const startX=Math.min(10,Math.max(0,width-w));
+    const startY=Math.min(top,Math.max(0,height-h));
+    for(let y=startY;y+h<=height;y+=h+gap){
+      for(let x=startX;x+w<=width;x+=w+gap){
+        if(!occupied.some(p=>x<p.x+p.w+gap && x+w+gap>p.x && y<p.y+p.h+gap && y+h+gap>p.y))return {x,y};
+      }
+    }
+    // A full workspace still accepts pieces. Offset them so the pile is visible.
+    const offset=occupied.length%6*8;
+    return {x:Math.max(0,(width-w)/2+offset-20),y:Math.max(0,(height-h)/2+offset-20)};
+  }
+  window.TeacherTilesMathControls=Object.freeze({setup,bindHover,placement});
 })();

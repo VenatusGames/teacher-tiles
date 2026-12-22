@@ -1,4 +1,4 @@
-import {createBoardPreview,setPreviewTemplates} from '../boards/preview.js?v=20261222-math-tools';
+import {createBoardPreview,setPreviewTemplates} from '../boards/preview.js?v=scale-bears-1';
 let assets;
 function loadAssets(){
   return assets ||= fetch(new URL('../board.html',import.meta.url)).then(async response=>{

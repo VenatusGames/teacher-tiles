@@ -8,15 +8,9 @@ function setupTenFrames(m){
   const clearButton=m.querySelector('.tenframes-clear');
 
   const trash=manipulativeTrash(m);
-  trash.zone.addEventListener('dragover',e=>{if(draggedIndex>=0){e.preventDefault();trash.move(e);}});
-  trash.zone.addEventListener('dragleave',()=>trash.zone.classList.remove('is-armed'));
-  trash.zone.addEventListener('drop',e=>{
-    if(draggedIndex<0)return;
-    e.preventDefault();placements[draggedIndex]=false;draggedIndex=-1;trash.close();render();notifyBoardChanged('tenframe-remove');
-  });
   let frameCount=1;
   let placements=Array(10).fill(false);
-  let draggedIndex=-1;
+  let drag,handledCounter=false;
 
   const capacity=()=>frameCount*10;
   const countCounters=()=>placements.slice(0,capacity()).filter(Boolean).length;
@@ -45,89 +39,129 @@ function setupTenFrames(m){
     render();
   };
 
-  const moveCounter=(from,to)=>{
-    if(from===to||from<0||to<0||from>=capacity()||to>=capacity())return;
-    if(!placements[from])return;
-
-    if(placements[to]){
-      placements[from]=false;
-    }else{
-      placements[from]=false;
-      placements[to]=true;
-    }
-
-    render();
+  // Touch, pen, and mouse share one drag path.
+  const slotAt=e=>{
+    const slot=document.elementFromPoint(e.clientX,e.clientY)?.closest('.tenframe-slot');
+    return slot && board.contains(slot) ? slot : null;
   };
-
-  const render=()=>{
-    while(placements.length<capacity())placements.push(false);
-    if(placements.length>capacity())placements=placements.slice(0,capacity());
-
-    board.replaceChildren();
-
-    for(let frameIndex=0;frameIndex<frameCount;frameIndex++){
-      const frame=document.createElement('section');
-      frame.className='tenframe';
-      frame.setAttribute('aria-label',`Ten frame ${frameIndex+1}`);
-
-      for(let cell=0;cell<10;cell++){
-        const absolute=frameIndex*10+cell;
-        const slot=document.createElement('button');
-        slot.type='button';
-        slot.className='tenframe-slot';
-        slot.dataset.slot=String(absolute);
-        slot.setAttribute('aria-label',placements[absolute]?`Counter in box ${absolute+1}. Click to remove.`:`Empty box ${absolute+1}. Click to add counter.`);
-
-        if(placements[absolute]){
-          const counter=document.createElement('span');
-          counter.className='tenframe-counter';
-          counter.draggable=true;
-          counter.dataset.counter=String(absolute);
-
-          counter.addEventListener('dragstart',event=>{
-            draggedIndex=absolute;trash.show();
-            counter.classList.add('is-dragging');
-            event.dataTransfer?.setData('text/plain',String(absolute));
-            if(event.dataTransfer)event.dataTransfer.effectAllowed='move';
-          });
-
-          counter.addEventListener('dragend',()=>{
-            draggedIndex=-1;trash.close();
-            counter.classList.remove('is-dragging');
-            board.querySelectorAll('.is-drop-target').forEach(node=>node.classList.remove('is-drop-target'));
-          });
-
-          slot.appendChild(counter);
-        }
-
-        slot.addEventListener('click',event=>{
-          if(event.target.closest('.tenframe-counter'))return;
-          placements[absolute]=!placements[absolute];
-          render();
-        });
-
-        slot.addEventListener('dragover',event=>{
-          event.preventDefault();
-          slot.classList.add('is-drop-target');
-          if(event.dataTransfer)event.dataTransfer.dropEffect='move';
-        });
-
-        slot.addEventListener('dragleave',()=>{
-          slot.classList.remove('is-drop-target');
-        });
-
-        slot.addEventListener('drop',event=>{
-          event.preventDefault();
-          slot.classList.remove('is-drop-target');
-          const from=draggedIndex>=0?draggedIndex:Number(event.dataTransfer?.getData('text/plain'));
-          if(Number.isInteger(from))moveCounter(from,absolute);
-        });
-
-        frame.appendChild(slot);
-      }
-
-      board.appendChild(frame);
+  const cancelDrag=()=>{
+    if(!drag)return;
+    drag.counter.classList.remove('is-dragging');
+    drag.ghost?.remove();
+    drag.target?.classList.remove('is-drop-target');
+    trash.close();
+    drag=null;
+  };
+  board.addEventListener('pointerdown',e=>{
+    if(drag||!e.isPrimary||e.button!==0)return;
+    const counter=e.target.closest('.tenframe-counter');
+    handledCounter=Boolean(counter);
+    if(!counter)return;
+    e.preventDefault();
+    const slot=counter.parentElement;
+    drag={id:e.pointerId,counter,from:Number(slot.dataset.slot),x:e.clientX,y:e.clientY};
+    board.setPointerCapture(e.pointerId);
+  });
+  board.addEventListener('pointermove',e=>{
+    if(drag?.id!==e.pointerId)return;
+    if(!drag.ghost){
+      if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;
+      const ghost=document.createElement('span');
+      ghost.className='tenframe-counter frame-drag-ghost';
+      ghost.style.width=drag.counter.offsetWidth+'px';
+      m.append(ghost);
+      drag.ghost=ghost;
+      drag.counter.classList.add('is-dragging');
+      trash.show();
     }
+    const rect=m.getBoundingClientRect();
+    drag.ghost.style.left=100*(e.clientX-rect.left)/rect.width+'%';
+    drag.ghost.style.top=100*(e.clientY-rect.top)/rect.height+'%';
+    const target=slotAt(e);
+    drag.target?.classList.remove('is-drop-target');
+    drag.target=target && !placements[target.dataset.slot] ? target : null;
+    drag.target?.classList.add('is-drop-target');
+    trash.move(e);
+  });
+  board.addEventListener('pointerup',e=>{
+    if(drag?.id!==e.pointerId)return;
+    const {from,ghost}=drag;
+    const target=slotAt(e);
+    const remove=ghost ? trash.finish(e) : Number(target?.dataset.slot)===from;
+    cancelDrag();
+    if(!remove){
+      if(!ghost||!target||placements[target.dataset.slot])return;
+      placements[target.dataset.slot]=true;
+    }
+    placements[from]=false;
+    render();
+    notifyBoardChanged('tenframe-move');
+  });
+  for(const event of ['pointercancel','lostpointercapture']){
+    board.addEventListener(event,e=>{if(drag?.id===e.pointerId)cancelDrag()});
+  }
+  const addFrame=()=>{
+    const frame=document.createElement('section');
+    const index=board.childElementCount;
+    frame.className='tenframe';
+    frame.setAttribute('aria-label',`Ten frame ${index+1}`);
+    for(let cell=0;cell<10;cell++){
+      const absolute=index*10+cell;
+      const slot=document.createElement('button');
+      slot.type='button';
+      slot.className='tenframe-slot';
+      slot.dataset.slot=String(absolute);
+      slot.addEventListener('click',event=>{
+        // Touch can dispatch a click on the vacated slot after pointer capture ends.
+        if(event.detail && handledCounter)return;
+        placements[absolute]=!placements[absolute];
+        render();
+      });
+      frame.append(slot);
+    }
+    board.append(frame);
+  };
+  // Fit complete 5-by-2 frames. Keep a minimum tap size on crowded boards.
+  const fit=()=>{
+    const width=board.clientWidth-4,height=board.clientHeight-4;
+    if(width<=0||height<=0)return;
+    let best=0,columns=1;
+    for(let cols=1;cols<=frameCount;cols++){
+      const rows=Math.ceil(frameCount/cols);
+      const available=(width-12*(cols-1))/cols;
+      if(available<125)break;
+      const size=Math.min(available,2.5*(height-12*(rows-1))/rows);
+      if(size>best){columns=cols;best=size}
+    }
+    board.style.setProperty('--frame-width',Math.max(125,Math.floor(best))+'px');
+    board.style.setProperty('--frame-columns',columns);
+  };
+  const resize=new ResizeObserver(fit);
+  resize.observe(board);
+  const cleanup=m._cleanup;
+  m._cleanup=()=>{resize.disconnect();cancelDrag();cleanup?.()};
+  const render=(restore=false)=>{
+    cancelDrag();
+    while(placements.length<capacity())placements.push(false);
+    placements.length=capacity();
+    const layoutChanged=board.childElementCount!==frameCount;
+    while(board.childElementCount>frameCount)board.lastElementChild.remove();
+    while(board.childElementCount<frameCount)addFrame();
+    if(layoutChanged)fit();
+    let added=0;
+    board.querySelectorAll('.tenframe-slot').forEach((slot,i)=>{
+      const filled=placements[i];
+      slot.setAttribute('aria-label',filled?`Counter in box ${i+1}. Click to remove.`:`Empty box ${i+1}. Click to add counter.`);
+      if(!filled)slot.firstElementChild?.remove();
+      else if(!slot.firstElementChild){
+        const counter=document.createElement('span');
+        counter.className='tenframe-counter';
+        counter.dataset.counter=String(i);
+        if(restore)counter.style.animation='none';
+        else counter.style.animationDelay=Math.min(added++*24,216)+'ms';
+        slot.append(counter);
+      }
+    });
 
     const total=countCounters();
     countEl.textContent=String(total);
@@ -192,7 +226,7 @@ function setupTenFrames(m){
     frameCount=Math.max(1,Math.min(10,Math.round(Number(state?.frameCount)||1)));
     placements=Array.isArray(state?.placements)?state.placements.slice(0,frameCount*10).map(Boolean):Array(frameCount*10).fill(false);
     while(placements.length<frameCount*10)placements.push(false);
-    render();
+    render(true);
   };
 
   render();

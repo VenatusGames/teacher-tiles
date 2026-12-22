@@ -79,6 +79,33 @@ function setupGrapher(m){
     return el;
   };
 
+  // Point edits leave the plotted function and the other points in place.
+  function drawPoint(point,added=false){
+    const x=mapX(point.x),y=mapY(point.y);
+    const group=makeSvg('g',{class:'grapher-point',tabindex:'0',role:'button'});
+    const circle=makeSvg('circle',{cx:x,cy:y,r:7});
+    const flip=x>W-120;
+    const label=makeSvg('text',{x:x+(flip?-11:11),y:y<pad+10?y+18:y-11,'text-anchor':flip?'end':'start'});
+    label.textContent=`(${Number(point.x.toFixed(2))}, ${Number(point.y.toFixed(2))})`;
+    group.setAttribute('aria-label','Remove point '+label.textContent);
+    group.append(circle,label);
+    if(added)group.classList.add('math-plot-new');
+    const remove=event=>{
+      event.stopPropagation();
+      const index=points.indexOf(point);
+      if(index<0)return;
+      points.splice(index,1);
+      group.remove();
+      const last=points.at(-1);
+      coordinateReadout.textContent=last?`Last point: (${Number(last.x.toFixed(2))}, ${Number(last.y.toFixed(2))})`:'Click the plane to place points';
+    };
+    group.addEventListener('click',remove);
+    group.addEventListener('keydown',event=>{
+      if(['Enter',' ','Delete','Backspace'].includes(event.key)){event.preventDefault();remove(event)}
+    });
+    svg.appendChild(group);
+  }
+
   const render=()=>{
     svg.replaceChildren();
 
@@ -138,19 +165,7 @@ function setupGrapher(m){
       error.textContent=err.message||'Could not graph that equation.';
     }
 
-    points.forEach((point,index)=>{
-      const group=makeSvg('g',{class:'grapher-point',tabindex:'0'});
-      const circle=makeSvg('circle',{cx:mapX(point.x),cy:mapY(point.y),r:7});
-      const label=makeSvg('text',{x:mapX(point.x)+10,y:mapY(point.y)-10});
-      label.textContent=`(${Number(point.x.toFixed(2))}, ${Number(point.y.toFixed(2))})`;
-      group.append(circle,label);
-      group.addEventListener('click',event=>{
-        event.stopPropagation();
-        points.splice(index,1);
-        render();
-      });
-      svg.appendChild(group);
-    });
+    points.forEach(point=>drawPoint(point));
 
     svg.setAttribute('aria-label',`Coordinate plane from x ${range.xmin} to ${range.xmax} and y ${range.ymin} to ${range.ymax}.`);
   };
@@ -164,7 +179,7 @@ function setupGrapher(m){
     points.push({x,y});
     coordinateReadout.textContent=`Last point: (${Number(x.toFixed(2))}, ${Number(y.toFixed(2))})`;
     error.textContent='';
-    render();
+    drawPoint(points.at(-1),true);
   };
 
   svg.addEventListener('click',event=>{
@@ -178,7 +193,11 @@ function setupGrapher(m){
   });
 
   addPointButton.addEventListener('click',()=>addPoint(Number(pointX.value),Number(pointY.value)));
-  clearPoints.addEventListener('click',()=>{points=[];coordinateReadout.textContent='Click the plane to place points';render();});
+  clearPoints.addEventListener('click',()=>{
+    points=[];
+    coordinateReadout.textContent='Click the plane to place points';
+    svg.querySelectorAll('.grapher-point').forEach(node=>node.remove());
+  });
 
   const graphEquation=()=>{
     equation=equationInput.value.trim()||'x';

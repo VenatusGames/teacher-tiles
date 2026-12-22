@@ -52,7 +52,9 @@ function setupCounters(tile){
     if(pieces.length>=200)return;
     const slot=pieces.length%40;
     pieces.push({color,...(point||{x:64+(slot%8)*48,y:46+Math.floor(slot/8)*42})});
-    render();return true;
+    render();
+    area.lastElementChild.classList.add('math-piece-new');
+    return true;
   }
   function dropPoint(e,dx=0,dy=0){
     const at=local(e);
@@ -71,6 +73,7 @@ function setupCounters(tile){
       const preview=document.createElement('span'),size=disc.getBoundingClientRect();
       preview.className='counter-disc counter-drag-preview';
       preview.dataset.color=disc.dataset.color;
+      if(tile.dataset.tileSkin==='counters-bears')preview.dataset.tileSkin='counters-bears';
       preview.setAttribute('aria-hidden','true');
       preview.setAttribute('popover','manual');
       preview.style.width=size.width+'px';preview.style.height=size.height+'px';

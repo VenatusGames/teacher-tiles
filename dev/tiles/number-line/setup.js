@@ -110,6 +110,7 @@ function setupNumberLine(m){
     const direction=valueB>valueA?1:-1;
     const hops=Math.abs(valueB-valueA);
 
+    const delay=Math.min(60,400/hops);
     for(let i=0;i<hops;i++){
       const from=valueA+i*direction;
       const to=from+direction;
@@ -120,7 +121,7 @@ function setupNumberLine(m){
       const path=document.createElementNS('http://www.w3.org/2000/svg','path');
       path.setAttribute('d',`M ${x1} 101 Q ${mid} 63 ${x2} 101`);
       path.setAttribute('class','numberline-hop');
-      path.style.setProperty('--hop-delay',`${i*70}ms`);
+      path.style.setProperty('--hop-delay',`${i*delay}ms`);
       svg.appendChild(path);
 
       const arrow=document.createElementNS('http://www.w3.org/2000/svg','path');
@@ -131,7 +132,7 @@ function setupNumberLine(m){
           :`M ${x2+8} 96 L ${x2} 101 L ${x2+8} 106`
       );
       arrow.setAttribute('class','numberline-hop-arrow');
-      arrow.style.setProperty('--hop-delay',`${i*70+110}ms`);
+      arrow.style.setProperty('--hop-delay',`${i*delay+110}ms`);
       svg.appendChild(arrow);
     }
   };
@@ -139,58 +140,75 @@ function setupNumberLine(m){
   const render=({fit=true,resetWidth=false}={})=>{
     if(fit)fitModuleToRange({resetWidth});
 
-    svg.replaceChildren();
-
     const {spacing,left,right,totalWidth,xFor}=geometry();
-    svg.setAttribute('viewBox',`0 0 ${totalWidth} 200`);
-    svg.style.width=`${totalWidth}px`;
-    svg.style.minWidth=`${totalWidth}px`;
-    svg.style.maxWidth=`${totalWidth}px`;
+    // Keep the axis and marker nodes when stepping, so a second move can
+    // continue smoothly from a marker that is already in motion.
+    if(fit){
+      svg.replaceChildren();
 
-    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
-    line.setAttribute('x1',String(left));
-    line.setAttribute('x2',String(right));
-    line.setAttribute('y1','105');
-    line.setAttribute('y2','105');
-    line.setAttribute('class','numberline-axis');
-    svg.appendChild(line);
+      svg.setAttribute('viewBox',`0 0 ${totalWidth} 200`);
+      svg.style.width=`${totalWidth}px`;
+      svg.style.minWidth=`${totalWidth}px`;
+      svg.style.maxWidth=`${totalWidth}px`;
 
-    const leftArrow=document.createElementNS('http://www.w3.org/2000/svg','path');
-    leftArrow.setAttribute('d',`M ${left} 105 l 15 -9 v 18 z`);
-    leftArrow.setAttribute('class','numberline-arrow');
-    svg.appendChild(leftArrow);
+      const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1',String(left));
+      line.setAttribute('x2',String(right));
+      line.setAttribute('y1','105');
+      line.setAttribute('y2','105');
+      line.setAttribute('class','numberline-axis');
+      svg.appendChild(line);
 
-    const rightArrow=document.createElementNS('http://www.w3.org/2000/svg','path');
-    rightArrow.setAttribute('d',`M ${right} 105 l -15 -9 v 18 z`);
-    rightArrow.setAttribute('class','numberline-arrow');
-    svg.appendChild(rightArrow);
+      const leftArrow=document.createElementNS('http://www.w3.org/2000/svg','path');
+      leftArrow.setAttribute('d',`M ${left} 105 l 15 -9 v 18 z`);
+      leftArrow.setAttribute('class','numberline-arrow');
+      svg.appendChild(leftArrow);
 
-    renderHops(xFor);
+      const rightArrow=document.createElementNS('http://www.w3.org/2000/svg','path');
+      rightArrow.setAttribute('d',`M ${right} 105 l -15 -9 v 18 z`);
+      rightArrow.setAttribute('class','numberline-arrow');
+      svg.appendChild(rightArrow);
 
-    for(let n=start;n<=end;n++){
-      const x=xFor(n);
 
-      const tick=document.createElementNS('http://www.w3.org/2000/svg','line');
-      tick.setAttribute('x1',String(x));
-      tick.setAttribute('x2',String(x));
-      tick.setAttribute('y1',n%5===0?'84':'91');
-      tick.setAttribute('y2',n%5===0?'126':'119');
-      tick.setAttribute('class','numberline-tick');
-      tick.dataset.value=String(n);
-      svg.appendChild(tick);
+      for(let n=start;n<=end;n++){
+        const x=xFor(n);
 
-      const label=document.createElementNS('http://www.w3.org/2000/svg','text');
-      label.setAttribute('x',String(x));
-      label.setAttribute('y','158');
-      label.setAttribute('text-anchor','middle');
-      label.setAttribute('class','numberline-label');
-      label.textContent=String(n);
-      label.dataset.value=String(n);
-      svg.appendChild(label);
+        const tick=document.createElementNS('http://www.w3.org/2000/svg','line');
+        tick.setAttribute('x1',String(x));
+        tick.setAttribute('x2',String(x));
+        tick.setAttribute('y1',n%5===0?'84':'91');
+        tick.setAttribute('y2',n%5===0?'126':'119');
+        tick.setAttribute('class','numberline-tick');
+        tick.dataset.value=String(n);
+        svg.appendChild(tick);
+
+        const label=document.createElementNS('http://www.w3.org/2000/svg','text');
+        label.setAttribute('x',String(x));
+        label.setAttribute('y','158');
+        label.setAttribute('text-anchor','middle');
+        label.setAttribute('class','numberline-label');
+        label.textContent=String(n);
+        label.dataset.value=String(n);
+        svg.appendChild(label);
+      }
+
     }
-
-    svg.appendChild(makeMarker('a',valueA,xFor));
-    if(valueB!==null)svg.appendChild(makeMarker('b',valueB,xFor));
+    const hopsKey=`${start}:${valueA}:${valueB}`;
+    if(fit||svg.dataset.hops!==hopsKey){
+      svg.dataset.hops=hopsKey;
+      svg.querySelectorAll('.numberline-hop,.numberline-hop-arrow').forEach(node=>node.remove());
+      renderHops(xFor);
+    }
+    for(const [point,value] of [['a',valueA],['b',valueB]]){
+      const marker=svg.querySelector(`[data-numberline-marker-point="${point}"]`);
+      if(value===null)marker?.remove();
+      else if(!marker)svg.appendChild(makeMarker(point,value,xFor));
+      else{
+        marker.classList.toggle('is-active',point===activePoint);
+        marker.querySelector('text').textContent=String(value);
+        marker.style.setProperty('--numberline-x',`${xFor(value)}px`);
+      }
+    }
 
     valueAEl.textContent=String(valueA);
     valueBEl.textContent=valueB===null?'':String(valueB);

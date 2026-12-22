@@ -1,5 +1,5 @@
 import './cosmetics-policy.js?v=plan-recovery';
-const catalog=await fetch(new URL('./cosmetics-catalog.json?v=20261026-ruler-skins',import.meta.url)).then(r=>{if(!r.ok)throw Error('Cosmetic catalog could not load.');return r.json();});
+const catalog=await fetch(new URL('./cosmetics-catalog.json?v=scale-bears-1',import.meta.url)).then(r=>{if(!r.ok)throw Error('Cosmetic catalog could not load.');return r.json();});
 export const boardCosmetics=globalThis.TeacherTilesCosmeticsPolicy.policy({
   // Personal boards enforce tile access in place. Cosmetic recovery must never
   // remove a saved tile or a tab because its subscription has expired.

@@ -11,6 +11,7 @@ export const tileLabels={
   "cookafeast":"Cook-A-Feast",
   "presentation": "Presentations",
   "manipulativeclock": "Manipulative Clock",
+  "scale": "Scale",
   "pieslicer": "Pie Slicer",
   "scoreboard": "Scoreboard",
   "qrcode": "QR Code",

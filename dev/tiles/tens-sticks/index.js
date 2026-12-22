@@ -34,7 +34,19 @@
     const point=e=>{const r=area.getBoundingClientRect();return {x:(e.clientX-r.left)*640/r.width,y:(e.clientY-r.top)*340/r.height}};
     const clampPiece=p=>{const size=dimensions(p.value,p.scale);p.x=Math.max(0,Math.min(640-size.w,p.x));p.y=Math.max(0,Math.min(340-size.h,p.y))};
     function refresh(){render(m,{pieces});m.querySelector('.tens-remove').disabled=!pieces.some(p=>p.id===selected);area.querySelectorAll('.tens-piece').forEach((el,i)=>{el.dataset.piece=pieces[i].id;el.classList.toggle('is-selected',pieces[i].id===selected)});fit()}
-    function add(value){if(pieces.length>=120)return;const p={id:++nextId,value,x:18+(pieces.length%4)*156,y:18+(Math.floor(pieces.length/4)%2)*162};clampPiece(p);pieces.push(p);selected=p.id;refresh();notify()}
+    function add(value){
+      if(pieces.length>=120)return;
+      const {w,h}=dimensions(value);
+      const occupied=pieces.map(p=>({...p,...dimensions(p.value,p.scale)}));
+      const position=TeacherTilesMathControls.placement(640,340,w,h,occupied);
+      const p={id:++nextId,value,...position};
+      clampPiece(p);
+      pieces.push(p);
+      selected=p.id;
+      refresh();
+      area.lastElementChild.classList.add('math-piece-new');
+      notify();
+    }
     m.querySelectorAll('[data-tens-add]').forEach(button=>{button.innerHTML=art(Number(button.dataset.tensAdd))+`<span>${button.dataset.tensAdd}</span>`;button.addEventListener('click',()=>add(Number(button.dataset.tensAdd)))});
     form.addEventListener('submit',e=>{
       e.preventDefault();if(!form.reportValidity())return;const number=Number(input.value);if(!Number.isInteger(number)||number<0||number>limit)return;
@@ -45,7 +57,12 @@
         const y=value===100?10+Math.floor(i/cols)*112:value===10?12:205+Math.floor(i/5)*32;
         pieces.push({id:++nextId,value,scale,x,y});
       }}
-      refresh();notify();input.blur();
+      refresh();
+      area.querySelectorAll('.tens-piece').forEach((el,i)=>{
+        el.classList.add('math-piece-new');
+        el.style.animationDelay=Math.min(220,i*22)+'ms';
+      });
+      notify();input.blur();
     });
     const remove=()=>{if(!selected)return;pieces=pieces.filter(p=>p.id!==selected);selected=0;refresh();notify()};
     m.querySelector('.tens-remove').addEventListener('click',remove);
