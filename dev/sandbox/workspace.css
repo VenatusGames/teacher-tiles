@@ -144,7 +144,7 @@
 #portal-destinations nav .selected::after {content:"";width:7px;height:7px;border-radius:50%;margin-left:auto;background:currentColor}
 .portal-shell [data-workspace] {--section-color:#245dbc}
 .portal-shell :is([data-workspace=tiles],[data-workspace=products],[data-workspace=splashes]) {--section-color:#8055cf}
-.portal-shell :is([data-workspace=events],[data-workspace=polls],[data-workspace=news],[data-workspace=announcements]) {--section-color:#008578}
+.portal-shell :is([data-workspace=newsletters],[data-workspace=events],[data-workspace=polls],[data-workspace=news],[data-workspace=announcements]) {--section-color:#008578}
 .portal-shell :is([data-workspace=bugs],[data-workspace=codes],[data-workspace=templates]) {--section-color:#bb6214}
 .portal-shell .workspace-heading {
   margin:0 0 22px;
