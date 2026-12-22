@@ -63,8 +63,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  const academicSEL=await selTiles();
  assert(academicSEL.includes('fishtank'));
  await browse('pbis');assert(await menu.locator('.context-menu__tile-grid .context-menu__tracking-badge').count()>0);await back();await back();
- await browse('activities');assert.deepEqual(await choices(),['misc','games','sel']);
+ await browse('activities');assert.deepEqual(await choices(),['misc','games','noisemeters','sel']);
  assert.deepEqual(await selTiles(),academicSEL);
+ await browse('noisemeters');
+ assert.equal(await menu.locator('.tile-browser-heading').innerText(),'Noise Meters');
+ const noiseCategory=await featuredItems();
+ await back();
  const favoriteGames=menu.locator('[data-category-favorite=games]');
  const opacity=loc=>loc.evaluate(b=>getComputedStyle(b).opacity);
  await menu.locator('[data-browse=games]').hover();await page.waitForTimeout(180);
@@ -78,9 +82,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  await menu.locator('[data-browse=games]').focus();
  await page.keyboard.press('Tab');await page.waitForTimeout(180);
  assert.equal(await opacity(favoriteGames),'1','keyboard focus reveals the star');
- assert.deepEqual(await choices(),['games','misc','sel']);await back();
+ assert.deepEqual(await choices(),['games','misc','noisemeters','sel']);await back();
  await browse('all');
  const all=await choices();
+ assert(all.includes('noisemeters'));
  const clipped=await menu.locator('.tile-browser-symbol svg').evaluateAll(icons=>icons.filter(svg=>{
    const view=svg.viewBox.baseVal,box=svg.getBBox(),edge=2.65;
    return !box.width||!box.height||box.x-edge<view.x||box.y-edge<view.y||
@@ -115,6 +120,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  await search.fill('noise meters');
  assert.deepEqual(await results(),noiseTiles);
  assert.equal(noiseTiles[0],'noise');
+ assert.deepEqual([...noiseCategory].sort(),[...noiseTiles].sort());
  assert.deepEqual(noiseTiles.sort(),['butterflygarden','christmastree','fishtank','noise','pumpkinpatch','quietcritters','sleepymonster']);
  await search.fill('calculator');
  assert(await menu.locator('[data-module=calculator]').isVisible());
@@ -180,7 +186,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  await back();await back();
  await page.evaluate(()=>{window.TeacherTilesAccount={state:{subscriptionActive:true}};applyMenuView()});
  assert(!(await choices()).includes('featured'));
- async function controls(){const positions=await menu.locator('.context-menu__actions').evaluate(el=>[...el.children].filter(b=>!b.hidden).map(b=>{const r=b.getBoundingClientRect(),s=getComputedStyle(b);return {x:r.x,y:r.y,w:r.width,h:r.height,border:s.borderRadius,bg:s.backgroundColor}}));assert.equal(positions.length,4);for(let i=0;i<4;i++){assert.equal(positions[i].w,32);assert.equal(positions[i].h,32);assert.equal(positions[i].y,positions[0].y);assert.equal(positions[i].border,positions[0].border);assert.equal(positions[i].bg,positions[0].bg);if(i)assert(Math.abs(positions[i].x-positions[i-1].x-39)<1,'controls remain adjacent')};}
+ async function controls(){const positions=await menu.locator('.context-menu__actions').evaluate(el=>[...el.children].filter(b=>!b.hidden).map(b=>{const r=b.getBoundingClientRect(),s=getComputedStyle(b);return {x:r.x,y:r.y,w:r.width,h:r.height,border:s.borderRadius,bg:s.backgroundColor}}));assert.equal(positions.length,5,'dice, help, filters, reset and close');for(let i=0;i<positions.length;i++){assert.equal(positions[i].w,32);assert.equal(positions[i].h,32);assert.equal(positions[i].y,positions[0].y);assert.equal(positions[i].border,positions[0].border);assert.equal(positions[i].bg,positions[0].bg);if(i)assert(Math.abs(positions[i].x-positions[i-1].x-39)<1,'controls remain adjacent')};}
  const grip=menu.locator('.context-menu__resize');await grip.focus();await grip.press('ArrowRight');await controls();assert(await reset.isVisible());assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('teacherTiles.menuSize.v1'))).width,640);
  await page.evaluate(()=>sizeTileMenu(900,700));await controls();await menu.locator('.context-menu__filter-toggle').click();assert(await page.locator('#tile-filter-panel').evaluate(p=>p.matches(':popover-open')));await page.evaluate(()=>sizeTileMenu(760,620));await page.waitForTimeout(150);const trigger=await menu.locator('.context-menu__filter-toggle').boundingBox(),panel=await page.locator('#tile-filter-panel').boundingBox();assert(Math.abs(panel.x+panel.width-trigger.x-trigger.width)<2,'filter panel follows resize');await page.locator('#tile-filter-panel [data-close]').click();
  await page.evaluate(()=>sizeTileMenu(360,300));await controls();await reset.click();rect=await menu.boundingBox();assert.equal(rect.width,620);assert.equal(rect.height,620);assert(await reset.isHidden());assert.equal(await page.evaluate(()=>localStorage.getItem('teacherTiles.menuSize.v1')),null);
