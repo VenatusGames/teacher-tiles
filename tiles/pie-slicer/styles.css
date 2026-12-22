@@ -1,0 +1,18 @@
+.module.pieslicer-module { width:394px; height:424px; min-width:364px; min-height:295px; }
+.pieslicer-module .board-tool-actions { margin-inline:110px -6px; gap:4px; justify-content:flex-end; }
+.pie-plate { display:block; flex:1; min-height:0; width:100%; user-select:none; filter:drop-shadow(0 2px 1px #59250436); }
+.pie-piece { cursor:pointer; touch-action:none; transition:transform .23s cubic-bezier(.2,.75,.3,1.35),opacity .2s; }
+.pie-piece[aria-pressed="true"] { transform:var(--lift); }
+.pie-piece.pie-muted { opacity:.38; }
+.pie-piece:hover,.pie-piece:focus-visible { opacity:1; filter:brightness(1.06); }
+.pie-cutting { animation:pie-cut .32s var(--delay) ease-out; }
+@keyframes pie-cut { 40% { transform:var(--lift); } }
+.pie-count {
+  display:flex; align-items:center; justify-content:center; gap:.45em; direction:ltr;
+  font:600 min(6.5cqh,7cqw)/1.15 var(--module-font,Inter,sans-serif); color:inherit;
+}
+.pie-count b { font-size:1.65em; font-variant-numeric:tabular-nums; }
+.pie-parts { min-width:57px; text-align:center; font:700 12px/1.2 Inter,system-ui,sans-serif; }
+.pieslicer-module .board-tool-button[data-pie] { padding:0 6px; font-size:18px; }
+.pieslicer-module .board-tool-button[data-pie=shape] { width:56px; font-size:13px; }
+@media (prefers-reduced-motion:reduce) { .pie-piece { transition:none; } .pie-cutting { animation:none; } }
