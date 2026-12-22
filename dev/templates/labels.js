@@ -10,6 +10,8 @@ export const tileLabels={
   "thanksgivingtimer":"Thanksgiving Timers",
   "cookafeast":"Cook-A-Feast",
   "presentation": "Presentations",
+  "manipulativeclock": "Manipulative Clock",
+  "pieslicer": "Pie Slicer",
   "scoreboard": "Scoreboard",
   "qrcode": "QR Code",
   "pdf": "PDF",

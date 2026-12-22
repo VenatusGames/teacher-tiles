@@ -15946,75 +15946,75 @@ const menuStickerArt={
     body:'M5 6H10C8 0 17 0 15 6H21V11C15 9 15 17.5 21 15.5V21H14.5C16.5 15.5 8 15.5 10 21H5V16C-1 18-1 9 5 11Z'
   },
   games:{
-    tint:'#c5d2ed',
+    tint:'#b4c6ed',
     body:'M7 5.5H17C20.5 5.5 21.4 10 22.4 16.2C23 20.2 20 21.5 17.6 18.4L15.2 15.5H8.8L6.4 18.4C4 21.5 1 20.2 1.6 16.2C2.6 10 3.5 5.5 7 5.5Z',
     detail:'M5.3 10.7H10M7.65 8.35v4.7',
     dots:[[15.2,11.8,1.2],[18,9.2,1.2]]
   },
   accessibility:{
-    body:'M14 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+    ink:'#415c7d',
+    tint:'#9ed6ea',body:'M14 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
     detail:'M3 8l9 2 9-2M12 10v5l-4 7m4-7 4 7'
   },
   noisemeters:{
-    tint:'#bfdbd5',body:'M8 6a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0Z',
+    tint:'#9fdbcd',body:'M8 6a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0Z',
     detail:'M4 10v1a8 8 0 0 0 16 0v-1M12 19v3M9 22h6M8 7h2M8 10h2M14 7h2M14 10h2'
   },
   audio:{
-    body:'M3 9h4l5-5v16l-5-5H3Z',detail:'M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14'
+    tint:'#f4cc98',body:'M3 9h4l5-5v16l-5-5H3Z',detail:'M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14'
   },
   classconnect:{
-    body:'M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1Z',
+    tint:'#efb8b6',body:'M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1Z',
     detail:'M16 3a4 4 0 0 1 0 8m2 3q4 1 4 6'
   },
   media:{
-    body:'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2Z',
+    tint:'#cbbdec',body:'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2Z',
     accent:'M10 8v8l6-4Z'
   },
-  text:{body:'M3 4h18v5h-3V7h-4v11h2v2H8v-2h2V7H6v2H3Z'},
-  time:{body:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',detail:'M12 6v6l4 3'},
-  tools:{body:'M21 4l-5 5-2-2 5-5a6 6 0 0 0-8 8l-8 8a2 2 0 0 0 3 3l8-8a6 6 0 0 0 7-9Z'},
-  basics:{body:'M3 3h7v7H3zM3 14h7v7H3zM14 14h7v7h-7z',detail:'M17.5 3v7M14 6.5h7'},
-  planning:{body:'M5 4h15v17H5Z',detail:'M9 4v17M3 8h3m-3 5h3m-3 4h3m6-9h5m-5 4h3'},
-  misc:{body:'M8 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM13 9l4-7 4 7zM2 14h7v7H2zm11 3 4-4 4 4-4 4z'},
+  text:{tint:'#b4caef',body:'M3 4h18v5h-3V7h-4v11h2v2H8v-2h2V7H6v2H3Z'},
+  time:{tint:'#f4dc9e',body:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',detail:'M12 6v6l4 3'},
+  tools:{tint:'#a9cbd7',body:'M21 4l-5 5-2-2 5-5a6 6 0 0 0-8 8l-8 8a2 2 0 0 0 3 3l8-8a6 6 0 0 0 7-9Z'},
+  basics:{tint:'#b1c5ee',body:'M3 3h7v7H3zM3 14h7v7H3zM14 14h7v7h-7z',detail:'M17.5 3v7M14 6.5h7'},
+  planning:{tint:'#c5b8e8',body:'M5 4h15v17H5Z',detail:'M9 4v17M3 8h3m-3 5h3m-3 4h3m6-9h5m-5 4h3'},
+  misc:{tint:'#edc1a4',body:'M8 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM13 9l4-7 4 7zM2 14h7v7H2zm11 3 4-4 4 4-4 4z'},
   art:{
-    tint:'#dbd0e7',body:'M12 2a10 10 0 0 0 0 20c4 0-1-6 4-6 8 0 7-14-4-14Z',
+    tint:'#dbbce9',body:'M12 2a10 10 0 0 0 0 20c4 0-1-6 4-6 8 0 7-14-4-14Z',
     dots:[[7,10,1.2],[11,6.8,1.2],[16,8,1.2],[6.5,14.5,1.2]]
   },
   geography:{
-    tint:'#c3dce2',body:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
+    tint:'#a9d8e9',body:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
     detail:'M2 12h20M12 2c-6 4-6 16 0 20 6-4 6-16 0-20'
   },
-  language:{detail:'M2 5h12M8 2v3M3 17q8-4 9-12M5 9l5 6m2 6 5-12 5 12m-8-4h6'},
-  literacy:{body:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Z',detail:'M12 6v14'},
-  math:{detail:'M3 7h7M6.5 3.5v7M14 7h7M4 15l5 5m0-5-5 5m10-4h7m-7 4h7'},
+  language:{ink:'#745784',detail:'M2 5h12M8 2v3M3 17q8-4 9-12M5 9l5 6m2 6 5-12 5 12m-8-4h6'},
+  literacy:{tint:'#f2d3a3',body:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Z',detail:'M12 6v14'},
+  math:{ink:'#386f72',detail:'M3 7h7M6.5 3.5v7M14 7h7M4 15l5 5m0-5-5 5m10-4h7m-7 4h7'},
   music:{
-    body:'M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0ZM20 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0Z',
+    tint:'#d4b8e7',body:'M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0ZM20 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0Z',
     detail:'M9 17V6l11-3v12'
   },
   pbis:{
-    body:'M7 15l-1 7 6-2 6 2-1-7Z',accent:'M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Z',
-    accentColor:'#efe0ad',detail:'M9 10l2 2 4-4'
+    tint:'#99bce9',body:'M7 15l-1 7 6-2 6 2-1-7Z',accent:'M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Z',
+    accentColor:'#f5d58a',detail:'M9 10l2 2 4-4'
   },
   science:{
-    tint:'#e0e7f0',body:'M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3Z',
-    accent:'M7.3 14h9.4l3.3 5q1 2-2 2H6q-3 0-2-2Z',accentColor:'#badfd9',detail:'M8 3h8'
+    tint:'#d7e8f5',body:'M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3Z',
+    accent:'M7.3 14h9.4l3.3 5q1 2-2 2H6q-3 0-2-2Z',accentColor:'#91dac3',detail:'M8 3h8'
   },
-  sel:{tint:'#e7cedb',body:'M12 21 4 13C-3 5 7-1 12 6c5-7 15-1 8 7Z'},
-  'holiday:0':{tint:'#bedbca',body:'M12 2 6 9h3l-5 6h3l-5 5h20l-5-5h3l-5-6h3Z',detail:'M12 20v2'},
-  'holiday:1':{detail:'M12 2v19m-5 0h10M2 6q0 11 10 11T22 6M4.5 6q0 8 7.5 8T19.5 6M7 6q0 5 5 5t5-5M9.5 6q0 2.5 2.5 2.5T14.5 6'},
-  'holiday:2':{body:'M3 20V11a9 9 0 0 1 18 0v9l-5-3-4 4-4-4Z',dots:[[9,10,1.3],[15,10,1.3]]},
-  'holiday:3':{tint:'#edc2ce',body:'M12 21 4 13C-3 5 7-1 12 6c5-7 15-1 8 7Z',detail:'M6 9q0-2 2-2'},
+  sel:{tint:'#edb8cf',body:'M12 21 4 13C-3 5 7-1 12 6c5-7 15-1 8 7Z'},
+  'holiday:0':{tint:'#9ccfb8',body:'M12 2 6 9h3l-5 6h3l-5 5h20l-5-5h3l-5-6h3Z',detail:'M12 20v2'},
+  'holiday:1':{ink:'#465f99',detail:'M12 2v19m-5 0h10M2 6q0 11 10 11T22 6M4.5 6q0 8 7.5 8T19.5 6M7 6q0 5 5 5t5-5M9.5 6q0 2.5 2.5 2.5T14.5 6'},
+  'holiday:2':{tint:'#d7c7ed',body:'M3 20V11a9 9 0 0 1 18 0v9l-5-3-4 4-4-4Z',dots:[[9,10,1.3],[15,10,1.3]]},
+  'holiday:3':{tint:'#f3b0bd',body:'M12 21 4 13C-3 5 7-1 12 6c5-7 15-1 8 7Z',detail:'M6 9q0-2 2-2'},
   'holiday:4':{
-    tint:'#bcdcc7',
+    tint:'#add99e',
     body:'M12 3C7-1 3 5 9 10C4 6-1 9 2.5 13C-1 18 6 21 12 14C18 21 25 18 21.5 13C25 9 20 6 15 10C21 5 17-1 12 3Z',
     detail:'M12 11.5V14Q12 19 15.5 22'
   },
-  'holiday:5':{tint:'#ecd0b3',body:'M6 19C-2 4 14 6 21 2c-2 7 1 23-15 17Z',detail:'M4 21 16 9M11 14V9m0 5h5'}
+  'holiday:5':{tint:'#f2be8f',body:'M6 19C-2 4 14 6 21 2c-2 7 1 23-15 17Z',detail:'M4 21 16 9M11 14V9m0 5h5'}
 };
 
 function categorySticker(key){
-  const {body='',detail='',accent='',accentColor='white',tint='#cdd6e5',dots=[]}=menuStickerArt[key];
-  const ink='#393c50';
+  const {body='',detail='',accent='',accentColor='white',tint='#cdd6e5',ink='#393c50',dots=[]}=menuStickerArt[key];
   // Keep the outer white edge separate from the face, including fine line work.
   return `<svg viewBox="-4 -4 32 32" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <g stroke="white" stroke-width="5.3">

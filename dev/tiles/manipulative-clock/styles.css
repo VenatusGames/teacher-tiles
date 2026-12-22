@@ -1,0 +1,19 @@
+.module.manipulativeclock-module { width:378px; height:438px; min-width:280px; min-height:295px; }
+.manipulativeclock-module .board-tool-actions { margin-inline:110px -6px; justify-content:flex-end; }
+.practice-dial {
+  display:block; flex:1; width:100%; min-height:0; user-select:none;
+  filter:drop-shadow(0 2px 2px #70400a1c);
+}
+.practice-hand {
+  cursor:grab; touch-action:none; filter:drop-shadow(0 2px 1.5px #51300b55);
+  transition:transform .14s cubic-bezier(.18,.8,.28,1);
+}
+.practice-hand:hover,.practice-hand:focus-visible { filter:brightness(1.09) drop-shadow(0 3px 2px #51300b66); }
+.practice-hit { fill:none; stroke:transparent; stroke-width:29; stroke-linecap:round; }
+.practice-dial.moving,.practice-dial.moving .practice-hand { cursor:grabbing; }
+.practice-dial.sweeping .practice-hand { transition:none; }
+.practice-time {
+  display:block; text-align:center; font:800 min(14cqh,15cqw)/1.15 var(--module-font,Inter,sans-serif);
+  font-variant-numeric:tabular-nums; direction:ltr; color:inherit;
+}
+@media (prefers-reduced-motion:reduce) { .practice-hand { transition:none; } }

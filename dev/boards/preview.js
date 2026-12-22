@@ -1,4 +1,6 @@
 import '../tiles/scoreboard/index.js';
+import '../tiles/manipulative-clock/index.js';
+import '../tiles/pie-slicer/index.js';
 import '../tiles/shared/url-tile.js';
 import '../tiles/sound-boxes/index.js';
 import '../tiles/advent-calendar/index.js?v=2';
@@ -37,6 +39,7 @@ const EDITABLE_TILE_HEADINGS={
   sentenceexpansion:'.sentence-heading',
   reminders:'.reminders-heading',
   glitterjar:'.glitter-jar-heading',
+  manipulativeclock:'.board-tool-title',pieslicer:'.board-tool-title',
   scoreboard:'.board-tool-title',qrcode:'.board-tool-title',pdf:'.board-tool-title',embed:'.board-tool-title',
   soundboxes:'.soundboxes-title',tenssticks:'.tens-heading',counters:'.counter-title',
   lavalamp:'.lava-heading',
@@ -472,6 +475,8 @@ function applyPreviewState(module, state) {
   if(state.type==='popsiclesticks'&&state.dataset?.tileSkin==='popsicle-gumball')window.TeacherTilesGumball.preview(module,state.special||{});
   if(module.classList.contains('board-tool')){
     module.querySelector('.board-tool-title')?.classList.toggle('tile-heading-hidden',state.dataset?.tileHeadingHidden!=='false');
+    if(state.type==='manipulativeclock')window.TeacherTilesPracticeClock.render(module,special);
+    if(state.type==='pieslicer')window.TeacherTilesPieSlicer.render(module,special);
     if(state.type==='scoreboard')window.TeacherTilesScoreboard.render(module,special);
     if(state.type==='qrcode'||state.type==='embed')window.TeacherTilesUrlTile.preview(module,special);
     if(state.type==='pdf'&&special?.name)module.querySelector('.pdf-drop strong').textContent=special.name;
