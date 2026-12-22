@@ -246,11 +246,32 @@
 .math-modern-tile .pattern-maker-board{justify-content:safe center}
 
 
-/* Math workspaces: keep the controls clear of the corner tools. */
-.module.dice-module { padding-bottom:49px; gap:8px; }
-.dice-module .dice-actions { gap:8px; }
-.dice-module .dice-result { font-size:clamp(14px,5cqw,28px); }
-.dice-module .dice-actions button:not(:disabled):active { scale:.94; }
+/* Collapse the piece source and its flex gap together, leaving the board interactive. */
+.math-piece-tray {
+  display:grid; grid-template-rows:1fr; flex:none;
+  transition:grid-template-rows .24s ease,margin .24s ease,opacity .15s ease,visibility .24s;
+}
+.math-piece-tray > * { min-height:0; }
+@container (max-width:410px) {
+  .counters-module > .math-piece-tray { margin-bottom:32px; }
+}
+@media (hover:hover) {
+  .module:is(.is-idle-unhovered,:not(:hover,.is-pointer-over,.has-keyboard-focus,:has(:focus-visible,.is-drop-target))) > .math-piece-tray {
+    grid-template-rows:0fr; margin-block:-10px 0; opacity:0; visibility:hidden; pointer-events:none; overflow:hidden;
+  }
+  .module:is(.money-module,.shape-manipulatives-module):is(.is-idle-unhovered,:not(:hover,.is-pointer-over,.has-keyboard-focus,:has(:focus-visible,.is-drop-target))) {
+    padding-bottom:14px;
+  }
+  .module.tenssticks-module.is-idle-unhovered { padding-bottom:14px!important; }
+  .module.tenssticks-module.is-idle-unhovered :is(.tens-palette,.tens-footer) {
+    opacity:0; visibility:hidden; pointer-events:none;
+  }
+  .module.tenssticks-module.is-idle-unhovered .tens-palette { max-height:0; margin-top:-10px; overflow:hidden; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .module:is(.money-module,.shape-manipulatives-module) { transition:padding-bottom .24s ease; }
+}
+@media (prefers-reduced-motion:reduce) { .math-piece-tray { transition:none; } }
 
 .math-modern-tile :is(.shapes-stat,.shapes-classification) span {
   font-size:clamp(9px,1.6cqw,15px); letter-spacing:.06em; opacity:.68;

@@ -11422,7 +11422,17 @@ function setupShapeManipulatives(m){
   m.querySelector('.shape-manipulatives-bg').addEventListener('click',()=>cycleData(m,'bg',['white','cream','blue','pink','green','lavender','charcoal']));
   m.querySelector('.shape-manipulatives-font').addEventListener('click',()=>cycleData(m,'font',FONT_OPTIONS));
   m.querySelector('.shape-manipulatives-text-color').addEventListener('click',()=>cycleData(m,'text',['dark','soft','blue','rose','white','cream']));
-  const ro=new ResizeObserver(()=>{pieces.forEach(clampPiece);renderPieces()});ro.observe(workspaceEl);
+  // Keep focus and pointer capture while the palette animates the workspace height.
+  const ro=new ResizeObserver(()=>{
+    if(!workspaceEl.clientWidth||!workspaceEl.clientHeight)return;
+    const elements=workspaceEl.querySelectorAll('.shape-manipulative-piece');
+    pieces.forEach((piece,i)=>{
+      const {x,y}=piece;
+      clampPiece(piece);
+      if(piece.x!==x||piece.y!==y)syncPieceElement(piece,elements[i]);
+    });
+  });
+  ro.observe(workspaceEl);
   m._boardGetState=()=>({pieces:pieces.map(piece=>({...piece}))});
   m._boardSetState=state=>{
     pieces=Array.isArray(state?.pieces)?state.pieces.filter(piece=>definition(piece.type)).slice(0,80).map((piece,index)=>({id:index+1,type:piece.type,x:Number(piece.x)||0,y:Number(piece.y)||0,rotation:Number(piece.rotation)||0})):[];
