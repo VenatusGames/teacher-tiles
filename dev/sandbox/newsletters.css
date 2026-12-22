@@ -54,17 +54,26 @@
 .nl-preview {position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow:auto;scrollbar-width:thin}
 .nl-inbox {display:grid;gap:4px;padding:16px 2px;overflow-wrap:anywhere}
 .nl-inbox span {color:var(--portal-muted);font-size:13px}
-.nl .nl-message {background:white;color:#192c45;font:16px Arial,sans-serif;overflow:hidden;border:1px solid #dae1ec;border-radius:18px;margin:auto;max-width:600px;overflow-wrap:anywhere}
+.nl .nl-message {
+  box-sizing:border-box;color:#192c45;font:16px Arial,sans-serif;overflow:hidden;border:1px solid #dae1ec;
+  border-radius:18px;margin:auto;padding:26px 14px 38px;max-width:630px;overflow-wrap:anywhere;
+  background:radial-gradient(#ccd6e3 1px,transparent 1.3px) 0 0/20px 20px,#f3f6fb
+}
 .nl .nl-message.mobile {max-width:340px}
-.nl .nl-message header {background:var(--nl-accent);padding:32px;color:white}
-.nl .nl-message h2 {font:700 30px Arial,sans-serif;margin:12px 0 0;color:white}
-.nl .nl-message>div {padding:30px 32px 12px}
+.nl .nl-brand {display:flex;justify-content:center;align-items:center;gap:7px;color:#17191d;font:24px Arial,sans-serif;letter-spacing:-1.2px;margin-bottom:20px}
+.nl .nl-brand img {width:42px;height:38px}
+.nl .nl-brand b:last-child {color:#748fae}
+.nl .nl-letter {background:#fff;border:1px solid #dfe3e9;border-radius:20px;box-shadow:0 6px 18px #253e6010,0 3px 0 #dfe3e9}
+.nl .nl-message header {padding:28px 26px 0}
+.nl .nl-message header span {display:inline-block;padding:5px 12px;font:bold 12px Arial,sans-serif;border-radius:16px;border:1px solid currentColor;color:var(--nl-accent)}
+.nl .nl-message h2 {font:700 30px/1.12 Arial,sans-serif;letter-spacing:-1.1px;margin:14px 0 0;color:#17191d}
+.nl .nl-letter>div {padding:20px 26px 10px}
 .nl .nl-message h3 {font:700 21px Arial,sans-serif;margin:0 0 16px;color:#192c45}
 .nl .nl-message p {margin:0 0 18px;line-height:1.6;white-space:pre-wrap;color:#192c45}
 .nl .nl-message p a {color:#2059bb}
-.nl-message img {display:block;width:100%;margin-bottom:18px;border-radius:12px}
+.nl-letter img {display:block;width:100%;margin-bottom:18px;border-radius:12px}
 .nl .nl-message .nl-cta {display:inline-block;padding:14px 22px;border-radius:12px;color:white;font-weight:700;text-decoration:none;background:var(--nl-accent);margin-bottom:18px}
-.nl-message footer {border-top:1px solid #dae1ec;color:#52627a;font-size:13px;line-height:1.6;padding:20px 32px}
+.nl-message footer {border-top:1px solid #dae1ec;color:#52627a;font-size:13px;line-height:1.6;padding:18px 26px}
 .nl-history article {overflow-wrap:anywhere}
 .nl-history article p {margin-top:10px;font-size:14px}
 .nl dialog {width:min(470px,94vw);padding:24px}
@@ -80,13 +89,10 @@
   .nl-templates button {padding:10px;font-size:13px;gap:8px}
   .nl-templates i {width:31px}
   .nl .nl-block {padding:10px}
-  .nl .nl-message :is(header,footer),.nl .nl-message>div {padding:20px}
 }
 
-.nl .nl-message header span {display:inline-block;padding:5px 10px;margin-left:12px;font:bold 12px Arial,sans-serif;border-radius:15px;background:#ffffff26}
 .nl .nl-message[data-template=digest] h3 {border-left:4px solid var(--nl-accent);padding-left:12px;color:var(--nl-accent)}
 .nl .nl-message[data-template=feature] header {text-align:center}
 .nl .nl-message[data-template=feature] h3 {color:var(--nl-accent)}
 .nl .nl-message[data-template=offer] {text-align:center}
-.nl .nl-message[data-template=offer] header {border-bottom:4px solid #ffc86a}
 .nl .nl-message[data-template=offer] .nl-cta {border-radius:30px}
