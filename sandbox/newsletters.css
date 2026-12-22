@@ -1,0 +1,90 @@
+.nl [hidden],.nl .nl-notice:empty {display:none!important}
+.nl {--nl-blue:#2258bf;min-width:0}
+.nl :is(h2,h3,p) {margin:0}
+.nl h2 {font-size:19px;letter-spacing:-.025em}
+.nl h3 {font-size:16px}
+.nl :is(small,.nl-row>span,.nl-history>p) {font-size:13px;color:var(--portal-muted);line-height:1.5}
+.nl .nl-notice {background:var(--workspace-selection);color:var(--portal-blue);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-weight:600}
+.nl .problem {color:#ba3030;background:#ffeded;border-radius:9px;padding:10px}
+.nl-row,.nl-add,.nl-format,.nl-move {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.nl-row {justify-content:space-between}
+.nl-paper,.nl-templates button,.nl dialog {
+  background:var(--workspace-paper);border:1px solid var(--portal-line);
+  box-shadow:var(--portal-shadow);border-radius:18px;color:var(--portal-ink);
+  box-sizing:border-box;min-width:0;padding:clamp(14px,1.6vw,24px)
+}
+.nl button {font:inherit;font-weight:600;cursor:pointer}
+.nl button:disabled {cursor:default;opacity:.6}
+.nl-templates {display:grid;gap:12px;grid-template-columns:repeat(4,1fr);margin-bottom:18px}
+.nl-templates button {display:flex;align-items:center;gap:12px;padding:13px;text-align:left;font-size:14px}
+.nl-templates button:is(:hover,[aria-pressed=true]) {border-color:var(--nl-accent);background:color-mix(in srgb,var(--nl-accent) 6%,var(--workspace-paper))}
+.nl-templates button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--nl-accent)}
+.nl-templates i {display:block;flex:none;width:40px;height:48px;box-shadow:0 2px 5px #10204020;border-radius:6px;background:
+  linear-gradient(white,white) 5px 7px/22px 3px no-repeat,
+  linear-gradient(var(--nl-accent),var(--nl-accent)) 5px 36px/16px 6px no-repeat,
+  linear-gradient(to bottom,var(--nl-accent) 16px,transparent 16px),
+  repeating-linear-gradient(transparent 0 4px,#dae1ed 4px 6px) 5px 17px/30px 14px no-repeat,white}
+.nl-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.nl-fields,.nl-blocks,.nl-block,.nl-history,.nl-history [data-list] {display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.nl-fields>label {display:grid;gap:7px;font-size:13px;font-weight:650}
+.nl-fields>label+small {margin-top:-9px}
+.nl .nl-fields :is(input,select,.nl-rich) {
+  width:100%;box-sizing:border-box;border:1px solid var(--portal-line);border-radius:10px;
+  padding:11px 12px;background:var(--workspace-paper);color:var(--portal-ink);font:inherit;font-size:14px;font-weight:400
+}
+.nl .nl-block {gap:9px;padding:14px;border-radius:14px;border:1px solid var(--portal-line);background:var(--workspace-canvas)}
+.nl .nl-block img {max-height:128px;max-width:100%;border-radius:8px}
+.nl .nl-block b {font-size:14px}
+.nl .nl-rich {min-height:106px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.nl .nl-rich:focus {outline:2px solid var(--portal-blue)}
+.nl .nl-rich a {color:var(--portal-blue)}
+.nl :is(.nl-move,.nl-format,.nl-add) button {
+  background:var(--workspace-paper);border:1px solid var(--portal-line);border-radius:9px;color:var(--portal-ink);
+  font-size:13px;min-width:32px;min-height:32px;padding:6px 9px
+}
+.nl .nl-move button {font-size:17px;padding:3px 6px}
+.nl .nl-add button {color:var(--portal-blue);min-height:38px}
+.nl :is(.nl-move,.nl-format,.nl-add) button:hover {color:var(--portal-blue);background:var(--workspace-selection)}
+.nl-format button:nth-child(1) {font-weight:850}
+.nl-format button:nth-child(2) {font-style:italic}
+.nl-format button:nth-child(3) {text-decoration:underline}
+.nl-send {border-top:1px solid var(--portal-line);padding-top:18px}
+.nl-preview {position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow:auto;scrollbar-width:thin}
+.nl-inbox {display:grid;gap:4px;padding:16px 2px;overflow-wrap:anywhere}
+.nl-inbox span {color:var(--portal-muted);font-size:13px}
+.nl .nl-message {background:white;color:#192c45;font:16px Arial,sans-serif;overflow:hidden;border:1px solid #dae1ec;border-radius:18px;margin:auto;max-width:600px;overflow-wrap:anywhere}
+.nl .nl-message.mobile {max-width:340px}
+.nl .nl-message header {background:var(--nl-accent);padding:32px;color:white}
+.nl .nl-message h2 {font:700 30px Arial,sans-serif;margin:12px 0 0;color:white}
+.nl .nl-message>div {padding:30px 32px 12px}
+.nl .nl-message h3 {font:700 21px Arial,sans-serif;margin:0 0 16px;color:#192c45}
+.nl .nl-message p {margin:0 0 18px;line-height:1.6;white-space:pre-wrap;color:#192c45}
+.nl .nl-message p a {color:#2059bb}
+.nl-message img {display:block;width:100%;margin-bottom:18px;border-radius:12px}
+.nl .nl-message .nl-cta {display:inline-block;padding:14px 22px;border-radius:12px;color:white;font-weight:700;text-decoration:none;background:var(--nl-accent);margin-bottom:18px}
+.nl-message footer {border-top:1px solid #dae1ec;color:#52627a;font-size:13px;line-height:1.6;padding:20px 32px}
+.nl-history article {overflow-wrap:anywhere}
+.nl-history article p {margin-top:10px;font-size:14px}
+.nl dialog {width:min(470px,94vw);padding:24px}
+.nl dialog::backdrop {background:#0a1e4066;backdrop-filter:blur(4px)}
+.nl dialog p,.nl-consent {display:block;margin:18px 0;white-space:pre-line;line-height:1.55;overflow-wrap:anywhere}
+.nl-consent {border-radius:12px;padding:12px;background:var(--workspace-canvas);font-size:14px}
+@media(max-width:980px) {
+  .nl-templates {grid-template-columns:1fr 1fr}
+  .nl-layout {grid-template-columns:minmax(0,1fr)}
+  .nl-preview {max-height:none;position:static}
+}
+@media(max-width:520px) {
+  .nl-templates button {padding:10px;font-size:13px;gap:8px}
+  .nl-templates i {width:31px}
+  .nl .nl-block {padding:10px}
+  .nl .nl-message :is(header,footer),.nl .nl-message>div {padding:20px}
+}
+
+.nl .nl-message header span {display:inline-block;padding:5px 10px;margin-left:12px;font:bold 12px Arial,sans-serif;border-radius:15px;background:#ffffff26}
+.nl .nl-message[data-template=digest] h3 {border-left:4px solid var(--nl-accent);padding-left:12px;color:var(--nl-accent)}
+.nl .nl-message[data-template=feature] header {text-align:center}
+.nl .nl-message[data-template=feature] h3 {color:var(--nl-accent)}
+.nl .nl-message[data-template=offer] {text-align:center}
+.nl .nl-message[data-template=offer] header {border-bottom:4px solid #ffc86a}
+.nl .nl-message[data-template=offer] .nl-cta {border-radius:30px}
