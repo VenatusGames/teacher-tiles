@@ -5,7 +5,7 @@ announcementModuleUrl.search=new URL(import.meta.url).search||'?v=20261022-live'
 const {createAnnouncementNotifications}=await import(announcementModuleUrl.href);
 import {createSubscriberCoinNotice} from './account/subscriber-coins.js?v=20261013-monthly';
 import {createEntrance} from './support/entrance.js?v=20261212-scroll';
-import {setupSubscriptionManagement} from './profile/subscription.js?v=20261211-plan';
+import {setupSubscriptionManagement} from './profile/subscription.js?v=20261222-cancellation-callable';
 import {createTicketNotifications} from './support/notifications.js?v=20261211-inbox';
 import {boardCosmetics,cosmeticAccessDialog,openCosmeticShop} from './boards/access.js?v=scale-bears-1';
 import {setupNickname} from './profile/nickname.js?v=20260926-edit';
@@ -4630,7 +4630,11 @@ window.TeacherTilesAccount = {
     returnUrl.hash = "";
     returnUrl.searchParams.delete("tt_checkout");
     returnUrl.searchParams.set("tt_checkout_kind", "membership");
-    const result = await callShopFunction("createSubscriptionCheckoutSession", { plan, returnUrl: returnUrl.href });
+    if (plan !== "monthly" && plan !== "annual") throw new Error("This billing plan is not available yet. Please try again later.");
+    const callable = plan === "monthly"
+      ? "createMonthlySubscriptionCheckoutSession"
+      : "createAnnualSubscriptionCheckoutSession";
+    const result = await callShopFunction(callable, { returnUrl: returnUrl.href });
     if(result.plan!==plan)throw new Error("This billing plan is not available yet. Please try again later.");
     if (!result.url) throw new Error("Stripe Checkout did not return a payment page.");
     return result;
