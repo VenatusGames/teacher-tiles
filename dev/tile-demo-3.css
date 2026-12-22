@@ -2394,7 +2394,13 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
 }
 .balance-tray,.balance-editor {
   display:flex; align-items:center; justify-content:center; gap:clamp(4px,1.3cqw,16px);
-  height:clamp(48px,min(14cqw,22cqh),130px); flex:none;
+  --weight-height:clamp(48px,min(14cqw,22cqh),130px);
+  height:var(--weight-height); flex:none;
+}
+.balance-tray {
+  height:calc(var(--weight-height) * var(--tool-controls,1));
+  opacity:var(--tool-controls,1); pointer-events:var(--tool-events,auto);
+  transition:height .24s ease,opacity .15s ease;
 }
 .balance-tray [data-kind] {
   box-sizing:border-box; padding:3px; height:100%; aspect-ratio:1; display:flex; flex-direction:column; align-items:center;
@@ -2414,7 +2420,7 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
 }
 @media(prefers-reduced-motion:reduce) {
   .balance-drop { animation:none; }
-  .balance-tray [data-kind],.balance-zone { transition:none; }
+  .balance-tray,.balance-tray [data-kind],.balance-zone { transition:none; }
 }
 
 .counters-module[data-tile-skin="counters-bears"] .counter-disc,
