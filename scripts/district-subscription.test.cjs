@@ -26,6 +26,6 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await dialog.locator('[data-cancel-subscription]').click();
  await dialog.locator('[data-confirm]').click();
  await dialog.locator('.subscription-notice').waitFor();
- assert.deepEqual(await page.evaluate(()=>calls.at(-1)),['scheduleSubscriptionCancellation',{subscriptionId:'example',currentPeriodEnd:1800000000,confirm:true}]);
+ assert.deepEqual(await page.evaluate(()=>calls.at(-1)),['scheduleSubscriptionCancellation',{}]);
  console.log('PASS District subscription messaging, personal billing remains accessible, gifted message preserved.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

@@ -137,8 +137,8 @@ export function setupSubscriptionManagement(call,getUserId,getSubscriptionAccess
   dialog.querySelector('[data-keep]').addEventListener('click',()=>{const id=selected?.id;resetConfirmation();[...details.querySelectorAll('[data-cancel-subscription]')].find(b=>b.dataset.cancelSubscription===id)?.focus()});
   dialog.querySelector('[data-confirm]').addEventListener('click',async()=>{
     if(busy||!selected||owner!==getUserId())return;
-    const token=++generation,subscription=selected;setBusy(true);say('Scheduling cancellation…');
-    try{const updated=await call('scheduleSubscriptionCancellation',{subscriptionId:subscription.id,currentPeriodEnd:subscription.currentPeriodEnd,confirm:true});if(valid(token)){render({...resultData,subscriptions:resultData.subscriptions.map(s=>s.id===updated.id?updated:s)});setBusy(false);say(`Cancellation scheduled. Your current access continues until ${dateLabel(updated.endsAt)}.`)}}
+    const token=++generation;setBusy(true);say('Scheduling cancellation…');
+    try{const updated=await call('scheduleSubscriptionCancellation',{});if(valid(token)){render({...resultData,subscriptions:resultData.subscriptions.map(s=>s.id===updated.id?updated:s)});setBusy(false);say(`Cancellation scheduled. Your current access continues until ${dateLabel(updated.endsAt)}.`)}}
     catch(error){if(valid(token)){say(error.message||'Cancellation could not be confirmed. Refresh the details before trying again.',true);setBusy(false)}}
   });
   return {dialog};
