@@ -1,7 +1,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 (async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
- const page=await browser.newPage({hasTouch:true,viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const hasTouch=!process.argv.includes('--desktop')
+ const page=await browser.newPage({hasTouch,viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(process.cwd(),decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));if(u.hostname!=='tiles.test'||!fs.existsSync(f)||!fs.statSync(f).isFile())return r.abort();return r.fulfill(f.endsWith('index.html')?{contentType:'text/html',body:fs.readFileSync(f,'utf8').replace(/<script[^>]+src="(?:firebase-auth|sandbox\/board-gate)[^"]*"[^>]*><\/script>/g,'')}:{path:f})});
  await page.goto('http://tiles.test/');await page.waitForTimeout(4500);
 page.setDefaultTimeout(3500);
@@ -36,6 +37,19 @@ const drag=async(source,dest)=>{
 await pause()
 await scale.hover()
 await pause()
+const tray=scale.locator('.balance-tray')
+const scene=scale.locator('.balance-scene')
+const shownHeight=(await scene.boundingBox()).height
+await page.mouse.move(20,850)
+await pause()
+assert.equal(await tray.evaluate(el=>getComputedStyle(el).opacity),hasTouch?'1':'0')
+if(!hasTouch){
+ assert.equal((await tray.boundingBox()).height,0)
+ assert((await scene.boundingBox()).height>shownHeight)
+}
+await scale.hover()
+await pause()
+assert.equal(await tray.evaluate(el=>getComputedStyle(el).opacity),'1')
 const totals=()=>scale.locator('.balance-total').allTextContents()
 const comparison=()=>scale.locator('.balance-result text').textContent()
 const edit=async n=>{
@@ -49,7 +63,11 @@ assert.deepEqual(await totals(),['1','0'])
 await pause()
 assert((await zone('left').boundingBox()).y>(await zone('right').boundingBox()).y)
 await kind('cube').click()
-for(let i=0;i<3;i++)await page.touchscreen.tap(...await center(scale.locator('[data-pan=right] .balance-plus')))
+for(let i=0;i<3;i++){
+ const point=await center(scale.locator('[data-pan=right] .balance-plus'))
+ if(hasTouch)await page.touchscreen.tap(...point)
+ else await page.mouse.click(...point)
+}
 assert.deepEqual(await totals(),['1','6'])
 assert.equal(await comparison(),'<')
 await pause()
@@ -101,6 +119,7 @@ await scale.hover()
 await pause()
 await act('totals').click()
 await scale.evaluate(m=>{m.style.width='352px';m.style.height='306px'})
+await scale.hover()
 await pause()
 
 await scale.locator('.balance-edit').click()
@@ -116,6 +135,8 @@ assert(await scale.evaluate(tile=>{
 await scale.locator('.module-fullscreen').evaluate(b=>b.click())
 await page.waitForTimeout(600)
 assert((await scale.boundingBox()).width>1100)
+await scale.hover()
+await pause()
 await drag(kind('apple'),zone('right'))
 assert.deepEqual(await totals(),['0.3','1.3'])
 await scale.locator('.module-fullscreen').evaluate(b=>b.click())
