@@ -141,8 +141,13 @@ export function createNewsletterPanel(call,getUid) {
     inbox.replaceChildren(create('strong','',d.subject||'Email Subject'),create('span','',d.preheader));
     mail.dataset.template=d.template;
     const header=create('header');
-    header.append(create('b','','TeacherTiles'));
-    if(d.template!=='update') header.append(create('span','',presets[d.template][0]));
+    const brand=create('div','nl-brand'),logo=create('img');
+    logo.src='home-site/assets/teacher-tiles-logo.png';
+    logo.alt='';
+    const wordmark=create('span');
+    wordmark.append(create('b','','Teacher'),'Tiles',create('b','','.'));
+    brand.append(logo,wordmark);
+    header.append(create('span','',presets[d.template][0]));
     header.append(create('h2','',d.title||'Headline'));
     const content=create('div'),footer=create('footer');
     let files=0;
@@ -168,7 +173,9 @@ export function createNewsletterPanel(call,getUid) {
     }
     footer.append('TeacherTiles',create('br'),create('u','','Unsubscribe from TeacherTiles newsletters'));
     if(files) footer.append(create('div','',files+' attached image'+(files===1?'':'s')));
-    mail.replaceChildren(header,content,footer);
+    const letter=create('div','nl-letter');
+    letter.append(header,content,footer);
+    mail.replaceChildren(brand,letter);
     const bytes=new Blob([JSON.stringify(d.blocks)]).size;
     q('[data-size]').textContent=Math.ceil(bytes/1000)+' / 780 KB · Up to 6 images. Images are resized and converted to JPEG.';
     q('[data-size]').classList.toggle('problem',bytes>780000);
@@ -400,15 +407,24 @@ export function createNewsletterPanel(call,getUid) {
     } catch(e){if(token===generation) notify(e.message,true);}
     finally{if(token===generation){setBusy(false);displayHistory();}}
   }
+  function sendError(error) {
+    const message=String(error.message||'Unable to send the newsletter.').replace(/\s*\[\d{3}\]\s*$/,'');
+    if(message.includes('The contact Gmail sender must be configured')) {
+      return 'The contact form uses a different Gmail account. Configure NEWSLETTER_SMTP_PASSWORD for teachertiles@gmail.com and deploy the updated Functions.';
+    }
+    return message;
+  }
   async function deliver(id,newsletter) {
     if(busy) return;
     const token=generation;
+    let created=!newsletter;
     sending=id;paused=false;setBusy(true);showHistory(true);
     notify('Preparing newsletter…');
     try {
       let item;
       if(newsletter) {
         item=await call({action:'create',id,newsletter,confirmed:true});
+        created=true;
         if(token!==generation) return;
         items=[item,...items.filter(i=>i.id!==id)];
       }
@@ -423,7 +439,13 @@ export function createNewsletterPanel(call,getUid) {
       notify(item?.done?'Campaign complete. Check the counts below.':'Campaign paused. Resume it from Campaigns.');
     } catch(e) {
       if(token!==generation) return;
-      notify(e.message+' Refresh Campaigns before trying again.',true);
+      const message=sendError(e);
+      if(!created && (e.code==='functions/failed-precondition' || /NEWSLETTER_SMTP_PASSWORD|invalid-argument/.test(message))) {
+        showHistory(false);
+        notify(message,true);
+        return;
+      }
+      notify(message,true);
       try {
         const result=await call({action:'list'});
         if(token===generation) items=result.items;
@@ -449,7 +471,7 @@ export function createNewsletterPanel(call,getUid) {
     try {
       await call({action:'test',newsletter:d});
       if(token===generation) notify('Test accepted by Gmail. Check your admin inbox.');
-    } catch(e) {if(token===generation) notify(e.message,true);}
+    } catch(e) {if(token===generation) notify(sendError(e),true);}
     finally {if(token===generation) setBusy(false);}
   };
   q('[data-compose]').onclick=()=>showHistory(false);

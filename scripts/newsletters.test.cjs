@@ -34,6 +34,7 @@ const root = path.resolve(__dirname,'..');
         if(input.action==='list') return {items:campaign?[campaign]:[]};
         if(input.action==='test') return {sent:true};
         if(input.action==='create') {
+          if(window.unconfigured) throw Error('The contact Gmail sender must be configured for teachertiles@gmail.com. [400]');
           campaign={id:input.id,subject:input.newsletter.subject,audience:input.newsletter.audience,
             created:Date.now(),sent:0,skipped:0,uncertain:0,done:false};
           return campaign;
@@ -74,7 +75,21 @@ const root = path.resolve(__dirname,'..');
     await expectIssue('.nl-rich',/empty paragraph/);
     while(await q('.nl-block').count()) await q('.nl-block [aria-label^=Remove]').first().click();
     await expectIssue('[data-type=text]',/Add a message/);
-    await q('[data-id=digest]').click();
+    for(const id of ['offer','feature','update','digest']) {
+      await q('[data-id='+id+']').click();
+      await q('.nl-brand img').evaluate(img=>img.decode());
+      assert.equal(await q('.nl-brand').innerText(),'TeacherTiles.');
+      assert.match(await q('.nl-message').evaluate(el=>getComputedStyle(el).backgroundImage),/radial-gradient/);
+    }
+    await page.evaluate(()=>{window.unconfigured=true;});
+    await q('[data-review]').click();
+    await q('dialog input').check();
+    await q('[data-confirm]').click();
+    await q('[data-editor]').waitFor();
+    assert.match(await q('.nl-notice').innerText(),/NEWSLETTER_SMTP_PASSWORD/);
+    assert.doesNotMatch(await q('.nl-notice').innerText(),/Refresh Campaigns|400/);
+    assert.deepEqual(await page.evaluate(()=>calls.map(c=>c.action)),['create']);
+    await page.evaluate(()=>{window.unconfigured=false;calls.length=0;});
     await q('[name=audience]').selectOption('basic');
     await q('.nl-rich').first().fill('Test <b>plain</b> text');
     await page.keyboard.press('Control+a');
@@ -87,7 +102,7 @@ const root = path.resolve(__dirname,'..');
       await (await chooser).setFiles({name:'example.png',mimeType:'image/png',buffer:img});
       await q('.nl-block img').nth(type==='image'?0:1).waitFor();
     }
-    assert.equal(await q('.nl-message img').count(),1);
+    assert.equal(await q('.nl-letter img').count(),1);
     await q('[aria-label="Move Up Image"]').click();
     await q('[data-width]').click();
     assert.ok((await q('.nl-message').boundingBox()).width<=341);
