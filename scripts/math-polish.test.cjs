@@ -1,7 +1,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 (async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
- const page=await browser.newPage({hasTouch:true,viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const hasTouch=!process.argv.includes('--desktop')
+ const page=await browser.newPage({hasTouch,viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(process.cwd(),decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));if(u.hostname!=='tiles.test'||!fs.existsSync(f)||!fs.statSync(f).isFile())return r.abort();return r.fulfill(f.endsWith('index.html')?{contentType:'text/html',body:fs.readFileSync(f,'utf8').replace(/<script[^>]+src="(?:firebase-auth|sandbox\/board-gate)[^"]*"[^>]*><\/script>/g,'')}:{path:f})});
  await page.goto('http://tiles.test/');await page.waitForTimeout(4500);
 page.setDefaultTimeout(3500);
@@ -55,7 +56,8 @@ assert.equal((await state()).placements[7],true)
 await amount(5)
 await drag(slot(1),find('.manipulative-trash'))
 await amount(4)
-await slot(2).tap()
+if(hasTouch)await slot(2).tap()
+else await slot(2).click()
 await amount(3)
 await find('[data-tenframes-add="10"]').click()
 await amount(13)
@@ -112,9 +114,49 @@ const checkButtonsVisible=async selector=>{
    return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
  })),selector)
 }
+const checkCollapse=async (row,workspace)=>{
+ const controls=find(row),stage=find(workspace)
+ const wait=()=>page.waitForTimeout(360)
+ const visible=()=>controls.evaluate(el=>getComputedStyle(el).opacity==='1'&&el.offsetHeight>0)
+ const before=await state(),height=(await stage.boundingBox()).height
+ const checkHidden=async()=>{
+   await wait()
+   assert(await controls.evaluate(el=>getComputedStyle(el).opacity==='0'&&!el.offsetHeight),row+' should collapse')
+   assert((await stage.boundingBox()).height>height+20,workspace+' should expand')
+   assert.deepEqual(await state(),before)
+ }
+ assert(await visible(),row)
+ await page.mouse.move(1300,870)
+ if(hasTouch){
+   await wait()
+   assert(await visible(),row+' should stay available on touch')
+   return
+ }
+ await checkHidden()
+ await tile.hover()
+ await wait()
+ assert(await visible(),row+' on hover')
+ await tile.evaluate(m=>m.classList.add('is-idle-unhovered'))
+ await checkHidden()
+ await tile.evaluate(m=>m.classList.remove('is-idle-unhovered'))
+ await wait()
+ assert(await visible(),row+' after idle')
+ assert.deepEqual(await state(),before)
+}
 await open('dice')
+await find('.dice-add').click()
+assert.equal(await find('.dice-face').count(),2)
+await find('.dice-roll').click()
+await page.waitForTimeout(710)
+assert.match(await find('.dice-result').textContent(),/ = /)
+await checkCollapse('.dice-actions','.dice-faces')
+await find('.dice-remove').click()
+assert.equal(await find('.dice-face').count(),1)
+await tile.evaluate(m=>m.dataset.tileSkin='dice-clear')
+await checkCollapse('.dice-actions','.dice-faces')
 for(const dimensions of [null,[240,270]]){
  if(dimensions)await tile.evaluate((m,[w,h])=>{m.style.width=w+'px';m.style.height=h+'px'},dimensions)
+ await tile.hover()
  await page.waitForTimeout(350)
  await checkButtonsVisible('.dice-actions button')
 }
@@ -128,12 +170,22 @@ for(const [type,button] of [['counters','.counter-palette button'],['tenssticks'
  assert.equal(pieces.length,3,type)
  assert.equal(new Set(pieces.map(p=>p.x)).size,3,type)
  if(type==='shapemanipulatives')await find('.shape-manipulatives-rotate').click()
+ const stages={money:'.money-workspace',shapemanipulatives:'.shape-manipulatives-workspace',counters:'.counter-stage',tenssticks:'.tens-stage'}
+ await checkCollapse(type==='tenssticks'?'.tens-palette':'.math-piece-tray',stages[type])
+ if(type==='counters'){
+   await tile.evaluate(m=>{m.style.width='280px';m.style.height='235px'})
+   await tile.hover()
+   await page.waitForTimeout(350)
+   await checkButtonsVisible(button)
+   await checkCollapse('.math-piece-tray',stages[type])
+ }
  if(type==='money'||type==='shapemanipulatives'){
    await tile.evaluate(m=>{m.style.width='580px';m.style.height='470px'})
+   await tile.hover()
    await page.waitForTimeout(350)
    await checkButtonsVisible(button)
  }
 }
 assert.deepEqual(errors,[])
-console.log('PASS: frame drag, tap, delete, marker and curve reuse, chart focus, times tables, tally updates, dice clearance and manipulative placement')
+console.log('PASS: frame drag, tap, delete, marker and curve reuse, chart focus, times tables, tally updates, dice controls, tray visibility, workspace expansion and manipulative placement')
 }finally{await browser.close()}})()
