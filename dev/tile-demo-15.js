@@ -15955,6 +15955,10 @@ const menuStickerArt={
     body:'M14 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
     detail:'M3 8l9 2 9-2M12 10v5l-4 7m4-7 4 7'
   },
+  noisemeters:{
+    tint:'#bfdbd5',body:'M8 6a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0Z',
+    detail:'M4 10v1a8 8 0 0 0 16 0v-1M12 19v3M9 22h6M8 7h2M8 10h2M14 7h2M14 10h2'
+  },
   audio:{
     body:'M3 9h4l5-5v16l-5-5H3Z',detail:'M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14'
   },
