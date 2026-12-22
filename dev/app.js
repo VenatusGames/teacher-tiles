@@ -796,7 +796,7 @@ const menuHeading=menu.querySelector('.tile-browser-heading');
 const menuHolidays=['Christmas','Hanukkah','Halloween','Valentine’s Day','St. Patrick’s Day','Thanksgiving'];
 const menuGroups=[
   {id:'favorites',label:'Favorites'},
-  {id:'basic',label:'Basic',children:['basics','accessibility','audio','classconnect','media','sel','text','time','tools']},
+  {id:'basic',label:'Basic',children:['basics','accessibility','audio','classconnect','media','noisemeters','sel','text','time','tools']},
   {id:'plan',label:'Planning',children:['basics','planning','tools','misc']},
   {id:'academics',label:'Academics',children:['art','classconnect','geography','language','literacy','math','music','pbis','science','sel']},
   {id:'holidays',label:'Holidays',children:menuHolidays.map((_,i)=>'holiday:'+i)},
