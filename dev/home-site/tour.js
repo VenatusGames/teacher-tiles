@@ -1,3 +1,4 @@
+import {warmWhenVisible} from './preview-idle.js';
 // The Board is a recording. The other chapters are seekable, memory-only examples.
 const stage=document.querySelector('.tour-stage');
 const tabs=[...document.querySelectorAll('[data-chapter]')];
@@ -14,11 +15,11 @@ const duration=()=>chapter===0?(board.duration||23.6):11;
 let chapter=0,time=0,paused=reduced.matches,visible=false,frame,draw,raf,previous;
 const playing=()=>visible&&!paused&&!document.hidden&&!document.querySelector("#tile-playground").open;
 function resize(){
-  if(!frame)return;
   const portrait=narrow.matches;
   const video=new URL(portrait?'assets/tour-board-portrait.mp4':'assets/tour-board.mp4',import.meta.url);
   video.searchParams.set('v','6');
   if(board.src!==video.href)board.src=video;
+  if(!frame)return;
   // Give the planner fewer logical pixels so the actual editor and week
   // reflow at a legible size instead of shrinking a full desktop screenshot.
   const width=tabs[chapter].dataset.chapter==='planning'?(portrait?480:1020):(portrait?720:1200);
@@ -37,6 +38,7 @@ function paint(){
 }
 function select(index){
   chapter=index;
+  if(index!==0)mount();
   time=paused?duration():0;
   tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===index)));
   board.hidden=index!==0;
@@ -100,6 +102,7 @@ new IntersectionObserver(([entry])=>{
   sync();
 },{threshold:[0,.45]}).observe(stage);
 function mount(){
+  if(frame)return;
   frame=document.createElement('iframe');
   frame.title='TeacherTiles classroom examples';
   frame.tabIndex=-1;
@@ -108,7 +111,7 @@ function mount(){
   frame.setAttribute('sandbox','allow-scripts allow-same-origin');
   frame.src=new URL('../tile-demo.html?mode=tour',import.meta.url);
   resize();
-  stage.append(frame,board);
+  stage.insertBefore(frame,board);
 }
 window.addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==frame?.contentWindow)return;
@@ -121,7 +124,8 @@ window.addEventListener('message',event=>{
     stage.querySelector('.tour-loading').textContent='The preview could not load. Refresh to try again.';
   }
 });
-new IntersectionObserver(([entry],observer)=>{
-  if(entry.isIntersecting){observer.disconnect();mount()}
-},{rootMargin:'450px'}).observe(stage);
+// The first chapter is just a video. Don't boot a hidden app behind it
+// while the hero is on screen.
+stage.append(board);
+warmWhenVisible(stage,mount,550);
 select(0);

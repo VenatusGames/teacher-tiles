@@ -1,3 +1,4 @@
+import {warmWhenVisible} from './preview-idle.js';
 const dialog=document.querySelector('#tile-playground');
 const canvas=dialog.querySelector('.demo-canvas');
 const status=canvas.querySelector('[role=status]');
@@ -33,11 +34,8 @@ function start(child){
   add.disabled=false;
   clearTimeout(timeout);
 }
-new IntersectionObserver(([entry],observer)=>{
-  if(entry.isIntersecting){observer.disconnect();prepare()}
-},{rootMargin:'500px'}).observe(launch);
+warmWhenVisible(launch,prepare,1400);
 launch.addEventListener('focus',prepare);
-launch.addEventListener('pointerenter',prepare);
 launch.addEventListener('click',()=>{
   dialog.showModal();
   document.dispatchEvent(new Event('playground-change'));

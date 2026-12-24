@@ -7,7 +7,7 @@ html { --nav-space:110px; --viewport-height:100dvh; --page:calc(var(--viewport-h
 }
 /* Browser controls appearing mid-swipe must not move every snap point. */
 @media(pointer:coarse) and (min-height:568px){
-  html { --viewport-height:100svh; overscroll-behavior-y:none }
+  html { --viewport-height:100svh; overscroll-behavior-y:none; scroll-behavior:auto }
 }
 main > section:not([hidden]) { min-height:var(--page); align-content:center; margin-block:0; padding-block:12px }
 main > section.hero { min-height:calc(var(--viewport-height) - 84px); justify-content:center; padding-block:12px }
@@ -278,3 +278,10 @@ main > section.closing { min-height:calc(var(--page) - var(--footer-height,180px
   #planning-panel .live-feature { max-height:calc(var(--page) - 294px) }
   #features .pbis-stage .live-feature { max-height:calc(var(--page) - 300px) }
 }
+
+/* Keep snap targets fixed during the entrance animation. Avoid changing the
+   header width or filtering the moving page beneath the sticky bar. */
+.js-motion main > section.reveal { transform:none }
+.site-header .nav-shell { max-width:1080px; transition:none; backdrop-filter:none }
+.tour-stage { transform:translateZ(0) }
+.story-card { background:var(--center) }
