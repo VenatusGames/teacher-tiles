@@ -1,3 +1,4 @@
+import {afterScroll} from './preview-idle.js';
 import {fetchCatalog,getReader,renderIcon} from './catalog-client.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const appRoot=new URL('../',import.meta.url);$$('a[href="/board.html"]').forEach(link=>{link.href=new URL('board.html',appRoot).href});
@@ -27,9 +28,8 @@ function syncMotion(){document.body.classList.toggle('motion-paused',motionPause
 syncMotion();$$('[data-motion-toggle]').forEach(button=>button.addEventListener('click',()=>{motionPaused=!motionPaused;syncMotion();document.dispatchEvent(new CustomEvent('home-motion',{detail:{paused:motionPaused}}))}));reduced.addEventListener('change',event=>{motionPaused=event.matches;syncMotion()});
 const revealObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('visible');revealObserver.unobserve(entry.target)}},{threshold:.07});$$('.reveal').forEach(el=>revealObserver.observe(el));
 const highlightObserver=new IntersectionObserver(entries=>{for(const entry of entries)entry.target.classList.toggle('highlight-visible',entry.isIntersecting)},{threshold:.7,rootMargin:'0px 0px -45px 0px'});$$('.marker').forEach(el=>highlightObserver.observe(el));
-let lastScroll=0,headerRaised=false;
+let headerRaised=false;
 function updateHeader(){
-  lastScroll=performance.now();
   const raised=scrollY>45;
   if(raised===headerRaised)return;
   headerRaised=raised;
@@ -46,26 +46,44 @@ const sections=$$('main > section');
 const footer=$('.site-footer');
 new ResizeObserver(()=>document.documentElement.style.setProperty('--footer-height',footer.offsetHeight+'px')).observe(footer);
 const headerSpace=()=>parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0;
-// Let the browser animate scrolling on the compositor. A stream of wheel
-// events must not keep starting the same transition from a new position.
-let destination=null,wheelDelta=0,lastWheel=0,previousStep=0;
-function clearDestination(){destination=null}
+// Give each gesture one stable destination. Never restart a running scroll
+// for its momentum events. A second deliberate gesture can queue one step.
+let destination=null,pending=0;
+let wheelDelta=0,lastWheel=-Infinity,consumed=false;
+function resetNavigation(){
+  destination=null;
+  pending=wheelDelta=0;
+  consumed=false;
+}
 function stopJump(){
-  wheelDelta=0;
-  if(destination===null)return;
-  clearDestination();
-  window.scrollTo({top:scrollY,behavior:'instant'});
+  if(destination!==null)window.scrollTo({top:scrollY,behavior:'instant'});
+  resetNavigation();
 }
 for(const type of ['touchstart','pointerdown','popstate','home-motion','resize']){
   addEventListener(type,stopJump,{passive:true,capture:true});
 }
 reduced.addEventListener('change',stopJump);
-addEventListener('scrollend',clearDestination);
 function jumpTo(top){
+  top=Math.max(0,Math.min(Math.round(top),document.documentElement.scrollHeight-innerHeight));
   if(destination===top)return;
-  destination=top;
-  window.scrollTo({top,behavior:'smooth'});
+  destination=Math.abs(scrollY-top)<1?null:top;
+  window.scrollTo({top,behavior:destination===null?'instant':'smooth'});
 }
+function finishStep(){
+  if(destination===null||Math.abs(scrollY-destination)>2)return;
+  destination=null;
+  const next=pending;
+  pending=0;
+  if(next)stepSection(next);
+}
+// Check the landing on scroll as well for browsers without scrollend.
+addEventListener('scroll',finishStep,{passive:true});
+document.addEventListener('scrollend',()=>{
+  // A native scroll can be interrupted, for example by a focus change.
+  // Release that destination so the next wheel gesture can't get stuck.
+  if(destination!==null&&Math.abs(scrollY-destination)>2)resetNavigation();
+  else finishStep();
+});
 document.addEventListener('click',event=>{
   const link=event.target.closest('a[href^="#"]');
   if(!link||!link.hash||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
@@ -83,40 +101,63 @@ document.addEventListener('click',event=>{
 });
 
 function stepSection(direction){
-  const offset=headerSpace(),position=scrollY;
-  const limit=document.documentElement.scrollHeight-innerHeight;
-  const stops=sections.map(section=>section.id==='top'?0:Math.min(limit,section.offsetTop-offset));
-  if(limit-stops.at(-1)>3)stops.push(limit);
-  const next=(direction>0?stops:stops.reverse()).find(top=>direction*(top-position)>3);
-  if(next!==undefined)jumpTo(next);
-  else if(destination!==null&&direction*(destination-position)<0)stopJump();
+  const position=scrollY;
+  if(destination!==null&&direction*(destination-position)>2){
+    pending=direction;
+    return;
+  }
+  // Reversing direction cancels the queued step, even before the first frame.
+  const reversing=destination!==null&&direction*(destination-position)<0;
+  pending=0;
+  const offset=headerSpace(),limit=document.documentElement.scrollHeight-innerHeight;
+  const stops=sections.filter(section=>!section.hidden).map(section=>
+    section.id==='top'?0:Math.min(limit,section.offsetTop-offset));
+  if(limit-stops.at(-1)>2)stops.push(limit);
+  const next=(direction>0?stops:stops.reverse()).find(top=>direction*(top-position)>2);
+  if(reversing&&stops.some(top=>Math.abs(top-position)<=2))stopJump();
+  else if(next!==undefined)jumpTo(next);
 }
 
-function wheelStep(delta,now=performance.now()){
-  const direction=Math.sign(delta);
-  const continuing=now-lastWheel<165;
+function wheelStep(delta){
+  const now=performance.now(),direction=Math.sign(delta);
+  // Frame messages and native wheel events must use the same clock.
+  const newGesture=now-lastWheel>155||direction!==Math.sign(wheelDelta);
   lastWheel=now;
-  // A trackpad sends many events, including a long tail after fingers lift.
-  // A physical wheel can keep sending full notches without a pause.
-  const freshNotch=Math.abs(delta)>=80&&now-previousStep>540;
-  if(continuing&&!freshNotch&&direction===Math.sign(wheelDelta)&&Math.abs(wheelDelta)>=32)return;
-  if(!continuing||Math.sign(wheelDelta)!==direction)wheelDelta=0;
+  if(newGesture){
+    wheelDelta=0;
+    consumed=false;
+  }
+  if(consumed){
+    // Repeated full wheel notches can advance after landing. A small
+    // decaying trackpad tail never becomes a second gesture.
+    if(Math.abs(delta)<80||destination!==null)return;
+    wheelDelta=0;
+  }
   wheelDelta+=delta;
   if(Math.abs(wheelDelta)<32)return;
+  consumed=true;
   stepSection(direction);
-  previousStep=now;
-  wheelDelta=direction*32;
 }
+const desktopSteps=matchMedia('(min-height:568px) and (pointer:fine)');
 function useSectionSteps(){
-  // Leave very short landscape and zoomed-in windows free to scroll through content.
-  return innerHeight>=568&&!motionPaused&&!touchNavigation.matches&&!$('dialog[open]')&&!$('#navigation.is-open');
+  return desktopSteps.matches&&!motionPaused&&!$('dialog[open]')&&!$('#navigation.is-open');
 }
-addEventListener('wheel',event=>{
-  if(!event.cancelable||!useSectionSteps()||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||
-    Math.abs(event.deltaY)<=Math.abs(event.deltaX)||event.target.closest?.('textarea,select,[contenteditable]'))return;
+function onWheel(event){
+  if(!event.cancelable||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||
+    Math.abs(event.deltaY)<=Math.abs(event.deltaX)||event.target.closest?.('textarea,select,[contenteditable]')||
+    !useSectionSteps())return;
   event.preventDefault();
-  wheelStep(event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1),event.timeStamp);
-},{passive:false});
+  wheelStep(event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1));
+}
+// Don't register a blocking wheel listener on native-scroll layouts.
+function syncWheel(){
+  window.removeEventListener('wheel',onWheel);
+  if(desktopSteps.matches&&!motionPaused)window.addEventListener('wheel',onWheel,{passive:false});
+}
+desktopSteps.addEventListener('change',syncWheel);
+document.addEventListener('home-motion',syncWheel);
+reduced.addEventListener('change',syncWheel);
+syncWheel();
 addEventListener('keydown',event=>{
   if(['ArrowDown','ArrowUp','Home','End',' '].includes(event.key))stopJump();
   if(!['PageDown','PageUp'].includes(event.key)||!useSectionSteps()||event.defaultPrevented||
@@ -188,28 +229,24 @@ function mountDemo(root){
 function unmountLater(root){clearTimeout(timers.get(root));timers.set(root,setTimeout(()=>root.replaceChildren(),20000))}
 // Each preview boots a full board. Warm up the visible one first, between
 // gestures, and wait for its ready message before preparing the other tab.
-let warmup;
+let cancelWarmup;
 function preparePreview(){
-  clearTimeout(warmup);
+  cancelWarmup?.();
   if(document.hidden||!demoRoots.some(root=>root.dataset.visible==='true'))return;
-  const wait=100-(performance.now()-lastScroll);
-  if(wait>0){
-    warmup=setTimeout(preparePreview,wait);
-    return;
-  }
   const active=demoRoots.find(root=>!root.closest('[hidden]'));
   if(!active)return;
-  if(!active.querySelector('iframe'))mountDemo(active);
-  else if(active.querySelector('iframe.is-ready'))demoRoots.forEach(mountDemo);
+  if(!active.querySelector('iframe'))cancelWarmup=afterScroll(()=>mountDemo(active),550);
+  else if(active.querySelector('iframe.is-ready'))cancelWarmup=afterScroll(()=>demoRoots.forEach(mountDemo),550);
 }
 const demoObserver=new IntersectionObserver(([entry])=>{
+  const visible=entry.intersectionRatio>=.05;
   for(const root of demoRoots){
-    root.dataset.visible=String(entry.isIntersecting);
-    if(entry.isIntersecting)clearTimeout(timers.get(root));
+    root.dataset.visible=String(visible);
+    if(visible)clearTimeout(timers.get(root));
     else unmountLater(root);
   }
   preparePreview();
-},{rootMargin:Math.round(innerHeight*1.5)+'px 0px'});
+},{threshold:.05});
 demoObserver.observe($('#features'));
 // All three steps share the current board bundle and keep edits while switching examples.
 const planningRoot=$('#planning-preview');
@@ -283,7 +320,7 @@ function renderCatalog(){
   $$('[data-tool-icon]').forEach(el=>{const tile=toolById(el.dataset.toolIcon);if(tile)el.replaceChildren(iconFor(tile))});
   $$('[data-hero-tool]').forEach(el=>{const tile=toolById(el.dataset.heroTool);if(tile)el.querySelector('.hero-tool-icon').replaceChildren(iconFor(tile))});
   $$('[data-featured-tools]').forEach(el=>{el.replaceChildren();for(const id of el.dataset.featuredTools.split(',')){const tile=toolById(id);if(!tile)continue;const item=document.createElement('span');item.append(iconFor(tile),document.createTextNode(tile.name));el.append(item)}});
-  renderLibrary();
+  if($('#library-dialog').open)renderLibrary();
 }
 function renderLibrary(){if(!catalog)return;const query=$('#tile-search').value.trim().toLowerCase(),category=$('#tile-category').value;const tiles=catalog.tiles.filter(tile=>(category==='all'||tile.categories.includes(category))&&`${tile.name} ${tile.description}`.toLowerCase().includes(query));$('#library-results').replaceChildren(...tiles.map(tile=>tileCard(tile)));$('#library-result-count').textContent=`${tiles.length} ${tiles.length===1?'tile':'tiles'}${query?' matching your search':''}`;$('.library-empty').hidden=tiles.length>0}
 function openLibrary(query=''){$('#tile-search').value=query;$('#tile-category').value='all';renderLibrary();showDialog($('#library-dialog'))}

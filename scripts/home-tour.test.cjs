@@ -270,6 +270,21 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     await page.waitForFunction(()=>scrollY>10);
     await page.mouse.wheel(0,-120);
     await page.waitForFunction(()=>scrollY===0);
+    // A second, separate gesture during the first animation should advance
+    // exactly one more section. Neither demo should boot while passing by.
+    await page.goto('https://tiles.test/dev/home.html?check=steps');
+    await page.mouse.move(12,420);
+    await page.mouse.wheel(0,120);
+    await page.waitForFunction(()=>scrollY>10);
+    await page.waitForTimeout(180);
+    await page.mouse.wheel(0,120);
+    await aligned('#testimonials');
+    await page.waitForTimeout(240);
+    assert.equal(await page.locator('.tour-stage iframe,.demo-canvas iframe').count(),0);
+    await page.keyboard.press('PageUp');
+    await aligned('#board-demo');
+    await page.keyboard.press('PageUp');
+    await page.waitForFunction(()=>scrollY===0);
     // A burst of small trackpad deltas is one step, not several chapters.
     await page.evaluate(()=>{
       for(const deltaY of [4,8,12,18,30,22,13,9,3]){
@@ -278,6 +293,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     });
     await aligned('.tour');
     await page.waitForTimeout(180);
+    await aligned('.tour');
     const wheelCaptured=()=>page.evaluate(()=>!document.body.dispatchEvent(new WheelEvent('wheel',{deltaY:120,cancelable:true,bubbles:true})));
     await page.locator('#open-library').evaluate(node=>node.click());
     assert.equal(await wheelCaptured(),false,'The tile library keeps its own scroll');
@@ -313,6 +329,28 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     await page.evaluate(()=>localStorage.setItem('teachertiles-app-preferences-v1',JSON.stringify({uiMuted:true})));
     await page.locator('#open-library').click();
     assert.equal(await page.evaluate(()=>window.audioAttempts.length),1,'Muted UI stays silent');
+    // Exercise native touch scrolling, including an upward swipe over the
+    // testimonial cards. Resizing a desktop page alone doesn't test this.
+    await page.setViewportSize({width:390,height:844});
+    const cdp=await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+    await page.goto('https://tiles.test/dev/home.html?check=swipes');
+    await page.waitForFunction(()=>matchMedia('(pointer:coarse)').matches);
+    for(const [direction,selector] of [[1,'#board-demo'],[1,'#testimonials'],[-1,'#board-demo']]){
+      const touch=(type,y)=>cdp.send('Input.dispatchTouchEvent',{
+        type,touchPoints:y?[{x:192,y}]:[]
+      });
+      const start=direction===1?676:225;
+      await touch('touchStart',start);
+      for(let i=1;i<=15;i++){
+        await touch('touchMove',start-direction*i*28);
+        await page.waitForTimeout(13);
+      }
+      await touch('touchEnd');
+      await page.waitForFunction(s=>Math.abs(document.querySelector(s).getBoundingClientRect().top-
+        parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop))<2,selector);
+      await page.waitForTimeout(150);
+    }
     assert.deepEqual(errors,[]);
     console.log('Homepage tour passed on desktop and mobile.');
   }finally{await browser.close()}
