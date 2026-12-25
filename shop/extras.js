@@ -19,7 +19,15 @@ function setupShopExtras(modal) {
     return card;
   }
   const effectsPage=page('tile-effects','Tile Effects','Change the ending effects for certain tiles!');
-  for(const item of effects.catalog)effectsPage.querySelector('.shop-product-grid').append(product(item,'tile-effect',effects.preview(item.id)));
+  // Keep the product searchable without rasterizing hidden effect canvases.
+  const effectsGrid=effectsPage.querySelector('.shop-product-grid');
+  for(const item of effects.catalog){
+    const slot=document.createElement('div');
+    slot.className='tile-effect-preview';
+    slot.dataset.effectPreview=item.id;
+    slot.dataset.pendingEffect='';
+    effectsGrid.append(product(item,'tile-effect',slot));
+  }
   effects.bindPreviews(modal);
   const planners=page('planner-skins','Planner Skins','A personal touch for your planning shelf. Choose a cover for each book.');
   for(const skin of skins.catalog)planners.querySelector('.shop-product-grid').append(product(skin,'planner-skin',skins.preview(skin.id)));

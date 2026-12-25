@@ -202,7 +202,7 @@ function setupTimer(m){
   };
   const stopTimer=bindTimerControls(m,({progress,running,left,total})=>{
     cancelAnimationFrame(visualFrame);paintProgress(progress);
-    if(running&&(pumpkin||pie||ornament||['timer-solid','timer-liquid'].includes(m.dataset.tileSkin))){
+    if(running&&left>0&&(pumpkin||pie||ornament||['timer-solid','timer-liquid'].includes(m.dataset.tileSkin))){
       const started=performance.now();
       const animate=now=>{
         if(!m.isConnected)return;
@@ -215,7 +215,10 @@ function setupTimer(m){
     const paused=!running&&!complete&&left<total-.05;
     m.classList.toggle('timer-complete',complete);
     m.classList.toggle('timer-paused',paused);
-    if(status)status.textContent=complete?'DONE':running?'RUNNING':paused?'PAUSED':'READY';
+    if(status){
+      const label=complete?'DONE':running?'RUNNING':paused?'PAUSED':'READY';
+      if(status.textContent!==label)status.textContent=label;
+    }
   },{onFinish:()=>celebrateTimerFinish(m)});
 
   const previousDeactivate=m._deactivate;

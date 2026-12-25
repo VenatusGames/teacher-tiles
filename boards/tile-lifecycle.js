@@ -496,11 +496,18 @@ function setupCommon(m){
     window.TeacherTilesTabs?.setup(m);
   }
   layoutTileOptionControls(m);
-  const optionResizeObserver=new ResizeObserver(()=>requestAnimationFrame(()=>layoutTileOptionControls(m)));
+  let optionFrame=0;
+  const scheduleOptions=()=>{
+    if(!optionFrame)optionFrame=requestAnimationFrame(()=>{
+      optionFrame=0;
+      if(m.isConnected)layoutTileOptionControls(m);
+    });
+  };
+  const optionResizeObserver=new ResizeObserver(scheduleOptions);
   optionResizeObserver.observe(m);
-  m.addEventListener('focusin',()=>requestAnimationFrame(()=>layoutTileOptionControls(m)));
-  m.addEventListener('focusout',()=>requestAnimationFrame(()=>layoutTileOptionControls(m)));
-  const priorOptionCleanup=m._cleanup;m._cleanup=()=>{optionResizeObserver.disconnect();clearTileOptionObstructionShift(m);m.classList.remove('is-tile-options-active');priorOptionCleanup?.()};
+  m.addEventListener('focusin',scheduleOptions);
+  m.addEventListener('focusout',scheduleOptions);
+  const priorOptionCleanup=m._cleanup;m._cleanup=()=>{cancelAnimationFrame(optionFrame);optionResizeObserver.disconnect();clearTileOptionObstructionShift(m);m.classList.remove('is-tile-options-active');priorOptionCleanup?.()};
   const updateDeleteHotzone=e=>{
     const rect=m.getBoundingClientRect();
     const proximityX=Math.max(88,Math.min(126,rect.width*.4));

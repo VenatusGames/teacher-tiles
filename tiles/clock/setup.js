@@ -18,15 +18,18 @@ function setupClock(m){
   const fit=()=>{
     if(isAnalog())return;
     const aw=Math.max(30,display.clientWidth-12),ah=Math.max(30,display.clientHeight-12);
+    const renderedScale=moduleViewportScale(m);
     let lo=12,hi=1200,best=12;
     for(let n=0;n<18;n++){
       const mid=(lo+hi)/2;
-      m.style.setProperty('--clock-size',`${mid}px`);
+      // Only the digits use the trial size. Keep the original search and
+      // final tile property without restyling all controls on every probe.
+      content.style.setProperty('--clock-size',`${mid}px`);
       const r=content.getBoundingClientRect();
-      const renderedScale=moduleViewportScale(m);
       if(r.width/renderedScale<=aw&&r.height/renderedScale<=ah){best=mid;lo=mid}else hi=mid;
     }
     m.style.setProperty('--clock-size',`${Math.max(12,best*.975)}px`);
+    content.style.removeProperty('--clock-size');
   };
   let fitFrame=0;
   const refit=()=>{if(!fitFrame)fitFrame=requestAnimationFrame(()=>{fitFrame=0;if(m.isConnected)fit()})};
@@ -53,13 +56,14 @@ function setupClock(m){
 
   modeChoices.forEach(button=>button.addEventListener('click',()=>{
     m.dataset.clockMode=button.dataset.clockChoice==='analog'?'analog':'digital';
-    syncModeControls();
+    syncModeControls();tick();
     refit();notifyBoardChanged('clock-display');
   }));
 
   secondsBtn.addEventListener('click',()=>{
     m.classList.toggle('show-seconds');
     const active=m.classList.contains('show-seconds');
+    tick();
     secondsBtn.classList.toggle('is-active',active);
     secondsBtn.setAttribute('aria-pressed',String(active));
     refit();notifyBoardChanged('clock-display');
@@ -104,8 +108,29 @@ function setupClock(m){
   secondsBtn.setAttribute('aria-pressed',String(secondsActive));
   periodBtn.classList.toggle('is-active',periodActive);
   periodBtn.setAttribute('aria-pressed',String(periodActive));
-  const id=setInterval(update,100);
-  update();
-  const previousCleanup=m._cleanup;
-  m._cleanup=()=>{clearInterval(id);cancelAnimationFrame(fitFrame);ro.disconnect();previousCleanup?.()};
+  let id;
+  function tick(){
+    clearTimeout(id);
+    if(document.hidden)return;
+    const started=Date.now();
+    update();
+    const cadence=isAnalog()?100:m.classList.contains('show-seconds')?1000:60000;
+    id=setTimeout(tick,Math.max(1,cadence-started%cadence-(Date.now()-started)));
+  }
+  const activate=()=>{
+    document.addEventListener('visibilitychange',tick);
+    tick();
+  };
+  const stop=()=>{
+    clearTimeout(id);
+    document.removeEventListener('visibilitychange',tick);
+    cancelAnimationFrame(fitFrame);
+    fitFrame=0;
+  };
+  activate();
+  // Deleted tiles are kept for undo. Don't keep their hands running.
+  const priorDeactivate=m._deactivate,priorReactivate=m._reactivate,previousCleanup=m._cleanup;
+  m._deactivate=()=>{stop();priorDeactivate?.()};
+  m._reactivate=()=>{priorReactivate?.();activate();refit()};
+  m._cleanup=()=>{stop();ro.disconnect();previousCleanup?.()};
 }

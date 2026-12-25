@@ -60,7 +60,8 @@ function bindTimerControls(m,onRender,{onFinish}={}){
 
   const renderFinishTime=window.TeacherTilesTimerFinish.setup(m);
   const render=()=>{
-    remain.textContent=formatCountdown(left);
+    const label=formatCountdown(left);
+    if(remain.textContent!==label)remain.textContent=label;
     const progress=total>0?1-clamp(left/total,0,1):0;
     onRender({progress,running,left,total});
     renderFinishTime({running,left,total,endAt:end});
