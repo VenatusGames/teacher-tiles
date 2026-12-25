@@ -206,7 +206,7 @@ function mountTile(el,e,{live=false,editable=false,change=()=>{},checkpoint=()=>
   try{withBoardChangesSuspended(()=>{if(m.classList.contains('classroom-widget'))setupClassroomTileControls(m);({livepolls:TeacherTilesChoice.setup,moodcheckin:TeacherTilesChoice.setup,respond:TeacherTilesWordCloud.setup,wordcloud:TeacherTilesWordCloud.setup,grapher:setupGrapher,tablemaker:setupTableMaker,tallychart:setupTallyChart,clock:setupClock,sticky:setupSticky,translation:setupTranslation,timer:setupTimer,voicememo:setupVoiceMemo,colorpicker:TeacherTilesColorpicker.setup,rainbow:TeacherTilesRainbow.setup}[e.tileType])(m);setupTilePresentationControls(m,e.tileType);restoreBoardFields(m,state.fields,{dispatch:true});if(e.tileType!=='voicememo')m._boardSetState?.(state.special);m._boardTimerSetState?.(state.timer);if(e.tileType==='sticky')m.querySelector('.sticky-editor').innerHTML=state.stickyHtml||'';if(e.tileType==='sticky'&&!state.stickyHtml)m.querySelector('.sticky-editor').textContent=state.sticky;});
    m.querySelector('.timer-sync-toggle')?.remove();m.dataset.timerSync='false';
    if(e.tileType==='voicememo'){const memos=await Promise.all((liveMemos.get(e)||state.special.memos).map(async memo=>({...memo,dataUrl:memo.dataUrl||(memo.asset?await read(memo.asset):'')})));if(disposed)return;m._boardSetState({...state.special,memos});}
-   fit();ready=true;last=JSON.stringify(contract.tile(e).tileState);tick=setInterval(capture,600);
+   fit();ready=true;last=JSON.stringify(contract.tile(e).tileState);if(editable)tick=setInterval(capture,600);
   }catch(err){error(err);entry.cleanup();active.delete(entry);}
  });
 

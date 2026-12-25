@@ -2720,11 +2720,12 @@ body.dark .noise-module[data-bg="white"] .noise-vertical-alert-tag,
 .draw-module:not(.draw-rebuilt){z-index:auto}
 .draw-module .module-delete,.draw-module .module-drag-handle{z-index:2}
 
-/* Keep the drawing toolbar usable above its active drawing surface. */
-body:has(.board-drawing-canvas.is-active) .draw-module{
+/* The canvas is a direct workspace child. Keep the live drawing layers
+   above other tiles without checking the whole page on every DOM change. */
+body > :where(.workspace):has(> .board-drawing-canvas.is-active) .draw-module{
   z-index:9002!important;
 }
-body:has(.board-drawing-canvas.is-active) .workspace-controls{
+body > :where(.workspace):has(> .board-drawing-canvas.is-active) ~ .workspace-controls{
   z-index:9003;
 }
 

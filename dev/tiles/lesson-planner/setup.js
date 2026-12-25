@@ -54,7 +54,12 @@ function setupLessonPlannerTile(m){
   const render=()=>{
     const planners=syncPlannerPicker();
     const today=atNoon(new Date());
-    const blocks=getBlocks().filter(block=>block&&typeof block.date==='string').sort((a,b)=>a.date.localeCompare(b.date)||String(a.start).localeCompare(String(b.start)));
+    // Group only visible dates. A full school year may have thousands of blocks.
+    const first=mode==='day'?today:startOfWeek(today);
+    const byDay=new Map();
+    for(let i=0;i<(mode==='day'?1:7);i++)byDay.set(dateKey(addDays(first,i)),[]);
+    for(const block of getBlocks())byDay.get(block?.date)?.push(block);
+    for(const plans of byDay.values())plans.sort((a,b)=>String(a.start).localeCompare(String(b.start)));
     const plannerName=planners.find(planner=>planner.id===plannerId)?.name||'';
     body.replaceChildren();m.dataset.plannerTileView=mode;
     viewButtons.forEach(button=>{const active=button.dataset.lessonPlanTileView===mode;button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active))});
@@ -64,16 +69,16 @@ function setupLessonPlannerTile(m){
       return;
     }
     if(mode==='day'){
-      const key=dateKey(today);const plans=blocks.filter(block=>block.date===key);
+      const plans=byDay.get(dateKey(today));
       title.textContent='Today’s Plans';range.textContent=`${new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(today)}${plannerName?` · ${plannerName}`:''}`;
       if(!plans.length)renderEmpty(plannerName?'Open this planner to plan today.':'Create a planner to get started.');else plans.forEach(plan=>body.append(makeBlock(plan)));
       return;
     }
-    const first=startOfWeek(today),last=addDays(first,6);title.textContent='This Week’s Plans';
+    const last=addDays(first,6);title.textContent='This Week’s Plans';
     range.textContent=`${new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(first)}–${new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(last)}${plannerName?` · ${plannerName}`:''}`;
     let count=0;
     for(let index=0;index<7;index++){
-      const date=addDays(first,index);const plans=blocks.filter(block=>block.date===dateKey(date));if(!plans.length)continue;count+=plans.length;
+      const date=addDays(first,index);const plans=byDay.get(dateKey(date));if(!plans.length)continue;count+=plans.length;
       const group=document.createElement('section');group.className='lesson-plan-tile__day-group';
       const heading=document.createElement('header');heading.innerHTML='<strong></strong><span></span>';heading.querySelector('strong').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long'}).format(date);heading.querySelector('span').textContent=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(date);
       group.append(heading);plans.forEach(plan=>group.append(makeBlock(plan)));body.append(group);

@@ -408,6 +408,7 @@ function setTilePinned(m,pinned){
   notifyBoardChanged(next?'pin':'unpin');
 }
 
+let cameraEmptyFrame=0;
 function applyBoardCamera(){
   clampBoardCamera();
   const rendered=renderedBoardCameraOffset();
@@ -415,7 +416,7 @@ function applyBoardCamera(){
   workspace.style.setProperty('--board-zoom',boardCamera.scale);
   workspace.style.setProperty('--board-edge-width',`${2.5/boardCamera.scale}px`);
   syncPinnedTilesToCamera(rendered);
-  requestAnimationFrame(()=>updateWorkspaceEmptyState());
+  if(!cameraEmptyFrame)cameraEmptyFrame=requestAnimationFrame(()=>{cameraEmptyFrame=0;updateWorkspaceEmptyState()});
   requestBoardMinimapDraw();
   notifyBoardChanged('camera');
 }

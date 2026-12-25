@@ -18,12 +18,22 @@
   }
   const queue=root=>{if(currentFont==='inter'&&currentSize===100)return;pending.add(root);if(!frame)frame=requestAnimationFrame(scan)};
   const observer=new MutationObserver(records=>{for(const r of records){const target=r.target instanceof Element?r.target:r.target.parentElement;if(!target||target.closest(exclude))continue;const root=target.closest(roots);if(root&&(r.addedNodes.length||r.type==='characterData'||r.type==='attributes'))queue(root);for(const node of r.addedNodes)if(node instanceof Element&&node.matches(roots))queue(node)}});
-  observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','aria-hidden','open']});
+
   window.TeacherTilesSiteAppearance={apply(prefs){
     currentFont=fonts[prefs.siteFont]?prefs.siteFont:'inter';currentSize=Math.max(100,Math.min(150,Number(prefs.siteFontSize)||100));
     document.body.style.setProperty('--site-font-family',fonts[currentFont]);document.body.style.setProperty('--site-font-scale',currentSize/100);
     document.body.classList.toggle('site-square-corners',!!prefs.squareCorners);
-    if(currentFont==='inter'&&currentSize===100)document.body.removeAttribute('data-site-typography');
-    else document.querySelectorAll(roots).forEach(queue);
+    // Default typography has no custom sizes to maintain. Avoid visiting
+    // every text and visibility mutation across the board and its tools.
+    observer.disconnect();
+    if(currentFont==='inter'&&currentSize===100){
+      cancelAnimationFrame(frame);
+      frame=0;
+      pending.clear();
+      document.body.removeAttribute('data-site-typography');
+    }else{
+      observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','aria-hidden','open']});
+      document.querySelectorAll(roots).forEach(queue);
+    }
   }};
 })();

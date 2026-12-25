@@ -56,15 +56,13 @@
     return image;
   }
 
-  // The homepage loads several boards. Defer these frames there until
-  // someone actually places this tile in the hands-on demo.
+  // Preload once on first use, including restores, rather than on every board.
   let preloaded=false;
   function preloadFrames(){
     if(preloaded)return;
     preloaded=true;
     [...ALL_FRAMES,SCENERY.tree,SCENERY.stump,...SCENERY.mushrooms].forEach(imageFor);
   }
-  if(!window.TeacherTilesDemo)preloadFrames();
 
   function hexToRgb(hex){
     const value=String(hex).replace('#','');

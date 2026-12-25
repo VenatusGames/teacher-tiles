@@ -7,14 +7,22 @@ async function loadBoardSource(){
   const response=await fetch(new URL(name,root),{cache:'no-cache'});
   if(!response.ok){if(response.status===404)continue;throw Error('Could not load the session board. Please try again.');}
   const html=await response.text(),candidate=new DOMParser().parseFromString(html,'text/html');
-  if(candidate.getElementById('workspace')&&candidate.getElementById('sticky-template'))return html;
+  if(candidate.getElementById('workspace')&&candidate.getElementById('sticky-template')){
+   // Reuse the validation parse once. Cache only the source text between sessions.
+   return {html,parsed:candidate};
+  }
  }
  throw Error('The session board files are unavailable. Please refresh and try again.');
 }
 export async function boardFrame(container,{teacher,mode,allowedTypes,student,roster,answered,ownVotes,onChange,onInput,onProfile,onWord,signal}){
  source??=loadBoardSource().catch(e=>{source=null;throw e;});
- const html=await source;if(signal?.aborted||!container.isConnected)throw Error('Board closed.');
- const doc=new DOMParser().parseFromString(html,'text/html');
+ const template=await source;if(signal?.aborted||!container.isConnected)throw Error('Board closed.');
+ const doc=template.parsed||new DOMParser().parseFromString(template.html,'text/html');
+ template.parsed=null;
+ // Session boards don't expose the shop or collection. Keep the hosts for
+ // shared board scripts, without constructing their contents in the iframe.
+ doc.querySelectorAll('#asset-shelf,#shop-modal').forEach(panel=>panel.replaceChildren());
+ doc.querySelectorAll('body > .theme-fan').forEach(fan=>fan.remove());
  doc.querySelectorAll('script[src]').forEach(s=>{if(/firebase-auth|community\/index|profile\/patches|class-connect\/boards|board-gate|splash|shop\/ui|shop\/ad-rewards|tile-menu-metadata|presentations\/index/.test(s.getAttribute('src')))s.remove();});
  doc.querySelector('#teachertiles-intro')?.remove();
  doc.querySelectorAll('script[src]').forEach(s=>{if(/class-connect\/student/.test(s.src))s.remove();});
@@ -54,7 +62,9 @@ export async function boardFrame(container,{teacher,mode,allowedTypes,student,ro
  policy.submitWord=(tile,input)=>onWord?.({tileId:tile.dataset.boardObjectId,tabId:tile._wordCloudInteractionId||tile.dataset.boardObjectId,...input});
  let responses=null,responseSignatures=new WeakMap();
  const paintResponses=()=>{if(!teacher||mode!=='controlled')return;for(const tile of win.document.querySelectorAll('.wordcloud-module')){const id=tile.dataset.boardObjectId,tabId=tile._wordCloudInteractionId||tile.dataset.boardObjectId,entry=responses?.entries?.find(e=>e.tileId===id&&e.tabId===tabId),words=entry?responses.activities?.[entry.key]?.[win.TeacherTilesChoice.isChoice(entry.kind)?'counts':entry.kind==='respond'?'answers':'words']||[]:[],signature=JSON.stringify([!!entry,words]);if(responseSignatures.get(tile)===signature)continue;responseSignatures.set(tile,signature);tile._wordCloudUpdate?.(words);tile._wordCloudStatus?.(entry?'Live':'Sharing with students…',!!entry);tile.querySelector('.wordcloud-prompt').disabled=false;}};
- const responseObserver=new MutationObserver(paintResponses);if(teacher&&mode==='controlled')responseObserver.observe(win.document.getElementById('workspace'),{childList:true,subtree:true});
+ // Text updates inside clocks and timers don't change the set of response tiles.
+ const responseObserver=new MutationObserver(paintResponses);
+ if(teacher&&mode==='controlled')responseObserver.observe(win.document.getElementById('workspace'),{childList:true});
  if(student){const b=win.document.createElement('button');b.id='cc-frame-profile';b.setAttribute('aria-label','Back to Profile');b.title='Back to Profile';if(student.image){const img=win.document.createElement('img');img.src=student.image;img.alt='';b.append(img);}else{const emoji=win.document.createElement('span');emoji.textContent=student.emoji||student.initials||student.name.slice(0,1);emoji.className='cc-board-avatar';emoji.style.background=`hsl(${Number(student.hue)||200} 65% 90%)`;b.append(emoji);}b.append(win.document.createTextNode(student.name));b.onclick=onProfile;win.document.body.append(b);}
  let viewport=null;
  const fit=()=>{
@@ -72,11 +82,11 @@ export async function boardFrame(container,{teacher,mode,allowedTypes,student,ro
  const update=data=>{
   data=data||win.TeacherTilesBoard.blank();
   latest=data;viewport=data.viewport;fit();
+  const next=new Map((data.objects||[]).map(o=>[o.id,JSON.stringify(o)]));
   policy.hydrating=true;
   try{if(initial){win.TeacherTilesBoard.load({...win.TeacherTilesBoard.blank(),...data});initial=false;}else{
-   const next=new Map((data.objects||[]).map(o=>[o.id,JSON.stringify(o)]));
    win.withBoardChangesSuspended(()=>{for(const el of [...win.document.getElementById('workspace').querySelectorAll('.module')]){const id=el.dataset.boardObjectId;if(!next.has(id)||next.get(id)!==previous.get(id)){el._cleanup?.();el.remove();}}for(const obj of data.objects||[]){if(next.get(obj.id)!==previous.get(obj.id))win.restoreTeacherTilesBoardObject(obj);}win.clearSelection();win.updateWorkspaceEmptyState();});
-  }if(policy.controlled)policy.followCamera(data.camera);previous=new Map((data?.objects||[]).map(o=>[o.id,JSON.stringify(o)]));}finally{policy.hydrating=false;policy.ready=true;responseSignatures=new WeakMap();paintResponses();}
+  }if(policy.controlled)policy.followCamera(data.camera);previous=next;}finally{policy.hydrating=false;policy.ready=true;responseSignatures=new WeakMap();paintResponses();}
  };
  win.addEventListener('teachertiles:boardchange',()=>{if(teacher&&mode==='controlled'&&policy.ready&&!policy.hydrating)onChange?.(snapshot());});
  for(const type of ['pointerdown','keydown','input','wheel'])win.document.addEventListener(type,e=>{if(e.isTrusted&&policy.ready)onInput?.();},{capture:true,passive:true});

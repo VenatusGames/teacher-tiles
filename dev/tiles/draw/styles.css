@@ -1,70 +1,216 @@
-.draw-module.draw-rebuilt{width:320px;height:auto;min-width:280px!important;min-height:220px!important;max-width:none!important;max-height:none!important;padding:36px 12px 44px!important;display:block!important;background:var(--surface-solid)!important;color:var(--text);border:1px solid var(--border)!important;border-radius:18px!important;overflow:visible!important;box-shadow:var(--shadow)!important;container-type:inline-size}
-.draw-module.draw-rebuilt::before,.draw-module.draw-rebuilt::after{display:none!important}
-.draw-palette{display:flex;flex-direction:column;gap:10px;font:13px/1.3 Inter,system-ui,sans-serif}
-.draw-palette header,.draw-palette footer{display:flex;align-items:center;gap:7px}.draw-palette header{justify-content:space-between}.draw-palette header strong{font-size:18px}.draw-palette button{display:inline-flex;justify-content:center;align-items:center;gap:5px;background:var(--surface-solid);border:1px solid var(--border);border-radius:9px;color:var(--text);height:32px;min-width:32px;padding:5px 8px;font:600 11px/1.2 Inter,system-ui,sans-serif;cursor:pointer;transition:background .15s,border-color .15s}.draw-palette button:hover{background:var(--surface-soft)}.draw-palette button:disabled{opacity:.35;cursor:default}.draw-palette button[aria-pressed=true]{border-color:#6e9acf;box-shadow:0 0 0 1px #6e9acf;background:#e8f1fc;color:#234b78}.draw-palette button svg{width:19px;height:19px;flex:none}
-.draw-rebuilt .draw-toggle{position:static!important;transform:none!important;width:auto!important;height:32px!important;padding:5px 12px!important;border-radius:9px!important;font-size:11px!important}.draw-rebuilt .draw-toggle[aria-pressed=true]{background:#dcebdc;color:#315c3a;border-color:#8bb68c}
-.draw-tool-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.draw-tool-grid button{height:36px}.draw-palette-colors,.draw-recent-colors{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.draw-palette-colors button,.draw-recent-colors button{width:25px;height:25px;min-width:25px;padding:0;border-radius:50%;border:1px solid #7d879d66}.draw-palette-colors button[aria-pressed=true],.draw-recent-colors button[aria-pressed=true]{outline:2px solid #668dc2;outline-offset:2px;box-shadow:none}.draw-custom-color{width:25px;height:25px;overflow:hidden;border-radius:7px;border:1px solid var(--border)}.draw-custom-color input{width:36px;height:36px;margin:-6px;padding:0;border:0;cursor:pointer}
-.draw-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}.draw-options label{display:flex;align-items:center;gap:5px;font-size:10px;min-width:0}.draw-options input[type=range]{width:65px;flex:1;min-width:25px;accent-color:#6b91c8}.draw-rebuilt .draw-size{position:static!important;width:65px!important;height:auto!important;transform:none!important;margin:0!important}.draw-options output{font-size:10px;min-width:24px;text-align:right}.draw-options .draw-check{font-size:11px}.draw-options input[type=checkbox]{accent-color:#6b91c8;margin:0}.draw-erase-mode{grid-column:1/-1}.draw-erase-mode select{border:1px solid var(--border);background:var(--surface-solid);color:var(--text);padding:4px;border-radius:6px}.draw-selection-tools{display:flex;gap:6px}.draw-feedback{margin-left:auto;font-size:10px;color:var(--muted)}.draw-palette [hidden]{display:none!important}.draw-palette footer{padding-top:8px;border-top:1px solid var(--border)}.draw-palette .draw-clear{margin-left:auto}.draw-rebuilt .module-drag-handle{top:0!important;left:14px!important;right:46px!important;height:24px!important;transform:none!important}.draw-rebuilt .module-delete{top:6px!important;right:8px!important;width:24px!important;height:24px!important;transform:none!important}.board-drawing-canvas[data-tool=select]{cursor:default}.board-drawing-canvas[data-tool=eraser]{cursor:crosshair}
+.draw-module.draw-rebuilt {
+  width:336px; height:270px; min-width:280px!important; min-height:270px!important;
+  max-width:none!important; max-height:none!important;
+  padding:7px 13px 10px!important; box-sizing:border-box;
+  display:block!important; overflow:visible!important; container-type:inline-size;
+  background:transparent!important; color:var(--text);
+  border:1px solid transparent!important; border-radius:21px!important;
+  box-shadow:none!important;
+}
+.draw-rebuilt::after,.draw-palette [hidden] {display:none!important}
+.draw-rebuilt>.module-delete,.draw-rebuilt>.module-fullscreen,.draw-rebuilt>.module-pin {
+  top:7px!important; width:24px!important; height:24px!important; transform:none!important;
+}
+.draw-rebuilt>.module-delete {right:8px!important}
+body .module.draw-rebuilt>.module-fullscreen {right:68px!important;top:7px!important}
+body .module.draw-rebuilt>.module-pin {right:38px!important;top:7px!important}
+.draw-rebuilt>.module-drag-handle {
+  left:43px!important; right:calc(100% - 93px)!important; top:0!important; width:auto!important; height:36px!important;
+  background:none!important; border:0!important; box-shadow:none!important; transform:none!important;
+}
+.draw-rebuilt>.module-drag-handle::after {
+  display:block!important; content:""; position:absolute; left:50%; top:50%;
+  width:34px; height:4px; border-radius:12px; transform:translate(-50%,-50%);
+  background:color-mix(in srgb,var(--text) 20%,transparent);
+}
+.draw-palette {
+  --draw-blue:#3174ed;
+  --draw-tint:color-mix(in srgb,var(--draw-blue) 12%,var(--surface-solid));
+  --draw-line:color-mix(in srgb,var(--text) 11%,transparent);
+  display:flex; flex-direction:column; position:relative; height:100%;
+  overflow:visible; font:600 13px/1.25 Inter,system-ui,sans-serif;
+}
+.draw-palette :is(button,summary) {
+  display:flex; justify-content:center; align-items:center; box-sizing:border-box;
+  min-width:0; height:30px; padding:0; border:0; border-radius:9px;
+  appearance:none; background:transparent; color:inherit; font:inherit; cursor:pointer;
+  touch-action:manipulation;
+  transition:background-color .16s,color .16s,transform .17s;
+}
+.draw-palette summary {list-style:none}
+.draw-palette summary::-webkit-details-marker {display:none}
+.draw-palette :is(button,summary):hover:not(:disabled) {background-color:var(--surface-soft)}
+.draw-palette :is(button,summary):active:not(:disabled) {transform:scale(.93)}
+.draw-palette :is(button,summary,input,select):focus-visible {outline:2px solid var(--draw-blue);outline-offset:2px}
+.draw-palette button:disabled {opacity:.28;cursor:default}
+.draw-palette :is(button,summary) svg {width:19px;height:19px;flex:none}
+.draw-palette header {display:flex; align-items:center; gap:6px; flex:none; height:26px;justify-content:center}
+.draw-palette .draw-mode {font-size:13px; font-weight:750; height:25px; padding:0 9px; background:var(--surface-soft)}
+.draw-palette .draw-mode[aria-pressed=true] {background:var(--draw-blue)!important; color:#fff}
+.draw-active-notice {font-size:10.5px; color:var(--muted); max-width:24%; white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
 
- .draw-rebuilt .draw-clear{position:static!important;transform:none!important;width:auto!important;height:32px!important;font-size:11px!important;padding:5px 10px!important}
+/* The pen bodies sit behind the lip of the tray. */
+.draw-pen-rack {
+  display:grid; grid-template-columns:repeat(6,1fr); gap:3px; flex:1 0 64px;
+  overflow:hidden; align-items:end; border-radius:12px; margin:3px 0 4px;
+  background:linear-gradient(180deg,transparent 6%,color-mix(in srgb,var(--text) 5%,transparent));
+  box-shadow:inset 0 -1px 0 var(--draw-line);
+}
+.draw-pen-rack button {
+  position:relative; height:100%; overflow:hidden; border-radius:11px;
+}
+.draw-pen-rack button:hover:not(:disabled) {background:var(--draw-line)}
+.draw-pen-rack button[aria-pressed=true] {background:var(--draw-tint)}
+.draw-pen-rack button[aria-pressed=true]::after {
+  content:"";position:absolute;inset:auto 0 0; height:3px;background:var(--draw-blue);
+}
+.draw-pen-rack button .draw-instrument {
+  width:auto; height:100%; max-width:95%; position:absolute; bottom:0;
+  transform:translateY(17%); filter:drop-shadow(0 2px 2px #14254125);
+  transition:transform .25s cubic-bezier(.22,1.47,.48,1);
+}
+.draw-pen-rack button:hover .draw-instrument {transform:translateY(7%) rotate(-4deg)}
+.draw-pen-rack button[aria-pressed=true] .draw-instrument {transform:translateY(0)}
+.draw-ink-row,.draw-quick {display:flex;align-items:center}
+.draw-ink-row {height:40px;flex:none;justify-content:space-around}
+.draw-quick {display:contents}
+.draw-palette [data-ink],.draw-colors-drawer>summary {
+  width:clamp(22px,7.8cqw,31px); height:auto; aspect-ratio:1; border-radius:50%;
+  background:var(--swatch)!important; box-shadow:inset 0 0 0 1px #26324516;
+}
+.draw-palette [data-ink]:hover {transform:translateY(-2px) scale(1.08)}
+.draw-palette [data-ink][aria-pressed=true] {
+  box-shadow:0 0 0 2px var(--surface-solid),0 0 0 3.5px var(--swatch),inset 0 0 0 1px #15223514;
+}
+.draw-palette [data-ink] svg {width:67%;height:67%;stroke-width:3}
+.draw-wheel {
+  width:100%; height:100%; border-radius:50%; box-sizing:border-box; position:relative;
+  background:conic-gradient(#ff5052,#ffca24,#8ada35,#0dceac,#2790ff,#9856ff,#fa5fb0,#ff5052);
+}
+.draw-wheel::after {content:"";position:absolute;inset:23%;border-radius:inherit;background:var(--draw-current-color);border:2px solid var(--surface-solid)}
+.draw-colors-drawer>summary:hover .draw-wheel {transform:rotate(35deg)}
+.draw-wheel {transition:transform .25s}
+.draw-width,.draw-options label {display:flex; align-items:center;gap:10px}
+.draw-width {flex:none; height:31px;padding:0 5px}
+.draw-width svg {width:40px; height:26px; filter:drop-shadow(0 0 .5px #7a879c)}
+.draw-rebuilt .draw-palette input[type=range] {
+  -webkit-appearance:none!important;appearance:none!important; position:static!important;
+  inset:auto!important;transform:none!important;opacity:1!important;flex:1;min-width:30px;
+  width:auto!important; height:24px!important; margin:0 3px!important;padding:0!important;
+  border:none!important; box-shadow:none!important;cursor:ew-resize;touch-action:none;
+  background:linear-gradient(to right,var(--draw-blue) var(--amount),var(--draw-line) var(--amount)) center/100% 5px no-repeat!important;
+}
+.draw-palette input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none; width:16px; height:16px; border-radius:50%; border:1px solid #2436601f;
+  background:#fff;box-shadow:0 1px 4px #192e5f40,0 0 0 1px #18284617;
+}
+.draw-palette input[type=range]::-moz-range-thumb {border-radius:50%;background:white;border:1px solid #18284640}
+.draw-palette output {
+  font-size:11px;font-variant-numeric:tabular-nums;text-align:center;
+  color:var(--muted);width:43px;padding:4px 0;border-radius:7px;background:var(--surface-soft);
+}
+.draw-palette footer {
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr));flex:none;
+  border-top:1px solid var(--draw-line); padding-top:5px; margin-top:5px;
+}
+.draw-palette footer :is(button,summary) {width:100%}
+.draw-palette footer button[aria-pressed=true],.draw-settings-drawer[open]>summary {background:var(--draw-tint);color:var(--draw-blue)}
+.draw-palette .draw-history .draw-clear {
+  position:static!important;inset:auto!important;min-width:0!important;
+  padding:0!important; transform:none!important; color:var(--muted)!important;
+}
+.draw-selection-tools {display:flex;gap:6px;flex:none;padding-top:6px}
+.draw-selection-tools button {flex:1;font-size:11px;background:var(--surface-soft)}
+.draw-selection-tools [data-edit=delete] {color:#ea4955}
+.draw-flyout {
+  position:absolute; z-index:20; left:calc(100% + 22px); top:0; width:214px;
+  padding:14px; border-radius:18px; color:var(--text); background:var(--surface-solid);
+  border:1px solid var(--border);box-shadow:0 10px 34px #18264025,0 2px 5px #24385a12;
+  box-sizing:border-box; animation:draw-pop .19s ease-out;
+}
+@keyframes draw-pop {from{opacity:0;transform:translateY(5px) scale(.97)}}
+.draw-color-heading,.draw-custom-colors>summary {display:flex; align-items:center;justify-content:space-between}
+.draw-color-value {color:var(--muted);font:11px ui-monospace,monospace}
+.draw-palette-colors,.draw-recent-colors {display:grid;grid-template-columns:repeat(5,1fr);justify-items:center;gap:12px 7px;margin-top:14px}
+.draw-flyout [data-ink] {width:26px}
+.draw-custom-colors {margin-top:14px;padding-top:6px;border-top:1px solid var(--draw-line)}
+.draw-custom-colors>summary {font-size:12px;padding-inline:4px}
+.draw-custom-colors[open] svg {transform:rotate(180deg)}
+.draw-color-editor {display:flex; align-items:center;justify-content:space-between;gap:8px; margin-top:6px}
+.draw-color-editor label {display:flex;align-items:center;gap:6px;font-size:11px}
+.draw-color-editor input {border:1px solid var(--border);border-radius:8px;padding:6px;background:var(--surface-soft);color:inherit}
+.draw-color-editor input[type=color] {width:38px;height:32px;cursor:pointer;padding:2px}
+.draw-color-hex {width:86px;font:12px ui-monospace,monospace}
+.draw-options {width:232px}
+.draw-options label {margin-top:14px;font-size:12px;justify-content:space-between}
+.draw-options select {border:1px solid var(--border);border-radius:7px;padding:5px;background:var(--surface-soft);color:inherit}
+.draw-options input[role=switch] {appearance:none;width:32px;height:19px;border:0;border-radius:16px;background:#98a2b4;cursor:pointer;position:relative;margin:0;transition:background .17s}
+.draw-options input[role=switch]:checked {background:var(--draw-blue)}
+.draw-options input[role=switch]::after {content:"";position:absolute;width:13px;height:13px;border-radius:50%;background:white;top:3px;left:3px;transition:transform .18s}
+.draw-options input[role=switch]:checked::after {transform:translateX(13px)}
+.board-drawing-canvas[data-tool=select] {cursor:default}
+.board-drawing-canvas[data-tool=eraser] {cursor:crosshair}
+@container (max-width:280px) {
+  .draw-active-notice {display:none}
+  .draw-palette footer svg {width:17px;height:17px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .draw-palette *,.draw-palette *::after {animation:none!important;transition:none!important}
+}
 
-.draw-rebuilt .module-drag-handle{background:none!important;box-shadow:none!important;border:0!important}
-.draw-rebuilt .module-drag-handle::after{display:block!important;content:"";left:50%;top:50%;width:30px;height:4px;transform:translate(-50%,-50%);border-radius:999px;background:color-mix(in srgb,var(--text) 25%,transparent)}
-.draw-color-section{padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--surface-soft)}
-.draw-color-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:11px}.draw-color-value{font:10px/1.3 ui-monospace,monospace;color:var(--muted)}
-.draw-palette-colors{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
-.draw-palette-colors button,.draw-recent-colors button{width:100%;height:28px;min-width:0;border-radius:7px;background:var(--swatch)!important;box-shadow:inset 0 0 0 1px #00000012;border:1px solid #00000018}
-.draw-palette-colors button[aria-pressed=true],.draw-recent-colors button[aria-pressed=true]{outline:2px solid #6e9acf;outline-offset:2px;box-shadow:none}
-.draw-recent-colors{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:9px}
-.draw-custom-colors{margin-top:10px;border-top:1px solid var(--border);padding-top:7px}.draw-custom-colors summary{list-style:none;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:600;cursor:pointer}.draw-custom-colors summary::-webkit-details-marker{display:none}.draw-custom-colors summary svg{width:14px;height:14px}.draw-custom-colors[open] summary svg{transform:rotate(180deg)}
-.draw-color-editor{display:flex;align-items:center;gap:12px;margin-top:10px}.draw-color-editor>input{width:42px;height:34px;padding:2px;border:1px solid var(--border);border-radius:8px;background:var(--surface-solid);cursor:pointer}.draw-color-editor label{display:flex;align-items:center;gap:8px;font-size:11px}.draw-color-hex{width:92px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface-solid);color:var(--text);font:12px ui-monospace,monospace}
-.draw-options{grid-template-columns:1fr;gap:10px}.draw-options label{font-size:11px;gap:10px}.draw-options output{min-width:36px;background:var(--surface-soft);border:1px solid var(--border);border-radius:6px;padding:4px;font-size:10px}
-.draw-rebuilt .draw-options input[type=range]{appearance:none!important;-webkit-appearance:none!important;position:static!important;transform:none!important;width:auto!important;flex:1;height:5px!important;border:0!important;border-radius:999px;background:color-mix(in srgb,var(--text) 14%,var(--surface-solid))!important;box-shadow:none!important;margin:0 4px!important;padding:0!important;cursor:pointer}
-.draw-rebuilt .draw-options input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;border:2px solid var(--surface-solid);background:#7298ca;box-shadow:0 0 0 1px #7298ca55;cursor:ew-resize}
-.draw-rebuilt .draw-options input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;border:2px solid var(--surface-solid);background:#7298ca;cursor:ew-resize}
-.draw-rebuilt .draw-palette{height:100%;justify-content:flex-start}.draw-rebuilt .draw-palette footer{margin-top:auto}
 
-.draw-rebuilt .draw-palette{overflow:visible;padding:3px;box-sizing:border-box}.draw-rebuilt .draw-palette> *{flex-shrink:0}
+.draw-history {
+  width:108px;flex:none;align-self:flex-end;margin-top:10px;display:flex;align-items:center;gap:6px;
+}
+.draw-history button,.draw-palette .draw-history .draw-clear {
+  width:32px!important;height:32px!important;background:var(--surface-solid)!important;
+  border:1px solid var(--draw-line)!important;border-radius:11px!important;
+  box-shadow:0 2px 5px #1726510a!important;
+}
+.draw-history button:not(:disabled):hover {background:var(--surface-soft)!important}
+.draw-palette .draw-history .draw-clear:hover {color:#ed4d60!important;background:#ed4d6015!important}
+.draw-history button svg {width:17px;height:17px}
+.draw-history .draw-clear {flex:none}
+.draw-pen-rack button .draw-instrument {max-height:134px}
+.draw-rebuilt .draw-palette footer .draw-settings-drawer {border-left:1px solid var(--draw-line);padding-left:4px}
+body.dark .draw-pen-rack {background:linear-gradient(transparent,#ffffff12)}
+body.dark .draw-pen-rack [data-pen=brush] svg {filter:drop-shadow(0 0 1px #fff9)}
+body.dark .draw-palette [data-ink="#222222"] {border:1px solid #ffffff55}
 
-.draw-settings-drawer{border:1px solid var(--border);border-radius:10px;padding:9px;background:var(--surface-soft)}.draw-settings-drawer summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:11px;font-weight:600}.draw-settings-drawer summary::-webkit-details-marker{display:none}.draw-settings-drawer summary svg{width:14px;height:14px}.draw-settings-drawer[open] summary svg{transform:rotate(180deg)}.draw-settings-drawer .draw-options{padding-top:12px}
-.draw-rebuilt .draw-smooth{appearance:none;-webkit-appearance:none;width:30px;height:18px;flex:none;border:0;border-radius:999px;background:#a5acb8;position:relative;cursor:pointer;transition:background .15s}.draw-smooth::after{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:white;transition:transform .15s}.draw-rebuilt .draw-smooth:checked{background:#7298ca}.draw-smooth:checked::after{transform:translateX(12px)}.draw-smooth:focus-visible{outline:2px solid #7298ca;outline-offset:3px}
+/* Fold the surface around the pens. Keep the board's saved bounds intact
+   and the pen tips in place so hovering never moves the target away. */
+.draw-module.draw-rebuilt::before {
+  content:""; display:block!important; position:absolute; z-index:-1;
+  width:auto; height:auto; inset:-1px;
+  border:1px solid var(--border); border-radius:21px;
+  background:var(--surface-solid); box-shadow:var(--shadow);
+  pointer-events:none;
+  transition:top .22s ease, bottom .26s cubic-bezier(.22,.8,.3,1);
+}
+.draw-palette > :not(.draw-pen-rack) {
+  transition:opacity .15s ease .08s, visibility 0s .08s;
+}
+.draw-pen-rack {transition:flex-grow .24s ease}
+.draw-module.draw-rebuilt:is(:not(:hover),.is-idle-unhovered):not(
+  :active, .is-dragging, .is-resizing, [data-draw-touch], body.is-keyboard-navigation :focus-within,
+  :has(.draw-palette details[open], > .module-position-drawer:not([hidden]))
+) {
+  pointer-events:none!important;
 
-.draw-active-notice{margin:0;font-size:11px;line-height:1.4;color:var(--muted)}
-
-/* Drawer panels overlay the palette instead of pushing controls down. */
-.draw-settings-drawer,.draw-custom-colors{position:relative}
-.draw-settings-drawer[open],.draw-custom-colors[open]{z-index:100}
-.draw-settings-drawer[open]>.draw-options,.draw-custom-colors[open]>.draw-color-editor{position:absolute;bottom:calc(100% + 8px);left:0;right:0;z-index:101;margin:0;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-solid,#fff);box-shadow:0 8px 24px #0f172a26}
-
-/* Compact tools stay on the board; extended controls open over it. */
-.draw-rebuilt .draw-palette{gap:8px;padding:0}
-.draw-rebuilt .draw-palette>header{position:absolute;top:9px;left:14px;height:20px;pointer-events:none}
-.draw-rebuilt .draw-palette>header strong{font-size:14px}
-.draw-rebuilt .draw-tool-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-.draw-rebuilt .draw-tool-grid button{height:34px;padding:5px}
-.draw-rebuilt .draw-controls-row{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:7px}
-.draw-rebuilt :is(.draw-colors-drawer,.draw-settings-drawer){position:relative;min-width:0;padding:0;border:0;background:none}
-.draw-rebuilt :is(.draw-colors-drawer,.draw-settings-drawer)>summary{box-sizing:border-box;height:34px;padding:6px 8px;display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:9px;background:var(--surface-solid);font-size:11px;font-weight:600;list-style:none;cursor:pointer;white-space:nowrap}
-.draw-rebuilt summary{touch-action:manipulation;user-select:none}
-.draw-rebuilt summary:focus-visible{outline:2px solid #7298ca;outline-offset:2px}
-.draw-rebuilt .draw-colors-drawer>summary::-webkit-details-marker{display:none}
-.draw-rebuilt .draw-colors-drawer>summary svg{width:14px;height:14px;margin-left:auto;flex:none}
-.draw-rebuilt .draw-colors-drawer[open]>summary svg{transform:rotate(180deg)}
-.draw-current-color{width:16px;height:16px;border-radius:5px;background:var(--draw-current-color,#222);box-shadow:inset 0 0 0 1px #0003;flex:none}
-.draw-rebuilt .draw-colors-drawer[open]{z-index:100}
-.draw-rebuilt .draw-colors-drawer[open]>.draw-color-section,.draw-rebuilt .draw-settings-drawer[open]>.draw-options{position:absolute;top:calc(100% + 8px);bottom:auto;left:0;right:auto;box-sizing:border-box;width:260px;margin:0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-solid,#fff);box-shadow:0 8px 24px #0f172a26;z-index:101}
-.draw-rebuilt .draw-settings-drawer[open]>.draw-options{left:auto;right:0}
-.draw-rebuilt .draw-custom-colors[open]>.draw-color-editor{position:static;margin-top:10px;padding:0;border:0;border-radius:0;box-shadow:none;background:none}
-.draw-rebuilt .draw-palette-colors,.draw-rebuilt .draw-recent-colors{grid-template-columns:repeat(6,minmax(0,1fr))}
-.draw-rebuilt .draw-active-notice{font-size:10px;line-height:1.4}
-.draw-rebuilt .draw-selection-tools{gap:5px}
-.draw-rebuilt .draw-selection-tools button{flex:1;min-width:0;padding-inline:5px}
-.draw-rebuilt .draw-palette footer{gap:5px;padding-top:6px}
-.draw-rebuilt .draw-feedback{font-size:9px;white-space:nowrap}
-@container (min-width:400px){.draw-rebuilt .draw-tool-grid{grid-template-columns:repeat(9,minmax(0,1fr))}}
-
-/* Keep corner controls in the title strip, clear of the compact tool grid. */
-.draw-rebuilt>.module-fullscreen,.draw-rebuilt>.module-pin{top:6px!important;width:24px!important;height:24px!important;transform:none!important}
-.draw-rebuilt>.module-fullscreen{right:38px!important}
-.draw-rebuilt>.module-pin{right:68px!important}
-.draw-rebuilt>.module-drag-handle{right:104px!important}
+  & > :not(.draw-palette) {visibility:hidden!important;pointer-events:none!important}
+  & > .draw-palette {pointer-events:none}
+  &::before {top:25px;bottom:calc(100% - 111px)}
+  &::after {
+    content:""; display:block!important; position:absolute; inset:25px 0 auto;
+    width:auto; height:86px; background:none;
+    border-radius:21px; pointer-events:auto; z-index:-1;
+  }
+  & .draw-pen-rack {flex-grow:0;pointer-events:auto}
+  & .draw-palette > :not(.draw-pen-rack) {
+    opacity:0; visibility:hidden; pointer-events:none;
+    transition:opacity .09s ease, visibility 0s .09s;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .draw-module.draw-rebuilt::before {transition:none}
+}

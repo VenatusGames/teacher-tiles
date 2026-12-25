@@ -504,6 +504,8 @@ function setupTeacherTilesShop(){
     navigation.querySelectorAll('button').forEach(button=>{if(button.dataset.shopOpenPage===name)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')});
     pages.forEach(page=>{
       const active=page.dataset.shopPage===name;
+      // The first visible frame must already contain the original artwork.
+      if(active&&page.querySelector('[data-pending-effect]'))resetAnimatedPreviews(page);
       page.hidden=!active;
       page.classList.toggle('is-active',active);
     });

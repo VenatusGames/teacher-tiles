@@ -393,8 +393,7 @@
   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
   const random=(min,max)=>min+Math.random()*(max-min);
 
-  // The homepage loads several boards. Defer these frames there until
-  // someone actually places this tile in the hands-on demo.
+  // Preload once on first use, including restores, rather than on every board.
   let preloaded=false;
   function preloadFrames(){
     if(preloaded)return;
@@ -402,7 +401,6 @@
     const preload=[SPRITES.idle,SPRITES.angry,SPRITES.wakeStand,SPRITES.wakeBack,...SPRITES.walk,...SPRITES.sleepStand,...SPRITES.sleepBack];
     [...new Set(preload)].forEach(src=>{const image=new Image();image.src=src;});
   }
-  if(!window.TeacherTilesDemo)preloadFrames();
 
   function setup(m){
     preloadFrames();
