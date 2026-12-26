@@ -187,6 +187,29 @@ for(const type of classics){
  console.log(type,'three modes OK')
 }
 assert.equal(await page.evaluate(()=>tracks.length),before)
+// A landed worker folds both wing pairs back along its own side.
+await create('beehive')
+const wings=await tile.evaluate(tile=>{
+  const draw=TeacherTilesSoundArt.create(tile,'beehive',44)
+  const bee=tile.querySelector('.qs-bee')
+  function pose(u){
+    draw(.5,0,0,1/60,(1+u-.31)*10.8,false)
+    const at=(cls,x,y)=>Array.from(bee.querySelectorAll(cls),wing=>{
+      const matrix=bee.getScreenCTM().inverse().multiply(wing.getScreenCTM())
+      const p=new DOMPoint(x,y).matrixTransform(matrix)
+      return {x:p.x,y:p.y}
+    })
+    return {fore:at('.qs-wing',42,-4),hind:at('.qs-hindwing',31,-1)}
+  }
+  return [pose(.17),pose(.5),pose(.82)]
+})
+const [arrival,crawling,departure]=wings
+for(const pair of [crawling.fore,crawling.hind]){
+  assert.equal(pair.length,2)
+  assert.ok(pair[0].x>0&&pair[1].x<0&&pair.every(tip=>tip.y>13))
+}
+assert.ok(crawling.fore[0].y>crawling.hind[0].y)
+for(const flight of [arrival,departure])assert.ok(flight.fore[0].x>crawling.fore[0].x*1.7)
 // A trip can return to a place. Its saved seed must reproduce the same stops.
 await create('allaboard')
 const trip=seed=>tile.evaluate((tile,seed)=>{

@@ -1,14 +1,8 @@
 # Winter artwork
 
-## Illustrated themes
+## Photorealistic themes
 
-Outdoor Christmas Tree, Snowy Forest and the three Frosted colors are original
-Canvas illustrations. See `scripts/illustrate-themes.cjs` for the editable source.
-The outdoor backgrounds and transparent tree share a 1600 × 900 coordinate
-system. The scene renderer keeps the tree anchored and animates its lights,
-branches and snow separately. Snowy Forest uses `scenes/frosted-window.webp`
-so existing boards and purchases keep their theme IDs. Frosted uses the three
-full-size color plates directly, including for previews.
+See the [artwork notes and preview instructions](../photography.md) for Outdoor Christmas Tree, Snowy Forest and Frosted. The animated scenes still use the original theme IDs on saved boards.
 
 ## Earlier winter artwork
 

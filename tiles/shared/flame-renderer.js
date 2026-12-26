@@ -20,11 +20,29 @@
   const vertex='attribute vec2 a; varying vec2 uv; void main(){uv=(a+1.)*.5;gl_Position=vec4(a,0.,1.);}';
   const fragment=`precision mediump float;
    varying vec2 uv;uniform float time;
+   uniform bool woodFire;
    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
    float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
    float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p=mat2(1.6,-1.2,1.2,1.6)*p+7.3;a*=.5;}return v;}
    void main(){
     float y=uv.y,x=uv.x*2.-1.;
+    if(woodFire){
+     // Convect broad lobes of heat upwards, then shear the edges on a finer scale.
+     float tick=time*1.45;
+     float height=y*4.3-tick;
+     float plume=fbm(vec2(2.7*x,height));
+     float u=x+(plume-.5)*(.19+.69*y)+y*.105*sin(3.*y-1.8*time);
+     float curl=fbm(vec2(7.*u+plume,1.47*height+plume));
+     float streak=noise(vec2(22.*u+curl*3.,height*4.5));
+     float fuel=1.18-abs(u)*(1.70+.42*y)-y*1.33;
+     float heat=fuel+(plume-.50)*.57+(curl-.49)*.71+(streak-.5)*.15;
+     float opacity=smoothstep(.04,.29,heat)*smoothstep(0.,.09,y)*(1.-smoothstep(.69,.96,y));
+     opacity*=1.-smoothstep(.62,.96,abs(x));
+     vec3 flame=mix(vec3(.98,.17,.008),vec3(1.,.57,.045),smoothstep(.04,.45,heat));
+     flame=mix(flame,vec3(1.,.90,.47),smoothstep(.31,.82,heat));
+     gl_FragColor=vec4(flame,opacity*.91);
+     return;
+    }
     vec2 flow=vec2(x*3.1,y*3.6-time*.83);
     float curl=fbm(flow+vec2(0.,time*.18));
     float fine=fbm(vec2(x*9.+curl*2.,y*7.-time*1.8));
@@ -43,8 +61,8 @@
   function compile(type,source){const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){gl.deleteShader(shader);return null}return shader}
   const vs=compile(gl.VERTEX_SHADER,vertex),fs=compile(gl.FRAGMENT_SHADER,fragment);if(!vs||!fs)return softwareFlame();
   const program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return softwareFlame();
-  gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const location=gl.getAttribLocation(program,'a');gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,2,gl.FLOAT,false,0,0);const clock=gl.getUniformLocation(program,'time');
+  gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const location=gl.getAttribLocation(program,'a');gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,2,gl.FLOAT,false,0,0);const clock=gl.getUniformLocation(program,'time'),woodFire=gl.getUniformLocation(program,'woodFire');
   let lost=false,fallback=null;canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true});canvas.addEventListener('webglcontextrestored',()=>{lost=true});
-  return {draw(t){if(lost){fallback??=softwareFlame();return fallback.draw(t)}gl.viewport(0,0,384,384);gl.uniform1f(clock,t);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return canvas},dispose(){fallback?.dispose();gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext()}};
+  return {draw(t,wood=false){if(lost){fallback??=softwareFlame();return fallback.draw(t)}gl.viewport(0,0,384,384);gl.uniform1f(clock,t);gl.uniform1i(woodFire,wood?1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return canvas},dispose(){fallback?.dispose();gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext()}};
  };
 })();

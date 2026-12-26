@@ -285,14 +285,14 @@
   });
   function bee(){
     const body='#2b2332';
-    // The two shoulders mirror in local space. The smaller hindwings tuck
-    // beneath the long forewings, with the rounded ends trailing the flight.
-    const wings=[1,-1].map(k=>`<g transform="scale(${k} 1) translate(7 -6)">`+motion('wing',
-      path('M0 1C12 14 17 23 27 19C38 14 33 0 19 0Z','#fffef8',body,2.35)+
-      path('M0 1C18-25 42-17 41-2C40 12 23 11 0 1Z','#fffefd',body,2.55)+
-      path('M8 2Q27 10 37 0Q30 12 8 2','#d6f6ff'))+'</g>').join('');
+    // Each wing hinges at the shoulder. The shorter wing slips under
+    // the forewing when the bee lands, leaving the abdomen visible.
+    const wings=[1,-1].map(k=>`<g transform="scale(${k} 1) translate(6 -5)">`+
+      named('hindwing',path('M0 0C12-13 31-13 31-1C31 14 16 13 0 0Z','#def5fb',body,2.35))+
+      named('wing',path('M0 0C15-19 42-21 42-4C42 12 23 14 0 0Z','#fffefd',body,2.55)+
+        path('M8 2Q27 10 38-2Q33 12 8 2','#ceeff9'))+'</g>').join('');
     // Alternating tripods keep three feet in contact with the wax.
-    const legs=line('M-10-8l-8-3-5-8M-11 11l-9 4-2 7M12 1l9-2 6 3',body,3.1);
+    const legs=line('M-10-8l-8-3-5-8M-11 11l-9 5-4 9M12 1l9-2 6 3',body,3.1);
     return named('bee',named('steps',legs)+named('steps','<g transform="scale(-1 1)">'+legs+'</g>')+
       line('M-5-21C-5-30-11-35-17-34M5-21C5-30 11-35 17-34',body,2.35)+
       circle(-17,-34,3.1,body)+circle(17,-34,3.1,body)+
@@ -331,11 +331,12 @@
 
   function apiary(bees){
     const walkers=bees.map(bee=>({
-      bee,wings:bee.querySelectorAll('.qs-wing'),legs:bee.querySelectorAll('.qs-steps')
+      bee,wings:bee.querySelectorAll('.qs-wing'),hindwings:bee.querySelectorAll('.qs-hindwing'),legs:bee.querySelectorAll('.qs-steps')
     }));
     // Use one row per worker. Mirror the whole journey offscreen so there is
     // no visible pivot or reverse flight. Headings follow the path tangent.
-    return t=>walkers.forEach(({bee,wings,legs},i)=>{
+    return t=>walkers.forEach((worker,i)=>{
+      const {bee,wings,hindwings,legs}=worker;
       const clock=t/(10.8+i*.35)+i*.39+.31;
       const u=clock%1,side=(i+Math.floor(clock))%2?-1:1;
       const half=[53,79.5,106,79.5,53][i];
@@ -360,10 +361,16 @@
       const angle=side*(90+Math.atan(slope)*180/Math.PI+step*1.8);
       move(bee,260+side*x,lane+y,angle,(.58+.16*air).toFixed(3));
       legs.forEach((g,j)=>move(g,0,step*(j?3:-3)));
+      if(!air&&worker.landed)return;
+      worker.landed=!air;
       const flap=.5+.5*Math.cos(t*39+i);
-      const fold=57*(1-air)+air*flap*12;
-      const scale=.56+air*(.44-.34*flap);
-      for(const wing of wings)wing.setAttribute('transform',`rotate(${fold.toFixed(2)}) scale(${scale.toFixed(3)} .88)`);
+      const spread=air*(1-.85*flap);
+      // Fold lengthwise along the back instead of shortening the wings
+      // into discs. Both sets reopen together as the legs lift off.
+      const fore=`rotate(${(75-68*air+air*flap*10).toFixed(2)}) scale(${(.729+.271*spread).toFixed(3)} ${(.505+.495*air).toFixed(3)})`;
+      const hind=`rotate(${(76-40*air+air*flap*9).toFixed(2)}) scale(${(.73+.27*spread).toFixed(3)} ${(.47+.53*air).toFixed(3)})`;
+      for(const wing of wings)wing.setAttribute('transform',fore);
+      for(const wing of hindwings)wing.setAttribute('transform',hind);
     });
   }
   const barnRed='#e56553',birdInk='#533732';
