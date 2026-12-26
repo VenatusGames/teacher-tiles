@@ -2285,7 +2285,31 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
   background:var(--surface-solid,#fff);color:#d5324e;font:700 14px Inter,system-ui,sans-serif;box-sizing:border-box;
 }
 .board-tool .activity-moving:is(.sci-removing,.activity-deleting)::after{color:white;background:#df415c}
-.board-tool .activity-moving .geo-tray,.board-tool .activity-moving .sci-tray{opacity:0}
+.board-tool .activity-moving .geo-tray{opacity:0}
+
+/* The same four-column choice cards as the Visual Timer, anchored to the active tool. */
+.activity-shelf.timer-shape-shelf:not(:popover-open){display:none}
+.activity-shelf.timer-shape-shelf{
+  inset:auto;margin:0;box-sizing:border-box;max-height:min(370px,calc(100dvh - 16px));
+  overscroll-behavior:contain;overflow:auto;scrollbar-width:thin;pointer-events:auto;
+}
+.activity-shelf:is([data-kind=solids],[data-kind=phonicsboard],[data-kind=solarsystem],[data-kind=magneticletters]){
+  width:min(332px,calc(100vw - 16px));grid-template-columns:repeat(3,minmax(0,1fr))
+}
+.activity-shelf[data-kind=solids]{width:min(396px,calc(100vw - 16px));grid-template-columns:repeat(4,minmax(0,1fr))}
+.activity-shelf:is([data-kind=handwritingmodel],[data-kind=wordfamilies]){
+  width:min(320px,calc(100vw - 16px));grid-template-columns:repeat(5,minmax(0,1fr))
+}
+.activity-shelf.timer-shape-shelf button{min-width:0;justify-content:center;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+.activity-shelf:is([data-kind=handwritingmodel],[data-kind=wordfamilies]) button{min-height:42px;font-size:16px;font-weight:700}
+.activity-shelf[data-kind=wordfamilies]{width:min(382px,calc(100vw - 16px));grid-template-columns:repeat(auto-fit,minmax(62px,1fr))}
+.activity-shelf[data-kind=wordfamilies] button span{white-space:nowrap}
+.board-tool .board-tool-actions .activity-picker{max-width:160px;min-width:0}
+.activity-picker span{overflow:hidden;text-overflow:ellipsis}
+.activity-picker::after{content:'';width:5px;height:5px;flex:none;border-top:1.6px solid;border-left:1.6px solid;transform:rotate(45deg) translateY(1px);margin-inline:3px}
+.activity-shelf i,.activity-picker i{display:block;flex:none;width:var(--sample-size,24px);height:var(--sample-size,24px);border-radius:50%;box-shadow:inset 0 -3px #0002,inset 0 0 0 1px #1720302b}
+.activity-picker{--sample-size:16px}
+.activity-shelf.timer-shape-shelf button svg,.board-tool .activity-picker svg{width:var(--sample-size,30px);height:var(--sample-size,30px);flex:none;stroke:#284975;stroke-width:1.5;stroke-linejoin:round}
 
 .module.dice-module { width:350px; height:350px; min-width:240px; min-height:270px; padding:30px 18px 49px; gap:8px; }
 .dice-module .board-tool-button:is(.dice-remove,.dice-add) { padding:0; font-size:18px; }
@@ -2436,12 +2460,10 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
 .longdivision-module .math-scene {flex:0 1 auto;aspect-ratio:var(--division-ratio);height:auto;margin-top:auto}
 .module.math-lab.longdivision-module .math-readout {margin:8px 0 auto; padding-bottom:6px}
 .math-lab .place-digit{box-sizing:border-box;width:100%;height:100%;text-align:center;border:3px solid #2563eb;border-radius:12px;color:#273858;padding:0;outline:none;font:700 44px var(--module-font,Inter,sans-serif)}
-.math-lab.rekenrek-module .tt-format-select {min-width:0;width:108px}
-.math-lab.rekenrek-module .tt-format-select span{display:flex;align-items:center;gap:5px}
-.math-lab.rekenrek-module :is(.tt-format-select span,[role=option])::before{
-  content:"";width:13px;height:13px;border-radius:50%;background:var(--bead-color);border:1px solid #16203033;box-shadow:inset 0 -2px #0002;flex:none
-}
-.math-lab.rekenrek-module .tt-format-menu[data-menu-kind] [role=option]{justify-content:flex-start}
+.module.measuringcups-module {min-width:470px;width:525px;height:432px}
+.measuringcups-module .board-tool-actions .board-tool-button{padding-inline:6px}
+.rekenrek-module .activity-picker{width:55px}
+.rekenrek-module .activity-picker span{display:none}
 .math-lab .math-scene [data-key^=card]:focus-visible {outline:2px solid #2463e8}
 .module.math-lab:is(.fractionbars-module,.geoboard-module,.numberbonds-module) {min-width:450px}
 .math-lab {
@@ -2651,7 +2673,12 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
 .sci-surface {flex-direction:column}
 .sci-art:not(.sci-tray){flex:1;min-height:0}
 .sci-art.sci-tray {flex:none;height:calc(17% * var(--tool-controls,1));opacity:var(--tool-controls,1);pointer-events:var(--tool-events,auto);transition:height .22s,opacity .16s}
-.sci-removing .sci-tray {background:#ee4c5526;border-radius:12px}
+.science-lab.sci-dragging .money-piece-delete-zone {opacity:1;transform:none}
+.science-lab.sci-dragging .board-tool-actions {opacity:0;pointer-events:none}
+.module.science-lab.sci-dragging:has(> .board-tool-stage > .board-tool-actions:not([hidden])):is(.is-idle-unhovered,:not(:hover,.is-pointer-over,.has-keyboard-focus,:has(:focus-visible))) {
+  padding:42px 18px 10px;--tool-controls:1;
+}
+.science-lab.sci-dragging .sci-surface {cursor:grabbing}
 .module:is(.magnetlab-module,.circuitbuilder-module){width:568px;height:430px}
 .module:is(.magnetlab-module,.humanbody-module) .board-tool-button {font-size:12px;padding:0 6px}
 .module.humanbody-module .tile-settings-panel {min-width:210px}

@@ -29,7 +29,7 @@
     function render(){
       root.innerHTML=tool.view();
       bar.innerHTML=tool.controls();
-      if(interactive)window.TeacherTilesActivities?.selectors(bar);
+      if(interactive)window.TeacherTilesActivities?.selectors(bar,tool.preview);
       tool.ready?.();
     }
     function message(value){
@@ -158,7 +158,12 @@
     function guides(){
       const board=root.querySelector('.lit-magnet-board');
       if(!board)return 2;
-      const rows=Math.max(1,Math.round(board.clientHeight/Math.min(86,root.clientWidth*.165||86)));
+      // Base the number of writing lines on the expanded controls layout.
+      // Only their spacing changes while the rack slides out of view.
+      const tile=root.closest('.module');
+      const heading=tile.querySelector('.board-tool-title')?.offsetHeight||0;
+      const available=tile.clientHeight-94-(heading?heading+6:0);
+      const rows=Math.max(1,Math.round(available*.57/Math.min(86,(tile.clientWidth-38)*.165||86)));
       board.style.setProperty('--lines',rows);
       for(const magnet of board.querySelectorAll('.lit-placed')){
         const item=s.pieces[+magnet.dataset.i];
@@ -216,7 +221,7 @@
           add(pieces()[index]);
         }
         const item=kind==='new'?s.pieces.at(-1):s.pieces[index];
-        const y=p.y*root.getBoundingClientRect().height/r.height*1000;
+        const y=clamp(p.y*root.getBoundingClientRect().height/r.height*1000,0,999);
         const spacing=1000/guides(),baseline=(Math.floor(y/spacing)+.5)*spacing;
         move(item,p.x*1000,baseline);
       }
@@ -335,6 +340,7 @@
           ${items.map(([letters,,word],i)=>`<button type="button" class="lit-phoneme" data-act="pick" data-i="${i}" aria-pressed="${entry()===items[i]}" ${swatch(s.group)}><b>${letters}</b><small>${word.toLowerCase()}</small></button>`).join('')}
         </div><div class="lit-note" role="status"></div>`;
       },
+      preview:i=>'<b style="font-size:1.35em;color:var(--lit-'+i+')">'+['ă','ā','b','sh','bl','ar'][i]+'</b>',
       controls:()=>select('group','Sound Group',wall.map(v=>v[0]),s.group),
       act(k,i){if(k==='group'){s.group=i;s.sound=0}else s.sound=i},
     };
