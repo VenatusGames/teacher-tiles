@@ -168,6 +168,8 @@
 .activity-shelf:is([data-kind=solids],[data-kind=phonicsboard],[data-kind=solarsystem],[data-kind=magneticletters]){
   width:min(332px,calc(100vw - 16px));grid-template-columns:repeat(3,minmax(0,1fr))
 }
+.activity-shelf[data-kind=globe]{width:min(352px,calc(100vw - 16px));grid-template-columns:repeat(4,minmax(0,1fr))}
+.activity-shelf[data-kind=balloon]{width:min(300px,calc(100vw - 16px))}
 .activity-shelf[data-kind=rekenrek]{width:min(354px,calc(100vw - 16px));grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
 .activity-shelf[data-kind=rekenrek] button span{white-space:nowrap}
 .activity-shelf[data-kind=solids]{width:min(396px,calc(100vw - 16px));grid-template-columns:repeat(4,minmax(0,1fr))}

@@ -106,9 +106,8 @@ for(const type of names){
    await geometry()
    await hit('stop')
    assert.equal(await page.evaluate(()=>activeCameraStreams.size),0)
-   await hit('example')
-   assert(await tile.locator('.wid-still').isVisible())
-   await hit('stop')
+   assert.equal(await action('example').count(),0)
+   assert(await action('start').isVisible())
    break
  }
  default:{

@@ -1,26 +1,53 @@
 /* Cached scenery and bounded motion layers for the nature theme packs. */
 (()=>{'use strict';
- const W=1600,H=1000,TAU=Math.PI*2;
+ const W=1600,H=900,TAU=Math.PI*2;
  const random=i=>{const n=Math.sin(i*127.1+91.7)*43758.5453;return n-Math.floor(n)};
- const themes=['fireplace','campfire','fireflies','beach','christmas-tree'];
+ const themes=['fireplace','campfire','fireflies','beach','christmas-tree','frosted-window'];
+ const artRoot=new URL('../../assets/themes/scenes/',document.currentScript.src);
+ const plates=new Map();
+ function prepare(theme){
+  if(theme!=='beach'&&theme!=='frosted-window')return living.prepare(theme);
+  if(plates.has(theme))return plates.get(theme).promise;
+  const image=new Image(),entry={image,ready:false};
+  image.src=new URL(theme+'.webp?v=illustrated-1',artRoot).href;
+  const images=[image];
+  if(theme==='beach'){
+   entry.foreground=new Image();
+   entry.foreground.src=new URL('beach-foreground.webp?v=illustrated-1',artRoot).href;
+   images.push(entry.foreground);
+  }
+  entry.promise=Promise.all(images.map(art=>art.decode())).then(()=>{entry.ready=true}).catch(()=>plates.delete(theme));
+  plates.set(theme,entry);
+  return entry.promise;
+ }
  function gradient(g,x,y,x2,y2,stops){const c=g.createLinearGradient(x,y,x2,y2);stops.forEach(([p,v])=>c.addColorStop(p,v));return c}
- function rect(g,x,y,w,h,color,r=0){g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
  function ellipse(g,x,y,rx,ry,color){g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);g.fill()}
- function glow(g,x,y,r,color){const c=g.createRadialGradient(x,y,0,x,y,r);c.addColorStop(0,color);c.addColorStop(1,'transparent');g.fillStyle=c;g.fillRect(x-r,y-r,r*2,r*2)}
  function path(g,points,color,stroke=0){g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(stroke){g.strokeStyle=color;g.lineWidth=stroke;g.stroke()}else{g.closePath();g.fillStyle=color;g.fill()}}
  function scene(g,w,h,paint){g.save();const s=Math.max(w/W,h/H);g.translate((w-W*s)/2,(h-H*s)/2);g.scale(s,s);paint();g.restore()}
- function beach(g){
-  rect(g,0,0,W,H,gradient(g,0,0,0,H,[[0,'#548fad'],[.26,'#c6dfdc'],[.27,'#3e7a91'],[.46,'#3197a5'],[.70,'#72c6bc'],[.72,'#c9cab0'],[.86,'#e6d3ab'],[1,'#d2b88d']]));
-  glow(g,1170,155,280,'#fff3c380');ellipse(g,1170,155,35,35,'#fff3d7');
-  for(let i=0;i<24;i++){const x=random(i+6)*W,y=60+random(i+75)*160;ellipse(g,x,y,55+random(i)*110,2+random(i)*8,'#f5eee329')}
-  // Far headland and tiny distant islands.
-  path(g,[[0,272],[0,228],[75,230],[142,259],[204,258],[271,275]],'#527f8266');path(g,[[1300,274],[1370,258],[1440,260],[1490,248],[1600,237],[1600,276]],'#698e8c66');
-  for(let i=0;i<2600;i++){const x=random(i+971)*W,y=815+random(i+1951)*190;ellipse(g,x,y,.4+random(i)*1.2,.4,'#816d4440')}
-  for(let i=0;i<8;i++){const x=150+random(i+179)*1300,y=876+random(i+210)*104;ellipse(g,x,y,4+random(i)*5,2+random(i)*2,i%2?'#e8dbc2':'#a89374')}
-  // A quiet patch of dune grass in the near corners.
-  for(let i=0;i<50;i++){const x=i<25?random(i)*160:W-random(i)*130,y=H+10;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-25,y-60,x-40+random(i+23)*80,y-70-random(i+16)*90);g.strokeStyle=i%2?'#607665':'#9d9c76';g.lineWidth=1+random(i)*2;g.stroke()}
+ function snowfall(g,t){
+  // Ribbon of chimney smoke, behind the snow.
+  for(let i=0;i<9;i++){
+   const f=(i/9+t*.08)%1,x=688+47*f+16*f*Math.sin(6*f-t*.72);
+   g.globalAlpha=.095*Math.sin(Math.PI*f);
+   ellipse(g,x,249-f*143,8+27*f,10+9*f,'#fff7eb');
+  }
+  g.globalAlpha=1;
+  g.fillStyle='#ffffffca';g.strokeStyle='#ffffffc4';g.lineWidth=1.2;
+  for(let i=0;i<139;i++){
+   const depth=random(i+801),x=(random(i+401)*W+Math.sin(t*.25+i)*24+W)%W;
+   const y=(random(i+601)*H+t*(10+depth*26))%(H+22)-11,r=1.2+depth*2.6;
+   g.beginPath();
+   if(r>3.1){
+    for(let k=0;k<3;k++){
+     const angle=k*Math.PI/3+t*.13+i,dx=Math.cos(angle)*r*1.6,dy=Math.sin(angle)*r*1.6;
+     g.moveTo(x-dx,y-dy);g.lineTo(x+dx,y+dy);
+    }
+    g.stroke();
+   }else{g.arc(x,y,r,0,TAU);g.fill()}
+  }
  }
  function waves(g,t){
+  g.scale(1,H/1000); // Preserve the original 1600 x 1000 wave coordinates.
   t*=.20; // A calm fivefold slowdown shared by the breakers, wash, and glints.
   // Translucent wash advances over the wet sand, then recedes beneath the next break.
   const shore=x=>748+Math.sin(t*.55)*22+Math.sin(x*.005+t*.2)*13+Math.sin(x*.017-t*.3)*3;
@@ -38,9 +65,23 @@
  }
  const living=window.TeacherTilesLivingScenes;
  window.TeacherTilesNatureScenes={themes,
-  prepare:theme=>living.prepare(theme),
-  ready:theme=>theme==='beach'||living.ready(theme),
-  paint(g,w,h,theme){if(theme==='beach')scene(g,w,h,()=>beach(g));else living.paint(g,w,h,theme)},
-  draw(g,w,h,theme,t){if(theme==='beach')scene(g,w,h,()=>waves(g,t));else living.draw(g,w,h,theme,t)}
+  prepare,
+  ready:theme=>plates.get(theme)?.ready||living.ready(theme),
+  paint(g,w,h,theme){
+   if(theme!=='beach'&&theme!=='frosted-window')return living.paint(g,w,h,theme);
+   const plate=plates.get(theme);
+   if(plate?.ready)scene(g,w,h,()=>g.drawImage(plate.image,0,0,W,H));
+   else{g.fillStyle=theme==='beach'?'#8ad6da':'#c5c6e2';g.fillRect(0,0,w,h)}
+  },
+  draw(g,w,h,theme,t){
+   if(theme!=='beach'&&theme!=='frosted-window')return living.draw(g,w,h,theme,t);
+   const plate=plates.get(theme);
+   if(plate?.ready)scene(g,w,h,()=>{
+    if(theme==='frosted-window')return snowfall(g,t);
+    g.save();waves(g,t);g.restore();
+    // The wash belongs behind the palms and the hull, even at high tide.
+    g.drawImage(plate.foreground,0,0,W,H);
+   });
+  }
  };
 })();

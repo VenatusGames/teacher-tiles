@@ -39,8 +39,12 @@ const pause=()=>page.waitForTimeout(330)
 const tap=async k=>key(k).tap()
 const hit=async k=>action(k).click()
 const choose=async n=>{
- await tile.locator('.tt-format-select').click()
- await tile.getByRole('option').nth(n).click()
+ const button=tile.locator('[data-picker="labels"]')
+ await button.click()
+ const options=tile.locator('.activity-shelf[data-kind=globe]:popover-open button')
+ assert.deepEqual(await options.locator('span').allTextContents(),['No Labels','Continents','Countries','Oceans'])
+ await options.nth(n).click()
+ assert.equal(await button.locator('span').textContent(),'Countries')
 }
 const move=async (a,b)=>{
  const pos=await a.boundingBox(),to=await b.boundingBox()

@@ -3,18 +3,45 @@
   if(window.TeacherTilesSoundScenes)return;
   const modes=window.TeacherTilesMeterModes.names;
   const failures={volcano:'Eruption!',balloon:'Pop!',wobblytower:'Tumbled!'};
+  const balloonColors={
+    red:'#ed3653',orange:'#fc7d26',yellow:'#f5c22a',green:'#3daf60',
+    teal:'#13b8b3',blue:'#337cef',purple:'#9153e3',pink:'#ed539b'
+  };
   const seed=()=>1+Math.floor(Math.random()*2147483646);
   const format=seconds=>Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
   const clamp=(x,max=1)=>Math.max(0,Math.min(max,x));
+  // One short, low rumble on the way up. Use the meter's existing context
+  // and the board's tile volume, without connecting output to the analyser.
+  function volcanoWarning(context,tile){
+    if(!context.createBuffer||typeof tileAudioLevel!=='function')return;
+    const volume=tileAudioLevel(tile);
+    if(!volume)return;
+    const buffer=context.createBuffer(1,Math.floor(context.sampleRate*.64),context.sampleRate);
+    const data=buffer.getChannelData(0);
+    let low=0;
+    const smoothing=1-Math.exp(-710/context.sampleRate);
+    for(let i=0;i<data.length;i++){
+      const f=i/data.length;
+      low+=(Math.random()*2-1-low)*smoothing;
+      data[i]=low*Math.sin(Math.PI*f)*(.43+.57*Math.sin(8*f)**2);
+    }
+    const noise=context.createBufferSource(),gain=context.createGain();
+    noise.buffer=buffer;
+    gain.gain.value=volume*.32;
+    noise.connect(gain);gain.connect(context.destination);
+    noise.onended=()=>{noise.disconnect();gain.disconnect()};
+    noise.start();
+  }
   function setup(tile,type,data,preview=false){
     const get=name=>tile.querySelector('.qs-'+name);
-    const normalize=window.TeacherTilesTemplateContract.getSoundSceneState;
+    const normalize=value=>window.TeacherTilesTemplateContract.getSoundSceneState(value,false,type);
     let state=normalize(data||{seed:seed()});
     let draw=window.TeacherTilesSoundArt.create(tile,type,state.seed,state.duration);
     const play=get('play'),reset=get('reset'),clock=get('clock'),levelBar=get('level'),progress=get('progress'),status=get('status');
     const reactive=type==='bouncingballs',hazard=!!failures[type];
     const animated=reactive||hazard||['allaboard','beehive','chickencoop','constructionsite'].includes(type);
     const samples=new Uint8Array(1024);
+    let warned=false;
     let running=false,pending=false,disposed=false,level=0,context,stream,analyser,frame,last,paintTime,token=0,message='',time=state.elapsed;
     const changed=()=> (tile._presentationChanged||window.notifyBoardChanged)?.(type);
     const finished=()=>state.failed||state.elapsed>=state.duration;
@@ -28,7 +55,7 @@
       const sample=noise ? clamp((level-6)/Math.max(12,state.threshold-6))
         : running ? .46+.36*Math.sin(time*1.4) : 0;
       const danger=noise||state.failed?state.risk:ambient?.4+.34*Math.sin(time*.67):.8*Math.sin(p*Math.PI);
-      draw(p,danger,sample,dt,time,state.failed,state.elapsed);
+      draw(p,danger,sample,dt,time,state.failed);
       if(!paint)return;
       label(clock,ambient?'':format(Math.ceil(state.duration-state.elapsed)));
       label(play,pending?'Cancel':running?'Pause':finished()?'Again':state.elapsed?'Resume':'Start');
@@ -41,6 +68,26 @@
       levelBar.style.setProperty('--limit',state.threshold+'%');
       levelBar.setAttribute('aria-valuenow',Math.round(level));
     }
+    function syncBalloon(){
+      if(type!=='balloon')return;
+      tile.style.setProperty('--qs-balloon-color',balloonColors[state.color]);
+      if(preview)return;
+      const bar=tile.querySelector('.board-tool-actions');
+      const input=document.createElement('select');
+      input.dataset.choice='balloonColor';
+      input.setAttribute('aria-label','Balloon Color');
+      const colors=Object.keys(balloonColors);
+      for(const color of colors)input.add(new Option(color[0].toUpperCase()+color.slice(1),color));
+      input.value=state.color;
+      input.onchange=()=>{
+        state.color=input.value;
+        syncBalloon();
+        changed();
+      };
+      bar.replaceChildren(input,play,reset);
+      window.TeacherTilesActivities.selectors(bar,i=>`<i style="background:${balloonColors[colors[i]]}" aria-hidden="true"></i>`);
+    }
+    syncBalloon();
     if(preview){update();return}
     window.TeacherTilesSettings.ensure(tile);
     const fields=document.createElement('div');
@@ -64,7 +111,7 @@
       context=stream=analyser=null;level=0;message=note;update();
     }
     function restart(){
-      state.elapsed=state.risk=time=0;state.failed=false;state.seed=seed();
+      state.elapsed=state.risk=time=0;state.failed=false;state.seed=seed();warned=false;
       draw=window.TeacherTilesSoundArt.create(tile,type,state.seed,state.duration);
       message='';update();
     }
@@ -89,6 +136,13 @@
       if(hazard&&analyser){
         state.risk=clamp(state.risk+dt*(quiet?-.35:.25));
         state.failed=state.risk>=1;
+        if(type==='volcano'){
+          if(state.risk<.52)warned=false;
+          if(!warned&&!quiet&&state.risk>=.72&&!state.failed){
+            warned=true;
+            volcanoWarning(context,tile);
+          }
+        }
       }
       if(quiet||reactive)state.elapsed=Math.min(state.duration,state.elapsed+dt);
       window.TeacherTilesQuietSample?.(tile,state.mode,context,stream,quiet);
@@ -154,7 +208,8 @@
     document.addEventListener('visibilitychange',hidden);
     tile._boardGetState=()=>({...state,elapsed:Math.round(state.elapsed*100)/100});
     tile._boardSetState=value=>{
-      stop();state=normalize(value);time=state.elapsed;
+      stop();state=normalize(value);time=state.elapsed;warned=false;
+      syncBalloon();
       draw=window.TeacherTilesSoundArt.create(tile,type,state.seed,state.duration);sync();update();
     };
     const prior=tile._cleanup,deactivate=tile._deactivate;

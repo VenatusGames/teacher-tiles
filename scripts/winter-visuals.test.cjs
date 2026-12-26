@@ -23,7 +23,12 @@ const {chromium}=require('C:/Users/Jack/.cache/codex-runtimes/codex-primary-runt
  const effects=page.locator('#winter-effect-picker');await effects.getByText('All Tile Effects',{exact:true}).click();
  const lights=effects.locator('[data-pack-id="christmas-lights"]');
  assert.equal(await lights.locator('.holiday-badge').count(),1);assert.equal(await effects.locator('[data-pack-id="frost"] .holiday-badge').count(),0);
- await lights.screenshot({path:process.env.TEMP+'/winter-lights-badge.png'});await lights.click();assert.equal(await effects.locator('.th-swatch').count(),8);assert(await effects.locator('.th-fan .holiday-badge').isVisible());await page.evaluate(()=>document.getElementById('winter-effect-picker').remove());
+ await lights.screenshot({path:process.env.TEMP+'/winter-lights-badge.png'});await lights.click();
+// A selected effect family opens a grid of individual effects.
+ assert.equal(await effects.locator('.th-card').count(),8);
+ assert.equal(await effects.locator('.th-card .holiday-badge').count(),8);
+ assert(await effects.locator('.th-card .holiday-badge').first().isVisible());
+ await page.evaluate(()=>document.getElementById('winter-effect-picker').remove());
  const coverage=[];
  for(const ms of [400,1400,3000,5000]){coverage.push(await page.evaluate(ms=>{const layer=document.createElement('div');layer.id='winter-effect';layer.style.cssText='position:fixed;left:500px;top:200px;width:500px;height:350px;background:#fff;border:1px solid #ddd;z-index:99999';layer.innerHTML='<h2 style="text-align:center">Frost</h2>';document.body.append(layer);TeacherTilesTileEffects.launch(layer,'frost',true,ms);const c=layer.querySelector('canvas'),p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let sum=0;for(let i=3;i<p.length;i+=4)sum+=p[i];return sum/(p.length/4*255)},ms));await page.locator('#winter-effect').screenshot({path:process.env.TEMP+'/winter-frost-'+ms+'.png'});await page.evaluate(()=>{TeacherTilesTileEffects.cancel(document.getElementById('winter-effect'));document.getElementById('winter-effect').remove()})}
  assert(coverage[2]>.35,'fully grown frost has strong coverage');assert(coverage[2]>coverage[0]*1.8,'frost visibly grows inward');assert(coverage[3]<coverage[2]*.7,'frost gradually fades after holding');

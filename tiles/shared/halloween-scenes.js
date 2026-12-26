@@ -6,7 +6,7 @@
   function prepare(theme){
     if(assets.has(theme))return assets.get(theme).promise;
     const image=new Image(),entry={image,ready:false};assets.set(theme,entry);
-    image.src=theme==='webbed'?'assets/themes/webbed.svg':'assets/themes/haunted-house.webp';
+    image.src=theme==='webbed'?'assets/themes/webbed.svg':'assets/themes/haunted-house.webp?v=illustrated-1';
     entry.promise=image.decode().then(()=>{entry.ready=true}).catch(()=>{});
     return entry.promise;
   }
@@ -50,11 +50,11 @@
     for(let i=0;i<4;i++){
       const width=850+i*90,span=W+width+120,progress=(t*(25+i*4)+i*span/4)%span;
       const x=i%2?W+60-progress:progress-width-60,y=5+i*55+Math.sin(t*.08+i)*8;
-      g.globalAlpha=.85+i*.14;g.drawImage(cloud,x,y,width,180+i*10);
+      g.globalAlpha=.53+i*.08;g.drawImage(cloud,x,y,width,180+i*10);
     }
     g.globalAlpha=.16;g.drawImage(cloud,((t*8+700)%2400)-800,550,1250,190);g.restore();
     for(let i=0;i<10;i++){
-      const p=(t*(.006+random(i+81)*.004)+random(i+2))%1,x=p*(W+160)-80,y=160+random(i+25)*240+Math.sin(t*.6+i*3.7)*24,s=.75+random(i+41)*1.1;
+      const p=(t*(.006+random(i+81)*.004)+random(i+2))%1,x=p*(W+160)-80,y=160+random(i+25)*240+Math.sin(t*.6+i*3.7)*24,s=2.1+random(i+41)*2.7;
       g.save();g.translate(x,y);g.rotate(Math.sin(t*.65+i)*.16);g.scale(s,s);
       const flap=Math.sin(t*(6+random(i)*2)+i)*.7;
       g.fillStyle='#202337';g.beginPath();g.moveTo(0,-.4);

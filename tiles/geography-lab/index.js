@@ -320,10 +320,20 @@
       ctx.restore();
     }
     const refresh=()=>{if(!frame&&!dead)frame=requestAnimationFrame(draw)};
+    const labelIcon=i=>`<svg aria-hidden="true" viewBox="0 0 32 32">
+      <circle cx="16" cy="16" r="13" fill="#9bd6fd"/>
+      <path d="M4 12Q6 4 17 3L15 9L10 12L11 17L6 16ZM17 16L24 12L28 17L21 26L18 24Z" fill="#6fc09b" stroke="none"/>
+      ${[
+        '<path d="M6 6L26 26" stroke="#fff" stroke-width="5"/><path d="M6 6L26 26" stroke-width="2"/>',
+        '<path d="M5 12H15M12 18H25M16 22H22" stroke-linecap="round" stroke-width="2.5"/>',
+        '<path d="M7 12h5m1-4h4m3 8h5m-8 4h3m-9 3h3" stroke-width="2" stroke-linecap="round"/>',
+        '<path d="M7 15q3-3 6 0t6 0t6 0M7 20q3-3 6 0t6 0t6 0" fill="none" stroke-linecap="round" stroke-width="2"/>'
+      ][i]}
+    </svg>`;
     function render(){
-      bar.innerHTML=`<select aria-label="Globe Labels">${['No Labels','Continents','Countries','Oceans'].map((v,i)=>`<option value="${i}" ${i===s.labels?'selected':''}>${v}</option>`).join('')}</select>`+
+      bar.innerHTML=`<select data-choice="labels" aria-label="Globe Labels">${['No Labels','Continents','Countries','Oceans'].map((v,i)=>`<option value="${i}" ${i===s.labels?'selected':''}>${v}</option>`).join('')}</select>`+
         button('grid','Latitude and Longitude',undefined,s.grid)+button('minus','Zoom Out',undefined,undefined,!s.zoom)+button('plus','Zoom In',undefined,undefined,s.zoom===3)+button('reset','Reset Globe');
-      if(live)window.TeacherTilesActivities?.selectors(bar);
+      if(live)window.TeacherTilesActivities?.selectors(bar,labelIcon);
       output.textContent=s.place;
       refresh();
     }
@@ -349,7 +359,7 @@
         if(s.zoom+direction>=0&&s.zoom+direction<=3)act(direction>0?'plus':'minus');
       },{passive:false});
       const rotate=(x,y)=>{s.lon=((x+180)%360+360)%360-180;s.lat=clamp(y,-90,90);refresh()};
-      bar.addEventListener('change',e=>{s.labels=+e.target.value;refresh();changed()});
+      bar.addEventListener('change',e=>{s.labels=+e.target.value;render();changed()});
       canvas.addEventListener('keydown',e=>{
         if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
         e.preventDefault();e.stopPropagation();

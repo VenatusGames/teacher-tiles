@@ -563,14 +563,14 @@
           <rect x="45" y="18" width="29" height="16" rx="6" fill="#6596ed"/><path d="M53 34h13v5H53Z" fill="#375678"/>
           <path d="M53 41h13l10 21H42Z" fill="#ffda80"/><path d="M40 64H77" stroke="#6499ef" stroke-width="4" stroke-linecap="round"/></svg>
           <strong>Document Camera</strong><span role="status">${escape(message)}</span>
-          <div>${controller?button('stop','Cancel','Cancel'):button('start','Start Camera','Start Camera')+button('example','Try Sample','Try Sample')}</div>`;
+          <div>${controller?button('stop','Cancel','Cancel'):button('start','Start Camera','Start Camera')}</div>`;
         bar.replaceChildren();return;
       }
-      bar.innerHTML=(stream?button('freeze',frozen?'Resume Video':'Freeze Frame',frozen?'Live':'Freeze'):'')+
+      bar.innerHTML=button('freeze',frozen?'Resume Video':'Freeze Frame',frozen?'Live':'Freeze')+
         button('minus','Zoom Out',undefined,undefined,zoom<=1)+button('plus','Zoom In',undefined,undefined,zoom>=4)+
         button('rotate','Rotate Clockwise')+button('mode','Switch Between Pen and Pan',action==='pan'?'Pan':'Pen',action==='pen')+
         button('color','Change Ink Color',`<i style="background:${colors[color]}"></i>`)+button('undo','Undo Stroke',undefined,undefined,!strokes.length)+
-        button('trash','Clear Ink',undefined,undefined,!strokes.length)+button('stop','Stop Camera or Close Sample');
+        button('trash','Clear Ink',undefined,undefined,!strokes.length)+button('stop','Stop Camera');
       fit();
     }
     function stop(message=''){
@@ -616,17 +616,6 @@
         source='';stop(cameraStartMessage(error));
       }
     }
-    function example(){
-      stop();reveal(960,600);still.hidden=false;
-      const c=still.getContext('2d');
-      c.fillStyle='#fffdf6';c.fillRect(0,0,960,600);
-      c.fillStyle='#375786';c.font='bold 46px Inter,system-ui,sans-serif';c.fillText('Find the Fraction',70,94);
-      c.font='30px Inter,system-ui,sans-serif';c.fillText('What fraction of the squares are shaded?',70,157);
-      for(let i=0;i<8;i++){
-        c.fillStyle=i<3?'#85bafa':'#e4eaf1';c.fillRect(72+i*103,238,93,93);
-      }
-      c.fillStyle='#547198';c.font='bold 38px Inter,system-ui,sans-serif';c.fillText('1/4',117,475);c.fillText('3/8',435,475);c.fillText('5/8',765,475);
-    }
     function stroke(line,index){
       const a=line.points[Math.max(0,index-1)],b=line.points[index];
       context.lineWidth=ink.width*.007;context.strokeStyle=line.color;context.lineCap='round';
@@ -639,7 +628,6 @@
     function act(k){
       if(k==='start'){start();return}
       if(k==='stop'){stop();return}
-      if(k==='example'){example();return}
       if(k==='freeze'){
         frozen=!frozen;
         if(frozen)still.getContext('2d').drawImage(video,0,0,still.width,still.height);

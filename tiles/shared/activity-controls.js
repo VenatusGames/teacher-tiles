@@ -74,7 +74,7 @@
     if(!HTMLElement.prototype.showPopover)return;
     for(const input of container.querySelectorAll('select')){
       const type=input.closest('.module')?.dataset.type;
-      if(['rekenrek','solids','magneticletters','phonicsboard','wordfamilies','handwritingmodel','solarsystem'].includes(type)){
+      if(['rekenrek','solids','magneticletters','phonicsboard','wordfamilies','handwritingmodel','solarsystem','globe','balloon'].includes(type)){
         shelf(input,type,preview);continue;
       }
       if(!toolbar)continue;

@@ -1,4 +1,4 @@
-/* Photographic plates are loaded only when selected; all movement is composited live. */
+/* Scenery plates are loaded only when selected; all movement is composited live. */
 (()=>{'use strict';
  const W=1600,H=900,TAU=Math.PI*2,cache=new Map();
  const names=['fireplace','campfire','fireflies','christmas-tree'];
@@ -11,18 +11,27 @@
  const gold=glowSprite('rgba(255,192,54,1)'),warm=glowSprite('rgba(255,120,24,1)'),mist=glowSprite('rgba(165,178,190,1)');
  function sprite(g,source,x,y,r,alpha=1){g.globalAlpha=alpha;g.drawImage(source,x-r,y-r,r*2,r*2);g.globalAlpha=1}
  function frame(g,w,h,paint){g.save();const scale=Math.max(w/W,h/H);g.translate((w-W*scale)/2,(h-H*scale)/2);g.scale(scale,scale);paint();g.restore()}
- function sampleLights(image){
-  const c=document.createElement('canvas');c.width=400;c.height=225;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0,400,225);const pixels=g.getImageData(0,0,400,225).data,result=[];
-  for(let y=12;y<169;y+=2)for(let x=253;x<378;x+=2){const i=(y*400+x)*4,r=pixels[i],green=pixels[i+1],b=pixels[i+2];if(r>223&&green>162&&b>65&&r>green&&green>b*1.08&&!result.some(p=>Math.hypot(p.x-x*4,p.y-y*4)<14))result.push({x:x*4,y:y*4,phase:random(i)*TAU})}
-  return result.slice(0,130);
+ // Follow the six garlands in the illustration. Color sampling would also
+ // flicker over the star and the gold wrapping paper.
+ function indoorLights(){
+  const lights=[],scale=608/708;
+  for(let row=0;row<6;row++){
+   const count=6+row*2;
+   for(let i=0;i<count;i++){
+    const f=-1+2*i/(count-1),x=f*(28+row*35);
+    const y=-633+row*96+Math.sin((f+1)*Math.PI*.5)*(25+3*row)+f*(row%2?19:-15);
+    lights.push({x:1240+x*scale,y:720+y*scale,phase:random(lights.length)*TAU});
+   }
+  }
+  return lights;
  }
  function prepare(theme){
   if(!names.includes(theme))return Promise.resolve();
   if(cache.has(theme))return cache.get(theme).promise;
   // Keep at most two decoded background plates in memory.
   if(cache.size>=2){const key=cache.keys().next().value;cache.delete(key)}
-  const image=new Image(),entry={image,ready:false,lights:[]};cache.set(theme,entry);image.src=new URL(theme+'.webp',assetRoot).href;
-  entry.promise=image.decode().then(()=>{entry.ready=true;if(fireRegions[theme])entry.mask=logMask(image,fireRegions[theme],theme);if(theme==='christmas-tree')entry.lights=sampleLights(image);}).catch(()=>{entry.failed=true});return entry.promise;
+  const image=new Image(),entry={image,ready:false,lights:[]};cache.set(theme,entry);image.src=new URL(theme+'.webp'+(theme==='fireplace'?'':'?v=illustrated-1'),assetRoot).href;
+  entry.promise=image.decode().then(()=>{entry.ready=true;if(fireRegions[theme])entry.mask=logMask(image,fireRegions[theme],theme);if(theme==='christmas-tree')entry.lights=indoorLights();}).catch(()=>{entry.failed=true});return entry.promise;
  }
  function paint(g,w,h,theme){
   const entry=cache.get(theme);g.fillStyle=theme==='christmas-tree'?'#302014':theme==='fireplace'?'#231008':'#07151d';g.fillRect(0,0,w,h);
@@ -32,7 +41,7 @@
   const c=document.createElement('canvas');c.width=c.height=384;const g=c.getContext('2d',{willReadFrequently:true}),sx=image.naturalWidth/W,sy=image.naturalHeight/H;
   g.drawImage(image,(region.x-region.w/2)*sx,(region.y-region.h)*sy,region.w*sx,region.h*sy,0,0,384,384);
   const pixels=g.getImageData(0,0,384,384);
-  for(let y=0;y<384;y++)for(let x=0;x<384;x++){const i=(y*384+x)*4,yy=region.y-region.h+y/384*region.h,xx=region.x-region.w/2+x/384*region.w;let top=region.logTop;if(theme==='campfire')top=638+Math.abs(xx-790)*.70;else if(theme==='christmas-tree')top=553+Math.abs(xx-685)*.3;else top=xx<665?535+Math.max(0,xx-235)*.36:xx>915?574+(xx-915)*.37:684;const fade=Math.max(0,Math.min(1,(yy-top)/14));const light=pixels.data[i]*.3+pixels.data[i+1]*.6+pixels.data[i+2]*.1;pixels.data[i+3]=Math.max(0,Math.min(1,(95-light)/55))*fade*255;}
+  for(let y=0;y<384;y++)for(let x=0;x<384;x++){const i=(y*384+x)*4,yy=region.y-region.h+y/384*region.h,xx=region.x-region.w/2+x/384*region.w;let top=region.logTop;if(theme==='campfire')top=638+Math.abs(xx-790)*.70;else if(theme==='christmas-tree')top=566+Math.abs(xx-685)*.19;else top=xx<665?535+Math.max(0,xx-235)*.36:xx>915?574+(xx-915)*.37:684;const fade=Math.max(0,Math.min(1,(yy-top)/14));const light=pixels.data[i]*.3+pixels.data[i+1]*.6+pixels.data[i+2]*.1;pixels.data[i+3]=Math.max(0,Math.min(1,(95-light)/55))*fade*255;}
   g.putImageData(pixels,0,0);return c;
  }
  function flamesAt(g,t,theme){
@@ -58,17 +67,20 @@
   g.save();g.globalCompositeOperation='screen';
   for(let i=0;i<104;i++){
    const depth=random(i+782),rate=.16+random(i+32)*.16,x=random(i+207)*W+Math.sin(t*rate+i*2.1)*(20+depth*60),y=220+random(i+623)*620+Math.sin(t*rate*.79+i*3.9)*(10+depth*32);
-   const pulse=.12+.88*Math.pow(.5+.5*Math.sin(t*(.6+random(i+223)*.5)+i*2.4),2),r=.65+depth*depth*4.5;
-   sprite(g,gold,x,y,r*(depth>.84?5:4),pulse*(.38+depth*.48));
-   g.fillStyle=`rgba(255,233,136,${pulse*.75})`;g.beginPath();g.ellipse(x,y,r*(depth>.84?1.4:.8),r*.65,Math.sin(t*.4+i),0,TAU);g.fill();
+   const pulse=.19+.81*Math.pow(.5+.5*Math.sin(t*(.6+random(i+223)*.5)+i*2.4),2),r=.92+depth*depth*4.86;
+   sprite(g,gold,x,y,r*(depth>.84?6.9:4.5),pulse*(.49+depth*.51));
+   g.fillStyle=`rgba(255,244,146,${pulse*.97})`;g.beginPath();g.ellipse(x,y,r*(depth>.84?1.4:.8),r*.65,Math.sin(t*.4+i),0,TAU);g.fill();
    if(i%9===0){g.strokeStyle=`rgba(244,180,48,${pulse*.18})`;g.lineWidth=.8;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-4,y+2,x-9,y+1);g.stroke()}
   }
   g.restore();
  }
  function snow(g,t){
-  // Perspective-correct panes exclude the photographed wooden frame and mullions.
-  const panes=[[[85,135],[191,140],[192,275],[81,273]],[[205,141],[305,147],[306,279],[204,275]],[[81,288],[192,290],[192,434],[83,433]],[[205,291],[306,294],[307,437],[205,435]]];
-  g.save();g.beginPath();for(const points of panes){points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()}g.clip();
+  // Window glass, excluding the mullions and the tied curtains.
+  g.save();g.beginPath();
+  for(const [x,y,w,h] of [[81,135,111,140],[205,135,102,140],[81,291,111,146],[205,291,102,146]])g.rect(x,y,w,h);
+  g.clip();g.beginPath();g.moveTo(131,135);g.lineTo(257,135);
+  g.quadraticCurveTo(274,268,307,324);g.lineTo(299,437);g.lineTo(88,437);
+  g.lineTo(81,324);g.quadraticCurveTo(114,268,131,135);g.clip();
   for(let i=0;i<58;i++){const d=random(i+36),y=130+(random(i+951)*310+t*(7+d*10))%320,x=82+(random(i+401)*230+Math.sin(t*.27+i)*9+230)%230;g.fillStyle=`rgba(222,237,249,${.24+d*.42})`;g.beginPath();g.arc(x,y,.45+d*.85,0,TAU);g.fill()}g.restore();
  }
  function draw(g,w,h,theme,t){
@@ -86,11 +98,16 @@
    else{
     g.save();g.beginPath();g.rect(557,452,270,187);g.clip();flamesAt(g,t,theme);emberDrift(g,t,685,620,130,160,12);g.restore();
     relight(g,t,700,630,430);snow(g,t);
+    for(const [x,y] of [[428,190],[478,160],[868,165],[916,193]]){
+     const flicker=Math.sin(t*3.4+x)*.65+Math.sin(t*6.6+y)*.35;
+     sprite(g,gold,x,y,56+flicker*8,.27+flicker*.09);
+     g.fillStyle='#fff6bf';g.beginPath();g.ellipse(x+flicker*1.7,y,5,12+flicker*3,flicker*.18,0,TAU);g.fill();
+    }
     g.save();
     for(const p of cache.get(theme).lights){
-     // A slow travelling shimmer dims and blooms the actual photographed bulbs.
+     // A slow travelling shimmer dims and blooms the actual bulbs.
      const pulse=Math.pow(.5+.5*Math.sin(t*1.45-p.y*.018+p.phase*.35),2);
-     g.globalCompositeOperation='source-over';g.fillStyle=`rgba(30,16,3,${(1-pulse)*.65})`;g.beginPath();g.arc(p.x,p.y,3.1,0,TAU);g.fill();
+     g.globalCompositeOperation='source-over';g.fillStyle=`rgba(84,45,7,${(1-pulse)*.32})`;g.beginPath();g.arc(p.x,p.y,2.7,0,TAU);g.fill();
      g.globalCompositeOperation='screen';sprite(g,gold,p.x,p.y,13+pulse*6,.15+pulse*.8);
      if(pulse>.65){const flare=(pulse-.65)/.35;g.strokeStyle=`rgba(255,244,197,${flare*.75})`;g.lineWidth=.7;g.beginPath();g.moveTo(p.x-5*flare,p.y);g.lineTo(p.x+5*flare,p.y);g.moveTo(p.x,p.y-7*flare);g.lineTo(p.x,p.y+7*flare);g.stroke()}
     }g.restore();
