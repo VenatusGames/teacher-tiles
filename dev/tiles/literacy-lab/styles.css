@@ -36,13 +36,9 @@
 }
 .lit-editor :is(input,textarea):focus {border-color:#5695ee;outline:none}
 .lit-magnet-board {
-  flex:1;position:relative;container-type:size;background:var(--lit-paper);border:1px solid var(--lit-edge);
-  border-radius:18px;display:grid;place-items:center;
-}
-.lit-magnet-board::before {
-  content:"";position:absolute;inset:0 2%;pointer-events:none;
-  background:repeating-linear-gradient(to bottom,transparent 0 calc(75% - 2px),var(--lit-edge) calc(75% - 2px) 75%,transparent 75% 100%) 0 0/100% calc(100% / var(--lines,2));
-  mask:repeating-linear-gradient(90deg,black 0 7px,transparent 7px 12px);
+  flex:1;position:relative;container-type:size;overflow:hidden;
+  border-radius:17px;border:1px dashed color-mix(in srgb,currentColor 18%,transparent);
+  background:color-mix(in srgb,currentColor 2%,transparent);
 }
 .lit-rack {
   display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(3,1fr);
@@ -61,7 +57,7 @@
   font-size:min(6.9cqw,9.2cqh);padding:0 0 .16em;
 }
 .lit-pairs .lit-pick {font-size:min(5.2cqw,8.3cqh)}
-.lit-surface .lit-placed {position:absolute;transform:translate(-50%,-50%);font-size:min(11.4cqw,calc(68cqh / var(--lines,2)))}
+.lit-surface .lit-placed {position:absolute;transform:translate(-50%,-50%);font-size:min(11.4cqw,38cqh)}
 .lit-pick:hover {transform:translateY(-2px);background:var(--lit-edge)}
 .lit-magnet-board .lit-placed:hover {transform:translate(-50%,-54%) scale(1.08)}
 .lit-surface .lit-chip,.lit-surface .lit-word,.lit-surface .lit-phoneme {

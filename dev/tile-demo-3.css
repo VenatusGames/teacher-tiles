@@ -2296,6 +2296,8 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
 .activity-shelf:is([data-kind=solids],[data-kind=phonicsboard],[data-kind=solarsystem],[data-kind=magneticletters]){
   width:min(332px,calc(100vw - 16px));grid-template-columns:repeat(3,minmax(0,1fr))
 }
+.activity-shelf[data-kind=rekenrek]{width:min(354px,calc(100vw - 16px));grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
+.activity-shelf[data-kind=rekenrek] button span{white-space:nowrap}
 .activity-shelf[data-kind=solids]{width:min(396px,calc(100vw - 16px));grid-template-columns:repeat(4,minmax(0,1fr))}
 .activity-shelf:is([data-kind=handwritingmodel],[data-kind=wordfamilies]){
   width:min(320px,calc(100vw - 16px));grid-template-columns:repeat(5,minmax(0,1fr))
@@ -2553,13 +2555,9 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
 }
 .lit-editor :is(input,textarea):focus {border-color:#5695ee;outline:none}
 .lit-magnet-board {
-  flex:1;position:relative;container-type:size;background:var(--lit-paper);border:1px solid var(--lit-edge);
-  border-radius:18px;display:grid;place-items:center;
-}
-.lit-magnet-board::before {
-  content:"";position:absolute;inset:0 2%;pointer-events:none;
-  background:repeating-linear-gradient(to bottom,transparent 0 calc(75% - 2px),var(--lit-edge) calc(75% - 2px) 75%,transparent 75% 100%) 0 0/100% calc(100% / var(--lines,2));
-  mask:repeating-linear-gradient(90deg,black 0 7px,transparent 7px 12px);
+  flex:1;position:relative;container-type:size;overflow:hidden;
+  border-radius:17px;border:1px dashed color-mix(in srgb,currentColor 18%,transparent);
+  background:color-mix(in srgb,currentColor 2%,transparent);
 }
 .lit-rack {
   display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(3,1fr);
@@ -2578,7 +2576,7 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
   font-size:min(6.9cqw,9.2cqh);padding:0 0 .16em;
 }
 .lit-pairs .lit-pick {font-size:min(5.2cqw,8.3cqh)}
-.lit-surface .lit-placed {position:absolute;transform:translate(-50%,-50%);font-size:min(11.4cqw,calc(68cqh / var(--lines,2)))}
+.lit-surface .lit-placed {position:absolute;transform:translate(-50%,-50%);font-size:min(11.4cqw,38cqh)}
 .lit-pick:hover {transform:translateY(-2px);background:var(--lit-edge)}
 .lit-magnet-board .lit-placed:hover {transform:translate(-50%,-54%) scale(1.08)}
 .lit-surface .lit-chip,.lit-surface .lit-word,.lit-surface .lit-phoneme {
@@ -2689,6 +2687,15 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
 .sci-credit {padding:5%;width:100%;height:100%;box-sizing:border-box}
 .sci-credit a {display:inline-block;border-radius:10px;padding:6px 10px;border:1px solid var(--border);text-decoration:none;background:var(--surface-solid)}
 .module.moonphases-module {min-width:445px}
+
+.sci-lift {
+  position:fixed;inset:0 auto auto 0;margin:0;padding:0;border:0;
+  width:128px;height:128px;transform-origin:0 0;
+  pointer-events:none;background:transparent;overflow:visible;
+  filter:drop-shadow(0 5px 5px #14264440);
+  font-family:var(--module-font,Inter,system-ui,sans-serif);
+}
+.sci-lift svg {display:block;width:100%;height:100%;overflow:visible}
 
 :root {
   --geo-sea-top:#8fe3fb;--geo-sea-middle:#46a9e6;--geo-sea-bottom:#2773ca;

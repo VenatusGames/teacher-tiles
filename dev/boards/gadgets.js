@@ -47,7 +47,8 @@
   const colors=['#ef3c50','#277cef','#0db884','#ffc330','#923de0','#20324d'];
   const edges=['Bottom','Left','Top','Right'];
   let panel,stage,settings,head,active='',session,mode,position,grab,selected;
-  let hue=0,pen='pen',width=5,radius=19,edge=0,shade=.5;
+  const defaultShadeEdge=edges.indexOf('Top');
+  let hue=0,pen='pen',width=5,radius=19,edge=defaultShadeEdge,shade=.5;
   let ink,lines,redo=[],stroke;
   const rootObserver=new MutationObserver(()=>{
     if(!premium()||document.querySelector(':is(#boards-view,#profile-modal,#shop-modal,#settings-modal):not([hidden])'))close();
@@ -147,7 +148,7 @@
     panel.dataset.active=id;
     if(id==='laser')laser(effect);
     if(id==='spot')spotlight(effect);
-    if(id==='shade')screenShade(effect);
+    if(id==='shade'){edge=defaultShadeEdge;screenShade(effect)}
     if(id==='curtain')curtain(effect);
     if(id==='annotate')annotate(effect);
     if(id==='focus')focusTile(effect);
@@ -380,7 +381,7 @@
     }
     if(k==='reset'){
       if(active==='spot'){radius=19;effect.dispatchEvent(new Event('gadgetreset'))}
-      else{shade=.5;edge=0}
+      else{shade=.5;edge=defaultShadeEdge}
     }
     if(['pen','eraser','marker'].includes(k))pen=k;
     if(k==='undo'&&lines.lastChild){redo.push(lines.lastChild);lines.lastChild.remove()}

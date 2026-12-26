@@ -31,3 +31,12 @@
 .sci-credit {padding:5%;width:100%;height:100%;box-sizing:border-box}
 .sci-credit a {display:inline-block;border-radius:10px;padding:6px 10px;border:1px solid var(--border);text-decoration:none;background:var(--surface-solid)}
 .module.moonphases-module {min-width:445px}
+
+.sci-lift {
+  position:fixed;inset:0 auto auto 0;margin:0;padding:0;border:0;
+  width:128px;height:128px;transform-origin:0 0;
+  pointer-events:none;background:transparent;overflow:visible;
+  filter:drop-shadow(0 5px 5px #14264440);
+  font-family:var(--module-font,Inter,system-ui,sans-serif);
+}
+.sci-lift svg {display:block;width:100%;height:100%;overflow:visible}

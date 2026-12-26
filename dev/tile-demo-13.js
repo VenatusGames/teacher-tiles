@@ -2940,30 +2940,12 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       cancelDrag();tool.stop?.();
       if(voice){window.speechSynthesis?.cancel();voice=null}
     }
-    const resize=type==='magneticletters'?new ResizeObserver(()=>tool.ready()):null;
-    resize?.observe(root);
     const cleanup=m._cleanup,deactivate=m._deactivate;
     m._deactivate=()=>{stop();deactivate?.()};
-    m._cleanup=()=>{disposed=true;resize?.disconnect();stop();cleanup?.()};
+    m._cleanup=()=>{disposed=true;stop();cleanup?.()};
   }
 
   function magneticletters(s,root){
-    function guides(){
-      const board=root.querySelector('.lit-magnet-board');
-      if(!board)return 2;
-      // Base the number of writing lines on the expanded controls layout.
-      // Only their spacing changes while the rack slides out of view.
-      const tile=root.closest('.module');
-      const heading=tile.querySelector('.board-tool-title')?.offsetHeight||0;
-      const available=tile.clientHeight-94-(heading?heading+6:0);
-      const rows=Math.max(1,Math.round(available*.57/Math.min(86,(tile.clientWidth-38)*.165||86)));
-      board.style.setProperty('--lines',rows);
-      for(const magnet of board.querySelectorAll('.lit-placed')){
-        const item=s.pieces[+magnet.dataset.i];
-        if(item)magnet.style.top=(Math.min(rows-1,Math.floor(item.y*rows/1000))+.5)*100/rows+'%';
-      }
-      return rows;
-    }
     const sounds='ch sh th wh ph ng ck qu ee ai oa oo ea ay ow ou oi er ar or st bl cl gr tr br'.split(' ');
     const pieces=()=>s.mode===2?sounds:[...(s.mode===1?alphabet.toUpperCase():alphabet)];
     const letter=(v,i,source,x,y)=>{
@@ -2976,19 +2958,20 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       const half=v=>v.length>1?88:/[WwmM]/.test(v)?63:48;
       const next=last?last.x+half(last.value)+half(value):90;
       const newLine=next+half(value)>1000;
-      const rows=guides();
-      const row=last?(Math.floor(last.y*rows/1000)+Number(newLine))%rows:0;
-      s.pieces.push({value,x:newLine?90:next,y:Math.round((row+.5)*1000/rows)});
+      const board=root.querySelector('.lit-magnet-board');
+      const step=Math.min(450,Math.round(138*board.clientWidth/Math.max(1,board.clientHeight)));
+      const y=last?last.y+(newLine?step:0):step/2;
+      s.pieces.push({value,x:newLine?90:next,y:Math.round(y>1000-step/2?step/2:y)});
     }
     function move(item,x,y){
       item.x=clamp(Math.round(x),item.value.length>1?94:62,item.value.length>1?906:938);
-      const margin=Math.round(390/guides());
+      const board=root.querySelector('.lit-magnet-board');
+      const margin=Math.min(195,Math.ceil(58*board.clientWidth/Math.max(1,board.clientHeight)));
       item.y=clamp(Math.round(y),margin,1000-margin);
     }
     return {
       view:()=>`<div class="lit-magnet-board">${s.pieces.map((v,i)=>letter(v.value,i,false,v.x,v.y)).join('')}</div>
         <div class="lit-rack ${s.mode===2?'lit-pairs':''}">${pieces().map((v,i)=>letter(v,i,true)).join('')}</div>`,
-      ready:guides,
       controls:()=>select('mode','Letter Set',['Lowercase','Uppercase','Phonics'],s.mode)+button('undo','Remove Last Magnet','Undo',!s.pieces.length)+button('reset','Clear Magnets',icon('trash')),
       act(k,i){
         if(k==='mode')s.mode=i;
@@ -3000,7 +2983,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       nudge(key,d){
         if(!key.startsWith('piece'))return;
         const item=s.pieces[+key.split('-')[1]];
-        move(item,item.x+(d==='ArrowLeft'?-20:d==='ArrowRight'?20:0),item.y+(d==='ArrowUp'?-1:d==='ArrowDown'?1:0)*1000/guides());
+        move(item,item.x+(d==='ArrowLeft'?-20:d==='ArrowRight'?20:0),item.y+(d==='ArrowUp'?-1:d==='ArrowDown'?1:0)*20);
       },
       drop(key,p,e){
         const [kind,index]=key.split('-');
@@ -3014,9 +2997,9 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
           add(pieces()[index]);
         }
         const item=kind==='new'?s.pieces.at(-1):s.pieces[index];
-        const y=clamp(p.y*root.getBoundingClientRect().height/r.height*1000,0,999);
-        const spacing=1000/guides(),baseline=(Math.floor(y/spacing)+.5)*spacing;
-        move(item,p.x*1000,baseline);
+        const area=root.getBoundingClientRect();
+        move(item,(area.left+p.x*area.width-r.left)*1000/r.width,
+          (area.top+p.y*area.height-r.top)*1000/r.height);
       }
     };
   }
