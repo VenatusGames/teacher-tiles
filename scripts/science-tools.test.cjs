@@ -39,8 +39,13 @@ const pause=()=>page.waitForTimeout(330)
 const tap=async k=>key(k).tap()
 const hit=async k=>action(k).click()
 const choose=async n=>{
- await tile.locator('.tt-format-select').click()
- await tile.getByRole('option').nth(n).click()
+ if(await tile.locator('.activity-picker').count()){
+  await tile.locator('.activity-picker').click()
+  await tile.locator('.activity-shelf button').nth(n).click()
+ }else{
+  await tile.locator('.tt-format-select').click()
+  await tile.getByRole('option').nth(n).click()
+ }
 }
 const drag=async(a,b)=>{
  const xy=await tile.locator('.sci-art').first().evaluate((el,pts)=>pts.map(([x,y])=>{
@@ -49,6 +54,15 @@ const drag=async(a,b)=>{
  }),[a,b])
  await page.mouse.move(...xy[0]);await page.mouse.down()
  await page.mouse.move(...xy[1],{steps:8});await page.mouse.up()
+}
+const discard=async k=>{
+ await key(k).hover();await page.mouse.down()
+ const bin=tile.locator('.money-piece-delete-zone')
+ await page.waitForTimeout(180)
+ const r=await bin.boundingBox()
+ await page.mouse.move(r.x+r.width/2,r.y+r.height/2,{steps:10})
+ assert(await bin.evaluate(b=>b.classList.contains('is-armed')))
+ await page.mouse.up()
 }
 const placeFromTray=async(k,x,y)=>{
  const xy=await tile.locator('.sci-art').first().evaluate((el,[x,y])=>{
@@ -92,6 +106,10 @@ for(const type of names){
   break
  }
  case 'moonphases':
+  await tile.locator('.tile-settings-toggle').click()
+  const toggle=tile.getByRole('switch',{name:'Show Current Phase'})
+  await toggle.click();assert.equal(await key('today').count(),0)
+  await toggle.click();await tile.locator('.tile-settings-toggle').click()
   await tap('today');assert((await get()).phase>=0&&(await get()).phase<8)
   await drag([44,262],[380,262])
   assert.equal((await get()).phase,6)
@@ -108,7 +126,8 @@ for(const type of names){
   await hit('parallel');assert.equal(await tile.locator('.sci-work circle[fill*=halo]').count(),2)
   await drag([116,48],[135,70])
   assert.equal((await get()).parts[0].x,135)
-  await drag([135,70],[135,273]);assert.equal((await get()).parts.length,3)
+  await drag([135,70],[135,273]);assert.equal((await get()).parts.length,4)
+  await discard('p0');assert.equal((await get()).parts.length,3)
   await hit('clear');await tap('new0');await tap('new1');await placeFromTray('new2',315,135)
   assert.equal((await get()).parts.length,3);assert.equal((await get()).parts[2].x,315)
   await hit('series');await drag([240,56],[240,110])
@@ -142,7 +161,7 @@ for(const type of names){
   assert((await get()).pieces[0].x<pair[0].x)
   await hit('clear');await tap('new1');await placeFromTray('new2',315,135);await hit('rotate')
   assert.equal((await get()).pieces[1].turn,1);assert.equal((await get()).pieces[1].x,315)
-  await drag([315,135],[315,280]);assert.equal((await get()).pieces.length,1)
+  await discard('p1');assert.equal((await get()).pieces.length,1)
   break
  }
  const now=await tile.boundingBox()

@@ -67,8 +67,7 @@
           controls.querySelector('[data-math=back]').disabled=!s.step;
           controls.querySelector('[data-math=next]').disabled=tool.complete();
         }else controls.innerHTML=html;
-        if(interactive)window.TeacherTilesActivities?.selectors(controls);
-        tool.decorate?.();
+        if(interactive)window.TeacherTilesActivities?.selectors(controls,tool.preview);
         layout=html;
       }
     }
@@ -181,8 +180,10 @@
       gesture=null;cancelAnimationFrame(animation);svg.classList.remove('math-held');
       Object.assign(s,normalize(saved));tool.cancel?.();syncValue?.();refresh();
     };
+    const sizeObserver=tool.resize?new ResizeObserver(()=>{if(!gesture&&tool.resize())paint()}):null;
+    sizeObserver?.observe(tile,{box:'border-box'});
     const prior=tile._cleanup;
-    tile._cleanup=()=>{cancelAnimationFrame(frame);cancelAnimationFrame(animation);prior?.()};
+    tile._cleanup=()=>{sizeObserver?.disconnect();cancelAnimationFrame(frame);cancelAnimationFrame(animation);prior?.()};
   }
 
   const mathIcon=path=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
@@ -512,8 +513,11 @@
     const colors=['#e04747','#fafafa','#488edb','#f2c547','#3eae73','#9956d8','#f58437','#ed71a2','#24b8c4','#334155','#9fd14c','#b87b54'];
     const names=['Red','White','Blue','Yellow','Green','Purple','Orange','Pink','Teal','Charcoal','Lime','Brown'];
     const picker=i=>`<select name="color${i}" aria-label="${i?'Second':'First'} Five Beads">${names.map((name,k)=>`<option value="${k}" ${s.colors[i]===k?'selected':''}>${name}</option>`).join('')}</select>`;
-    const step=()=>Math.max(26.5,Math.min(61,239/Math.max(1,s.rows-1)));
-    const height=()=>Math.min(292,Math.max(96,(s.rows-1)*step()+58));
+    const step=()=>s.rows<=2?61:44;
+    const height=()=>Math.max(96,(s.rows-1)*step()+58);
+    function fittedHeight(){
+      return Math.ceil(102+(height()+10)*(tile.offsetWidth-38)/480);
+    }
     let nodes=[],lastColors='';
     return {
       view:()=>`0 ${146-height()/2} 480 ${height()+10}`,
@@ -535,7 +539,7 @@
             return line(23,cy,457,cy,'#93a1b4',5)+seq(10,j=>{
               const cx=x(i,j);
               const c=colors[s.colors[(j<5)!==(i>=5)?0:1]];
-              return target(i+'-'+j,'Row '+(i+1)+' bead '+(j+1),rect(-14,cy-13,28,26,0,'transparent')+bead(0,cy,s.rows===2?13.8:12.8,c)).replace('<g ', '<g style="transform:translateX('+cx+'px)" ');
+              return target(i+'-'+j,'Row '+(i+1)+' bead '+(j+1),rect(-14,cy-13,28,26,0,'transparent')+bead(0,cy,13.8,c)).replace('<g ', '<g style="transform:translateX('+cx+'px)" ');
             });
           });
       },
@@ -554,22 +558,22 @@
         slide(i,j,s.offsets[10*i+j]+d*8);
       },
       cancel(){dirty=-1},
-      decorate(){
-        for(const select of tile.querySelectorAll('.board-tool-actions select')){
-          const trigger=select.nextElementSibling;
-          if(!trigger?.classList.contains('tt-format-select'))continue;
-          trigger.style.setProperty('--bead-color',colors[select.value]);
-          const menu=trigger.nextElementSibling;
-          menu.addEventListener('beforetoggle',e=>{
-            if(e.newState==='open')for(const option of menu.querySelectorAll('[role=option]'))
-              option.style.setProperty('--bead-color',colors[option.dataset.value]);
-          });
-        }
-      },
+      preview:i=>'<i style="background:'+colors[i]+'"></i>',
       controls:()=>adjust(s.rows===1?'Row':'Rows',s.rows,1,10,'less','more')+picker(0)+picker(1)+reset(),
       edit(k,n){s.colors[+k.at(-1)]=n},
       action(k){
-        if(k==='more'||k==='less')s.rows=clamp(s.rows+(k==='more'?1:-1),1,10);
+        if(k==='more'||k==='less'){
+          const previous=fittedHeight();
+          s.rows=clamp(s.rows+(k==='more'?1:-1),1,10);
+          if(tile._tileFullscreenGeometry){
+            const geometry=tile._tileFullscreenGeometry;
+            const width=parseFloat(geometry.width)||568;
+            geometry.height=Math.max(210,Math.ceil(102+(height()+10)*(width-38)/480))+'px';
+          }else if(document.fullscreenElement!==tile&&!tile._presentationViewportScale){
+            const h=tile.offsetHeight;
+            if(k==='more'||h<=previous+3)tile.style.height=Math.max(210,fittedHeight(),k==='more'?h:0)+'px';
+          }
+        }
         else{s.beads.fill(0);s.offsets.fill(148)}
       }
     };
@@ -718,31 +722,44 @@
     };
   }
 
-  function measuringcups(s) {
+  function measuringcups(s,tile) {
     let source=-1,hover=-1;
-    const cup=p=>clamp(Math.floor(p.x/160),0,2);
+    const colors=['#398eee','#13b99d','#9660df','#f59a32','#e95076'];
+    const pitch=200,rowHeight=286;
+    // Use two centered rows only when they allow larger measuring marks.
+    const columns=()=>{
+      const n=s.levels.length,half=Math.ceil(n/2);
+      return n>2&&(tile.offsetWidth-38)*2*rowHeight<(tile.offsetHeight-96)*pitch*n?half:n;
+    };
+    let cols=columns();
+    const xy=i=>({x:pitch*(i%cols+(i>=cols?(cols*2-s.levels.length)/2:0)),y:i>=cols?rowHeight:0});
+    const cup=p=>s.levels.findIndex((_,i)=>{
+      const {x,y}=xy(i);
+      return p.x>=x&&p.x<x+pitch&&p.y>=y&&p.y<=y+247;
+    });
     const volume=n=>s.ml?n*125+' mL':(['0','⅛','¼','⅜','½','⅝','¾','⅞','1'][n]+' L');
-    function pour(a,b){if(a!==b&&s.levels[a]&&s.levels[b]<8){s.levels[a]--;s.levels[b]++}}
+    function pour(a,b){if(b>=0&&a!==b&&s.levels[a]&&s.levels[b]<8){s.levels[a]--;s.levels[b]++}}
     return {
+      resize:()=>cols!==columns(),
+      view(){cols=columns();return '0 0 '+pitch*cols+' '+rowHeight*Math.ceil(s.levels.length/cols)},
       paint:()=>s.levels.map((n,i)=>{
-        const x=10+i*160,c=['#398eee','#13b99d','#9660df'][i],y=206-n*20;
+        const {x,y:top}=xy(i),c=colors[i],y=202-n*20;
         const edge=source===i||hover===i?blue:'#739aba';
         const glass=`<g transform="translate(${x} 0)">
-          <path d="M105 61h15q25 0 19 27l-9 46q-3 19-25 19" fill="none" stroke="${edge}" stroke-width="12" stroke-linejoin="round"/>
-          <path d="M105 61h15q25 0 19 27l-9 46q-3 19-25 19" fill="none" stroke="#e5f5ff" stroke-width="6"/>
-          <path d="M1 25H113V198Q113 216 95 216H32Q14 216 14 198V45Z" fill="#e4f3ff" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M8 21 Q11 16 30 16H173Q183 16 183 26V190Q183 210 163 210H43Q23 210 23 190V40Z" fill="#eaf7ff" stroke="${edge}" stroke-width="3.5" stroke-linejoin="round"/>
           ${n?`<g class="math-liquid">
-            <path d="M20 ${y}Q39 ${y-5} 63 ${y}T107 ${y}V197Q107 210 94 210H33Q20 210 20 197Z" fill="${c}"/>
-            <path d="M20 ${y}Q42 ${y-6} 64 ${y}T107 ${y}" fill="none" stroke="#ffffff75" stroke-width="4"/>
+            <path d="M29 ${y} H177V189Q177 203 163 203H43Q29 203 29 189Z" fill="${c}" opacity=".84"/>
+            <ellipse cx="103" cy="${y}" rx="74" ry="5" fill="${c}"/>
+            <ellipse cx="103" cy="${y}" rx="73" ry="4" fill="#ffffff44"/>
           </g>`:''}
-          <path d="M2 25H114" stroke="${edge}" stroke-width="6" stroke-linecap="round"/>
-          <path d="M98 42V189Q98 200 88 200" stroke="#ffffff91" stroke-width="7" fill="none" stroke-linecap="round"/>
-          ${seq(8,j=>line(21,46+20*j,j%2?33:45,46+20*j,ink,2.4)+(j%2?'':label(62,46+20*j,['1','¾','½','¼'][j/2],14,ink)))}
+          <path d="M9 21Q42 29 180 22" stroke="${edge}" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M163 41V180Q163 191 151 191" stroke="#ffffffa3" stroke-width="9" fill="none" stroke-linecap="round"/>
+          ${seq(8,j=>line(31,42+20*j,j%2?46:61,42+20*j,ink,2.6)+(j%2?'':label(79,42+20*j,['1','¾','½','¼'][j/2],18,ink)))}
           </g>`;
-        return target('cup'+i,'Pour '+volume(n)+' from cup '+(i+1),glass+
-          label(x+64,242,volume(n),20,'currentColor'))+
-          target('sub'+i,'Remove 125 mL',circle(x+38,279,18,'#e6edf8')+label(x+38,279,'−',23))+
-          target('add'+i,'Add 125 mL',circle(x+91,279,18,'#e6edf8')+label(x+91,279,'+',23));
+        return '<g transform="translate(0 '+top+')">'+target('cup'+i,'Pour '+volume(n)+' from cup '+(i+1),glass+
+          label(x+100,231,volume(n),20,'currentColor'))+
+          target('sub'+i,'Remove 125 mL',circle(x+68,263,20,'#e6edf8')+label(x+68,263,'−',24))+
+          target('add'+i,'Add 125 mL',circle(x+132,263,20,'#e6edf8')+label(x+132,263,'+',24))+'</g>';
       }).join(''),
       drag(k,p){if(k.startsWith('cup')){source=+k.at(-1);hover=cup(p)}},
       end(k,p,moved){
@@ -753,15 +770,15 @@
         else{if(source>=0)pour(source,i);source=-1}
         hover=-1;
       },
-      cancel(){hover=source=-1},
       feedback(art,prior){
         const from=s.levels.findIndex((n,i)=>n<prior.levels[i]);
         const to=s.levels.findIndex((n,i)=>n>prior.levels[i]);
         if(from>=0&&to>=0){
-          const x=from*160+74,u=to*160+74;
+          const a=xy(from),b=xy(to),x=a.x+100,u=b.x+100;
+          const bend=x===u?92:0;
           const flow=document.createElementNS(art.namespaceURI,'path');
-          flow.setAttribute('d',`M${x} ${206-prior.levels[from]*20} C${x} -18 ${u} -18 ${u} ${206-20*s.levels[to]}`);
-          flow.setAttribute('fill','none');flow.setAttribute('stroke',['#398eee','#13b99d','#9660df'][from]);
+          flow.setAttribute('d',`M${x} ${a.y+202-prior.levels[from]*20} C${x+bend} ${a.y-18} ${u+bend} ${b.y-18} ${u} ${b.y+202-20*s.levels[to]}`);
+          flow.setAttribute('fill','none');flow.setAttribute('stroke',colors[from]);
           flow.setAttribute('stroke-width','8');flow.setAttribute('stroke-linecap','round');
           flow.setAttribute('pathLength',1);flow.setAttribute('stroke-dasharray','.27 1');
           flow.style.pointerEvents='none';art.append(flow);
@@ -769,14 +786,22 @@
             {strokeDashoffset:-.78,opacity:1,offset:.8},{strokeDashoffset:-1,opacity:0}],{duration:440,easing:'ease-in-out'}).onfinish=()=>flow.remove();
         }
         s.levels.forEach((n,i)=>{
-          if(prior.levels[i]===n)return;
+          if(!n||prior.levels[i]===undefined||prior.levels[i]===n)return;
           const liquid=art.querySelector('[data-key="cup'+i+'"] .math-liquid');
           liquid?.animate([{transform:'scaleY('+(prior.levels[i]/n)+')'},{transform:'scaleY(1)'}],
             {duration:310,delay:i===to&&from>=0?230:0,fill:'backwards',easing:'cubic-bezier(.2,.8,.35,1.16)'});
         });
       },
-      controls:()=>button('units','Change Units',s.ml?'Liters':'Milliliters')+button('empty','Empty Cups','Empty')+reset(),
-      action(k){source=-1;if(k==='units')s.ml=!s.ml;else s.levels=k==='empty'?[0,0,0]:[8,0,0]}
+      controls:()=>adjust('Cups',s.levels.length,2,5,'less','more')+
+        button('units','Change Units',s.ml?'L':'mL')+button('empty','Empty Cups','Empty')+reset(),
+      cancel(){source=hover=-1},
+      action(k){
+        source=hover=-1;
+        if(k==='units')s.ml=!s.ml;
+        else if(k==='more'){if(s.levels.length<5)s.levels.push(0)}
+        else if(k==='less'){if(s.levels.length>2)s.levels.pop()}
+        else{s.levels.fill(0);if(k!=='empty')s.levels[0]=8}
+      }
     };
   }
 
@@ -879,6 +904,19 @@
       }).join(''));
     }
     return {
+      preview(i){
+        const shapes=[
+          '<path d="M5 10 16 4 27 10V23L16 29 5 23Z" fill="#78b9fa"/><path d="M5 10 16 16 27 10M16 16V29" fill="none"/>',
+          '<path d="M2 12 10 7 30 10V21L22 26 2 23Z" fill="#79d4c5"/><path d="M2 12 22 15 30 10M22 15V26" fill="none"/>',
+          '<path d="M2 25 10 9 22 5 30 21 18 25Z" fill="#ffd16a"/><path d="M10 9 18 25"/>',
+          '<path d="M3 22 16 3 29 22 14 28Z" fill="#fbab77"/><path d="M16 3 14 28"/>',
+          '<circle cx="16" cy="16" r="13" fill="#9f91ff"/><ellipse cx="16" cy="16" rx="13" ry="4" stroke-dasharray="2 2"/>',
+          '<path d="M4 24 16 3 28 24" fill="#84baff"/><ellipse cx="16" cy="24" rx="12" ry="4" fill="#70a4ef"/>',
+          '<path d="M5 8V24A11 4 0 0 0 27 24V8" fill="#ff9090"/><ellipse cx="16" cy="8" rx="11" ry="4" fill="#ffc2c2"/>',
+          '<path d="M3 21 15 3 29 19 18 28Z" fill="#7dd6b7"/><path d="M15 3 18 28"/>'
+        ];
+        return '<svg aria-hidden="true" viewBox="0 0 32 32">'+shapes[i]+'</svg>';
+      },
       paint:model,readout:()=>counts[s.shape],
       start(){yaw=s.yaw;pitch=s.pitch},
       drag(k,p,origin){if(!s.net){s.yaw=round(yaw+(p.x-origin.x)*.85)%360;s.pitch=clamp(round(pitch-(p.y-origin.y)*.85),-90,90)}},

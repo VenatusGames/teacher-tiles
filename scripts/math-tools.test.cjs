@@ -69,6 +69,12 @@ for(const type of names){
  await openTile(type)
  assert(await tile.locator('.board-tool-title').isHidden())
  const xy=await tile.boundingBox()
+ if(type==='geoboard'||type==='rekenrek'){
+  const r=await tile.locator('.math-scene').boundingBox()
+  await page.mouse.move(r.x+4,r.y+6);await page.mouse.down()
+  await page.mouse.move(r.x+68,r.y+42,{steps:6});await page.mouse.up()
+  assert.equal((await tile.boundingBox()).x,xy.x)
+ }
  switch(type){
  case 'fractionbars':
   assert.equal(await key('add2').count(),1)
@@ -113,8 +119,12 @@ for(const type of names){
   assert.deepEqual((await get()).offsets.slice(5,10),[97,97,121,148,148])
   await hit('less');assert.equal((await get()).rows,1)
   for(let i=0;i<9;i++)await hit('more')
-  await tile.locator('.tt-format-select').first().click()
-  await tile.getByRole('option',{name:'Purple'}).click()
+  assert((await tile.boundingBox()).height>xy.height+200)
+  await tile.locator('.activity-picker').first().click()
+  await tile.getByRole('button',{name:'Purple',exact:true}).click()
+  await tile.locator('.activity-picker').last().click()
+  await tile.getByRole('button',{name:'Blue',exact:true}).click()
+  assert.equal((await get()).colors[1],2)
   assert.equal((await get()).colors[0],5)
   await tap('9-9');assert.equal((await get()).beads[9],10);break
  case 'placevalue':
@@ -131,19 +141,23 @@ for(const type of names){
   await drag([302,112],[240,95]);assert.equal(await title(),'90°')
   await drag([327,219],[240,132]);assert.equal((await get()).base,90);await hit('show');assert.equal((await get()).show,false);break
  case 'measuringcups':
-  await drag([73,116],[249,118]);assert.deepEqual((await get()).levels,[7,1,0])
-  await tap('cup0');await tap('cup2');assert.deepEqual((await get()).levels,[6,1,1]);await hit('units');break
+  assert.deepEqual((await get()).levels,[8,0]);assert(await action('less').isDisabled())
+  await drag([100,116],[300,118]);assert.deepEqual((await get()).levels,[7,1])
+  await hit('more');await hit('more');await hit('more');assert(await action('more').isDisabled())
+  await tap('cup0');await tap('cup4');assert.deepEqual((await get()).levels,[6,1,0,0,1])
+  await drag([400,404],[500,118]);await hit('less')
+  assert.deepEqual((await get()).levels,[6,1,1,0]);await hit('units');break
  case 'solids':
   await drag([210,128],[289,198]);assert.notEqual((await get()).yaw,32)
   for(let i=0;i<4;i++){
-   await tile.locator('.tt-format-select').click();await tile.getByRole('option').nth(i).click()
+   await tile.locator('.activity-picker').click();await tile.locator('.activity-shelf button').nth(i).click()
    await hit('net');await page.waitForTimeout(680)
    assert.equal(await tile.locator('polygon').count(),i<2?6:5)
    assert.equal((await get()).net,true)
    await hit('reset')
   }
   for(let i=4;i<=7;i++){
-   await tile.locator('.tt-format-select').click();await tile.getByRole('option').nth(i).click()
+   await tile.locator('.activity-picker').click();await tile.locator('.activity-shelf button').nth(i).click()
    assert.equal((await get()).shape,i)
    if(i===4)assert.equal(await action('net').count(),0)
    else {await hit('net');assert((await get()).net)}

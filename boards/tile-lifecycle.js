@@ -228,7 +228,7 @@ function isInteractiveModuleTarget(target,m){
   if(!(target instanceof Element)||!m)return false;
   if(target.closest('[data-preserve-text-edit="true"]'))return true;
   if(target.closest('.module-drag-handle'))return false;
-  if(target.closest('.magneticletters-module .lit-surface,.sentencebuilder-module .lit-surface,.geo-town,.sci-work'))return true;
+  if(target.closest('.magneticletters-module .lit-surface,.sentencebuilder-module .lit-surface,.geo-town,.circuitbuilder-module .sci-surface,.magnetlab-module .sci-surface,.geoboard-module .math-scene,.rekenrek-module .math-scene'))return true;
   if(m.dataset.type==='timer'&&target.closest('.timer-stage'))return false;
   if(m.dataset.type==='interactive'&&target.closest('.hourglass-stage,.candle-stage,.timer-story-stage'))return false;
   const textField=findModuleTextEditTarget(target,m);

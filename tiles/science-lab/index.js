@@ -37,12 +37,30 @@
         nudity.addEventListener('click',()=>{s.showNudity=!s.showNudity;paint();notifyBoardChanged(type)});
       }
     }
+    const syncToday=live&&type==='moonphases'?window.TeacherTilesActivities?.setting(m,'Show Current Phase',()=>s.showToday,value=>{
+      s.showToday=value;paint();notifyBoardChanged(type);
+    }):null;
+    let bin;
+    if(live&&(type==='circuitbuilder'||type==='magnetlab')){
+      bin=document.createElement('div');
+      bin.className='money-piece-delete-zone';
+      bin.setAttribute('aria-hidden','true');
+      bin.innerHTML='<span>×</span><strong>Drop to Delete</strong>';
+      m.append(bin);
+    }
+    function overBin(e){
+      if(!bin||!m.classList.contains('sci-dragging'))return false;
+      const r=bin.getBoundingClientRect();
+      return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+    }
     function paint(){
-      root.classList.remove('sci-removing','activity-moving');
+      syncToday?.();
+      bin?.classList.remove('is-armed');
+      m.classList.remove('sci-dragging');
       nudity?.setAttribute('aria-checked',String(s.showNudity));
       root.innerHTML=tool.view();
       bar.innerHTML=tool.controls();
-      if(live)window.TeacherTilesActivities?.selectors(bar);
+      if(live)window.TeacherTilesActivities?.selectors(bar,tool.preview);
       if(live)tool.attach?.(visible);
     }
     paint();
@@ -84,6 +102,7 @@
       if(!b||e.button||!e.isPrimary||drag)return;
       e.preventDefault();e.stopPropagation();bringToFront(m);
       drag={key:b.dataset.key,start:point(e),pointer:e.pointerId,state:structuredClone(s)};
+      if(bin&&/^[pw]/.test(drag.key))m.classList.add('sci-dragging');
       root.setPointerCapture(e.pointerId);
     });
     root.addEventListener('pointermove',e=>{
@@ -91,14 +110,21 @@
       const p=point(e);
       if(!drag.moved&&Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<3)return;
       drag.moved=true;tool.move(drag,p);
-      if(/^[pw]/.test(drag.key))root.classList.add('activity-moving');
+      bin?.classList.toggle('is-armed',overBin(e));
     });
     function finish(e){
       if(drag?.pointer!==e.pointerId)return;
       const d=drag;drag=null;
       if(e.type!=='pointerup'){Object.assign(s,d.state);paint();return}
       if(!d.moved){change(d.key);return}
-      tool.release?.(d,point(e));paint();
+      const p=point(e);
+      if(bin){
+        // Only a deliberate drop on the visible target erases an existing piece.
+        d.remove=overBin(e);
+        if(d.key.startsWith('new')&&outside(p)){Object.assign(s,d.state);paint();return}
+        tool.move(d,p);
+      }
+      tool.release?.(d,p);paint();
       if(JSON.stringify(s)!==JSON.stringify(d.state))notifyBoardChanged(type);
     }
     for(const k of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(k,finish);
@@ -189,6 +215,7 @@
         return art(sky()+defs+model+text(240,263,name,20,'#fff',750)+
           text(240,284,days.toLocaleString('en-US')+' Earth days per orbit '+(s.planet===8?'around Earth':'around the Sun'),13,'#c6d7fa'));
       },
+      preview:i=>'<i style="background:radial-gradient(circle at 32% 25%,#ffffff72,transparent 42%),'+planets[i][3]+'"></i>',
       controls:()=>select('planet','Planet',planets.map(a=>a[0]),s.planet)+
         (s.focus?button('out','Return to Orbits','Orbits'):button(s.paused?'play':'pause',s.paused?'Play':'Pause')+
         button('speed','Earth Days per Second',speeds[s.speed]+' d/s'))+reset(),
@@ -230,6 +257,7 @@
     return {
       attach(){
         clearInterval(timer);
+        if(!s.showToday)return;
         timer=setInterval(()=>{
           const now=root.querySelector('.sci-today');
           if(now)now.innerHTML=today();
@@ -237,7 +265,7 @@
       },
       destroy(){clearInterval(timer)},
       view:()=>art(sky()+`<defs>${grad(id+'light','#fffdf0','#e0e5ed','#a6b3ce')}</defs>`+
-        hit('today','Show Current Moon Phase',0,0,`<g class="sci-today">${rect(4,20,98,94,14,'#ffffff0d')+today()}</g>`)+
+        (s.showToday?hit('today','Show Current Moon Phase',0,0,`<g class="sci-today">${rect(4,20,98,94,14,'#ffffff0d')+today()}</g>`):'')+
         moon(s.phase,81,240,96)+`<g transform="${at(240,96)} rotate(${s.south?180:0})" opacity=".23" fill="#475774">`+
         [[-30,-26,21],[-7,-39,12],[34,-18,15],[22,5,11],[-50,4,14],[-29,15,9],[45,23,6],[-18,51,10],[32,49,5],[1,10,4],[-9,-4,4]].map(([x,y,r])=>dot(x,y,r,'#516483')).join('')+'</g>'+
         text(240,204,s.labels?phases[s.phase]:'Phase '+(s.phase+1),21,'#fff',800)+
@@ -364,7 +392,7 @@
           <path d="${path}" stroke="${power?'#3b78d9':'#ea465b'}" stroke-width="5" fill="none" stroke-linecap="round"/>`+dot(mx,my,4,'#99c8ff'),true);
       }).join('');
       return wires+s.parts.map((p,i)=>hit('p'+i,names[p.kind]+(p.kind===1?' · tap to switch':''),p.x,p.y,
-        shape(p.kind,p.closed,power?.[i]),true)).join('')+repeat(2*s.parts.length,i=>hit('t'+i,names[s.parts[i>>1].kind]+' terminal '+(i+1),...point(i),
+        rect(-32,-19,64,41,7,'transparent')+shape(p.kind,p.closed,power?.[i]),true)).join('')+repeat(2*s.parts.length,i=>hit('t'+i,names[s.parts[i>>1].kind]+' terminal '+(i+1),...point(i),
           dot(0,0,15,'transparent')+dot(0,0,10,start===i?'#ffac22':'#435970')+dot(0,0,7,'#d8e4f1')+dot(0,0,4,'#182c46'),true))+
           '<path class="sci-lead" stroke="#4186ef" stroke-width="4" stroke-dasharray="7 4" fill="none" pointer-events="none"/>';
     }
@@ -414,7 +442,7 @@
         }
         d.power??=solve();
         root.querySelector('.sci-work').innerHTML=content(d.power);
-        root.classList.toggle('sci-removing',outside(p)&&!d.key.startsWith('new'));
+
       },
       release(d,p){
         const i=+d.key.slice(1);
@@ -423,7 +451,7 @@
             const [x,y]=point(j);return Math.hypot(p.x-x,p.y-y)<19;
           });
           connect(i,b??-1);
-        }else if(outside(p)){
+        }else if(d.remove){
           if(d.key[0]==='w')s.wires.splice(i,1);
           else if((d.index??i)>=0)remove(d.index??i);
         }
@@ -659,7 +687,7 @@
         rect(-50,-16,100,3,1,'#ffffff73')+letter(a,-32,5)+letter(b,32,5);
     }
     const piece=(p,i)=>hit('p'+i,types[p.kind]+' magnet '+(i+1)+', tap to flip',p.x,p.y,
-      `<g transform="rotate(${p.turn*90})">${shape(p)}</g>`,true);
+      `<g transform="rotate(${p.turn*90})">${p.kind===1?rect(-34,-34,68,66,4,'transparent'):''}${shape(p)}</g>`,true);
     function add(kind,pos){
       if(s.pieces.length>=14){notice='Magnet limit reached';return -1}
       const p={kind,...pos,turn:0,flip:false};constrain(p);s.pieces.push(p);return selected=s.pieces.length-1;
@@ -708,11 +736,11 @@
         target.y=p.y+(d.index===undefined?d.state.pieces[i].y-d.start.y:0);constrain(target);
         const el=root.querySelector('[data-key="p'+i+'"]');
         el.getAnimations().forEach(a=>a.cancel());el.setAttribute('transform',at(target.x,target.y));
-        root.classList.toggle('sci-removing',outside(p)&&d.index===undefined);
+
       },
       release(d,p){
         if(d.index===-1)return;
-        if(outside(p))remove(selected);
+        if(d.remove)remove(selected);
         else if(s.auto)settle();
       },
       nudge(k,key){

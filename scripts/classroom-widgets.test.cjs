@@ -123,6 +123,17 @@ for(const type of names){
    await hit('save')
    const a=await get()
    assert((a.extra||a.items).some(x=>x.label==='Laptop'&&x.icon===9))
+   if(type==='materialsneeded'){
+     await tile.evaluate(m=>m._boardSetState({items:Array.from({length:14},(_,i)=>({label:'Item '+i,icon:1}))}))
+     await hit('edit')
+     const scale=await page.evaluate(()=>boardCamera.scale)
+     await tile.locator('.wid-pictures').hover()
+     await page.mouse.wheel(0,140)
+     await pause()
+     assert(await tile.locator('.wid-rows').evaluate(el=>el.scrollTop>0))
+     assert.equal(await page.evaluate(()=>boardCamera.scale),scale)
+     await hit('cancel')
+   }
    await hit('edit');await hit('cancel')
    await action('check').last().click()
  }

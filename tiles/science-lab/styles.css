@@ -15,7 +15,12 @@
 .sci-surface {flex-direction:column}
 .sci-art:not(.sci-tray){flex:1;min-height:0}
 .sci-art.sci-tray {flex:none;height:calc(17% * var(--tool-controls,1));opacity:var(--tool-controls,1);pointer-events:var(--tool-events,auto);transition:height .22s,opacity .16s}
-.sci-removing .sci-tray {background:#ee4c5526;border-radius:12px}
+.science-lab.sci-dragging .money-piece-delete-zone {opacity:1;transform:none}
+.science-lab.sci-dragging .board-tool-actions {opacity:0;pointer-events:none}
+.module.science-lab.sci-dragging:has(> .board-tool-stage > .board-tool-actions:not([hidden])):is(.is-idle-unhovered,:not(:hover,.is-pointer-over,.has-keyboard-focus,:has(:focus-visible))) {
+  padding:42px 18px 10px;--tool-controls:1;
+}
+.science-lab.sci-dragging .sci-surface {cursor:grabbing}
 .module:is(.magnetlab-module,.circuitbuilder-module){width:568px;height:430px}
 .module:is(.magnetlab-module,.humanbody-module) .board-tool-button {font-size:12px;padding:0 6px}
 .module.humanbody-module .tile-settings-panel {min-width:210px}

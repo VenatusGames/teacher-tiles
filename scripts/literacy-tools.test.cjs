@@ -39,8 +39,8 @@ const pause=()=>page.waitForTimeout(330)
 const tap=async k=>key(k).tap()
 const hit=async k=>action(k).click()
 const choose=async n=>{
- await tile.locator('.tt-format-select').click()
- await tile.getByRole('option').nth(n).click()
+ await tile.locator('.activity-picker').click()
+ await tile.locator('.activity-shelf button').nth(n).click()
 }
 const drag=async(k,selector)=>{
  const r=await tile.locator(selector).boundingBox()
@@ -71,6 +71,11 @@ for(const type of names){
  const xy=await tile.boundingBox()
  switch(type){
  case 'magneticletters':
+  const lines=()=>tile.locator('.lit-magnet-board').evaluate(el=>el.style.getPropertyValue('--lines'))
+  const count=await lines()
+  await page.mouse.move(20,20);await pause()
+  assert.equal(await lines(),count)
+  await tile.hover();await pause()
   await tap('new-0')
   await choose(1);await tap('new-1')
   await choose(2);await drag('new-1','.lit-magnet-board')
