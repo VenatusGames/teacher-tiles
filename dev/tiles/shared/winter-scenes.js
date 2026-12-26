@@ -1,13 +1,45 @@
-/* Original winter artwork with lightweight, aligned animation overlays. */
+/* Photorealistic winter scenes with lightweight, aligned animation overlays. */
 (()=>{'use strict';
 const tau=Math.PI*2,rand=i=>{const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)},art=new Map();
-function load(name){if(!art.has(name)){const image=new Image();const ready=new Promise(resolve=>{image.onload=()=>resolve();image.onerror=()=>resolve()});art.set(name,{image,ready});image.src='assets/themes/winter/'+name+'.webp?v=illustrated-1'}return art.get(name).ready}
-function prepare(id){if(id.startsWith('outdoor-christmas-tree'))return Promise.all([id.endsWith('-day')?'outdoor-forest-day':'outdoor-forest','outdoor-tree-layer'].map(load));if(id.startsWith('menorah-window'))return load(id);if(id.startsWith('frosted-'))return load(id);return Promise.resolve()}
-function sceneImage(v){return art.get(v.kind==='outdoor-christmas-tree'?(v.id.endsWith('-day')?'outdoor-forest-day':'outdoor-forest'):v.id)?.image}
+function load(name){if(!art.has(name)){const image=new Image();const ready=new Promise(resolve=>{image.onload=()=>resolve();image.onerror=()=>resolve()});art.set(name,{image,ready});image.src='assets/themes/winter/'+name+'.webp?v=scenes-2'}return art.get(name).ready}
+function prepare(id){
+ if(id.startsWith('outdoor-christmas-tree'))return load(id.endsWith('-day')?'outdoor-forest-day':'outdoor-forest');
+ if(id.startsWith('menorah-window'))return load(id);
+ if(id.startsWith('frosted-'))return load('frosted');
+ return Promise.resolve();
+}
+function sceneImage(v){
+ if(v.kind==='outdoor-christmas-tree')return art.get(v.dark?'outdoor-forest':'outdoor-forest-day')?.image;
+ return art.get(v.kind==='frosted'?'frosted':v.id)?.image;
+}
 function placement(w,h,image){const scale=Math.max(w/image.naturalWidth,h/image.naturalHeight);return {scale,x:(w-image.naturalWidth*scale)/2,y:(h-image.naturalHeight*scale)/2}}
 function circle(g,x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,tau);g.fill()}
-function star(g,x,y,r,color){g.fillStyle=color;g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.43:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.closePath();g.fill()}
-function paint(g,w,h,v){g.save();g.fillStyle=v.bg;g.fillRect(0,0,w,h);const image=sceneImage(v);if(image?.naturalWidth){const p=placement(w,h,image);if(v.kind==='frosted')g.drawImage(image,0,0,w,h);else g.drawImage(image,p.x,p.y,image.naturalWidth*p.scale,image.naturalHeight*p.scale)}g.restore()}
+function forestFrame(g,w,h){
+ const scale=Math.max(w/1600,h/900);
+ // Preserve the star above the tree and the bank of snow underneath on widescreen boards.
+ const top=Math.max((h-900*scale)*.45,-47*scale);
+ g.translate((w-1600*scale)/2,top);
+ g.scale(scale,scale);
+}
+function paint(g,w,h,v){
+ g.save();g.fillStyle=v.bg;g.fillRect(0,0,w,h);
+ const image=sceneImage(v);
+ if(image?.naturalWidth){
+  if(v.kind==='frosted'){
+   g.drawImage(image,0,0,w,h);
+   if(v.id!=='frosted-ice'){
+    g.globalCompositeOperation='color';g.fillStyle=v.secondary;g.fillRect(0,0,w,h);
+   }
+  }else if(v.kind==='outdoor-christmas-tree'){
+   forestFrame(g,w,h);
+   g.drawImage(image,0,0,1600,900);
+  }else{
+   const p=placement(w,h,image);
+   g.drawImage(image,p.x,p.y,image.naturalWidth*p.scale,image.naturalHeight*p.scale);
+  }
+ }
+ g.restore();
+}
 // Uneven pockets of icy condensation advance at different speeds each time.
 function frost(g,w,h,color='#f4fcff',progress=1,seed=0){
  const grow=Math.max(0,Math.min(1,progress));if(!grow)return;g.save();const opacity=g.globalAlpha,short=Math.min(w,h);
@@ -42,55 +74,84 @@ function frost(g,w,h,color='#f4fcff',progress=1,seed=0){
 }
 const flakePath=new Path2D();for(let j=0;j<6;j++){const a=j*Math.PI/3,c=Math.cos(a),s=Math.sin(a);flakePath.moveTo(0,0);flakePath.lineTo(c,s);for(const q of [.48,.72])for(const side of [-1,1]){const b=a+side*Math.PI/3;flakePath.moveTo(c*q,s*q);flakePath.lineTo(c*q-Math.cos(b)*.22,s*q-Math.sin(b)*.22)}}
 function snowflakes(g,w,h,t){const count=Math.max(125,Math.min(320,Math.round(w*h/4200))),scale=Math.max(.6,Math.min(w/1100,h/700));for(let i=0;i<count;i++){const depth=rand(i+81),r=(3.4+depth*5.7)*scale,x=(rand(i+19)*w+Math.sin(t*.16+i)*22+w)%w,y=(rand(i+72)*(h+35)+t*(10+depth*24))%(h+35)-17;g.save();g.translate(x,y);g.rotate(t*(.07+depth*.08)+i);g.scale(r,r);g.lineWidth=(.65+depth*.35)/r;g.strokeStyle='#fff';g.globalAlpha=.35+depth*.6;g.stroke(flakePath);g.restore()}snow(g,w,h,t,18,.4)}
-// Keep the center, star and trunk anchored; only the outer branch tips breathe.
-function branchOffset(x,y,t){
- if(y<160||y>800)return 0;
- const envelope=Math.sin((y-160)/640*Math.PI),side=x<800?-1:1;
- return (x-800)/290*envelope*(Math.sin(t*.65+y*.026+side)*1.6+Math.sin(t*.9+y*.019)*.45);
-}
 function snow(g,w,h,t,count=100,opacity=1){for(let i=0;i<count;i++){const depth=.4+rand(i+11)*.6,y=(rand(i+30)*(h+20)+t*(10+depth*22))%(h+20)-10,x=(rand(i+90)*w+Math.sin(t*.17+i)*25+w)%w;g.globalAlpha=opacity*(.3+depth*.55);circle(g,x,y,(1+rand(i+70)*2.4)*Math.max(.5,Math.min(w/1100,h/700)),'#fff')}g.globalAlpha=1}
-// The six curves follow the same wire paths as scripts/illustrate-themes.cjs.
-const treeLights=[];
-for(let row=0;row<6;row++){
- const count=6+row*2;
- for(let i=0;i<count;i++){
-  const f=-1+2*i/(count-1);
-  treeLights.push([800+f*(28+row*35),181+row*96+Math.sin((f+1)*Math.PI*.5)*(25+3*row)+f*(row%2?19:-15)]);
- }
-}
+// Each soft glint has a matching bulb in both exposures of the tree.
+const treeLights=[
+  [785,149],[815,168],[815,206],[844,210],[792,215],[764,225],[715,264],
+  [777,268],[831,288],[719,335],[789,336],[916,370],[854,376],[894,376],
+  [734,456],[781,487],[947,488],[615,513],[673,533],[757,539],[738,543],
+  [905,552],[981,569],[881,578],[701,586],[822,607],[880,631],[1027,657],
+  [561,661],[588,667],[999,675],[644,678],[714,684],[693,686],[727,695],
+  [771,696],[876,722],[682,732],[729,763],[1012,769]
+];
 function halo(g,x,y,r,opacity){const light=g.createRadialGradient(x,y,0,x,y,r);light.addColorStop(0,'#fff0a9');light.addColorStop(.2,'#ffd17a99');light.addColorStop(1,'#ffb95100');g.globalAlpha=opacity;g.fillStyle=light;g.fillRect(x-r,y-r,r*2,r*2)}
+// Small, independently hinged tips respond to the breeze. Build their soft edges once
+// per exposure, away from the trunk, ornaments and stationary lights.
+const boughs=new WeakMap();
+const tips=[[689,230],[885,224],[656,276],[914,300],[620,369],[968,422],
+ [588,474],[1007,516],[568,531],[1041,581],[536,613],[1069,676],[530,663]];
+function moveBranches(g,image,t){
+ let pieces=boughs.get(image);
+ if(!pieces){
+  const sx=image.naturalWidth/1600,sy=image.naturalHeight/900;
+  pieces=tips.map(([x,y])=>{
+   const c=document.createElement('canvas');c.width=112;c.height=84;
+   const ctx=c.getContext('2d');
+   ctx.drawImage(image,(x-56)*sx,(y-42)*sy,112*sx,84*sy,0,0,112,84);
+   const mask=ctx.createRadialGradient(56,42,14,56,42,42);
+   mask.addColorStop(0,'#000');mask.addColorStop(1,'transparent');
+   ctx.globalCompositeOperation='destination-in';ctx.fillStyle=mask;ctx.fillRect(0,0,112,84);
+   return c;
+  });
+  boughs.set(image,pieces);
+ }
+ tips.forEach(([x,y],i)=>{
+  const side=x<800?-1:1,phase=t*.84-y*.008-x*.002;
+  const bend=.017*Math.sin(phase)+.007*Math.sin(phase*1.7+i*.6);
+  g.save();g.translate(x-side*65,y-21);g.rotate(side*bend);
+  g.drawImage(pieces[i],side*65-56,-21);g.restore();
+ });
+}
+let bulbGlow;
 function draw(g,w,h,v,t){g.save();
  if(v.kind==='falling-snow')snowflakes(g,w,h,t);
  const image=sceneImage(v);
  if(image?.naturalWidth){
   if(v.kind==='outdoor-christmas-tree'){
-   // Frame the complete fir independently of the landscape crop on wide displays.
    g.save();
-   const scale=Math.min(h/900,w/640);
-   g.translate((w-1600*scale)/2,(h-900*scale)/2);
-   g.scale(scale,scale);
-   const tree=art.get('outdoor-tree-layer')?.image;
-   if(tree?.naturalWidth){
-    const sx=tree.naturalWidth/1600,sy=tree.naturalHeight/900;
-    g.save();g.translate(800,798);g.scale(1,.12);
-    const shadow=g.createRadialGradient(0,0,8,0,0,325);
-    shadow.addColorStop(0,'#1e294aaa');shadow.addColorStop(1,'#1e294a00');
-    g.fillStyle=shadow;g.fillRect(-325,-325,650,650);g.restore();
-    // Keep the star still. Snap slice boundaries to device pixels to avoid seams at fractional zoom.
-    const transform=g.getTransform();
-    const pixelY=y=>(Math.round(y*transform.d+transform.f)-transform.f)/transform.d;
-    const trunk=(Math.round(800*transform.a+transform.e)-transform.e)/transform.a;
-    g.drawImage(tree,490*sx,0,620*sx,160*sy,490,pixelY(0),620,pixelY(160)-pixelY(0));
-    for(let y=160;y<830;y+=10){
-     const top=pixelY(y),height=pixelY(y+10)-top;
-     if(height<=0)continue;
-     const left=branchOffset(490,y,t),right=branchOffset(1110,y,t);
-     g.drawImage(tree,490*sx,y*sy,310*sx,10*sy,490+left,top,trunk-490-left,height);
-     g.drawImage(tree,800*sx,y*sy,310*sx,10*sy,trunk,top,1110+right-trunk,height);
-    }
+   forestFrame(g,w,h);
+   moveBranches(g,image,t);
+   if(!bulbGlow){
+    bulbGlow=document.createElement('canvas');bulbGlow.width=bulbGlow.height=80;
+    halo(bulbGlow.getContext('2d'),40,40,40,1);
    }
-   g.save();g.globalCompositeOperation='screen';treeLights.forEach(([baseX,y],i)=>{const x=baseX+branchOffset(baseX,y,t),pulse=Math.pow(.5+.5*Math.sin(t*1.7+i*2.3),3);halo(g,x,y,15+14*pulse,.18+.7*pulse);if(pulse>.62){g.globalAlpha=(pulse-.62)*1.8;g.strokeStyle='#fff6ce';g.lineWidth=1.1;const r=5+pulse*8;g.beginPath();g.moveTo(x-r,y);g.lineTo(x+r,y);g.moveTo(x,y-r);g.lineTo(x,y+r);g.stroke()}});halo(g,800,106,63,.25+.14*Math.sin(t*1.2));g.restore();
-   g.restore();snow(g,w,h,t,140,.8);
+   g.globalCompositeOperation='screen';
+   treeLights.forEach(([x,y],i)=>{
+    const wave=.5+.5*Math.sin(t*(1.25+rand(i)*.84)+i*5.16);
+    const glow=wave**4*(.65+.35*Math.sin(t*.71+i));
+    const r=16+glow*22;
+    g.globalAlpha=(v.dark ? .92:.67)*(.12+.8*glow);
+    g.drawImage(bulbGlow,x-r,y-r,2*r,2*r);
+    if(glow>.65){
+     const sparkle=(glow-.65)/.35;
+     g.globalAlpha=.6*sparkle;g.fillStyle='#fff4db';
+     g.fillRect(x-.58,y-10*sparkle,1.16,20*sparkle);
+     g.fillRect(x-8*sparkle,y-.58,16*sparkle,1.16);
+    }
+   });
+   halo(g,802,84,69,(v.dark ? .25:.12)+.075*Math.cos(t*1.12));
+   // A breeze shakes fine snow off individual boughs. The trunk stays firmly planted.
+   tips.forEach(([x,y],i)=>{
+    const phase=(t/(18+i*.84)+i*.391)%1;
+    if(phase>.14)return;
+    for(let j=0;j<16;j++){
+     const age=phase/.14-rand(i*64+j)*.22;
+     if(age<0)continue;
+     g.globalAlpha=.63*Math.sin(Math.PI*age)*(1-age);
+     circle(g,x+age*(36+rand(j)*43)+rand(j+55)*21,y+(32+rand(j+1)*52)*age*age,.6+rand(j+7),'#fff');
+    }
+   });
+   g.restore();snow(g,w,h,t,157,.75);
   }
   if(v.kind==='menorah-window'){
    const p=placement(w,h,image);
@@ -101,4 +162,4 @@ function draw(g,w,h,v,t){g.save();
    flames.forEach(([x,y],i)=>{const pulse=.55+.12*Math.sin(t*5.5+i)+.06*Math.sin(t*8.1-i);g.save();g.globalCompositeOperation='screen';halo(g,x,y-14,37,pulse*.5);g.globalAlpha=.7;const sway=Math.sin(t*3.5+i)*1.8;g.fillStyle='#ffe8a6';g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x-5,y-9,x-3,y-20,x+sway,y-28-pulse*3);g.bezierCurveTo(x+5,y-15,x+5,y-4,x,y);g.fill();g.restore()});
   }
  }g.restore();}
-window.TeacherTilesWinterScenes={prepare,paint,draw,frost,branchOffset};})();
+window.TeacherTilesWinterScenes={prepare,paint,draw,frost};})();
