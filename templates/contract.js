@@ -34,7 +34,258 @@
   const token=v=>/^[a-zA-Z0-9# ._-]{1,80}$/.test(String(v||''))?String(v):'';
   const list=(v,max=100)=>Array.isArray(v)?v.slice(0,max):[];
   const ADVENT_EMOJIS=['🎁','⭐','❄️','🎄','🍪','🎨','📚','🎉'];
+  // Public templates and local restores accept the same bounded manipulative state.
+  function getMathInteger(value,min,max,fallback) {
+    return Number.isFinite(value) ? Math.max(min,Math.min(max,Math.round(value))) : fallback;
+  }
+  function getMathState(type,input) {
+    const s=input||{};
+    const integer=getMathInteger;
+    switch(type) {
+      case 'fractionbars':
+        return {pieces:list(s.pieces,36).filter(p=>p && [1,2,3,4,5,6,8,10,12].includes(p.d))
+          .map(p=>({d:p.d,row:integer(p.row,0,2,0),x:integer(p.x,0,120-120/p.d,0)})), labels:s.labels!==false};
+      case 'geoboard':
+        return {bands:list(s.bands,24).filter(Boolean).map(b=>({
+          color:integer(b.color,0,4,0),points:list(b.points,35).filter(i=>Number.isInteger(i)&&i>=0&&i<35)
+        })).filter(b=>b.points.length),color:integer(s.color,0,4,0)};
+      case 'numberbonds': {
+        const total=integer(s.total,1,20,10);
+        return {total,left:integer(s.left,0,total,Math.floor(total/2)),hide:integer(s.hide,-1,2,-1)};
+      }
+      case 'rekenrek':
+        return {rows:s.rows===10?10:2,beads:Array.from({length:10},(_,i)=>integer(s.beads?.[i],0,10,0)),show:s.show!==false};
+      case 'placevalue':
+        return {digits:Array.from({length:7},(_,i)=>integer(s.digits?.[i],0,9,[0,3,2,5,4,0,0][i])),expanded:s.expanded!==false};
+      case 'arrays':
+        return {rows:integer(s.rows,1,10,4),cols:integer(s.cols,1,12,6),divide:s.divide===true,show:s.show!==false};
+      case 'protractor':
+        return {base:integer(s.base,-360,360,0),angle:integer(s.angle,0,180,60),show:s.show!==false};
+      case 'measuringcups':
+        return {levels:Array.from({length:3},(_,i)=>integer(s.levels?.[i],0,8,[8,0,0][i])),ml:s.ml===true};
+      case 'solids':
+        return {shape:integer(s.shape,0,3,0),yaw:Math.round(num(s.yaw,-360,360,32)),pitch:Math.round(num(s.pitch,-90,90,-23)),net:s.net===true};
+      case 'longdivision':
+        return {dividend:integer(s.dividend,0,99999,847),divisor:integer(s.divisor,1,99,7),step:integer(s.step,0,20,0)};
+      case 'probabilitybag': {
+        const colors=[0,1,2,3];
+        const counts=colors.map(i=>integer(s.counts?.[i],0,12,[4,3,2,1][i]));
+        const replace=s.replace!==false;
+        const results=colors.map(i=>integer(s.results?.[i],0,replace?1000000:counts[i],0));
+        return {counts,results,replace,last:integer(s.last,-1,3,-1)};
+      }
+    }
+  }
+  // Only persist the activity itself, never pending input, audio or gestures.
+  function getLiteracyState(type,input) {
+    const s=input||{};
+    const integer=(value,lo,hi,fallback)=>Number.isInteger(value)?Math.max(lo,Math.min(hi,value)):fallback;
+    switch(type) {
+      case 'magneticletters':
+        return {
+          mode:integer(s.mode,0,2,0),
+          pieces:list(s.pieces,60).filter(p=>typeof p?.value==='string'&&/^[a-zA-Z]{1,3}$/.test(p.value))
+            .map(p=>({value:p.value,x:integer(p.x,0,1000,500),y:integer(p.y,0,1000,500)}))
+        };
+      case 'sentencebuilder': {
+        const sentence=text(s.sentence,112).trim().replace(/\s+/g,' ')||'The little fox jumped over the log.';
+        const words=sentence.replace(/[.!?]$/,'').trim().split(' ');
+        const ids=words.map((_,i)=>i);
+        const valid=a=>[...new Set(list(a,112).filter(i=>ids.includes(i)))];
+        const order=valid(s.order);
+        return {
+          sentence,order:order.length===ids.length?order:ids.slice().reverse(),
+          placed:valid(s.placed),capital:s.capital===true,
+          mark:['.','?','!'].includes(s.mark)?s.mark:''
+        };
+      }
+      case 'phonicsboard':
+        return {group:integer(s.group,0,5,0),sound:integer(s.sound,0,23,0)};
+      case 'syllablesplitter': {
+        const word=text(s.word,28).replace(/[^A-Za-z]/g,'')||'butterfly';
+        const cuts=Array.isArray(s.cuts)?[...new Set(list(s.cuts,27)
+          .filter(i=>Number.isInteger(i)&&i>0&&i<word.length))].sort((a,b)=>a-b):null;
+        return {word,cuts};
+      }
+      case 'wordfamilies':
+        return {family:integer(s.family,0,50,0),onset:integer(s.onset,0,15,0)};
+      case 'handwritingmodel':
+        return {letter:integer(s.letter,0,25,0),lower:s.lower===true,slow:s.slow===true};
+    }
+  }
+  // Toy models store the chosen setup, never animation frames or pointer state.
+  function getScienceState(type,input) {
+    const s=input||{};
+    const bound=(v,lo,hi,fallback)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,Math.round(v))):fallback;
+    switch(type) {
+      case 'solarsystem':
+        return {planet:bound(s.planet,0,7,2),speed:bound(s.speed,0,3,1),paused:s.paused===true,day:bound(s.day,0,100000000,0)};
+      case 'moonphases':
+        return {phase:bound(s.phase,0,7,3),labels:s.labels!==false,south:s.south===true};
+      case 'circuitbuilder': {
+        const initial=[{kind:0,x:107,y:62},{kind:1,x:370,y:62},{kind:2,x:107,y:184},{kind:2,x:370,y:184}];
+        const parts=[];
+        for(const p of Array.isArray(s.parts)?list(s.parts,16):initial){
+          const kind=bound(p?.kind,0,2,2);
+          if(!kind&&parts.some(q=>q.kind===0))continue;
+          parts.push({kind,x:bound(p?.x,48,432,240),y:bound(p?.y,43,218,125),closed:kind===1&&p?.closed===true});
+        }
+        const wires=[];
+        for(const pair of list(s.wires,40)){
+          if(!Array.isArray(pair)||![2,4].includes(pair.length)||!pair.slice(0,2).every(n=>Number.isInteger(n)&&n>=0&&n<parts.length*2))continue;
+          const [a,b]=pair;
+          if(a===b||wires.some(w=>w[0]===a&&w[1]===b||w[0]===b&&w[1]===a))continue;
+          wires.push(pair.length===4?[a,b,bound(pair[2],8,472,240),bound(pair[3],8,242,125)]:[a,b]);
+        }
+        return {parts,wires};
+      }
+      case 'microscope':
+        return {slide:bound(s.slide,0,3,0),zoom:bound(s.zoom,0,2,0),x:bound(s.x,-500,500,0),y:bound(s.y,-500,500,0),labels:s.labels!==false};
+      case 'humanbody':
+        return {showNudity:s.showNudity===true,selected:bound(s.selected,0,5,0),second:bound(s.second,0,5,4),compare:s.compare===true,zoom:bound(s.zoom,0,2,0)};
+      case 'magnetlab': {
+        const initial=[{kind:0,x:118,y:125},{kind:0,x:362,y:125}];
+        const pieces=(Array.isArray(s.pieces)?list(s.pieces,14):initial).map(p=>({
+          kind:bound(p?.kind,0,2,0),x:bound(p?.x,0,480,240),y:bound(p?.y,0,250,125),
+          turn:bound(p?.turn,0,3,0),flip:p?.flip===true
+        }));
+        return {pieces,auto:s.auto!==false};
+      }
+    }
+  }
+  function getGeographyState(type,input) {
+    const s=input||{};
+    const integer=(v,a,b,d)=>Number.isInteger(v)?Math.min(b,Math.max(a,v)):d;
+    if(type==='timeline'){
+      const events=[];
+      let budget=320000;
+      for(const item of list(s.events,32)){
+        const title=text(item?.title,68).trim(),date=text(item?.date,28).trim();
+        if(!title||!date)continue;
+        const data=raster(item.image);
+        const image=data.length<=budget?data:'';
+        budget-=image.length;
+        events.push({title,date,details:text(item.details,500).trim(),image,art:integer(item.art,0,4,0)});
+      }
+      return {events};
+    }
+    if(type==='globe'){
+      return {lon:num(s.lon,-180,180,-78),lat:num(s.lat,-90,90,24),
+        zoom:integer(s.zoom,0,3,0),labels:integer(s.labels,0,3,1),grid:s.grid===true,place:text(s.place,80)};
+    }
+    if(type==='communitybuilder'){
+      const cells=Array.from({length:60},(_,i)=>integer(s.cells?.[i],0,12,0));
+      return {cells,grid:s.grid!==false};
+    }
+  }
+  function getClassroomState(type,input) {
+    const source=input||{};
+    const integer=(value,min,max,fallback)=>Math.round(num(value,min,max,fallback));
+    function getNames(key,defaults) {
+      const names=list(source[key],8).map(value=>text(value,38).trim()).filter(Boolean);
+      return names.length>=2?names:defaults;
+    }
+    if(type==='stationrotation'){
+      const stations=getNames('stations',['Reading','Writing','Word Work']);
+      const groups=getNames('groups',['Blue Team','Green Team','Orange Team']);
+      const seconds=integer(source.seconds,5,5940,300);
+      return {
+        stations,groups,seconds,
+        round:integer(source.round,0,stations.length-1,0),
+        remaining:integer(source.remaining,0,seconds,seconds)
+      };
+    }
+    if(type==='choiceboard'||type==='communicationboard'){
+      const communication=type==='communicationboard';
+      const defaults=communication
+        ? [['Yes',16],['No',17],['Help',18],['Stop',23],['Water',19],['Bathroom',20],['Snack',21],['Break',13],['More',22],['Quiet',24],['I want',26],['All done',27]]
+        : [['Read',1],['Draw',6],['Play a Game',8],['Listen',10],['Write',0],['Take a Break',13]];
+      let budget=300000;
+      const cards=list(source.cards,16).map(card=>{
+        const image=raster(card?.image);
+        const accepted=image.length<=budget?image:'';
+        budget-=accepted.length;
+        return {
+          label:text(card?.label,48).trim(),
+          icon:integer(card?.icon,0,27,0),
+          image:accepted
+        };
+      }).filter(card=>card.label);
+      return {
+        cards:cards.length?cards:defaults.map(([label,icon])=>({label,icon,image:''})),
+        build:communication&&source.build===true
+      };
+    }
+    if(type==='popits')return {};
+    if(type==='texttospeech'){
+      return {
+        passage:text(source.passage??'The sun came out after the rain. A little bird hopped through a puddle and shook the drops from its wings.',4000),
+        rate:integer(source.rate,5,20,10),
+        language:text(source.language,35),
+        words:source.words===true
+      };
+    }
+    // A camera session and its annotations stay on the device.
+    if(type==='documentcamera')return {};
+    function getItems(value,defaults,max) {
+      const rows=Array.isArray(value)?list(value,max):defaults.map(([label,icon])=>({label,icon}));
+      return rows.map(row=>({
+        label:text(row?.label,60).trim(),
+        icon:integer(row?.icon,0,15,0),
+        done:row?.done===true
+      })).filter(row=>row.label);
+    }
+    if(type==='firstthen'){
+      const defaults=[['Write a Story',0],['Read a Book',1]];
+      const items=getItems(source.items,defaults,2);
+      return {items:items.length===2?items:getItems(null,defaults,2)};
+    }
+    if(type==='materialsneeded'){
+      return {items:getItems(source.items,[['Pencil',0],['Notebook',2],['Scissors',3],['Glue Stick',4],['Ruler',5],['Crayons',6]],16)};
+    }
+    if(type==='mustdomaydo'){
+      return {
+        items:getItems(source.items,[['Finish your story',0],['Check your spelling',2],['Turn in your work',7]],12),
+        extra:getItems(source.extra,[['Read a book',1],['Draw a picture',6],['Play a math game',8]],12)
+      };
+    }
+  }
   const adapters={
+    stationrotation:s=>getClassroomState('stationrotation',s),
+    firstthen:s=>getClassroomState('firstthen',s),
+    choiceboard:s=>getClassroomState('choiceboard',s),
+    communicationboard:s=>getClassroomState('communicationboard',s),
+    popits:s=>getClassroomState('popits',s),
+    texttospeech:s=>getClassroomState('texttospeech',s),
+    materialsneeded:s=>getClassroomState('materialsneeded',s),
+    mustdomaydo:s=>getClassroomState('mustdomaydo',s),
+    documentcamera:s=>getClassroomState('documentcamera',s),
+    timeline:s=>getGeographyState('timeline',s),
+    globe:s=>getGeographyState('globe',s),
+    communitybuilder:s=>getGeographyState('communitybuilder',s),
+    solarsystem:s=>getScienceState('solarsystem',s),
+    moonphases:s=>getScienceState('moonphases',s),
+    circuitbuilder:s=>getScienceState('circuitbuilder',s),
+    microscope:s=>getScienceState('microscope',s),
+    humanbody:s=>getScienceState('humanbody',{...s,showNudity:false}),
+    magnetlab:s=>getScienceState('magnetlab',s),
+    magneticletters:s=>getLiteracyState('magneticletters',s),
+    sentencebuilder:s=>getLiteracyState('sentencebuilder',s),
+    phonicsboard:s=>getLiteracyState('phonicsboard',s),
+    syllablesplitter:s=>getLiteracyState('syllablesplitter',s),
+    wordfamilies:s=>getLiteracyState('wordfamilies',s),
+    handwritingmodel:s=>getLiteracyState('handwritingmodel',s),
+    fractionbars:s=>getMathState('fractionbars',s),
+    geoboard:s=>getMathState('geoboard',s),
+    numberbonds:s=>getMathState('numberbonds',s),
+    rekenrek:s=>getMathState('rekenrek',s),
+    placevalue:s=>getMathState('placevalue',s),
+    arrays:s=>getMathState('arrays',s),
+    protractor:s=>getMathState('protractor',s),
+    measuringcups:s=>getMathState('measuringcups',s),
+    solids:s=>getMathState('solids',s),
+    longdivision:s=>getMathState('longdivision',s),
+    probabilitybag:s=>getMathState('probabilitybag',s),
     meter:s=>({title:text(s.title||'Our Goal',100),goal:num(s.goal,.01,1000000,100),value:num(s.value,0,num(s.goal,.01,1000000,100),0),style:s.style==='square'?'square':'thermometer',color:/^#[0-9a-f]{6}$/i.test(s.color||'')?s.color:'#549de3'}),
     christmastree:s=>({mode:s.mode==='noise'?'noise':'timer',duration:num(s.duration,10,7200,300),threshold:num(s.threshold,10,95,45),sensitivity:num(s.sensitivity,50,200,100),seed:Math.floor(num(s.seed,1,2147483647,1)),elapsed:0}),
     // Shared templates must not publish the teacher's class or student names.
@@ -168,6 +419,6 @@
     return {snapshot:result,warnings:[...warnings]};
   }
   function words(value){return text(value,8000).toLowerCase().match(/[\p{L}\p{N}]{2,32}/gu)||[];}
-  const api=Object.freeze({VERSION,MAX_BYTES,sanitize,words,text,escape});
+  const api=Object.freeze({VERSION,MAX_BYTES,sanitize,words,text,escape,getMathState,getLiteracyState,getScienceState,getGeographyState,getClassroomState});
   if(typeof module!=='undefined')module.exports=api;else root.TeacherTilesTemplateContract=api;
 })(globalThis);

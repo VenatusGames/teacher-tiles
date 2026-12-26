@@ -1,0 +1,192 @@
+/* Board Gadgets share the current board's surface and ink colors. */
+#gadgets-toggle.ttg-premium::after{
+  content:"";position:absolute;top:-3px;left:-3px;width:15px;height:12px;
+  background:linear-gradient(#ffdd66,#efa416);clip-path:polygon(0 14%,28% 45%,50% 0,72% 45%,100% 14%,87% 98%,13% 98%);
+}
+body.ttg-open:not(.ttg-active) .workspace-upcoming-controls{opacity:1!important;filter:none!important}
+body.ttg-active .workspace-upcoming-controls{opacity:0!important;pointer-events:none!important}
+#gadgets-toolbar{
+  position:fixed;z-index:30002;left:16px;bottom:72px;
+  width:min(598px,calc(100vw - 32px));max-height:calc(100dvh - 88px);overflow:auto;scrollbar-width:thin;
+  color:var(--text);background:var(--surface-solid);border:1px solid var(--border);border-radius:22px;
+  box-shadow:0 14px 50px #10182c26,0 3px 10px #10182c13;
+  padding:12px 14px 16px;user-select:none;box-sizing:border-box;
+  transform-origin:15% 100%;animation:ttg-open .24s cubic-bezier(.2,.95,.34,1.2);
+}
+#gadgets-toolbar.ttg-small{width:min(260px,calc(100vw - 32px));padding-bottom:12px}
+#gadgets-toolbar.ttg-small :is(.ttg-tools,.ttg-settings){display:none!important}
+#gadgets-toolbar header{display:flex;gap:6px;align-items:center;cursor:grab;touch-action:none}
+#gadgets-toolbar header:active{cursor:grabbing}
+#gadgets-toolbar header strong{padding-inline:4px;font-size:16px;letter-spacing:-.45px}
+.ttg-grip{flex:1;display:grid;place-items:center;min-height:30px}
+.ttg-grip::before{content:"";width:min(36px,100%);height:12px;background:radial-gradient(circle,var(--muted) 1.15px,transparent 1.5px) center/6px 6px;opacity:.48}
+#gadgets-toolbar button{
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  font:inherit;color:inherit;background:var(--surface-solid);line-height:1.12;font-size:12px;font-weight:650;
+  border:1px solid var(--border);border-radius:10px;box-shadow:0 2px 2px #0b142009;
+  height:32px;min-width:32px;padding:0 6px;touch-action:manipulation;
+  transition:background .16s,box-shadow .16s,transform .16s,border-color .16s;
+}
+#gadgets-toolbar button svg{width:17px;height:17px;pointer-events:none}
+#gadgets-toolbar button:disabled{opacity:.38;cursor:default}
+#gadgets-toolbar button:focus-visible{outline:3px solid #5f99ff;outline-offset:1px}
+#gadgets-toolbar .ttg-tools{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:12px 0 2px;
+}
+#gadgets-toolbar .ttg-tools button{
+  flex-direction:column;align-self:start;aspect-ratio:1;width:100%;height:auto;min-width:0;
+  gap:5px;padding:0;letter-spacing:-.025em;font-size:12px;font-weight:750;text-wrap:balance;
+  border-radius:17px;box-shadow:0 3px 0 var(--border),0 5px 10px #0000000b;
+  animation:ttg-open .24s calc(24ms * var(--i)) backwards;
+}
+#gadgets-toolbar .ttg-sticker{
+  display:grid;place-items:center;width:49%;aspect-ratio:1;border-radius:30%;
+  background:color-mix(in srgb,var(--text) 5%,var(--surface-solid));box-shadow:inset 0 2px 3px #0000000d;
+}
+#gadgets-toolbar .ttg-sticker svg{
+  width:92%;height:92%;overflow:visible;transform:rotate(-5deg);
+  filter:drop-shadow(1px 2px 0 #24283a38) drop-shadow(0 0 .7px #24283a26);
+  transition:transform .24s cubic-bezier(.22,1.45,.48,1);
+}
+#gadgets-toolbar .ttg-tools button:nth-child(even) svg{transform:rotate(4deg)}
+#gadgets-toolbar .ttg-tools button:is(:hover,:focus-visible) svg{transform:translateY(-1px) rotate(0) scale(1.12)}
+#gadgets-toolbar .ttg-tools button span:last-child{display:grid;place-items:center;height:2.24em;max-width:94%}
+#gadgets-toolbar button:enabled:hover{transform:translateY(-2px);background:var(--surface-soft)}
+#gadgets-toolbar .ttg-tools button:enabled:hover{box-shadow:0 5px 0 var(--border),0 7px 12px #0000000d}
+#gadgets-toolbar button[aria-pressed=true],#gadgets-toolbar .ttg-tools button[aria-pressed=true]:enabled{
+  border-color:#5995fc;background:color-mix(in srgb,#5995fc 10%,var(--surface-solid));
+  box-shadow:inset 0 0 0 1px #5995fc,0 2px 0 #3975ef44;
+}
+#gadgets-toolbar button:enabled:active{transform:translateY(1px) scale(.97)}
+#gadgets-toolbar .ttg-settings:not(:empty){
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+  gap:8px;border-top:1px solid var(--border);margin:15px 0 -3px;padding-top:11px;
+}
+.ttg-settings>div{display:flex;flex-wrap:wrap;flex:1 1 100%;align-items:center;justify-content:center;gap:6px}
+.ttg-settings span{font-size:12px;font-weight:550;color:var(--muted);margin-right:6px}
+.ttg-settings input{min-width:32px;flex:1;max-width:135px;accent-color:#4484ee}
+.ttg-settings i{width:18px;height:18px;border-radius:50%;background:var(--swatch);box-shadow:inset 0 -2px 2px #11203922}
+#gadgets-toolbar button:is([data-do=cycle],[data-do=edge],[data-do=reveal]){padding:0 14px}
+#gadgets-toolbar button[data-do=reveal]{background:#2e73ed;color:white;border-color:#2364d8}
+@media(max-width:575px){
+  #gadgets-toolbar{width:min(366px,calc(100vw - 32px))}
+  #gadgets-toolbar .ttg-tools{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}
+}
+@media(max-width:385px){
+  .ttg-settings>div{flex-wrap:wrap;gap:4px}
+  .ttg-settings>div span{width:100%;text-align:center}
+}
+@media(max-height:470px){
+  #gadgets-toolbar{bottom:8px;max-height:calc(100dvh - 16px)}
+}
+@keyframes ttg-open{from{opacity:0;transform:translateY(8px) scale(.94)}}
+
+body.ttg-active #gadgets-toolbar{bottom:16px;max-height:calc(100dvh - 32px)}
+/* Overlays stay out of the serialized board and use viewport coordinates. */
+#gadgets-stage{
+  position:fixed;inset:0;overflow:hidden;isolation:isolate;pointer-events:none;
+  z-index:30000;touch-action:none;user-select:none;
+}
+.ttg-ink,.ttg-effect,.ttg-effect canvas,.ttg-tint{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ttg-ink{pointer-events:none;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#gadgets-stage[data-active=annotate]{cursor:crosshair}
+#gadgets-stage[data-active=annotate][data-pen=eraser] .ttg-ink polyline{pointer-events:stroke}
+.ttg-effect>*:not(.ttg-tint){pointer-events:none}
+#gadgets-stage[data-active=laser] .ttg-effect{cursor:none!important}
+.ttg-dot{
+  position:absolute;top:0;left:0;margin:-5px;width:10px;height:10px;border-radius:100%;opacity:0;
+  background:#fff;box-shadow:0 0 0 3px var(--beam),0 0 10px 5px var(--beam),0 0 24px 9px var(--beam);
+}
+.ttg-dot::before{content:"";position:absolute;inset:-11px;border:2px solid var(--beam);border-radius:50%;animation:ttg-ring 1.4s ease-out infinite}
+@keyframes ttg-ring{from{opacity:.85;transform:scale(.6)}to{opacity:0;transform:scale(1.55)}}
+.ttg-tint,.ttg-outline{animation:ttg-fade .3s ease-out}
+.ttg-tint{background:rgb(6 13 29/.69);cursor:pointer;pointer-events:auto}
+.ttg-outline{position:absolute;box-sizing:border-box;border-radius:22px;border:3px solid #a6dcff;box-shadow:0 0 24px #66bbff8c,0 0 0 4px #4180ff2e}
+@keyframes ttg-fade{from{opacity:0}}
+
+/* The cone pivots from the center of the lens toward a fixed overhead light. */
+#gadgets-stage[data-active=spot] .ttg-effect{cursor:move}
+.ttg-light{position:absolute;top:0;left:0;animation:ttg-fade .4s ease-out}
+.ttg-lens,.ttg-rays{position:absolute;left:calc(-1 * var(--radius));width:calc(2 * var(--radius));transition:width .23s,height .23s,left .23s,top .23s}
+.ttg-lens{
+  top:calc(-1 * var(--radius));height:calc(2 * var(--radius));border-radius:50%;
+  box-shadow:0 0 20px 4px #ffedb566,0 0 0 160vmax rgb(5 11 26/.82),inset 0 0 27px 4px #fff1ba8c;
+  animation:ttg-iris .36s cubic-bezier(.25,.9,.33,1.14);
+}
+@keyframes ttg-iris{from{transform:scale(.6)}}
+.ttg-rays{
+  z-index:1;bottom:0;height:var(--length);transform-origin:50% 100%;transform:rotate(var(--angle));
+  background:linear-gradient(90deg,#ffdfa317,#fff1bd52 47%,#fff6cd25);
+  clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);
+  mask-image:linear-gradient(#000 12%,#000b 67%,transparent);
+}
+.ttg-rays>div{
+  position:absolute;inset:0;background:conic-gradient(at 50% 0%,transparent 145deg,#ffefbe42 162deg,transparent 169deg,#fff3d645 173deg,transparent 175deg,#fff4cf36 182deg,transparent 186deg,#ffefce4d 192deg,transparent 195deg);
+  animation:ttg-shimmer 4s ease-in-out infinite alternate;
+}
+@keyframes ttg-shimmer{to{opacity:.64}}
+.ttg-rays i{
+  position:absolute;width:var(--size);height:var(--size);border-radius:50%;background:#fffcdf;
+  box-shadow:0 0 4px 1px #fff1ab;animation:ttg-float var(--duration) ease-in-out infinite alternate;
+}
+@keyframes ttg-float{0%{opacity:.1;transform:translate(-7px,14px)}48%{opacity:1}100%{opacity:.25;transform:translate(10px,-26px)}}
+
+/* An opaque pull-down shade can reveal from any of the four sides. */
+.ttg-shade{
+  position:absolute;background:radial-gradient(#def2ff17 1px,transparent 1.4px) 0 0/20px 20px,linear-gradient(125deg,#283f66,#182a49 75%);
+  box-shadow:0 0 25px #10203d73;animation:ttg-drop .35s cubic-bezier(.12,.85,.26,1);
+}
+.ttg-shade i{
+  position:absolute;background:linear-gradient(#94c5ff,#6398ff);
+  box-shadow:0 2px 8px #0c22492e;display:grid;place-items:center;
+}
+.ttg-shade i::before{content:"";position:absolute;background:#3876d9;border:2px solid #fff;border-radius:14px;box-shadow:0 2px 9px #14265736}
+.ttg-shade i::after{content:"";position:absolute;border-radius:12px;background:white}
+:is([data-edge=Bottom],[data-edge=Top]) .ttg-effect{cursor:ns-resize}
+:is([data-edge=Left],[data-edge=Right]) .ttg-effect{cursor:ew-resize}
+:is([data-edge=Bottom],[data-edge=Top]) .ttg-shade{width:100%;height:var(--covered)}
+:is([data-edge=Left],[data-edge=Right]) .ttg-shade{height:100%;width:var(--covered)}
+:is([data-edge=Bottom],[data-edge=Top]) .ttg-shade i{width:100%;height:5px}
+:is([data-edge=Left],[data-edge=Right]) .ttg-shade i{height:100%;width:5px}
+:is([data-edge=Bottom],[data-edge=Top]) .ttg-shade i::before{width:72px;height:23px}
+:is([data-edge=Left],[data-edge=Right]) .ttg-shade i::before{height:72px;width:23px}
+:is([data-edge=Bottom],[data-edge=Top]) .ttg-shade i::after{width:32px;height:3px}
+:is([data-edge=Left],[data-edge=Right]) .ttg-shade i::after{height:32px;width:3px}
+[data-edge=Bottom] .ttg-shade,[data-edge=Top] .ttg-shade i{bottom:0;transform-origin:bottom}
+[data-edge=Top] .ttg-shade,[data-edge=Bottom] .ttg-shade i{top:0;transform-origin:top}
+[data-edge=Right] .ttg-shade,[data-edge=Left] .ttg-shade i{right:0;transform-origin:right}
+[data-edge=Left] .ttg-shade,[data-edge=Right] .ttg-shade i{left:0;transform-origin:left}
+@keyframes ttg-drop{from{transform:scale(.96);opacity:0}}
+
+/* Each velvet panel bunches against its own edge. */
+#gadgets-stage[data-active=curtain] .ttg-effect{cursor:pointer}
+.ttg-drape{
+  --folds:repeating-linear-gradient(90deg,#54091e 0%,#90112a 3.8%,#bf1c35 7%,#ce2742 8%,#9c142f 12%,#600b20 16%,#54091e 17%);
+  width:calc(50% + 1px);height:100%;position:absolute;top:0;
+  background:radial-gradient(ellipse at 50% 38%,transparent 20%,#27001391 95%),var(--folds);
+  box-shadow:inset 0 -8px 0 #4a071d,inset 0 -13px 0 #d9a958,inset 0 -21px 0 #610e21,inset 0 -23px 0 #d9a958;
+  transition:transform .74s cubic-bezier(.52,0,.22,1);
+}
+.ttg-left{left:0;transform-origin:left;--off:-101%}
+.ttg-right{right:0;transform-origin:right;--off:101%}
+.ttg-valance{
+  position:absolute;top:-13vh;left:-2%;width:104%;height:31vh;border-radius:0 0 50% 50%;
+  background:radial-gradient(ellipse at 50% -15%,#510616 45%,#b32138 50%,#770b21 55%,#c5263f 62%,#83081e 70%,#c62038 81%,#690a21 96%);
+  box-shadow:0 3px #ffd787,0 7px #aa6821,0 15px 23px #2f031376;transition:transform .58s ease-in-out;
+}
+.ttg-drape i{
+  position:absolute;top:0;height:38%;width:5px;background:repeating-linear-gradient(35deg,#ab6519,#ffe18a 3px,#c77b1f 5px);
+  filter:drop-shadow(3px 4px 4px #3b0616aa);transform-origin:top;animation:ttg-swing 1.5s ease-out;
+}
+.ttg-left i{left:10%}
+.ttg-right i{right:10%}
+.ttg-drape i::before,.ttg-drape i::after{content:"";position:absolute;transform:translateX(-50%);left:50%}
+.ttg-drape i::before{top:99%;width:26px;height:52px;border-radius:50% 50% 14% 14%;background:repeating-linear-gradient(90deg,#e4aa47,#ffcf6c 2px,#ac5e17 4px)}
+.ttg-drape i::after{bottom:-9px;border-radius:50%;width:18px;height:19px;background:radial-gradient(circle at 30% 26%,#fff3ae,#ce8529 60%,#8d4412)}
+@keyframes ttg-swing{0%{transform:rotate(-4deg)}45%{transform:rotate(3deg)}72%{transform:rotate(-1deg)}}
+.ttg-reveal .ttg-drape{transform:translateX(var(--off)) scaleX(.65)}
+.ttg-reveal .ttg-valance{transform:translateY(-115%)}
+@starting-style{.ttg-drape{transform:translateX(var(--off)) scaleX(.65)}}
+@media(prefers-reduced-motion:reduce){
+  #gadgets-stage *,#gadgets-stage *::before,#gadgets-toolbar,#gadgets-toolbar *{animation:none!important;transition:none!important}
+}

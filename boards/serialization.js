@@ -293,6 +293,7 @@ function captureTeacherTilesBoard(){
 }
 
 function clearTeacherTilesBoard(){
+  window.TeacherTilesGadgets?.close();
   clearSelection();
   unrestoredBoardObjects=[];
   boardFrames=[];

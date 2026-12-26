@@ -25,7 +25,7 @@ function addHeadingToggle(m,heading){
     const knob=document.createElement('i');knob.setAttribute('aria-hidden','true');toggle.append(knob);row.append(label,toggle);
     const resetScale=panel.querySelector('.tile-reset-scale');
     if(resetScale)panel.insertBefore(row,resetScale);else panel.append(row);
-    const hiddenByDefault=['manipulativeclock','pieslicer','scale','scoreboard','qrcode','pdf','embed','soundboxes','dreidel','menorah','countdown','lavalamp','pumpkincarving','thankfulturkey','wordcloud','respond','livepolls','moodcheckin'].includes(m.dataset.type);
+    const hiddenByDefault=['choiceboard','communicationboard','popits','texttospeech','stationrotation','firstthen','materialsneeded','mustdomaydo','documentcamera','timeline','globe','communitybuilder','solarsystem','moonphases','circuitbuilder','microscope','humanbody','magnetlab','magneticletters','sentencebuilder','phonicsboard','syllablesplitter','wordfamilies','handwritingmodel','fractionbars','geoboard','numberbonds','rekenrek','placevalue','arrays','protractor','measuringcups','solids','longdivision','probabilitybag','manipulativeclock','pieslicer','scale','scoreboard','qrcode','pdf','embed','soundboxes','dreidel','menorah','countdown','lavalamp','pumpkincarving','thankfulturkey','wordcloud','respond','livepolls','moodcheckin'].includes(m.dataset.type);
     const apply=()=>{
       const visible=m.dataset.tileHeadingHidden!=='true'&&(!hiddenByDefault||m.dataset.tileHeadingHidden==='false');
       heading.classList.toggle('tile-heading-hidden',!visible);

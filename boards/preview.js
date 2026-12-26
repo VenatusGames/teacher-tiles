@@ -1,5 +1,11 @@
 import '../tiles/scoreboard/index.js';
 import '../tiles/manipulative-clock/index.js';
+import '../templates/contract.js?v=accessibility-2';
+import '../tiles/math-lab/index.js';
+import '../tiles/literacy-lab/index.js';
+import '../tiles/science-lab/index.js';
+import '../tiles/geography-lab/index.js';
+import '../tiles/classroom-widgets/index.js?v=accessibility-2';
 import '../tiles/pie-slicer/index.js';
 import '../tiles/scale/index.js';
 import '../tiles/shared/url-tile.js';
@@ -40,6 +46,12 @@ const EDITABLE_TILE_HEADINGS={
   sentenceexpansion:'.sentence-heading',
   reminders:'.reminders-heading',
   glitterjar:'.glitter-jar-heading',
+  fractionbars:'.board-tool-title',geoboard:'.board-tool-title',numberbonds:'.board-tool-title',rekenrek:'.board-tool-title',placevalue:'.board-tool-title',arrays:'.board-tool-title',protractor:'.board-tool-title',measuringcups:'.board-tool-title',solids:'.board-tool-title',longdivision:'.board-tool-title',probabilitybag:'.board-tool-title',
+  magneticletters:'.board-tool-title',sentencebuilder:'.board-tool-title',phonicsboard:'.board-tool-title',syllablesplitter:'.board-tool-title',wordfamilies:'.board-tool-title',handwritingmodel:'.board-tool-title',
+  solarsystem:'.board-tool-title',moonphases:'.board-tool-title',circuitbuilder:'.board-tool-title',microscope:'.board-tool-title',humanbody:'.board-tool-title',magnetlab:'.board-tool-title',
+  timeline:'.board-tool-title',globe:'.board-tool-title',communitybuilder:'.board-tool-title',
+  stationrotation:'.board-tool-title',firstthen:'.board-tool-title',materialsneeded:'.board-tool-title',mustdomaydo:'.board-tool-title',documentcamera:'.board-tool-title',
+  choiceboard:'.board-tool-title',communicationboard:'.board-tool-title',popits:'.board-tool-title',texttospeech:'.board-tool-title',
   manipulativeclock:'.board-tool-title',pieslicer:'.board-tool-title',scale:'.board-tool-title',
   scoreboard:'.board-tool-title',qrcode:'.board-tool-title',pdf:'.board-tool-title',embed:'.board-tool-title',
   soundboxes:'.soundboxes-title',tenssticks:'.tens-heading',counters:'.counter-title',
@@ -478,6 +490,11 @@ function applyPreviewState(module, state) {
     module.querySelector('.board-tool-title')?.classList.toggle('tile-heading-hidden',state.dataset?.tileHeadingHidden!=='false');
     if(state.type==='manipulativeclock')window.TeacherTilesPracticeClock.render(module,special);
     if(state.type==='scale')window.TeacherTilesScale.render(module,special);
+    if(module.classList.contains('math-lab'))window.TeacherTilesMath.render(module,state.type,special);
+    if(module.classList.contains('literacy-lab'))window.TeacherTilesLiteracy.render(module,state.type,special);
+    if(module.classList.contains('science-lab'))window.TeacherTilesScience.render(module,state.type,special);
+    if(module.classList.contains('geography-lab'))window.TeacherTilesGeography.render(module,state.type,special);
+    if(module.classList.contains('classroom-widgets'))window.TeacherTilesClassroom.render(module,state.type,special);
     if(state.type==='pieslicer')window.TeacherTilesPieSlicer.render(module,special);
     if(state.type==='scoreboard')window.TeacherTilesScoreboard.render(module,special);
     if(state.type==='qrcode'||state.type==='embed')window.TeacherTilesUrlTile.preview(module,special);

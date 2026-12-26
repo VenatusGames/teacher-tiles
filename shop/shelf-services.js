@@ -747,7 +747,7 @@ function setupCustomizeLauncher(){
   }
   shelf.querySelector('.asset-shelf__header').after(tabs);
   const stickers=document.getElementById('sticker-shelf-toggle');stickers.classList.remove('shelf-launch-control');
-  document.getElementById('shop-toggle').before(stickers);
+  (document.getElementById('gadgets-toggle')||document.getElementById('shop-toggle')).before(stickers);
   document.getElementById('customize-launch-menu').hidden=true;
   toggle.setAttribute('aria-controls','asset-shelf');
   toggle.addEventListener('click',event=>{event.stopPropagation();if(shelf.classList.contains('is-open')&&!shelf.classList.contains('is-sticker-mode'))document.getElementById('asset-shelf-close').click();else document.getElementById('theme-shelf-toggle').click()});

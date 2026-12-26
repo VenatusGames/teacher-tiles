@@ -1,4 +1,4 @@
-import {loadTileCatalog,gradeOptions,badgeOptions,tileIcon} from '../tiles/shared/tile-catalog.js?v=20261211-featured-free';
+import {loadTileCatalog,gradeOptions,badgeOptions,tileIcon} from '../tiles/shared/tile-catalog.js?v=science-grades';
 import {rememberTileMetadata} from '../tiles/shared/tile-metadata-client.js';
 const el=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;};
 export function createTileManagementPanel(call){
@@ -56,7 +56,7 @@ export function createTileManagementPanel(call){
     grid.replaceChildren();if(!catalog||!metadata)return;
     const query=search.value.trim().toLowerCase(),terms=query.split(/\s+/).filter(Boolean);
     const tiles=catalog.tiles.filter(tile=>{
-      const categories=effective(tile),grades=expandGrades(metadata.tiles[tile.id]?.grades||[]);
+      const categories=effective(tile),grades=expandGrades(metadata.tiles[tile.id]?.grades??tile.grades??[]);
       const text=[tile.name,tile.id,planLabel(tile),effectiveDescription(tile),...categories.map(categoryName),...grades.map(gradeName),...effectiveBadges(tile).map(badgeName),tile.comingSoon?'coming soon':''].join(' ').toLowerCase();
       return (!filter.value||categories.includes(filter.value))&&terms.every(term=>text.includes(term));
     });
@@ -72,7 +72,7 @@ export function createTileManagementPanel(call){
       badges.append(el('span','tm-chip '+(plan==='Premium'?'tm-plan-premium':'tm-plan-free'),plan));
       chips(badges,effectiveBadges(tile),badgeName,'badge');if(badges.childElementCount)card.append(badges);
       const categories=el('div','tm-tags');chips(categories,effective(tile),categoryName,'category');card.append(categories);
-      const grades=expandGrades(metadata.tiles[tile.id]?.grades||[]),gradeTags=el('div','tm-tags tm-card-grades');
+      const grades=expandGrades(metadata.tiles[tile.id]?.grades??tile.grades??[]),gradeTags=el('div','tm-tags tm-card-grades');
       if(grades.length)chips(gradeTags,grades,gradeName,'grade');else gradeTags.append(el('span','tm-untagged','No Grade Tags'));
       card.append(gradeTags);card.onclick=()=>open(tile);grid.append(card);
     }
@@ -107,7 +107,7 @@ export function createTileManagementPanel(call){
     editorStatus.textContent=empty?'Add at least one category so this tile stays discoverable.':'';
   }
   function open(tile){
-    selected=tile;const record=metadata.tiles[tile.id];draft={premium:record?.premium??null,featured:featuredSetting(tile),disabled:record?.disabled===true,categories:record?.categories?[...record.categories]:null,grades:expandGrades(record?.grades||[]),badges:record?.badges?[...record.badges]:null,description:record?.description??null};initial=JSON.stringify(draft);
+    selected=tile;const record=metadata.tiles[tile.id];draft={premium:record?.premium??null,featured:featuredSetting(tile),disabled:record?.disabled===true,categories:record?.categories?[...record.categories]:null,grades:expandGrades(record?.grades??tile.grades??[]),badges:record?.badges?[...record.badges]:null,description:record?.description??null};initial=JSON.stringify(draft);
     const heading=dialog.querySelector('.tm-editor-heading');heading.replaceChildren(tileIcon(tile.icon,tile.iconText));const title=el('h2','',tile.name);title.id='tm-editor-title';heading.append(title);
     availability.setAttribute('aria-checked',String(!draft.disabled));
     syncAccess();

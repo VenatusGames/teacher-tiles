@@ -120,6 +120,12 @@
 <link rel="stylesheet" href="tiles/dice/styles.css?v=controls-2">
 <link rel="stylesheet" href="tiles/scoreboard/styles.css">
 <link rel="stylesheet" href="tiles/manipulative-clock/styles.css">
+<link rel="stylesheet" href="tiles/math-lab/styles.css">
+<link rel="stylesheet" href="tiles/literacy-lab/styles.css">
+<link rel="stylesheet" href="tiles/science-lab/styles.css">
+<link rel="stylesheet" href="tiles/geography-lab/styles.css">
+<link rel="stylesheet" href="boards/gadgets.css?v=stickers-5">
+<link rel="stylesheet" href="tiles/classroom-widgets/styles.css?v=accessibility-2">
 <link rel="stylesheet" href="tiles/pie-slicer/styles.css">
 <link rel="stylesheet" href="tiles/scale/styles.css?v=tray-1">
 <link rel="stylesheet" href="tiles/counters/bears.css">
@@ -127,7 +133,7 @@
 <link rel="stylesheet" href="tiles/tens-sticks/styles.css?v=20261008-refine">
 <link rel="stylesheet" href="tiles/shared/modern-surfaces.css?v=20261008">
 <link rel="stylesheet" href="tiles/voice-memo/styles.css?v=20261008-modern">
-<link rel="stylesheet" href="tiles/world-map/styles.css?v=20261008-modern">
+<link rel="stylesheet" href="tiles/world-map/styles.css?v=accessibility-2">
 <link rel="stylesheet" href="tiles/compass/styles.css?v=20261008-modern">
 <link rel="stylesheet" href="tiles/hangman/styles.css?v=20261211-game-replay">
 <link rel="stylesheet" href="tiles/wordy-puzzle/styles.css?v=20261008-modern">
@@ -261,7 +267,7 @@
     </button>
   </div>
 
-  <div class="workspace-upcoming-controls" aria-label="Customization and shop controls">
+  <div class="workspace-upcoming-controls" aria-label="Customization, Gadgets and Shop">
     <div id="customize-launcher" class="customize-launcher">
       <div id="customize-launch-menu" class="customize-launch-menu" aria-hidden="true">
         <button id="theme-shelf-toggle" class="workspace-control upcoming-control shelf-launch-control" type="button" aria-label="Open theme shelf" data-feature-label="Themes" aria-expanded="false">
@@ -283,6 +289,10 @@
         <span class="upcoming-control__tooltip"><strong>Customize</strong></span>
       </button>
     </div>
+    <button id="gadgets-toggle" class="workspace-control upcoming-control" type="button" aria-label="Gadgets" aria-expanded="false" aria-controls="gadgets-toolbar">
+      <svg class="upcoming-control__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m4 17 10-10 3 3L7 20a2.12 2.12 0 0 1-3-3ZM11 10l3 3M6 3v5M3.5 5.5h5M18 15v5m-2.5-2.5h5M19 2v4m-2-2h4"/></svg>
+      <span class="upcoming-control__tooltip"><strong>Gadgets</strong></span>
+    </button>
     <button id="shop-toggle" class="workspace-control upcoming-control" type="button" aria-label="Open shop" data-feature-label="Shop" aria-expanded="false">
       <svg class="upcoming-control__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8.5h11l1 11h-13l1-11Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <span class="upcoming-control__tooltip"><strong data-i18n="top.shop">Shop</strong></span>
@@ -1778,7 +1788,7 @@
               <ul class="shop-membership-perks">
                 <li>All cosmetics while subscribed</li>
                 <li>Up to 15 classes (1 on Basic)</li>
-                <li>Every tile &amp; ClassConnect access</li>
+                <li>All tiles, ClassConnect &amp; Gadgets</li>
                 <li>20 boards &amp; 10 planners</li>
                 <li>Unlimited presentations</li>
                 <li>Profile patch &amp; gold username</li>
@@ -2383,6 +2393,50 @@
         <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="#354261" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 4v16M7 21h10M5 6h14" stroke-width="2.6"/><circle cx="12" cy="6" r="2.5" fill="#9dcaff"/><path d="m1.5 14 3.5-8 3.5 8m7 0L19 6l3.5 8"/><path d="M1 14h8a4 4 0 0 1-8 0Zm14 0h8a4 4 0 0 1-8 0Z" fill="#ffc259"/></svg></span>
         <span><strong>Scale</strong><small>Balance objects and compare weights</small></span>
       </button>
+      <button type="button" class="context-menu__item" data-module="fractionbars" data-category="math" data-search-aliases="equivalence halves quarters fractions parts whole strips manipulatives">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1.5" fill="#fa9292"/><path fill="#89cdf7" d="M2 10h10v5H2zm10 0h10v5H12z"/><path fill="#84d7b5" d="M2 17h20v5H2zm5 0v5m5-5v5m5-5v5"/></svg></span>
+        <span><strong>Fraction Bars</strong><small>Snap fraction strips together and compare lengths</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="geoboard" data-category="math" data-search-aliases="geometry area perimeter geoboards rubber band manipulatives">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="4" fill="#c3e4fb"/><path d="m6 17 6-11 6 11Z" fill="#fea981"/><path d="M6 6h.1m6 0h.1m6 0h.1M6 17h.1m6 0h.1m6 0h.1" stroke-width="3"/></svg></span>
+        <span><strong>Geoboard</strong><small>Stretch colorful bands around pegs to build shapes</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="numberbonds" data-category="math" data-search-aliases="part part whole addition subtraction decomposition fact families manipulatives">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17 12 6l7 11"/><circle cx="12" cy="6" r="5" fill="#ffda82"/><circle cx="5" cy="17" r="4.3" fill="#ff999c"/><circle cx="19" cy="17" r="4.3" fill="#86c5ff"/></svg></span>
+        <span><strong>Number Bonds</strong><small>Split and combine counters to find missing parts</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="rekenrek" data-category="math" data-search-aliases="abacus counting arithmetic beads number rack manipulatives">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18M21 3v18M3 8h18M3 16h18" stroke-width="2"/><path d="M6 5h8v6H6zm4 8h8v6h-8z" fill="#ff8c88"/><path d="M10 5h4v6h-4zm4 8h4v6h-4z" fill="white"/></svg></span>
+        <span><strong>Rekenrek</strong><small>Slide beads on a two-row or ten-row counting frame</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="placevalue" data-category="math" data-search-aliases="tenths hundreds thousands decimal partition expanded notation manipulatives">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="18" rx="3" fill="#c9e7ff"/><path d="M2 9h20M9 3v18m6-18v18"/><path d="M10 4h4v4h-4z" fill="#ffc672" stroke="none"/><path d="M5 13v4m6-4h2l-2 4h2m5-4v4"/></svg></span>
+        <span><strong>Place Value Chart</strong><small>Move digits between whole and decimal places</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="arrays" data-category="math" data-search-aliases="grid factors product area array groups divide manipulatives">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h.1M12 5h.1M19 5h.1M5 12h.1M12 12h.1M19 12h.1M5 19h.1M12 19h.1M19 19h.1" stroke="#548bcf" stroke-width="5"/></svg></span>
+        <span><strong>Arrays</strong><small>Build rows and columns to model multiplication and division</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="protractor" data-category="math" data-search-aliases="acute obtuse right degree angles geometry manipulatives">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 18a11 11 0 0 1 22 0Z" fill="#fcd785"/><path d="M12 7v3m-7 0 2 2m12-2-2 2m-5 6 7-13" stroke-width="2"/></svg></span>
+        <span><strong>Protractor</strong><small>Rotate and measure angles or hide the answer</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="measuringcups" data-category="math" data-search-aliases="liquid capacity milliliters liters litres fractions measurement manipulatives">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7h2a4 4 0 0 1 0 8h-3" stroke-width="2"/><path d="M1 4h17l-2 17H5L4 8Z" fill="#baebff"/><path d="M5 12h12l-1 8H6" fill="#58b6fb" stroke="none"/><path d="M6 9h5m-5 4h3m-2 4h4"/></svg></span>
+        <span><strong>Measuring Cups</strong><small>Pour between marked cups to compare volumes</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="solids" data-category="math" data-search-aliases="cube cuboid prism pyramid geometry shapes vertices faces edges net manipulatives">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 10-5 10 5-10 5Z" fill="#ffd484"/><path d="m2 7 10 5v10L2 17Z" fill="#90caff"/><path d="m12 12 10-5v10l-10 5Z" fill="#b4a0fa"/></svg></span>
+        <span><strong>3D Solids</strong><small>Rotate solids and unfold them into nets</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="longdivision" data-category="math" data-search-aliases="quotient dividend remainder subtraction divide steps manipulatives">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" fill="#b6ebd9"/><path d="M5 8h14M7 8q4 5 0 10m6-13h4m-6 7h2m3 0h2m-6 4h5" stroke-width="2"/></svg></span>
+        <span><strong>Long Division</strong><small>Reveal each step of a division problem</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="probabilitybag" data-category="math" data-search-aliases="chance statistics sampling frequency replacement random manipulatives">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7 5 2l7 2 7-2-2 5c9 13 5 15-5 15S-2 20 7 7" fill="#c4affa"/><path d="M6 7h12"/><circle cx="9" cy="15" r="3" fill="#ff8284"/><circle cx="15" cy="15" r="3" fill="#ffdc85"/></svg></span>
+        <span><strong>Probability Bag</strong><small>Draw colored balls and compare experimental results</small></span>
+      </button>
       <button type="button" class="context-menu__item" data-module="pieslicer" data-category="math" data-search-aliases="fractions parts whole equal slices divide halves thirds quarters donuts doughnuts food manipulatives">
         <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="#453d49" stroke-linejoin="round" stroke-width="1.35"><path d="M11 2a10 10 0 1 0 11 11H11Z" fill="#ffcb77"/><path d="M8.5 5.6A7.4 7.4 0 1 0 18.4 15.5H8.5Z" fill="#ef7980"/><path d="M13.5 1.5Q21.6 2.6 22.5 10.5H13.5Z" fill="#ffcb77"/><path d="m5 12 7 7m-5-2 2-2" fill="none" stroke="#ffe2a6"/></svg></span>
         <span><strong>Pie Slicer</strong><small>Explore fractions with equal slices of pie or donut</small></span>
@@ -2541,9 +2595,81 @@
         <span class="context-menu__icon context-menu__icon--worldmap" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke="#385a70" stroke-width="1.55" fill="#95d2df"/><path d="M3.8 12h16.4M12 3.5c2.3 2.3 3.5 5.1 3.5 8.5S14.3 18.2 12 20.5M12 3.5C9.7 5.8 8.5 8.6 8.5 12s1.2 6.2 3.5 8.5" fill="none" stroke="#385a70" stroke-width="1.35"/></svg></span>
         <span><strong>World Map</strong><small>Explore continents and hemispheres</small></span>
       </button>
+      <button type="button" class="context-menu__item" data-module="timeline" data-category="geography" data-search-aliases="social studies history historical chronology time sequence arrange dates events BCE CE">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M6 6v6m6 0v6m6-12v6"/><circle fill="#8cbaf9" cx="6" cy="5" r="3"/><circle fill="#efac82" cx="12" cy="19" r="3"/><circle fill="#87d9bf" cx="18" cy="5" r="3"/></svg></span>
+        <span><strong>Timeline</strong><small>Order events, add pictures and explore the details</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="globe" data-category="geography" data-search-aliases="social studies geography countries planet world atlas earth continents oceans equator sphere">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(23 12 11)"><circle cx="12" cy="10" r="7.5" fill="#a6d2ff"/><ellipse cx="12" cy="10" rx="3.4" ry="7.5" fill="#abe3ca"/><path d="M5 10h14M12 1a9.8 9.8 0 0 1 0 18.8"/></g><path d="M12 19v3M7 22h10"/></svg></span>
+        <span><strong>Globe</strong><small>Spin a 3D Earth and explore countries and continents</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="communitybuilder" data-category="geography" data-search-aliases="social studies map city town village neighborhood landmarks community geography planning streets">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h20M13 20V4h8v16" fill="#afc8f5"/><path d="M3 20v-8l5-5 6 5v8Z" fill="#ffd295"/><path d="M7 20v-5h3v5M2 12l6-6 7 6M16 8h2m-2 4h2m-2 4h2"/></svg></span>
+        <span><strong>Community Builder</strong><small>Design a neighborhood with roads, buildings and parks</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="stationrotation" data-category="tools time planning" data-search-aliases="groups centers stations timer rotations workshops">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a9 9 0 0 1 16-4l2 3m0-5v5h-5M21 14a9 9 0 0 1-16 4l-2-3m0 5v-5h5"/><circle cx="12" cy="12" r="5" fill="#90d9bf"/><path d="M12 9v3l2 1"/></svg></span>
+        <span><strong>Station Rotation</strong><small>Rotate groups through timed learning stations</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="firstthen" data-category="tools accessibility planning" data-search-aliases="routine visual schedule first then now next tasks sequence">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="5" width="8" height="14" rx="2" fill="#97c7ff"/><rect x="15" y="5" width="8" height="14" rx="2" fill="#89dcb2"/><path d="M6 12h12m-3-3 3 3-3 3"/></svg></span>
+        <span><strong>First / Then</strong><small>Show the current task and what comes next</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="materialsneeded" data-category="tools planning accessibility" data-search-aliases="school supplies materials equipment checklist">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="15" height="18" rx="3" fill="#add7fb"/><rect x="7" y="2" width="7" height="4" rx="1" fill="#ffe298"/><path d="m7 11 2 2 4-4m-6 7h5"/><path d="M14 21v-4l6-9 3 2-6 9Z" fill="#ffc171"/></svg></span>
+        <span><strong>Materials Needed</strong><small>Check off supplies with a visual checklist</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="mustdomaydo" data-category="tools planning accessibility" data-search-aliases="checklist early finishers choice tasks required optional">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="9" height="16" rx="2" fill="#9adbc8"/><rect x="13" y="4" width="9" height="16" rx="2" fill="#ffd6a7"/><path d="M4 9l2 2 3-4M5 15h3m8-6h3m-3 4h3"/></svg></span>
+        <span><strong>Must Do / May Do</strong><small>Separate required tasks from optional activities</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="documentcamera" data-category="tools media" data-search-aliases="webcam document overhead projector visualizer video">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V5h7M3 20h18"/><rect x="11" y="2" width="10" height="7" rx="2" fill="#a0cafb"/><path d="M14 9h4v2h-4Z" fill="#80c7ae"/><path d="M12 17l2-4h4l2 4Z" fill="#ffdc8c"/></svg></span>
+        <span><strong>Document Camera</strong><small>Show, freeze and annotate a camera view</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="choiceboard" data-category="accessibility planning tools" data-search-aliases="visual choices options classroom activities picture choice schedule">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="9" height="9" rx="2" fill="#a6d4ff"/><rect x="14" y="2" width="8" height="9" rx="2" fill="#fcd493"/><rect x="2" y="14" width="9" height="8" rx="2" fill="#a9e5cd"/><path d="m14 18 3 3 5-6"/></svg></span>
+        <span><strong>Choice Board</strong><small>Create picture choices and select an activity</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="communicationboard" data-category="accessibility language tools" data-search-aliases="aac picture talk communicate speech speak nonverbal visual cards">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h16q2 0 2 2v9q0 2-2 2h-8l-6 5v-5H3q-1 0-1-2V6q0-2 1-2Z" fill="#b9e4db"/><circle cx="7" cy="10" r="1"/><circle cx="12" cy="10" r="1"/><circle cx="17" cy="10" r="1"/></svg></span>
+        <span><strong>Communication Board</strong><small>Tap pictures to say words and build phrases</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="popits" data-category="accessibility sel tools" data-search-aliases="pop its popits pop-its fidget bubbles sensory calming focus quiet break">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="6" fill="#f1effc"/><circle cx="8" cy="8" r="3" fill="#f6aeaa"/><circle cx="16" cy="8" r="3" fill="#ffd38b"/><circle cx="8" cy="16" r="3" fill="#b8ebcf"/><circle cx="16" cy="16" r="3" fill="#aacbff"/></svg></span>
+        <span><strong>Pop-Its</strong><small>Press or swipe across colorful bubbles</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="texttospeech" data-category="accessibility literacy text audio tools" data-search-aliases="tts read aloud audio voice reader word reading text to speech">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12v16H4Z" fill="#bddbfc"/><path d="M7 8h6M7 12h4M7 16h3"/><path d="M18 9q3 3 0 6M20 6q6 6 0 12"/></svg></span>
+        <span><strong>Text-to-Speech</strong><small>Read aloud with synchronized highlighting</small></span>
+      </button>
       <button class="context-menu__item" data-module="compass" data-category="geography">
         <span class="context-menu__icon context-menu__icon--compass" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#453d49" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round"><path d="M10 4q-1-4 2-3 3 0 2 3" fill="none" stroke="#453d49" stroke-width="1.3"/><circle cx="12" cy="13" r="9.2" fill="#ffc855"/><circle cx="12" cy="13" r="7.2" fill="#fff8e8"/><path d="m16 7-2.2 7.5-3.5-3z" fill="#e97173"/><path d="m8 19 2.3-7.5 3.5 3z" fill="#55aaa9"/><circle cx="12" cy="13" r="0.9" fill="#453d49" stroke="none"/></svg></span>
         <span><strong>Compass</strong><small>Explore directions and compass parts</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="magneticletters" data-category="literacy" data-search-aliases="alphabet uppercase lowercase phonics blends digraphs spelling magnets">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="12" height="16" rx="3" fill="#ffa3a5" transform="rotate(-9 8 12)"/><path d="m5 16 2-8 4 7M6 13l4-1"/><rect x="13" y="8" width="9" height="13" rx="2" fill="#85c6fd"/><path d="M16 10v8h2a2 2 0 1 0 0-4h-2"/></svg></span>
+        <span><strong>Magnetic Letters</strong><small>Build words with draggable letters and sound magnets</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="sentencebuilder" data-category="literacy" data-search-aliases="writing phrases syntax scramble grammar word order sentences">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="8" height="7" rx="2" fill="#84e4cb"/><rect x="12" y="4" width="10" height="7" rx="2" fill="#89beff"/><rect x="2" y="13" width="14" height="7" rx="2" fill="#ffd587"/><circle cx="20" cy="18" r="2" fill="#f28a97"/></svg></span>
+        <span><strong>Sentence Builder</strong><small>Arrange word cards and practice capitals and punctuation</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="phonicsboard" data-category="literacy" data-search-aliases="phonemes graphemes vowels consonants blends digraphs sound wall letters">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h16v13H9l-5 4v-4H2Z" fill="#b39cfc"/><path d="M6 10v2m3-5v7m3-6v5m3-3v1m6-4q3 3 0 7"/></svg></span>
+        <span><strong>Phonics Board</strong><small>Explore sounds, spellings and example words</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="syllablesplitter" data-category="literacy" data-search-aliases="syllables segment clapping decoding chunks multisyllabic">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="8" height="12" rx="3" fill="#ffb17c"/><rect x="14" y="6" width="8" height="12" rx="3" fill="#80c9fe"/><path d="M12 2v3m0 4v2m0 3v2m0 3v3"/></svg></span>
+        <span><strong>Syllable Splitter</strong><small>Break a word into syllables and adjust the splits</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="wordfamilies" data-category="literacy" data-search-aliases="rhyme rhymes rime onset endings cvc phonics patterns">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="7" height="14" rx="2" fill="#ffa1bf"/><rect x="11" y="5" width="11" height="14" rx="2" fill="#8edacf"/><path d="M4 10l1.5-2L7 10m-3 4 1.5 2L7 14m6-2h7"/></svg></span>
+        <span><strong>Word Families</strong><small>Change the beginning sound to build rhyming words</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="handwritingmodel" data-category="literacy" data-search-aliases="tracing letters uppercase lowercase formation penmanship printing alphabet writing">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21h20M2 5h9M2 13h5" stroke="#809ec9"/><path d="m7 18 1-5L18 3q2-2 4 2L12 17Z" fill="#ffcc79"/><path d="m16 5 4 4m-12 4 4 4"/></svg></span>
+        <span><strong>Handwriting Model</strong><small>Watch letter strokes in order on handwriting lines</small></span>
       </button>
       <button class="context-menu__item" data-module="writinglines" data-basic-order="13" data-category="literacy">
         <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#453d49" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="3" width="19" height="18" rx="1.5" fill="#fff8e8"/><path d="M4 8h15M4 16h15" fill="none" stroke="#76bdda" stroke-width="1"/><path d="M4 12h2m2 0h2m2 0h2m2 0h2" fill="none" stroke="#e97173" stroke-width="0.8"/><g transform="rotate(38 16 11)"><rect x="14.5" y="2" width="3.3" height="13" rx="0.6" fill="#ffc855"/><rect x="14.5" y="2" width="3.3" height="2.5" rx="0.5" fill="#efabc0"/><path d="m14.5 15 1.65 4 1.65-4z" fill="#d59c68"/></g></svg></span>
@@ -2656,6 +2782,30 @@
       <button class="context-menu__item" data-module="tallychart" data-category="math tools">
         <span class="context-menu__icon context-menu__icon--tallychart" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5Q9 1 17 3q5 1 5 8t-5 10q-8 3-13-2Q0 13 4 5Z" fill="#95d2df" stroke="none"/><path d="M5.5 5v14M9.5 5v14M13.5 5v14M17.5 5v14M3.5 17.5 19.5 6.5" fill="none" stroke="#385a70" stroke-width="2" stroke-linecap="round"/></svg></span>
         <span><strong>Tally Chart</strong><small>Count and compare results in real time</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="solarsystem" data-category="science" data-search-aliases="space planets astronomy sun earth orbit">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-38 12 12)" fill="#cee2ff"/><circle cx="12" cy="12" r="6" fill="#ffc86a"/><circle cx="19" cy="5" r="2.5" fill="#7ca9fa"/></svg></span>
+        <span><strong>Solar System</strong><small>Explore eight planets and compare their orbits</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="moonphases" data-category="science" data-search-aliases="space moon astronomy lunar cycle crescent waxing waning">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" fill="#465679"/><path d="M12 2.5a9.5 9.5 0 0 1 0 19Q22 12 12 2.5Z" fill="#ffefb6"/><path stroke="white" d="M7 9h.3m2 5h.4"/></svg></span>
+        <span><strong>Moon Phases</strong><small>Move through a lunar month and reveal phase names</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="circuitbuilder" data-category="science" data-search-aliases="electricity battery wire series parallel lightbulb engineering stem">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15C9 12 5 12 5 8a7 7 0 0 1 14 0c0 4-4 4-4 7Z" fill="#ffdd85"/><path d="M9 18h6m-5 3h4M9 8l3 3 3-3m-3 3v4"/></svg></span>
+        <span><strong>Circuit Builder</strong><small>Wire a battery, switch and bulbs into a circuit</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="microscope" data-category="science" data-search-aliases="biology cell slides lens zoom magnify plant animal organisms">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 16h8m1-9a7 7 0 1 1-5 10"/><path fill="#93d7df" d="m6 10 5-9 5 3-5 9Z"/><path d="m8 12-1 2"/></svg></span>
+        <span><strong>Microscope</strong><small>Magnify and explore illustrated specimens</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="humanbody" data-category="science" data-grade-levels="6 7 8 9 10 11 12 higher-ed" data-search-aliases="biology anatomy organs lungs heart bones skeletal muscles">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path fill="#ffa0aa" d="M12 21C-3 11 2 1 9 5l3 3 3-3c7-4 12 6-3 16Z"/><path d="M3 12h5l2-3 3 6 2-3h6"/></svg></span>
+        <span><strong>Human Body</strong><small>Explore and compare anatomical diagrams</small></span>
+      </button>
+      <button type="button" class="context-menu__item" data-module="magnetlab" data-category="science" data-search-aliases="magnetism magnets force north south pole attraction repulsion stem">
+        <span class="context-menu__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#374660" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h6v10a3 3 0 0 0 6 0V4h6v10a9 9 0 0 1-18 0Z" fill="#fa8181"/><path fill="#97c1ff" d="M3 3h6v6H3zm12 0h6v6h-6z"/></svg></span>
+        <span><strong>Magnet Lab</strong><small>Drag and flip magnets to explore their poles</small></span>
       </button>
       <button class="context-menu__item" data-module="periodictable" data-category="science">
         <span class="context-menu__icon context-menu__icon--periodic" aria-hidden="true"><svg viewBox="0 0 24 24">
@@ -3398,6 +3548,367 @@
         <button class="board-tool-button" type="button" data-weight-action="totals">Hide Totals</button>
         <button class="board-tool-button" type="button" data-weight-action="reset" title="Clear Scale" aria-label="Clear scale"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 .8 6"/></svg></button>
       </div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="fractionbars-template">
+  <section class="module classroom-widget board-tool math-lab fractionbars-module" data-type="fractionbars" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Fraction Bars">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Fraction Bars</h2>
+    <div class="board-tool-stage">
+      <svg class="math-scene" role="group" aria-label="Fraction Bars"></svg>
+      <output class="math-readout" aria-live="polite"></output>
+      <div class="board-tool-actions" role="group" aria-label="Fraction Bars controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="geoboard-template">
+  <section class="module classroom-widget board-tool math-lab geoboard-module" data-type="geoboard" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Geoboard">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Geoboard</h2>
+    <div class="board-tool-stage">
+      <svg class="math-scene" role="group" aria-label="Geoboard"></svg>
+      <output class="math-readout" aria-live="polite"></output>
+      <div class="board-tool-actions" role="group" aria-label="Geoboard controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="numberbonds-template">
+  <section class="module classroom-widget board-tool math-lab numberbonds-module" data-type="numberbonds" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Number Bonds">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Number Bonds</h2>
+    <div class="board-tool-stage">
+      <svg class="math-scene" role="group" aria-label="Number Bonds"></svg>
+      <output class="math-readout" aria-live="polite"></output>
+      <div class="board-tool-actions" role="group" aria-label="Number Bonds controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="rekenrek-template">
+  <section class="module classroom-widget board-tool math-lab rekenrek-module" data-type="rekenrek" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Rekenrek">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Rekenrek</h2>
+    <div class="board-tool-stage">
+      <svg class="math-scene" role="group" aria-label="Rekenrek"></svg>
+      <output class="math-readout" aria-live="polite"></output>
+      <div class="board-tool-actions" role="group" aria-label="Rekenrek controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="placevalue-template">
+  <section class="module classroom-widget board-tool math-lab placevalue-module" data-type="placevalue" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Place Value Chart">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Place Value Chart</h2>
+    <div class="board-tool-stage">
+      <svg class="math-scene" role="group" aria-label="Place Value Chart"></svg>
+      <output class="math-readout" aria-live="polite"></output>
+      <div class="board-tool-actions" role="group" aria-label="Place Value Chart controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="arrays-template">
+  <section class="module classroom-widget board-tool math-lab arrays-module" data-type="arrays" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Arrays">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Arrays</h2>
+    <div class="board-tool-stage">
+      <svg class="math-scene" role="group" aria-label="Arrays"></svg>
+      <output class="math-readout" aria-live="polite"></output>
+      <div class="board-tool-actions" role="group" aria-label="Arrays controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="protractor-template">
+  <section class="module classroom-widget board-tool math-lab protractor-module" data-type="protractor" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Protractor">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Protractor</h2>
+    <div class="board-tool-stage">
+      <svg class="math-scene" role="group" aria-label="Protractor"></svg>
+      <output class="math-readout" aria-live="polite"></output>
+      <div class="board-tool-actions" role="group" aria-label="Protractor controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="measuringcups-template">
+  <section class="module classroom-widget board-tool math-lab measuringcups-module" data-type="measuringcups" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Measuring Cups">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Measuring Cups</h2>
+    <div class="board-tool-stage">
+      <svg class="math-scene" role="group" aria-label="Measuring Cups"></svg>
+      <output class="math-readout" aria-live="polite"></output>
+      <div class="board-tool-actions" role="group" aria-label="Measuring Cups controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="solids-template">
+  <section class="module classroom-widget board-tool math-lab solids-module" data-type="solids" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete 3D Solids">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">3D Solids</h2>
+    <div class="board-tool-stage">
+      <svg class="math-scene" role="group" aria-label="3D Solids"></svg>
+      <output class="math-readout" aria-live="polite"></output>
+      <div class="board-tool-actions" role="group" aria-label="3D Solids controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="longdivision-template">
+  <section class="module classroom-widget board-tool math-lab longdivision-module" data-type="longdivision" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Long Division">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Long Division</h2>
+    <div class="board-tool-stage">
+      <svg class="math-scene" role="group" aria-label="Long Division"></svg>
+      <output class="math-readout" aria-live="polite"></output>
+      <div class="board-tool-actions" role="group" aria-label="Long Division controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="probabilitybag-template">
+  <section class="module classroom-widget board-tool math-lab probabilitybag-module" data-type="probabilitybag" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Probability Bag">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Probability Bag</h2>
+    <div class="board-tool-stage">
+      <svg class="math-scene" role="group" aria-label="Probability Bag"></svg>
+      <output class="math-readout" aria-live="polite"></output>
+      <div class="board-tool-actions" role="group" aria-label="Probability Bag controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="magneticletters-template">
+  <section class="module classroom-widget board-tool literacy-lab magneticletters-module" data-type="magneticletters" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Magnetic Letters">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Magnetic Letters</h2>
+    <div class="board-tool-stage">
+      <div class="lit-surface" role="group" aria-label="Magnetic Letters"></div>
+      <div class="board-tool-actions" role="group" aria-label="Magnetic Letters controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="sentencebuilder-template">
+  <section class="module classroom-widget board-tool literacy-lab sentencebuilder-module" data-type="sentencebuilder" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Sentence Builder">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Sentence Builder</h2>
+    <div class="board-tool-stage">
+      <div class="lit-surface" role="group" aria-label="Sentence Builder"></div>
+      <div class="board-tool-actions" role="group" aria-label="Sentence Builder controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="phonicsboard-template">
+  <section class="module classroom-widget board-tool literacy-lab phonicsboard-module" data-type="phonicsboard" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Phonics Board">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Phonics Board</h2>
+    <div class="board-tool-stage">
+      <div class="lit-surface" role="group" aria-label="Phonics Board"></div>
+      <div class="board-tool-actions" role="group" aria-label="Phonics Board controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="syllablesplitter-template">
+  <section class="module classroom-widget board-tool literacy-lab syllablesplitter-module" data-type="syllablesplitter" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Syllable Splitter">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Syllable Splitter</h2>
+    <div class="board-tool-stage">
+      <div class="lit-surface" role="group" aria-label="Syllable Splitter"></div>
+      <div class="board-tool-actions" role="group" aria-label="Syllable Splitter controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="wordfamilies-template">
+  <section class="module classroom-widget board-tool literacy-lab wordfamilies-module" data-type="wordfamilies" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Word Families">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Word Families</h2>
+    <div class="board-tool-stage">
+      <div class="lit-surface" role="group" aria-label="Word Families"></div>
+      <div class="board-tool-actions" role="group" aria-label="Word Families controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="handwritingmodel-template">
+  <section class="module classroom-widget board-tool literacy-lab handwritingmodel-module" data-type="handwritingmodel" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Handwriting Model">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Handwriting Model</h2>
+    <div class="board-tool-stage">
+      <div class="lit-surface" role="group" aria-label="Handwriting Model"></div>
+      <div class="board-tool-actions" role="group" aria-label="Handwriting Model controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="solarsystem-template">
+  <section class="module classroom-widget board-tool science-lab solarsystem-module" data-type="solarsystem" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Solar System">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Solar System</h2>
+    <div class="board-tool-stage">
+      <div class="sci-surface" role="group" aria-label="Solar System"></div>
+      <div class="board-tool-actions" role="group" aria-label="Solar System controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="moonphases-template">
+  <section class="module classroom-widget board-tool science-lab moonphases-module" data-type="moonphases" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Moon Phases">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Moon Phases</h2>
+    <div class="board-tool-stage">
+      <div class="sci-surface" role="group" aria-label="Moon Phases"></div>
+      <div class="board-tool-actions" role="group" aria-label="Moon Phases controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="circuitbuilder-template">
+  <section class="module classroom-widget board-tool science-lab circuitbuilder-module" data-type="circuitbuilder" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Circuit Builder">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Circuit Builder</h2>
+    <div class="board-tool-stage">
+      <div class="sci-surface" role="group" aria-label="Circuit Builder"></div>
+      <div class="board-tool-actions" role="group" aria-label="Circuit Builder controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="microscope-template">
+  <section class="module classroom-widget board-tool science-lab microscope-module" data-type="microscope" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Microscope">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Microscope</h2>
+    <div class="board-tool-stage">
+      <div class="sci-surface" role="group" aria-label="Microscope"></div>
+      <div class="board-tool-actions" role="group" aria-label="Microscope controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="humanbody-template">
+  <section class="module classroom-widget board-tool science-lab humanbody-module" data-type="humanbody" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Human Body">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Human Body</h2>
+    <div class="board-tool-stage">
+      <div class="sci-surface" role="group" aria-label="Human Body"></div>
+      <div class="board-tool-actions" role="group" aria-label="Human Body controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="magnetlab-template">
+  <section class="module classroom-widget board-tool science-lab magnetlab-module" data-type="magnetlab" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Magnet Lab">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Magnet Lab</h2>
+    <div class="board-tool-stage">
+      <div class="sci-surface" role="group" aria-label="Magnet Lab"></div>
+      <div class="board-tool-actions" role="group" aria-label="Magnet Lab controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="timeline-template">
+  <section class="module classroom-widget board-tool geography-lab timeline-module" data-type="timeline" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Timeline">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Timeline</h2>
+    <div class="board-tool-stage">
+      <div class="geo-surface" role="group" aria-label="Timeline"></div>
+      <div class="board-tool-actions" role="group" aria-label="Timeline controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="globe-template">
+  <section class="module classroom-widget board-tool geography-lab globe-module" data-type="globe" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Globe">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Globe</h2>
+    <div class="board-tool-stage">
+      <div class="geo-surface" role="group" aria-label="Globe"></div>
+      <div class="board-tool-actions" role="group" aria-label="Globe controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="communitybuilder-template">
+  <section class="module classroom-widget board-tool geography-lab communitybuilder-module" data-type="communitybuilder" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Community Builder">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Community Builder</h2>
+    <div class="board-tool-stage">
+      <div class="geo-surface" role="group" aria-label="Community Builder"></div>
+      <div class="board-tool-actions" role="group" aria-label="Community Builder controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="stationrotation-template">
+  <section class="module classroom-widget board-tool classroom-widgets stationrotation-module" data-type="stationrotation" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Station Rotation">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Station Rotation</h2>
+    <div class="board-tool-stage">
+      <div class="wid-surface" role="group" aria-label="Station Rotation"></div>
+      <div class="board-tool-actions" role="group" aria-label="Station Rotation controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="firstthen-template">
+  <section class="module classroom-widget board-tool classroom-widgets firstthen-module" data-type="firstthen" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete First / Then">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">First / Then</h2>
+    <div class="board-tool-stage">
+      <div class="wid-surface" role="group" aria-label="First / Then"></div>
+      <div class="board-tool-actions" role="group" aria-label="First / Then controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="materialsneeded-template">
+  <section class="module classroom-widget board-tool classroom-widgets materialsneeded-module" data-type="materialsneeded" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Materials Needed">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Materials Needed</h2>
+    <div class="board-tool-stage">
+      <div class="wid-surface" role="group" aria-label="Materials Needed"></div>
+      <div class="board-tool-actions" role="group" aria-label="Materials Needed controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="mustdomaydo-template">
+  <section class="module classroom-widget board-tool classroom-widgets mustdomaydo-module" data-type="mustdomaydo" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Must Do / May Do">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Must Do / May Do</h2>
+    <div class="board-tool-stage">
+      <div class="wid-surface" role="group" aria-label="Must Do / May Do"></div>
+      <div class="board-tool-actions" role="group" aria-label="Must Do / May Do controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="documentcamera-template">
+  <section class="module classroom-widget board-tool classroom-widgets documentcamera-module" data-type="documentcamera" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Document Camera">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Document Camera</h2>
+    <div class="board-tool-stage">
+      <div class="wid-surface" role="group" aria-label="Document Camera"></div>
+      <div class="board-tool-actions" role="group" aria-label="Document Camera controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="choiceboard-template">
+  <section class="module classroom-widget board-tool classroom-widgets choiceboard-module" data-type="choiceboard" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Choice Board">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Choice Board</h2>
+    <div class="board-tool-stage">
+      <div class="wid-surface" role="group" aria-label="Choice Board"></div>
+      <div class="board-tool-actions" role="group" aria-label="Choice Board controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="communicationboard-template">
+  <section class="module classroom-widget board-tool classroom-widgets communicationboard-module" data-type="communicationboard" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Communication Board">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Communication Board</h2>
+    <div class="board-tool-stage">
+      <div class="wid-surface" role="group" aria-label="Communication Board"></div>
+      <div class="board-tool-actions" role="group" aria-label="Communication Board controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="popits-template">
+  <section class="module classroom-widget board-tool classroom-widgets popits-module" data-type="popits" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Pop-Its">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Pop-Its</h2>
+    <div class="board-tool-stage">
+      <div class="wid-surface" role="group" aria-label="Pop-Its"></div>
+      <div class="board-tool-actions" role="group" aria-label="Pop-Its controls"></div>
+    </div>
+    <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
+<template id="texttospeech-template">
+  <section class="module classroom-widget board-tool classroom-widgets texttospeech-module" data-type="texttospeech" data-bg="white" data-font="inter" data-text="dark">
+    <button class="module-delete" aria-label="Delete Text-to-Speech">×</button>
+    <div class="module-drag-handle"></div>
+    <h2 class="board-tool-title">Text-to-Speech</h2>
+    <div class="board-tool-stage">
+      <div class="wid-surface" role="group" aria-label="Text-to-Speech"></div>
+      <div class="board-tool-actions" role="group" aria-label="Text-to-Speech controls"></div>
     </div>
     <div class="customization-bar"><button class="custom-icon tile-bg" type="button" aria-label="Change Tile Color"><span class="icon-palette" aria-hidden="true"></span></button><button class="custom-icon tile-font" type="button" aria-label="Change Font"><span class="icon-font" aria-hidden="true">Aa</span></button><button class="custom-icon tile-text" type="button" aria-label="Change Text Color"><span class="icon-text-color" aria-hidden="true">A</span></button></div><div class="resize-handle resize-handle--tl" data-resize="tl"></div><div class="resize-handle resize-handle--tr" data-resize="tr"></div><div class="resize-handle resize-handle--bl" data-resize="bl"></div><div class="resize-handle resize-handle--br" data-resize="br"></div></section></template>
 <template id="pieslicer-template">
@@ -5175,7 +5686,7 @@
   <script src="tiles/google/index.js?v=20260908-polish-1"></script>
   <script src="tiles/link/index.js?v=20260905-daily-fixes-2"></script>
   <script src="tiles/background-remover/index.js?v=20260910-background-remover-2"></script>
-  <script src="tiles/shared/settings.js?v=scale-bears-1"></script>
+  <script src="tiles/shared/settings.js?v=accessibility-2"></script>
 <script src="tiles/shared/skins.js?v=20261126-winter"></script>
 <script src="tiles/shared/appearance.js?v=20261021-autumn"></script>
   <script src="tiles/visual-directions/index.js?v=20261016-directions-fit"></script>
@@ -5229,6 +5740,12 @@
 <script src="tiles/visual-timer/finish-time.js?v=20261015-halloween"></script>
 <script src="tiles/scoreboard/index.js"></script>
 <script src="tiles/manipulative-clock/index.js"></script>
+<script src="templates/contract.js?v=accessibility-2"></script>
+<script src="tiles/math-lab/index.js"></script>
+<script src="tiles/literacy-lab/index.js"></script>
+<script src="tiles/science-lab/index.js"></script>
+<script src="tiles/geography-lab/index.js"></script>
+<script src="tiles/classroom-widgets/index.js?v=accessibility-2"></script>
 <script src="tiles/pie-slicer/index.js"></script>
 <script src="tiles/scale/index.js"></script>
 <script src="tiles/shared/url-tile.js"></script>
@@ -5335,7 +5852,7 @@
 <script src="profile/class-connect.js?v=20261119-voting"></script>
 <script src="profile/classes-students.js?v=plan-access"></script>
 <script src="account/interface-services.js?v=20261211-menu"></script>
-<script src="boards/navigation.js?v=board-performance"></script>
+<script src="boards/navigation.js?v=menu-stickers-3"></script>
 <script src="shop/cosmetic-services.js?v=plan-recovery"></script>
 <script src="tiles/shared/control-services.js?v=20261028-pbis-hill-actions"></script>
 <script src="boards/tile-lifecycle.js?v=board-performance-2"></script>
@@ -5343,13 +5860,13 @@
 <script src="tiles/prize-board/helpers.js?v=20260930-tile-refactor"></script>
 <script src="tiles/shared/media-helpers.js?v=20260930-tile-refactor"></script>
 <script src="tiles/shared/heading-services.js?v=20260930-tile-refactor"></script>
-<script src="tiles/shared/camera-services.js?v=20260930-tile-refactor"></script>
+<script src="tiles/shared/camera-services.js?v=accessibility-2"></script>
 <script src="tiles/weather/helpers.js?v=20260930-tile-refactor"></script>
 <script src="tiles/shared/calendar-chart-services.js?v=20260930-tile-refactor"></script>
-<script src="shop/shelf-services.js?v=plan-recovery"></script>
+<script src="shop/shelf-services.js?v=gadgets-1"></script>
 <script src="tiles/shared/flashcard-services.js?v=20261211-impact"></script>
 <script src="tiles/shared/flashcard-word-drawer.js?v=20261029"></script>
-<script src="boards/serialization.js?v=plan-renewal"></script>
+<script src="boards/serialization.js?v=gadgets-1"></script>
 <script src="changelog/ui.js?v=20261211-gallery"></script>
 <script src="shop/ad-rewards.js?v=20261028-five-coins"></script>
 <script src="tiles/lesson-planner/skins.js?v=20261126-winter"></script>
@@ -5368,9 +5885,10 @@
 <script src="account/collection-preferences.js?v=20261029-theme-favorites"></script>
 <script src="tiles/shared/math-controls.js?v=math-polish-1"></script>
 <script src="tiles/respond/choices.js?v=20261119-vote"></script>
-<script src="app.js?v=lean-sessions-1"></script>
+<script src="boards/gadgets.js?v=stickers-5"></script>
+<script src="app.js?v=accessibility-2"></script>
 <script type="module" src="tiles/shared/tile-menu-filters.js?v=20261212-free-first"></script>
-<script type="module" src="tiles/shared/tile-menu-metadata.js?v=plan-access"></script>
+<script type="module" src="tiles/shared/tile-menu-metadata.js?v=science-grades"></script>
 <script src="tiles/shared/cursor-effects.js?v=20260928-unified"></script>
   <script src="tiles/lesson-planner/text-format.js?v=20261103-followup"></script>
 <script src="tiles/lesson-planner/calendar-core.js?v=20261103-school-year"></script>
@@ -5378,7 +5896,7 @@
 <script src="tiles/lesson-planner/tools.js?v=20261103-display-settings"></script>
 <script src="tiles/lesson-planner.js?v=plan-access"></script>
   <script src="tiles/shared/firestore-read-metrics.js?v=20260926-1"></script>
-<script type="module" src="firebase-auth.js?v=scale-bears-1"></script>
+<script type="module" src="firebase-auth.js?v=accessibility-2"></script>
 <script type="module" src="firebase-auth.js?v=20261222-subscription-callables"></script>
 <script type="module" src="profile/patches.js?v=20261212-artist"></script>
 
@@ -6379,8 +6897,7 @@
       <div class="worldmap-layout">
         <div class="worldmap-stage">
           <svg class="worldmap-svg" viewBox="0 0 1000 520" role="img" aria-label="Interactive world map with selectable continents">
-            <g class="worldmap-grid" aria-hidden="true"><path d="M0 130h1000M0 260h1000M0 390h1000M250 0v520M500 0v520M750 0v520"/><ellipse cx="500" cy="260" rx="480" ry="220"/><ellipse cx="500" cy="260" rx="250" ry="220"/></g>
-            <g class="worldmap-map-layer"><g class="worldmap-countries" aria-label="Countries"></g></g>
+            <g class="worldmap-map-layer"><g class="worldmap-grid" aria-hidden="true"><path d="M0 100H1000M0 180H1000M0 260H1000M0 340H1000M0 420H1000M125 20V500M250 20V500M375 20V500M500 20V500M625 20V500M750 20V500M875 20V500"/></g><g class="worldmap-countries" aria-label="Countries"></g></g>
           </svg>
         </div>
         <aside class="worldmap-info" aria-live="polite"><span class="worldmap-kicker">SELECT A COUNTRY</span><strong class="worldmap-name">World Map</strong><small class="worldmap-hemisphere">Real Natural Earth boundaries</small><p class="worldmap-fact">Click any country, or use a continent button to zoom and learn.</p><em>Natural Earth · 1:110m</em></aside>

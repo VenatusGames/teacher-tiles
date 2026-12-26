@@ -437,7 +437,7 @@ function centerBoardCamera(){
   applyBoardCamera();
 }
 
-function isSpaceTypingTarget(target){if(target instanceof Element&&target.closest('summary,.dreidel-spin,.menorah-candle'))return true;const field=target instanceof Element?target.closest('input,textarea,[contenteditable]:not([contenteditable="false"])'):null;return !!field&&!(field.dataset.textEditMode==='double'&&!field.classList.contains('module-text-edit-active'))&&(!(field instanceof HTMLInputElement)||!['button','submit','reset','checkbox','radio','range','color','file','image','hidden'].includes(field.type))}
+function isSpaceTypingTarget(target){if(target instanceof Element&&target.closest('summary,.dreidel-spin,.menorah-candle,.classroom-widgets :is(button,input,select,.wid-reader)'))return true;const field=target instanceof Element?target.closest('input,textarea,[contenteditable]:not([contenteditable="false"])'):null;return !!field&&!(field.dataset.textEditMode==='double'&&!field.classList.contains('module-text-edit-active'))&&(!(field instanceof HTMLInputElement)||!['button','submit','reset','checkbox','radio','range','color','file','image','hidden'].includes(field.type))}
 
 function beginBoardPan(e){
   closeMenu();
@@ -825,8 +825,9 @@ const menuStickerArt={
   'holiday:5':{tint:'#f2be8f',body:'M6 19C-2 4 14 6 21 2c-2 7 1 23-15 17Z',detail:'M4 21 16 9M11 14V9m0 5h5'}
 };
 
-function categorySticker(key){
-  const {body='',detail='',accent='',accentColor='white',tint='#cdd6e5',ink='#393c50',dots=[]}=menuStickerArt[key];
+function categorySticker(key){return renderMenuSticker(menuStickerArt[key])}
+function renderMenuSticker(art){
+  const {body='',detail='',accent='',accentColor='white',tint='#cdd6e5',ink='#393c50',dots=[]}=art;
   // Keep the outer white edge separate from the face, including fine line work.
   return `<svg viewBox="-4 -4 32 32" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <g stroke="white" stroke-width="5.3">
