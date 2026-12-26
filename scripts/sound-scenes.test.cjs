@@ -1,0 +1,134 @@
+const fs=require('fs'),path=require('path'),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+(async()=>{
+const browser=await chromium.launch({channel:'msedge',headless:true})
+try{
+const page=await browser.newPage({hasTouch:false,viewport:{width:1366,height:800}}),errors=[],requests=[]
+page.on('pageerror',e=>errors.push(e.message))
+await page.route('**/*',r=>{
+ const url=new URL(r.request().url()),f=path.join(process.cwd(),decodeURIComponent(url.pathname))
+ if(url.pathname==='/test')return r.fulfill({contentType:'text/html',body:'<style>body{margin:0}iframe{width:100%;height:100%;border:0}#host{width:100vw;height:100vh}</style><div id="host"></div>'})
+ if(url.hostname!=='tiles.test')return r.abort()
+ if(!fs.existsSync(f)||!fs.statSync(f).isFile())return r.fulfill({status:404,body:''})
+ requests.push(url.pathname);if(url.pathname==='/index.html')return r.fulfill({contentType:'text/html',body:fs.readFileSync(f,'utf8').replace(/<script[^>]+src="(?:firebase-auth|sandbox\/board-gate)[^"]*"[^>]*><\/script>/g,'')})
+ return r.fulfill({path:f})
+})
+await page.goto('https://tiles.test/index.html')
+const f=page.mainFrame()
+await f.evaluate(()=>{document.getElementById('teachertiles-intro')?.remove();window.TeacherTilesAccount={state:{signedIn:true,ready:true,subscriptionActive:true}};applyMenuView();document.querySelector('#profile-modal').hidden=true;document.querySelector('#boards-view').hidden=true;clearTeacherTilesBoard()
+Object.assign(boardCamera,{x:0,y:0,scale:1});applyBoardCamera()
+})
+page.setDefaultTimeout(3000)
+
+const tile=page.locator('#workspace .module').first(), assert=require('node:assert/strict')
+async function create(type,data){
+ await page.evaluate(({type,data})=>{
+ clearTeacherTilesBoard()
+ const m=window.m=createModule(type,350,210,{record:false})
+ m.style.left='165px';m.style.top='110px';bringToFront(m)
+ if(data)m._boardSetState(data)
+ },{type,data})
+ await page.mouse.move(40,80);await page.mouse.move(391,177,{steps:3})
+ await page.waitForTimeout(430)
+}
+
+await page.evaluate(()=>{
+ window.input='quiet';window.tracks=[]
+ Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>{
+   if(input==='deny')throw new Error('denied')
+   if(input==='pending')await new Promise(resolve=>window.permit=resolve)
+   const track={readyState:'live',enabled:true,muted:false,stop(){this.readyState='ended'}}
+   tracks.push(track)
+   return {getTracks:()=>[track],getAudioTracks:()=>[track]}
+ }}})
+ window.AudioContext=class {
+   state='running'
+   createAnalyser(){return {getByteTimeDomainData:arr=>arr.fill(input==='loud'?192:128)}}
+   createMediaStreamSource(){return{connect(){}}}
+   async resume(){}
+   async close(){this.state='closed'}
+ }
+ window.launchConfetti=()=>{};window.playUiSfx=()=>{}
+})
+const play=()=>tile.locator('.qs-play').click(),state=()=>tile.evaluate(m=>m._boardGetState())
+const setInput=val=>page.evaluate(val=>window.input=val,val)
+const released=async()=>assert.ok(await page.evaluate(()=>tracks.every(t=>t.readyState==='ended')))
+for(const type of ["mysteryegg","beehive","allaboard","constructionsite","chickencoop","bouncingballs","volcano","balloon","wobblytower","constellations"]){
+ const hazard=['volcano','balloon','wobblytower'].includes(type)
+ await create(type,{duration:15,risk:hazard?.95:0,seed:44})
+ assert.ok(await tile.locator('.qs-art').isVisible())
+ await setInput('loud');await play()
+ await page.waitForFunction(()=>m.querySelector('.qs-status').textContent!=='Noise Meter' && m.querySelector('.qs-play').textContent!=='Cancel')
+ if(hazard){
+   await page.waitForFunction(()=>m._boardGetState().failed)
+   await released()
+ }else{
+   await page.waitForTimeout(150)
+   const a=await state()
+   await page.waitForTimeout(300)
+   const b=await state()
+   if(type==='bouncingballs')assert.ok(b.elapsed>a.elapsed)
+   else assert.equal(b.elapsed,a.elapsed)
+   await play();await released()
+ }
+ await setInput('quiet')
+ await tile.evaluate(m=>m._boardSetState({seed:123,elapsed:14.9,duration:15}))
+ await play()
+ await page.waitForFunction(()=>m.querySelector('.qs-status').textContent==='Complete')
+ await released()
+ assert.equal((await state()).elapsed,15)
+ await tile.locator('.qs-reset').click()
+ assert.equal((await state()).elapsed,0)
+ console.log(type,'OK')
+}
+await setInput('deny');await play()
+await page.waitForFunction(()=>m.querySelector('.qs-status').textContent==='Mic Unavailable')
+await setInput('pending');await play();await play();await page.evaluate(()=>permit());await released()
+for(const mode of ['timer','ambient']){
+ await tile.locator('.tile-settings-toggle').click()
+ await tile.locator('[data-mode='+mode+']').click()
+ await tile.locator('.tile-settings-toggle').click()
+ await play()
+ await page.waitForFunction(()=>m._boardGetState().elapsed>0)
+ await play()
+ assert.equal((await state()).mode,mode)
+ await released()
+}
+await create('bouncingballs')
+await setInput('loud')
+await tile.evaluate(m=>{m.dataset.tileSkin='bouncingballs-popcorn';m._boardSetState({})})
+await play()
+await page.waitForFunction(()=>m.querySelector('.qs-hot .qs-popped'))
+await page.evaluate(()=>clearTeacherTilesBoard())
+await page.waitForTimeout(160)
+await released()
+const types=["mysteryegg","beehive","allaboard","constructionsite","chickencoop","bouncingballs","volcano","balloon","wobblytower","constellations"]
+const saved=await page.evaluate(types=>{
+ const items=types.map(type=>{
+   const tile=createModule(type,350,210,{record:false})
+   if(type==='bouncingballs')tile.dataset.tileSkin='bouncingballs-popcorn'
+   tile._boardSetState({duration:135,elapsed:29,seed:42,threshold:53,sensitivity:93,risk:.2})
+   return serializeBoardModule(tile)
+ })
+ clearTeacherTilesBoard()
+ for(const item of items){
+   const tile=restoreTeacherTilesBoardObject(item)
+   const restored=tile._boardGetState()
+   if(JSON.stringify(restored)!==JSON.stringify(item.special))throw Error(item.type+' failed to restore')
+   if(item.type==='bouncingballs'&&!tile.querySelector('.qs-kernel'))throw Error('skin missing')
+ }
+ return items
+},types)
+const contract=require('./templates/contract.js')
+const shared=contract.sanitize({objects:saved},{knownTypes:types})
+assert.equal(shared.snapshot.objects.length,10)
+for(const item of shared.snapshot.objects){
+ assert.equal(item.special.duration,135)
+ assert.equal(item.special.threshold,53)
+ assert.equal(item.special.elapsed,0)
+ assert.equal(item.special.risk,0)
+}
+assert.deepEqual(errors,[])
+
+console.log('errors',errors)
+}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

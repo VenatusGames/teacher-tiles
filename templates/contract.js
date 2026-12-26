@@ -288,7 +288,25 @@
       };
     }
   }
+  function getSoundSceneState(input,shared=false){
+    const s=input||{},duration=Math.round(num(s.duration,15,7200,300));
+    return {
+      mode:['timer','ambient'].includes(s.mode)?s.mode:'noise',duration,
+      seed:Math.floor(num(s.seed,1,2147483647,1)),threshold:num(s.threshold,10,95,45),sensitivity:num(s.sensitivity,50,200,100),
+      elapsed:shared?0:num(s.elapsed,0,duration,0),risk:shared?0:num(s.risk,0,1,0),failed:!shared&&s.failed===true
+    };
+  }
   const adapters={
+    mysteryegg:s=>getSoundSceneState(s,true),
+    beehive:s=>getSoundSceneState(s,true),
+    allaboard:s=>getSoundSceneState(s,true),
+    constructionsite:s=>getSoundSceneState(s,true),
+    chickencoop:s=>getSoundSceneState(s,true),
+    bouncingballs:s=>getSoundSceneState(s,true),
+    volcano:s=>getSoundSceneState(s,true),
+    balloon:s=>getSoundSceneState(s,true),
+    wobblytower:s=>getSoundSceneState(s,true),
+    constellations:s=>getSoundSceneState(s,true),
     stationrotation:s=>getClassroomState('stationrotation',s),
     firstthen:s=>getClassroomState('firstthen',s),
     choiceboard:s=>getClassroomState('choiceboard',s),
@@ -457,6 +475,6 @@
     return {snapshot:result,warnings:[...warnings]};
   }
   function words(value){return text(value,8000).toLowerCase().match(/[\p{L}\p{N}]{2,32}/gu)||[];}
-  const api=Object.freeze({VERSION,MAX_BYTES,sanitize,words,text,escape,getMathState,getLiteracyState,getScienceState,getGeographyState,getClassroomState});
+  const api=Object.freeze({VERSION,MAX_BYTES,sanitize,words,text,escape,getMathState,getLiteracyState,getScienceState,getGeographyState,getClassroomState,getSoundSceneState});
   if(typeof module!=='undefined')module.exports=api;else root.TeacherTilesTemplateContract=api;
 })(globalThis);

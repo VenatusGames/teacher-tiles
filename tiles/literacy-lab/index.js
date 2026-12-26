@@ -55,6 +55,19 @@
     render();
     if(!interactive)return;
     window.TeacherTilesActivities?.setup(m);
+    let bin;
+    if(type==='magneticletters'){
+      bin=document.createElement('div');
+      bin.className='money-piece-delete-zone';
+      bin.setAttribute('aria-hidden','true');
+      bin.innerHTML='<span>×</span><strong>Drop to Delete</strong>';
+      m.append(bin);
+    }
+    function overBin(e){
+      if(!drag?.deletable)return false;
+      const r=bin.getBoundingClientRect();
+      return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+    }
     // Some browsers populate their list asynchronously on first access.
     if(type==='wordfamilies')window.speechSynthesis?.getVoices();
     function change(fn,focus){
@@ -66,6 +79,10 @@
     }
     function cancelDrag(){
       if(!drag)return;
+      if(drag.deletable){
+        bin.classList.remove('is-armed');
+        m.classList.remove('lit-moving-magnet');
+      }
       drag.ghost?.remove();
       drag.item.classList.remove('lit-drag-source');
       tool.cancelDrag?.();drag=null;
@@ -123,6 +140,22 @@
         g.style.fontSize=getComputedStyle(drag.item).fontSize;
         g.style.width=drag.item.offsetWidth+'px';g.style.height=drag.item.offsetHeight+'px';
         g.classList.add('lit-ghost');root.append(g);drag.item.classList.add('lit-drag-source');
+        if(bin&&drag.key.startsWith('piece-')){
+          drag.deletable=true;
+          m.classList.add('lit-moving-magnet');
+          if(g.showPopover){
+            g.popover='manual';
+            g.style.setProperty('--lift-scale',root.getBoundingClientRect().width/root.offsetWidth);
+            g.showPopover();
+          }
+        }
+      }
+      if(drag.deletable)bin.classList.toggle('is-armed',overBin(e));
+      if(drag.ghost.popover){
+        const r=root.getBoundingClientRect();
+        drag.ghost.style.left=e.clientX-drag.dx*r.width+'px';
+        drag.ghost.style.top=e.clientY-drag.dy*r.height+'px';
+        return;
       }
       const p=position(e);
       drag.ghost.style.left=(p.x-drag.dx)*100+'%';
@@ -132,9 +165,10 @@
     function finish(e){
       if(drag?.pointer!==e.pointerId)return;
       const {key,ghost,item,dx,dy}=drag;
+      const remove=overBin(e);
       cancelDrag();
       if(e.type!=='pointerup')return;
-      if(!ghost){act(item.dataset.act,item.dataset.i);return}
+      if(!ghost||remove){act(item.dataset.act,item.dataset.i);return}
       const p=position(e);
       change(()=>tool.drop(key,{x:p.x-dx,y:p.y-dy},e));
     }
@@ -195,10 +229,7 @@
       drop(key,p,e){
         const [kind,index]=key.split('-');
         const r=root.querySelector('.lit-magnet-board').getBoundingClientRect();
-        if(e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right||e.clientY<r.top){
-          if(kind==='piece')s.pieces.splice(+index,1);
-          return;
-        }
+        if(e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right||e.clientY<r.top)return false;
         if(kind==='new'){
           if(s.pieces.length===60)return;
           add(pieces()[index]);

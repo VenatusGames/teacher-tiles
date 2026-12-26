@@ -6,7 +6,7 @@ const useCases=[
   ['practice','Practice & Review','timestables vocabulary sentenceexpansion writinglines abc numberflashcards cvcword highfrequency robothfw wordoftheday wordweb venndiagram customflashcards tenframes hundredschart numberline hangman wordypuzzle flyswat'],
   ['group','Group Work','groupmaker seatingchart spinner popsiclesticks randomnumber dice coinflip voting wordcloud respond livepolls moodcheckin'],
   ['transitions','Transitions','timer interactive progressbar stoplight stopwatch chime transitionbell noise sleepymonster quietcritters christmastimer thanksgivingtimer halloweentimer'],
-  ['focus','Focus & Calm','lavalamp rainbow meditation fishtank squishy glitterjar butterflygarden noise sleepymonster quietcritters chime ambiencevideo boombox christmascarols christmastree'],
+  ['focus','Focus & Calm','lavalamp rainbow meditation fishtank squishy glitterjar butterflygarden mysteryegg beehive allaboard constructionsite chickencoop bouncingballs volcano balloon wobblytower constellations noise sleepymonster quietcritters chime ambiencevideo boombox christmascarols christmastree'],
   ['teaching','Present & Explain','presentation draw richtext textbubble sticky image youtube windowshare livecaption magnifier translation dictionary visualdirections ruler grapher tablemaker worldmap usstates'],
   ['math','Hands-On Math','counters tenssticks shapes money patternmaker shapemanipulatives calculator tallychart tenframes hundredschart grapher tablemaker ruler numberline'],
   ['creative','Creative Projects','colorpicker musicscore piano draw image imagesearch photobooth mirror backgroundremover voicememo pumpkincarving presentation richtext'],
