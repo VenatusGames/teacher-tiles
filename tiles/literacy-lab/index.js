@@ -171,7 +171,7 @@
       item.y=clamp(Math.round(y),145,855);
     }
     return {
-      view:()=>`<div class="lit-magnet-board">${s.pieces.length?'':'<span>Tap or drag letters here</span>'}${s.pieces.map((v,i)=>letter(v.value,i,false,v.x,v.y)).join('')}</div>
+      view:()=>`<div class="lit-magnet-board">${s.pieces.map((v,i)=>letter(v.value,i,false,v.x,v.y)).join('')}</div>
         <div class="lit-rack ${s.mode===2?'lit-pairs':''}">${pieces().map((v,i)=>letter(v,i,true)).join('')}</div>`,
       controls:()=>select('mode','Letter Set',['Lowercase','Uppercase','Phonics'],s.mode)+button('undo','Remove Last Magnet','Undo',!s.pieces.length)+button('reset','Clear Magnets',icon('trash')),
       act(k,i){
@@ -232,7 +232,7 @@
       });
     }
     function instruction(){
-      if(!checked)return 'Tap or drag words into order';
+      if(!checked)return '';
       const attempt=s.placed.map(display).join(' ')+s.mark;
       if(attempt===s.sentence)return 'That matches!';
       if(s.placed.map(display).join(' ').toLowerCase()===words().join(' ').toLowerCase())return 'Check capitals and punctuation';
@@ -339,7 +339,7 @@
         const [end,...starts]=family();
         return `<div class="lit-rime" aria-live="polite"><strong>${beginning()}</strong><b>${end}</b></div>
           <div class="lit-onsets">${chips(starts,starts.indexOf(beginning()),'swap')}</div>
-          <div class="lit-note" role="status">Choose a beginning sound</div>`;
+          <div class="lit-note" role="status"></div>`;
       },
       controls:()=>select('family','Word Ending',families.map(v=>'–'+v[0]),s.family)+button('back','Previous Word')+button('next','Next Word')+listen(),
       act(k,i){
@@ -414,7 +414,7 @@
           <div class="lit-spelling">${[...s.word].map((l,i)=>`<span>${l}</span>${i===s.word.length-1?'':`<button type="button" aria-label="Split after letter ${i+1}" aria-pressed="${cuts.includes(i+1)}" data-act="cut" data-i="${i+1}"></button>`}`).join('')}</div>
           <div class="lit-chunks" aria-live="polite">${groups.map((v,i)=>`<button type="button" class="lit-chip" data-act="beat" data-i="${i}" aria-pressed="${beat===i}" ${swatch(i)}>${v}</button>`).join('')}</div>
           <strong>${groups.length} syllable${groups.length===1?'':'s'}</strong>
-          <div class="lit-note" role="status">${s.cuts===null&&!lexicon.has(s.word.toLowerCase())?'Suggested split · ':''}Tap between letters to adjust</div></div>`;
+          <div class="lit-note" role="status">${s.cuts===null&&!lexicon.has(s.word.toLowerCase())?'Suggested Split':''}</div></div>`;
       },
       controls:()=>editing?button('cancel','Cancel','Cancel')+button('apply','Split Word','Split Word'):
         button('edit','Edit Word',icon('edit')+'Word')+button('next','Highlight Next Syllable','Step')+listen()+button('reset','Restore Suggested Breaks'),

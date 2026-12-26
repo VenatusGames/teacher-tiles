@@ -200,7 +200,7 @@
       ${rect(0,0,480,250,16,'var(--sci-paper)')+rect(0,0,480,250,16,'url(#'+id+'dots)')}
       <g class="sci-work">${content}</g>
       </svg><svg class="sci-art sci-tray" viewBox="0 0 480 52">
-      ${tray}${text(350,23,message[0],14,'currentColor',740)}${text(350,41,message[1],12,'#748299')}
+      <g transform="translate(${message?0:129} 0)">${tray}</g>${text(350,28,message,16,'currentColor',700)}
     </svg>`;
   }
   function shift(piece,key){
@@ -312,10 +312,10 @@
       clear(){start=null;notice=''},
       view(){
         const power=solve(),lit=power?.filter(v=>v>.003).length;
-        const caption=notice||(!power?'Short circuit':start!==null?'Select another terminal':lit?lit+' bulb'+(lit>1?'s':'')+' lit':'Tap or drag between terminals');
+        const caption=notice||(!power?'Short circuit':lit?lit+' bulb'+(lit>1?'s':'')+' lit':'Open Circuit');
         return bench(id,`<defs>${grad(id+'halo','#ffdb47','#ffc74a51','#ffce5100')}</defs>`+content(power),
           names.map((n,i)=>trayItem(i,n,`<g transform="translate(0 -7) scale(.45)">${shape(i)}</g>`)).join(''),
-          [caption,power?'Drag wires to bend · Tap to remove':'Remove the bypass wire']);
+          caption);
       },
       controls:()=>button('series','Series Preset','Series')+button('parallel','Parallel Preset','Parallel')+button('clear','Clear Board','Clear')+reset(),
       act(k){
@@ -428,7 +428,7 @@
           hit('lens','Pan specimen with arrow keys or drag',149,150,dot(0,0,131,'transparent'),true)+
           text(383,48,group,14,'#4489e5')+text(383,75,name,20,'currentColor',800)+
           (s.labels?text(383,113,'Look for',13,'#718399')+text(383,137,a,16)+text(383,158,b,16)+text(383,198,c,14)+text(383,216,d,14):'')+
-          text(383,259,'Illustrated slide',13,'#73869c')+text(383,278,s.zoom?'Drag to explore':'Zoom in to explore',12,'#73869c'));
+          text(383,267,'Illustrated Slide',13,'#73869c'));
       },
       controls:()=>select('slide','Specimen',slides.map(a=>a[0]),s.slide)+button('zoom','Magnification',scale()+'×')+button('labels','Show Clues',undefined,s.labels)+reset(),
       act(k,v){
@@ -607,7 +607,7 @@
           <stop stop-color="${i?'#519eff':'#ff7472'}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${i?'#163d80':'#9b202e'}"/></linearGradient>`).join('')}</defs>`;
         return bench(id,defs+s.pieces.map(piece).join(''),
           types.map((name,i)=>trayItem(i,name,`<g transform="translate(0 -7) scale(${i===0?.51:.43})">${shape({kind:i,flip:false})}</g>`)).join(''),
-          [notice||'Drag to place · Tap to flip','Drop below the board to remove']);
+          notice);
       },
       attach(){
         if(motion.length&&!matchMedia('(prefers-reduced-motion: reduce)').matches){

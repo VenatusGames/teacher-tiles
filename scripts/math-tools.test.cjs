@@ -71,18 +71,45 @@ for(const type of names){
  const xy=await tile.boundingBox()
  switch(type){
  case 'fractionbars':
-  await tap('add2');await drag([181,31],[61,173]);await tap('add4')
+  assert.equal(await key('add2').count(),0)
+  await hit('tray')
+  await tap('add2');await drag([260,354],[64,140]);await tap('add4')
   assert.deepEqual((await get()).pieces,[{d:2,row:0,x:0},{d:4,row:1,x:0},{d:4,row:0,x:60}])
-  await tap('part1');assert.equal((await get()).pieces.length,2);break
+  await tap('part1');assert.equal((await get()).pieces.length,2)
+  await hit('addRow');await hit('addRow');assert(await action('addRow').isDisabled())
+  await hit('removeRow');assert.equal((await get()).rows,4)
+  await hit('undo');assert.equal((await get()).rows,5)
+  await page.mouse.move(20,20);await pause()
+  assert.equal(await key('add2').count(),0)
+  await tile.hover();await pause();break
  case 'geoboard':
   await tap('p0');await tap('p4');await tap('p16');await tap('p0')
-  await drag([112,210],[304,210]);assert.deepEqual((await get()).bands[0].points,[0,4,16]);assert.equal((await get()).bands.length,2);break
+  await drag([112,210],[304,210]);assert.deepEqual((await get()).bands[0].points,[0,4,16])
+  assert.equal((await get()).bands.length,2)
+  await hit('next')
+  await drag([144,30],[112,90])
+  assert.deepEqual((await get()).bands[0].points,[0,8,4,16])
+  await hit('undo');assert.deepEqual((await get()).bands[0].points,[0,4,16]);break
  case 'numberbonds':
-  await drag([51,229],[330,223]);assert.equal((await get()).left,4)
+  const counter=await key('move0-0').evaluate(el=>{
+    const {x,y,width,height}=el.getBBox()
+    return [x+width/2,y+height/2]
+  })
+  await drag(counter,[330,223]);assert.equal((await get()).left,4)
+  for(let i=0;i<3;i++)await hit('moreGroups')
+  assert(await action('moreGroups').isDisabled())
+  await tap('move0-0')
+  await hit('fewer');await hit('moreGroups')
+  const parts=(await get()).parts
+  assert.equal(parts.length,5);assert.equal(parts.reduce((v,t)=>v+t,0),10)
   await tap('hide0');assert.equal((await get()).hide,0);break
  case 'rekenrek':
   await drag([300,119],[151,119]);assert.equal((await get()).beads[0],5)
   assert.equal(await title(),'5 on the left')
+  await drag([384,119],[333,119])
+  assert.deepEqual((await get()).offsets.slice(5,10),[97,97,97,148,148])
+  await drag([333,119],[357,119])
+  assert.deepEqual((await get()).offsets.slice(5,10),[97,97,121,148,148])
   await hit('rows');await tap('9-9');assert.equal(await title(),'15 on the left');break
  case 'placevalue':
   await drag([99,156],[231,156]);assert.deepEqual((await get()).digits,[0,5,2,3,4,0,0])

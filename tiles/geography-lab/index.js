@@ -78,7 +78,7 @@
         <span>${escape(ev.date)}</span><i></i><div>${illustration(ev,i)}</div><b>${escape(ev.title)}</b>
       </button>`;
     }).join('');
-    const empty=()=>`<div class="geo-empty">${pathIcon()}<strong>Add Your First Event</strong>${button('example','Load Space Exploration Example','Try a Space Timeline')}</div>`;
+    const empty=()=>`<div class="geo-empty">${pathIcon()}<strong>Add Your First Event</strong>${button('example','Load Space Exploration Example','Space Timeline')}</div>`;
     function pathIcon(){
       return `<svg viewBox="0 0 180 84">${path('M13 44H167M42 44V19M90 44V68M138 44V19','#92acce',4)}
         ${[42,90,138].map((x,i)=>circle(x,44,6,'#7190b7')+rect(x-16,i===1?60:6,32,21,6,['#83b1fa','#ffbb81','#60c7a0'][i])).join('')}</svg>`;
@@ -311,7 +311,7 @@
       shade.addColorStop(0,'#ffffff25');shade.addColorStop(.73,'#174d7e03');shade.addColorStop(.98,'#0f428455');shade.addColorStop(1,'#cbf5ff9e');
       ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
       const size=clamp(Math.min(cx,cy)*.085,11,26),boxes=[];
-      ctx.font=`bold ${size}px system-ui`;ctx.textBaseline='middle';ctx.textAlign='center';
+      ctx.font=`bold ${size}px Inter,system-ui,sans-serif`;ctx.textBaseline='middle';ctx.textAlign='center';
       ctx.lineWidth=3;ctx.strokeStyle='#ffffffdf';ctx.fillStyle='#15385b';
       function label(name,p){
         const [x,y,z]=point(p);

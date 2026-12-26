@@ -1,8 +1,5 @@
 /* Board Gadgets share the current board's surface and ink colors. */
-#gadgets-toggle.ttg-premium::after{
-  content:"";position:absolute;top:-3px;left:-3px;width:15px;height:12px;
-  background:linear-gradient(#ffdd66,#efa416);clip-path:polygon(0 14%,28% 45%,50% 0,72% 45%,100% 14%,87% 98%,13% 98%);
-}
+#gadgets-toggle .subscriber-crown--launch{left:-7px;right:auto;transform:rotate(-7deg)}
 body.ttg-open:not(.ttg-active) .workspace-upcoming-controls{opacity:1!important;filter:none!important}
 body.ttg-active .workspace-upcoming-controls{opacity:0!important;pointer-events:none!important}
 #gadgets-toolbar{
@@ -19,7 +16,7 @@ body.ttg-active .workspace-upcoming-controls{opacity:0!important;pointer-events:
 #gadgets-toolbar header:active{cursor:grabbing}
 #gadgets-toolbar header strong{padding-inline:4px;font-size:16px;letter-spacing:-.45px}
 .ttg-grip{flex:1;display:grid;place-items:center;min-height:30px}
-.ttg-grip::before{content:"";width:min(36px,100%);height:12px;background:radial-gradient(circle,var(--muted) 1.15px,transparent 1.5px) center/6px 6px;opacity:.48}
+.ttg-grip::before{content:"";width:min(30px,100%);height:4px;border-radius:999px;background:color-mix(in srgb,var(--text) 22%,transparent)}
 #gadgets-toolbar button{
   appearance:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
   font:inherit;color:inherit;background:var(--surface-solid);line-height:1.12;font-size:12px;font-weight:650;
@@ -68,7 +65,26 @@ body.ttg-active .workspace-upcoming-controls{opacity:0!important;pointer-events:
 .ttg-settings i{width:18px;height:18px;border-radius:50%;background:var(--swatch);box-shadow:inset 0 -2px 2px #11203922}
 #gadgets-toolbar button:is([data-do=cycle],[data-do=edge],[data-do=reveal]){padding:0 14px}
 #gadgets-toolbar button[data-do=reveal]{background:#2e73ed;color:white;border-color:#2364d8}
+#gadgets-toolbar[data-active=annotate] .ttg-settings{
+  display:grid;grid-template-columns:152px minmax(0,320px);column-gap:22px;
+}
+#gadgets-toolbar .draw-pen-rack{
+  --draw-blue:#3174ed;--draw-tint:color-mix(in srgb,var(--draw-blue) 12%,var(--surface-solid));
+  --draw-line:color-mix(in srgb,var(--text) 11%,transparent);
+  display:grid;grid-template-columns:repeat(3,1fr);grid-row:span 2;height:76px;gap:3px;margin:0;
+}
+#gadgets-toolbar .draw-pen-rack button{
+  padding:0;height:100%;min-width:0;border:0;box-shadow:none;background:transparent;transform:none;
+}
+#gadgets-toolbar .draw-pen-rack button:focus-visible{outline-offset:-3px}
+#gadgets-toolbar .draw-pen-rack button:hover{background:var(--draw-line)}
+#gadgets-toolbar .draw-pen-rack button[aria-pressed=true]{background:var(--draw-tint)}
+#gadgets-toolbar .draw-pen-rack button svg{height:100%;width:auto}
+#gadgets-toolbar .draw-pen-rack + div input{max-width:none}
 @media(max-width:575px){
+  #gadgets-toolbar[data-active=annotate] .ttg-settings{grid-template-columns:41% 1fr;column-gap:8px}
+  #gadgets-toolbar .draw-pen-rack{grid-row:auto;height:58px}
+  #gadgets-toolbar .draw-pen-rack ~ div:last-child{grid-column:1/-1}
   #gadgets-toolbar{width:min(366px,calc(100vw - 32px))}
   #gadgets-toolbar .ttg-tools{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}
 }

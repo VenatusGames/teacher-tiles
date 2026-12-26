@@ -2,16 +2,6 @@
   width:540px;height:420px;min-width:420px;min-height:315px;
   --sci-paper:color-mix(in srgb,currentColor 5%,transparent);
 }
-.module.science-lab .board-tool-actions {
-  margin-inline:108px -6px;gap:5px;justify-content:flex-end;
-}
-.science-lab .board-tool-button {padding-inline:8px;white-space:nowrap}
-.science-lab .board-tool-button[aria-pressed=true] {color:#3976de;background:#e8f1ff}
-.science-lab .board-tool-actions select {
-  appearance:auto;border:1px solid var(--border);border-radius:10px;
-  font:700 13px system-ui;color:var(--text);padding:0 6px;cursor:pointer;
-  height:32px;min-width:0;background:var(--surface-solid);box-shadow:0 3px 9px #0f172a12;
-}
 .sci-surface {min-height:0;flex:1;display:flex;direction:ltr;user-select:none}
 .sci-art {width:100%;height:100%;min-height:0;display:block;font-family:var(--module-font,Inter,system-ui,sans-serif)}
 .sci-art [data-key] {cursor:pointer;touch-action:manipulation;transition:filter .15s}
