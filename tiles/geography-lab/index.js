@@ -27,6 +27,7 @@
     const tool=labs[type](s,root,bar,changed,live);
     tool.render();
     if(!live)return;
+    window.TeacherTilesActivities?.setup(m);
     const click=e=>{
       const b=e.target.closest('[data-act]');
       if(!b||b.disabled)return;
@@ -43,12 +44,6 @@
     m._cleanup=()=>{tool.destroy?.();cleanup?.()};
   }
 
-  const milestones=[
-    ['1957','Sputnik 1','The first artificial satellite to orbit Earth sent radio signals that people could pick up on the ground.'],
-    ['1961','First Human in Space','Yuri Gagarin orbited Earth aboard Vostok 1.'],
-    ['1969','Moon Landing','Apollo 11 astronauts Neil Armstrong and Buzz Aldrin walked on the Moon while Michael Collins orbited above.'],
-    ['1997','Mars Rover','Sojourner became the first rover to explore the surface of Mars.']
-  ].map(([date,title,details],i)=>({date,title,details,art:i+1,image:''}));
   function illustration(ev,i){
     if(ev.image)return `<img draggable="false" src="${ev.image}" alt="">`;
     const art=[
@@ -78,7 +73,7 @@
         <span>${escape(ev.date)}</span><i></i><div>${illustration(ev,i)}</div><b>${escape(ev.title)}</b>
       </button>`;
     }).join('');
-    const empty=()=>`<div class="geo-empty">${pathIcon()}<strong>Add Your First Event</strong>${button('example','Load Space Exploration Example','Space Timeline')}</div>`;
+    const empty=()=>`<div class="geo-empty">${pathIcon()}${button('add','Add Event','Add Event')}</div>`;
     function pathIcon(){
       return `<svg viewBox="0 0 180 84">${path('M13 44H167M42 44V19M90 44V68M138 44V19','#92acce',4)}
         ${[42,90,138].map((x,i)=>circle(x,44,6,'#7190b7')+rect(x-16,i===1?60:6,32,21,6,['#83b1fa','#ffbb81','#60c7a0'][i])).join('')}</svg>`;
@@ -109,7 +104,7 @@
         <span role="status">${warning||`${offset+1}–${Math.min(count,offset+3)} of ${count}`}</span>
         ${button('next','Later Events',undefined,undefined,offset+3>=count)}</div>`:empty();
       bar.innerHTML=(previous?button('undo','Undo Last Change'):'' )+
-        button('sort','Sort by Date',undefined,undefined,count<2)+button('add','Add Event','+ Event',undefined,count>=32);
+        (count?button('sort','Sort by Date',undefined,undefined,count<2)+button('add','Add Event','+ Event',undefined,count>=32):'');
     }
     function thumbnail(){
       root.querySelector('.geo-thumb').innerHTML=draft.image||draft.art?illustration(draft,0):'';
@@ -156,7 +151,6 @@
           record();const i=selected<0?s.events.length:selected;
           s.events[i]=draft;offset=clamp(offset,i-2,i);draft=null;selected=-1;changed();break;
         }
-        case 'example':record();s.events=structuredClone(milestones);changed();break;
         case 'sort':
           if(s.events.some(ev=>!Number.isFinite(dateValue(ev.date))))warning='Use years or YYYY-MM-DD';
           else{record();s.events.sort((a,b)=>dateValue(a.date)-dateValue(b.date));offset=0;changed()}
@@ -329,6 +323,7 @@
     function render(){
       bar.innerHTML=`<select aria-label="Globe Labels">${['No Labels','Continents','Countries','Oceans'].map((v,i)=>`<option value="${i}" ${i===s.labels?'selected':''}>${v}</option>`).join('')}</select>`+
         button('grid','Latitude and Longitude',undefined,s.grid)+button('minus','Zoom Out',undefined,undefined,!s.zoom)+button('plus','Zoom In',undefined,undefined,s.zoom===3)+button('reset','Reset Globe');
+      if(live)window.TeacherTilesActivities?.selectors(bar);
       output.textContent=s.place;
       refresh();
     }
@@ -341,6 +336,18 @@
     const resize=new ResizeObserver(refresh);
     if(live){
       resize.observe(canvas);
+      let wheel=0,when=0;
+      root.closest('.module').addEventListener('wheel',e=>{
+        if(e.ctrlKey||!e.deltaY||e.target.closest('[popover],.tile-settings-panel'))return;
+        e.preventDefault();e.stopPropagation();
+        const now=performance.now();
+        if(now-when>180||Math.sign(wheel)!==Math.sign(e.deltaY))wheel=0;
+        when=now;wheel+=e.deltaY*(e.deltaMode?24:1);
+        if(Math.abs(wheel)<42)return;
+        const direction=wheel<0?1:-1;
+        wheel=0;
+        if(s.zoom+direction>=0&&s.zoom+direction<=3)act(direction>0?'plus':'minus');
+      },{passive:false});
       const rotate=(x,y)=>{s.lon=((x+180)%360+360)%360-180;s.lat=clamp(y,-90,90);refresh()};
       bar.addEventListener('change',e=>{s.labels=+e.target.value;refresh();changed()});
       canvas.addEventListener('keydown',e=>{
@@ -419,7 +426,7 @@
           ${s.grid?'<rect x=".5" y=".5" width="49" height="49" stroke="#48864744" stroke-dasharray="3 3" fill="none"/>':''}</g>`;
       })+`<rect class="geo-target" x="${focus%10*50+2}" y="${Math.floor(focus/10)*50+2}" width="46" height="46" rx="6" fill="#ffffff55" stroke="#236fe2" stroke-width="3"/>`;
       const target=drag?drag.to:-1;
-      if(target>=0&&drag.kind)map.innerHTML+=`<g opacity=".8" transform="translate(${target%10*50} ${Math.floor(target/10)*50})">${buildings[drag.kind]}</g>`;
+      if(target>=0&&drag.kind&&(!drag.move||target!==drag.from))map.innerHTML+=`<g opacity=".8" transform="translate(${target%10*50} ${Math.floor(target/10)*50})">${buildings[drag.kind]}</g>`;
     }
     function render(){
       paint();
@@ -451,7 +458,7 @@
       return p.x>=0&&p.x<500&&p.y>=0&&p.y<300?Math.floor(p.x/50)+10*Math.floor(p.y/50):-1;
     }
     function cancel(){
-      if(drag){s.cells=drag.before;drag=null;paint()}
+      if(drag){root.classList.remove('activity-deleting','activity-moving');s.cells=drag.before;drag=null;paint()}
     }
     if(live){
       tray.onclick=e=>{
@@ -471,7 +478,7 @@
         if(!b&&from<0)return;
         e.preventDefault();e.stopPropagation();bringToFront(root.closest('.module'));
         if(b){choice=+b.dataset.part;render()}
-        const move=!b&&choice&&s.cells[from]&&s.cells[from]!==1;
+        const move=!b&&choice&&s.cells[from]!==0;
         drag={id:e.pointerId,from,to:from,move,kind:move?s.cells[from]:choice,before:s.cells.slice(),brush:!move&&!b&&[0,1,6,11].includes(choice)};
         if(drag.brush)s.cells[from]=choice;
         root.setPointerCapture(e.pointerId);paint();
@@ -486,15 +493,19 @@
           if(prev>=0&&prev%10===next%10)for(let i=Math.min(prev,next);i<=Math.max(prev,next);i+=10)s.cells[i]=choice;
           s.cells[next]=choice;
         }
-        if(drag.move)s.cells[drag.from]=next===drag.from?drag.kind:0;
+        if(drag.move){
+          root.classList.add('activity-moving');
+          s.cells[drag.from]=next===drag.from?drag.kind:0;
+          root.classList.toggle('activity-deleting',next<0);
+        }
         paint();
       };
       root.onpointerup=e=>{
         if(drag?.id!==e.pointerId)return;
         const {before,move,kind,from}=drag,to=cell(e);
-        drag=null;
+        drag=null;root.classList.remove('activity-deleting','activity-moving');
         if(move&&from!==to)s.cells[from]=to<0?0:before[to];
-        if(to>=0){focus=to;s.cells[to]=move&&to!==from?kind:choice}
+        if(to>=0){focus=to;s.cells[to]=move?kind:choice}
         finish(before);
         if(to>=0&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
           map.children[to].animate([{opacity:.4},{opacity:1}],{duration:185});

@@ -38,14 +38,16 @@
       }
     }
     function paint(){
-      root.classList.remove('sci-removing');
+      root.classList.remove('sci-removing','activity-moving');
       nudity?.setAttribute('aria-checked',String(s.showNudity));
       root.innerHTML=tool.view();
       bar.innerHTML=tool.controls();
+      if(live)window.TeacherTilesActivities?.selectors(bar);
       if(live)tool.attach?.(visible);
     }
     paint();
     if(!live)return;
+    window.TeacherTilesActivities?.setup(m);
     function change(key,value,focus){
       const before=JSON.stringify(s);
       if(key==='reset'){Object.assign(s,normalize());tool.clear?.()}
@@ -89,6 +91,7 @@
       const p=point(e);
       if(!drag.moved&&Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<3)return;
       drag.moved=true;tool.move(drag,p);
+      if(/^[pw]/.test(drag.key))root.classList.add('activity-moving');
     });
     function finish(e){
       if(drag?.pointer!==e.pointerId)return;
@@ -106,7 +109,7 @@
     m._boardGetState=()=>structuredClone(tool.snapshot?.()??s);
     m._boardSetState=v=>{drag=null;Object.assign(s,normalize(v));tool.clear?.();paint()};
     const cleanup=m._cleanup;
-    m._cleanup=()=>{observer?.disconnect();tool.visible?.(false);cleanup?.()};
+    m._cleanup=()=>{observer?.disconnect();tool.visible?.(false);tool.destroy?.();cleanup?.()};
   }
 
   const sky=()=>rect(0,0,480,300,19,'#0e1936')+repeat(130,i=>dot((i*179%457)+11,(i*i*41%283)+8,.4+i%5*.15,i%3?'#dfedff63':'#fafbffd4'));
@@ -117,13 +120,18 @@
       ['Mars',687,8,'#ef8360',2.15],['Jupiter',4331,17,'#dcaf89',3.38],['Saturn',10747,14,'#ebcb86',.30],
       ['Uranus',30589,11,'#6cdddb',-1.86],['Neptune',59800,11,'#416add',2.38]
     ];
+    // The Moon moves with Earth as the orbit model advances.
+    planets.push(['Moon',27.32,4.5,'#c6cddd',0]);
     const speeds=[6,24,120,600];
     let day=s.day,frame=0,last=0,nodes=[];
-    const position=i=>{
-      const angle=planets[i][4]+day*2*Math.PI/planets[i][1];
-      const radius=42+i*24;
-      return at(240+Math.cos(angle)*radius,130+Math.sin(angle)*radius*.52);
-    };
+    function position(i){
+      const k=i===8?2:i;
+      const angle=planets[k][4]+day*2*Math.PI/planets[k][1];
+      const radius=42+k*23;
+      const moon=day*2*Math.PI/27.32;
+      return at(240+Math.cos(angle)*radius+(i===8?19*Math.cos(moon):0),
+        130+Math.sin(angle)*radius*.52+(i===8?16*Math.sin(moon):0));
+    }
     function tick(t){
       day+=clamp(t-last,0,100)*speeds[s.speed]/1000;last=t;
       nodes.forEach((n,i)=>n.setAttribute('transform',position(i)));
@@ -131,34 +139,65 @@
     }
     function visible(on){
       cancelAnimationFrame(frame);
-      if(on&&!s.paused){last=performance.now();frame=requestAnimationFrame(tick)}
+      if(on&&!s.paused&&!s.focus){last=performance.now();frame=requestAnimationFrame(tick)}
+    }
+    function surface(i){
+      const bands=(colors,tilt)=>`<g transform="rotate(${tilt})">${repeat(colors.length,k=>{
+        const y=-110+k*220/colors.length;
+        return `<path d="M-110 ${y} Q-12 ${y+18} 110 ${y-3}" fill="none" stroke="${colors[k]}" stroke-width="${221/colors.length}"/>`;
+      })}</g>`;
+      if(i===2)return `<path fill="#8bce87" d="M-104-44L-72-77 -47-70 -25-80 -8-63 -20-46 -40-40 -49-16 -32-2 -22-4 -3 5 12 15 -6 31 -13 53 -32 78 -38 39 -49 18 -43 5 -68-9 -85-29Z M28-94L78-67 106-43 97-22 80-28 74-15 59-23 42-21 35-36 49-50 29-53Z M45-15L72-18 94 7 83 37 66 60 58 33 36 19 29 1Z"/>
+        <path fill="#dacf87" d="M39-8 68-13 81 0 68 9 32 5Z"/>
+        <path stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".68" fill="none" d="M-90-37Q-53-60-16-44M-2-19Q14-14 28-24M-27 34Q3 43 22 28M45 56Q71 53 96 33M54-60L90-43"/>
+        <path fill="#eafaff" d="M-76-88L-31-83 7-93 34-86 66-96V-107H-73Z M-70 89L-34 85 -10 91 33 82 73 88 70 105H-68Z"/>`;
+      if(i===4)return bands(['#967256','#e4bc90','#ffdda8','#bd744e','#f2cfa2','#ad6849','#f4ddba','#e6ad7e','#ffdfb9','#ba7b56','#e4bc84','#aa815e'],-7)+
+        '<ellipse cx="34" cy="34" rx="26" ry="12" fill="#ffcf96"/><ellipse cx="34" cy="34" rx="20" ry="9" fill="#b95435"/>';
+      if(i===1)return bands(['#cd8950','#edb05e','#f1cd80','#f8d991','#e6a255','#fdd487','#efb565','#c97f45'],-22);
+      if(i===5)return bands(['#c8a570','#deb785','#f0d298','#ffe1ab','#dcac6b','#f6d297','#d5aa71','#c39564'],-16);
+      if(i===6)return bands(['#51bcbc','#6ed4d8','#83e1de','#9be8e9','#81d2d5','#54b4c2'],73);
+      if(i===7)return bands(['#234db4','#3466df','#4382f5','#4e85eb','#3969df','#4788f0','#2450bc'],-12)+'<ellipse cx="-20" cy="24" rx="16" ry="7" fill="#174aac"/>';
+      const terrain=i===3?'<path fill="#a9432e" d="M-85-45L-53-60 -1-35 32-41 57-23 28-7 6-13 -18 6 -36-17 -72-13Z M-59 48L-8 27 18 36 60 19 64 53 21 73 -18 53Z"/><path fill="#ffe5cb" d="M-60-87Q-13-76 55-90V-103H-60Z"/>':'';
+      return terrain+repeat(s.focus?32:5,n=>{
+        const x=(n*91%182)-80+Math.sin(n)*44,y=(n*47%173)-89,r=3+(n*13%15);
+        return dot(x,y+1,r,'#ffffff45')+dot(x,y-1,r,'#29304640');
+      });
+    }
+    function globe(i,r){
+      const ring=(front)=>i===5?`<g transform="rotate(-16)">${[125,141,155].map((a,k)=>`<path d="M-${a} 0A${a} ${a*.28} 0 0 ${front?0:1} ${a} 0" fill="none" stroke="${['#b29973','#f8e0ab','#d1aa74'][k]}" stroke-width="${[8,15,6][k]}"/>`).join('')}</g>`:'';
+      return `<g transform="scale(${r/100})">${ring(false)}<g clip-path="url(#${id}disc)">${dot(0,0,100,planets[i][3])}${surface(i)}${dot(0,0,100,'url(#'+id+'shade)')}</g>${ring(true)}</g>`;
     }
     return {
       visible,clear(){day=s.day},snapshot:()=>({...s,day:Math.round(day)}),
-      attach(on){nodes=[...root.querySelectorAll('[data-key]')];visible(on)},
+      attach(on){
+        nodes=[...root.querySelectorAll('[data-key]')];visible(on);
+        if(s.focus&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+          root.querySelector('.sci-planet')?.animate([{transform:'scale(.45)',opacity:.5},{transform:'scale(1)',opacity:1}],{duration:290,easing:'cubic-bezier(.2,.8,.25,1)'});
+      },
       view(){
         const [name,days,,color]=planets[s.planet];
-        return art(sky()+`<defs>${grad(id+'sun','#fffbd6','#ffbd37','#ff761e')}${'<radialGradient id="'+id+'glow"><stop stop-color="#ffc667"/><stop offset="1" stop-color="#fa912700"/></radialGradient>'}
-        ${repeat(8,i=>grad(id+i,'#fffeee',planets[i][3],'#162048'))}</defs>`+
-        repeat(8,i=>`<ellipse cx="240" cy="130" rx="${42+i*24}" ry="${(42+i*24)*.52}" fill="none" stroke="${s.planet===i?color:'#8caedf47'}" stroke-width="${s.planet===i?1.6:1}"/>`)+
-        dot(240,130,49,'url(#'+id+'glow)')+dot(240,130,19,'url(#'+id+'sun)')+
-        planets.map(([name,,r],i)=>`<g tabindex="0" role="button" aria-label="${name}" data-key="${i}" transform="${position(i)}"><title>${name}</title>
-          ${dot(0,0,16,'transparent')}${dot(0,0,r,'url(#'+id+i+')')}
-          ${i===2?'<path fill="#90da83" d="M-8-4 -4-8 1-6 -3-2 0 2 -4 5 -6 0ZM3 1 9-2 7 5 3 7Z"/>':''}
-          ${i===4?'<path fill="none" stroke="#96503f99" stroke-width="3" d="M-15-6q14 5 30 0M-16 2q15 6 32 0M-12 9q12 4 24 0"/><ellipse cx="7" cy="6" rx="4" ry="2.5" fill="#b9593c"/>':''}
-          ${i===5?'<path d="M-13-4A24 6 0 1 0 13-5" transform="rotate(-21)" stroke="#fce0ab" stroke-width="3.5" fill="none"/>':''}
-          ${i===s.planet?`<circle r="${r+4}" stroke="white" stroke-width="1.6" fill="none"/>`:''}</g>`).join('')+
-          text(240,270,name+'  ·  '+days.toLocaleString('en-US')+' Earth days per orbit',16,'white',750)+
-          text(240,290,'Sizes and distances not to scale',12,'#a1b4d8'));
+        const defs=`<defs><clipPath id="${id}disc"><circle r="100"/></clipPath>
+          <radialGradient id="${id}shade" cx=".29" cy=".28" r=".77">
+          <stop stop-color="white" stop-opacity=".36"/><stop offset=".46" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".78" stop-color="#071332" stop-opacity=".23"/><stop offset=".98" stop-color="#040b21" stop-opacity=".85"/></radialGradient>
+          ${grad(id+'sun','#fffbe0','#ffcb38','#ff7420')}
+          <radialGradient id="${id}glow"><stop stop-color="#ffb237"/><stop offset="1" stop-color="#ff8f1f00"/></radialGradient></defs>`;
+        const model=s.focus?hit('out','Return to Orbits',240,125,`<g class="sci-planet">${globe(s.planet,108)}</g>`):
+          repeat(8,i=>`<ellipse cx="240" cy="130" rx="${42+i*23}" ry="${(42+i*23)*.52}" fill="none" stroke="${s.planet===i?color:'#8caedf54'}" stroke-width="${s.planet===i?1.6:1}"/>`)+
+          dot(240,130,51,'url(#'+id+'glow)')+dot(240,130,20,'url(#'+id+'sun)')+
+          planets.map(([name,,r],i)=>`<g tabindex="0" role="button" aria-label="${name}" data-key="${i}" transform="${position(i)}">
+            <title>${name}</title>${dot(0,0,i===8?8:Math.max(11,r),'transparent')}${globe(i,r)}</g>`).join('');
+        return art(sky()+defs+model+text(240,263,name,20,'#fff',750)+
+          text(240,284,days.toLocaleString('en-US')+' Earth days per orbit '+(s.planet===8?'around Earth':'around the Sun'),13,'#c6d7fa'));
       },
-      controls:()=>select('planet','Planet',planets.map(a=>a[0]),s.planet)+button(s.paused?'play':'pause',s.paused?'Play':'Pause')+
-        button('speed','Earth Days per Second',speeds[s.speed]+' d/s')+reset(),
+      controls:()=>select('planet','Planet',planets.map(a=>a[0]),s.planet)+
+        (s.focus?button('out','Return to Orbits','Orbits'):button(s.paused?'play':'pause',s.paused?'Play':'Pause')+
+        button('speed','Earth Days per Second',speeds[s.speed]+' d/s'))+reset(),
       act(k,v){
         s.day=Math.round(day);
-        if(k==='planet')s.planet=v;
+        if(k==='out')s.focus=false;
         else if(k==='speed')s.speed=(s.speed+1)%4;
         else if(k==='pause'||k==='play')s.paused=!s.paused;
-        else s.planet=+k;
+        else{s.planet=k==='planet'?v:+k;s.focus=true}
       }
     };
   }
@@ -171,9 +210,34 @@
       const bright=i&&`<path d="M0 -${r}A${r} ${r} 0 0 1 0 ${r} ${w<.01?'L0 -'+r:`A${w} ${r} 0 0 ${i>2&&i<6?1:0} 0 -${r}`}" fill="url(#${id}light)"/>`;
       return `<g transform="${at(x,y)} rotate(${s.south?180:0}) scale(${i>4?-1:1} 1)">${dot(0,0,r,'#2b3b5b')}${bright||''}</g>`;
     }
+    // Approximate lunar elongation from the largest periodic terms (degrees
+    // since J2000). The classroom model remains independent of today's Moon.
+    function current(){
+      const d=Date.now()/86400000-10957.5;
+      const sin=x=>Math.sin(x*Math.PI/180);
+      const D=297.8502+12.19074912*d,M=357.5291+.98560028*d,L=134.9634+13.06499295*d;
+      const angle=D+6.289*sin(L)+1.274*sin(2*D-L)+.658*sin(2*D)+.214*sin(2*L)
+        -2.101*sin(M)-.114*sin(186.544+26.4587*d);
+      return ((angle/45)%8+8)%8;
+    }
+    function today(){
+      const phase=current();
+      return moon(phase,18,52,52)+text(52,86,'Today',13,'#d2e4ff',700)+
+        (s.labels?text(52,103,phases[Math.round(phase)%8],10,'white'):'');
+    }
+    let timer;
     function choose(p){s.phase=clamp(Math.round((p.x-44)/56),0,7)}
     return {
+      attach(){
+        clearInterval(timer);
+        timer=setInterval(()=>{
+          const now=root.querySelector('.sci-today');
+          if(now)now.innerHTML=today();
+        },600000);
+      },
+      destroy(){clearInterval(timer)},
       view:()=>art(sky()+`<defs>${grad(id+'light','#fffdf0','#e0e5ed','#a6b3ce')}</defs>`+
+        hit('today','Show Current Moon Phase',0,0,`<g class="sci-today">${rect(4,20,98,94,14,'#ffffff0d')+today()}</g>`)+
         moon(s.phase,81,240,96)+`<g transform="${at(240,96)} rotate(${s.south?180:0})" opacity=".23" fill="#475774">`+
         [[-30,-26,21],[-7,-39,12],[34,-18,15],[22,5,11],[-50,4,14],[-29,15,9],[45,23,6],[-18,51,10],[32,49,5],[1,10,4],[-9,-4,4]].map(([x,y,r])=>dot(x,y,r,'#516483')).join('')+'</g>'+
         text(240,204,s.labels?phases[s.phase]:'Phase '+(s.phase+1),21,'#fff',800)+
@@ -182,7 +246,8 @@
           (s.phase===i?'<circle r="22" fill="none" stroke="#78b7ff" stroke-width="3"/>':''),true))),
       controls:()=>button('back','Previous Phase')+button('next','Next Phase')+button('labels','Phase Names',undefined,s.labels)+button('side','Switch Hemisphere',s.south?'Southern':'Northern'),
       act(k){
-        if(k==='side')s.south=!s.south;
+        if(k==='today')s.phase=Math.round(current())%8;
+        else if(k==='side')s.south=!s.south;
         else if(k==='labels')s.labels=!s.labels;
         else s.phase=k==='back'?(s.phase+7)%8:k==='next'?(s.phase+1)%8:Number(k);
       },
@@ -193,6 +258,7 @@
 
 
   // Both labs keep positions in the board's own coordinates, even when zoomed.
+  const outside=p=>p.y>250||p.y<0||p.x<0||p.x>480;
   function bench(id,content,tray,message){
     return `<svg class="sci-art" viewBox="0 0 480 250">
       <defs><pattern id="${id}dots" width="15" height="15" patternUnits="userSpaceOnUse">
@@ -209,7 +275,7 @@
   }
   function trayItem(i,name,shape){
     return hit('new'+i,'Add '+name,38+73*i,26,
-      rect(-34,-22,68,48,11,'var(--sci-paper)')+shape+text(0,19,name,11),true);
+      rect(-34,-24,68,48,10,'var(--sci-paper)')+shape+text(0,17,name,10.5),true);
   }
   function slot(items){
     for(const y of [61,180,121])for(const x of [80,190,300,408])
@@ -311,10 +377,10 @@
     return {
       clear(){start=null;notice=''},
       view(){
-        const power=solve(),lit=power?.filter(v=>v>.003).length;
-        const caption=notice||(!power?'Short circuit':lit?lit+' bulb'+(lit>1?'s':'')+' lit':'Open Circuit');
+        const power=solve();
+        const caption=notice||(!power?'Short circuit':'');
         return bench(id,`<defs>${grad(id+'halo','#ffdb47','#ffc74a51','#ffce5100')}</defs>`+content(power),
-          names.map((n,i)=>trayItem(i,n,`<g transform="translate(0 -7) scale(.45)">${shape(i)}</g>`)).join(''),
+          names.map((n,i)=>trayItem(i,n,`<g transform="translate(0 -6) scale(.36)">${shape(i)}</g>`)).join(''),
           caption);
       },
       controls:()=>button('series','Series Preset','Series')+button('parallel','Parallel Preset','Parallel')+button('clear','Clear Board','Clear')+reset(),
@@ -348,7 +414,7 @@
         }
         d.power??=solve();
         root.querySelector('.sci-work').innerHTML=content(d.power);
-        root.classList.toggle('sci-removing',p.y>250&&!d.key.startsWith('new'));
+        root.classList.toggle('sci-removing',outside(p)&&!d.key.startsWith('new'));
       },
       release(d,p){
         const i=+d.key.slice(1);
@@ -357,7 +423,7 @@
             const [x,y]=point(j);return Math.hypot(p.x-x,p.y-y)<19;
           });
           connect(i,b??-1);
-        }else if(p.y>250||p.y<0||p.x<0||p.x>480){
+        }else if(outside(p)){
           if(d.key[0]==='w')s.wires.splice(i,1);
           else if((d.index??i)>=0)remove(d.index??i);
         }
@@ -507,7 +573,7 @@
         if(info)return button('info','Back to Diagrams','Back');
         return (s.compare?button('left','Change Left Diagram','Left ›')+button('right','Change Right Diagram','Right ›'):'')+
           button('compare','Compare Systems',s.compare?'Single':'Compare')+
-          button('zoom','Cycle Diagram Detail',['Full','Upper','Lower'][s.zoom])+button('info','Diagram Credits','ⓘ');
+          button('zoom','Cycle Diagram Detail',['Full','Upper','Lower'][s.zoom])+button('info','Diagram Credits','<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>',info);
       },
       act(k){
         if(k==='info'){info=!info;return}
@@ -606,7 +672,7 @@
         const defs=`<defs>${ends.map((c,i)=>`<linearGradient id="${id}metal${i}" x2="0" y2="1">
           <stop stop-color="${i?'#519eff':'#ff7472'}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${i?'#163d80':'#9b202e'}"/></linearGradient>`).join('')}</defs>`;
         return bench(id,defs+s.pieces.map(piece).join(''),
-          types.map((name,i)=>trayItem(i,name,`<g transform="translate(0 -7) scale(${i===0?.51:.43})">${shape({kind:i,flip:false})}</g>`)).join(''),
+          types.map((name,i)=>trayItem(i,name,`<g transform="translate(0 -7) scale(${i===0?.53:.35})">${shape({kind:i,flip:false})}</g>`)).join(''),
           notice);
       },
       attach(){
@@ -642,11 +708,11 @@
         target.y=p.y+(d.index===undefined?d.state.pieces[i].y-d.start.y:0);constrain(target);
         const el=root.querySelector('[data-key="p'+i+'"]');
         el.getAnimations().forEach(a=>a.cancel());el.setAttribute('transform',at(target.x,target.y));
-        root.classList.toggle('sci-removing',p.y>250&&d.index===undefined);
+        root.classList.toggle('sci-removing',outside(p)&&d.index===undefined);
       },
       release(d,p){
         if(d.index===-1)return;
-        if(p.y>250||p.y<0||p.x<0||p.x>480)remove(selected);
+        if(outside(p))remove(selected);
         else if(s.auto)settle();
       },
       nudge(k,key){

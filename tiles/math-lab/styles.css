@@ -2,7 +2,21 @@
   width:510px; height:435px; min-width:414px; min-height:310px;
 }
 .module.protractor-module {width:460px;height:393px}
-.module.rekenrek-module {height:370px}
+.module.rekenrek-module {width:568px;height:244px;min-width:498px;min-height:210px}
+.module.fractionbars-module {width:570px;height:410px;min-height:275px}
+.module.longdivision-module {width:420px;height:390px;min-width:402px}
+.module.placevalue-module {width:530px;height:411px}
+.module.math-lab:is(.placevalue-module,.longdivision-module) .math-readout {width:100%;text-align:center;align-self:center;margin:0 0 8px}
+.longdivision-module .math-scene {flex:0 1 auto;aspect-ratio:var(--division-ratio);height:auto;margin-top:auto}
+.module.math-lab.longdivision-module .math-readout {margin:8px 0 auto; padding-bottom:6px}
+.math-lab .place-digit{box-sizing:border-box;width:100%;height:100%;text-align:center;border:3px solid #2563eb;border-radius:12px;color:#273858;padding:0;outline:none;font:700 44px var(--module-font,Inter,sans-serif)}
+.math-lab.rekenrek-module .tt-format-select {min-width:0;width:108px}
+.math-lab.rekenrek-module .tt-format-select span{display:flex;align-items:center;gap:5px}
+.math-lab.rekenrek-module :is(.tt-format-select span,[role=option])::before{
+  content:"";width:13px;height:13px;border-radius:50%;background:var(--bead-color);border:1px solid #16203033;box-shadow:inset 0 -2px #0002;flex:none
+}
+.math-lab.rekenrek-module .tt-format-menu[data-menu-kind] [role=option]{justify-content:flex-start}
+.math-lab .math-scene [data-key^=card]:focus-visible {outline:2px solid #2463e8}
 .module.math-lab:is(.fractionbars-module,.geoboard-module,.numberbonds-module) {min-width:450px}
 .math-lab {
   --math-paper:color-mix(in srgb,currentColor 5%,transparent);
@@ -10,14 +24,14 @@
 }
 .math-count {font:700 13px/1.1 Inter,system-ui,sans-serif; white-space:nowrap; text-align:center}
 .math-lab .board-tool-actions [data-math^=color] {padding:0}
-.math-lab .board-tool-button[aria-pressed=true] span {outline:2px solid var(--text);outline-offset:2px}
+.math-lab .board-tool-button[data-math^=color][aria-pressed=true] span {outline:2px solid var(--text);outline-offset:2px}
 .math-lab [data-math=more],.math-lab [data-math=less],
 .math-lab [data-math=moreGroups],.math-lab [data-math=fewer],
 .math-lab [data-math=addRow],.math-lab [data-math=removeRow] {font-size:18px}
 .math-lab [data-math=addRow],.math-lab [data-math=more] {margin-right:4px}
 .math-scene [data-key^=hide] {cursor:pointer}
 
-.math-lab .board-tool-button span {width:16px;height:16px;border-radius:50%;box-shadow:inset 0 -2px #24365424}
+.math-lab .board-tool-button[data-math^=color] span {width:16px;height:16px;border-radius:50%;box-shadow:inset 0 -2px #24365424}
 .math-lab .board-tool-actions select {width:148px;cursor:pointer}
 .math-lab input[type=number] {width:62px;appearance:textfield;text-align:center}
 .math-lab input[name=divisor] {width:42px}
@@ -36,7 +50,7 @@
   font:650 min(4.35cqw,6.6cqh)/1.25 var(--module-font,Inter,system-ui,sans-serif);
   color:inherit; font-variant-numeric:tabular-nums; direction:ltr;
 }
-:is(.arrays-module,.protractor-module,.rekenrek-module) .math-readout {
+:is(.arrays-module,.protractor-module) .math-readout {
   font-size:min(7cqw,10cqh);font-weight:750;
 }
 .placevalue-module .math-readout {font-size:min(3.85cqw,6.3cqh)}

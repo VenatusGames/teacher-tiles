@@ -15,7 +15,7 @@ export const tileLabels={
   "fractionbars": "Fraction Bars",
   "geoboard": "Geoboard",
   "numberbonds": "Number Bonds",
-  "rekenrek": "Rekenrek",
+  "rekenrek": "Number Beads",
   "placevalue": "Place Value Chart",
   "arrays": "Arrays",
   "protractor": "Protractor",

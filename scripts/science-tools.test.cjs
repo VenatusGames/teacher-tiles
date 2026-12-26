@@ -38,7 +38,10 @@ const saved=[]
 const pause=()=>page.waitForTimeout(330)
 const tap=async k=>key(k).tap()
 const hit=async k=>action(k).click()
-const choose=n=>tile.locator('select').selectOption(String(n))
+const choose=async n=>{
+ await tile.locator('.tt-format-select').click()
+ await tile.getByRole('option').nth(n).click()
+}
 const drag=async(a,b)=>{
  const xy=await tile.locator('.sci-art').first().evaluate((el,pts)=>pts.map(([x,y])=>{
   const p=new DOMPoint(x,y).matrixTransform(el.getScreenCTM())
@@ -82,11 +85,14 @@ for(const type of names){
   assert((await get()).day>0)
   await hit('pause');const frozen=await get()
   await pause();assert.deepEqual(await get(),frozen)
-  await choose(5);await hit('speed')
+  await choose(5);assert((await get()).focus)
+  await hit('out');await hit('speed')
   assert.equal((await get()).planet,5);assert.equal((await get()).speed,2)
+  await tap('8');assert.equal((await get()).planet,8);await hit('out')
   break
  }
  case 'moonphases':
+  await tap('today');assert((await get()).phase>=0&&(await get()).phase<8)
   await drag([44,262],[380,262])
   assert.equal((await get()).phase,6)
   assert.match(await tile.textContent(),/Third Quarter/)
@@ -95,13 +101,14 @@ for(const type of names){
   await tap('7');await hit('next');assert.equal((await get()).phase,0);break
  case 'circuitbuilder':
   await drag([70,70],[70,192]);await tap('t1');await tap('t5')
-  assert.match(await caption(),/1 bulb lit/)
+  assert.equal(await caption(),'');assert.equal(await tile.locator('.sci-work circle[fill*=halo]').count(),1)
   await tap('t0');await tap('t1');assert.match(await caption(),/Short circuit/)
-  await hit('series');assert.match(await caption(),/2 bulbs lit/)
-  await tap('p1');assert.doesNotMatch(await caption(),/lit/)
-  await hit('parallel');assert.match(await caption(),/2 bulbs lit/)
+  await hit('series');assert.equal(await tile.locator('.sci-work circle[fill*=halo]').count(),2)
+  await tap('p1');assert.equal(await tile.locator('.sci-work circle[fill*=halo]').count(),0)
+  await hit('parallel');assert.equal(await tile.locator('.sci-work circle[fill*=halo]').count(),2)
   await drag([116,48],[135,70])
   assert.equal((await get()).parts[0].x,135)
+  await drag([135,70],[135,273]);assert.equal((await get()).parts.length,3)
   await hit('clear');await tap('new0');await tap('new1');await placeFromTray('new2',315,135)
   assert.equal((await get()).parts.length,3);assert.equal((await get()).parts[2].x,315)
   await hit('series');await drag([240,56],[240,110])
@@ -135,6 +142,7 @@ for(const type of names){
   assert((await get()).pieces[0].x<pair[0].x)
   await hit('clear');await tap('new1');await placeFromTray('new2',315,135);await hit('rotate')
   assert.equal((await get()).pieces[1].turn,1);assert.equal((await get()).pieces[1].x,315)
+  await drag([315,135],[315,280]);assert.equal((await get()).pieces.length,1)
   break
  }
  const now=await tile.boundingBox()

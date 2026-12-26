@@ -2,7 +2,7 @@
   width:540px;height:420px;min-width:420px;min-height:315px;
   --sci-paper:color-mix(in srgb,currentColor 5%,transparent);
 }
-.sci-surface {min-height:0;flex:1;display:flex;direction:ltr;user-select:none}
+.sci-surface {position:relative;min-height:0;flex:1;display:flex;direction:ltr;user-select:none}
 .sci-art {width:100%;height:100%;min-height:0;display:block;font-family:var(--module-font,Inter,system-ui,sans-serif)}
 .sci-art [data-key] {cursor:pointer;touch-action:manipulation;transition:filter .15s}
 .sci-art [data-drag] {touch-action:none;cursor:grab}
@@ -16,7 +16,13 @@
 .sci-art:not(.sci-tray){flex:1;min-height:0}
 .sci-art.sci-tray {flex:none;height:calc(17% * var(--tool-controls,1));opacity:var(--tool-controls,1);pointer-events:var(--tool-events,auto);transition:height .22s,opacity .16s}
 .sci-removing .sci-tray {background:#ee4c5526;border-radius:12px}
-.module:is(.magnetlab-module,.circuitbuilder-module){width:590px;height:456px}
+.module:is(.magnetlab-module,.circuitbuilder-module){width:568px;height:430px}
 .module:is(.magnetlab-module,.humanbody-module) .board-tool-button {font-size:12px;padding:0 6px}
 .module.humanbody-module .tile-settings-panel {min-width:210px}
 @media(prefers-reduced-motion:reduce){.sci-art.sci-tray{transition:none}}
+
+.sci-planet{transform-origin:0 0}
+.sci-today text{pointer-events:auto}
+.sci-credit {padding:5%;width:100%;height:100%;box-sizing:border-box}
+.sci-credit a {display:inline-block;border-radius:10px;padding:6px 10px;border:1px solid var(--border);text-decoration:none;background:var(--surface-solid)}
+.module.moonphases-module {min-width:445px}

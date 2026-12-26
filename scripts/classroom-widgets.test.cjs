@@ -38,7 +38,10 @@ const saved=[]
 const pause=()=>page.waitForTimeout(330)
 const tap=async k=>key(k).tap()
 const hit=async k=>action(k).click()
-const choose=n=>tile.locator('select').selectOption(String(n))
+const choose=async n=>{
+ await tile.locator('.tt-format-select').click()
+ await tile.getByRole('option').nth(n).click()
+}
 const move=async (a,b)=>{
  const pos=await a.boundingBox(),to=await b.boundingBox()
  await page.mouse.move(pos.x+pos.width/2,pos.y+pos.height/2);await page.mouse.down()
@@ -78,6 +81,11 @@ for(const type of names){
    assert((await tile.locator('.wid-station').first().innerText()).includes('Hawks'))
    await hit('toggle')
    await hit('reset');await hit('next');assert.equal((await get()).round,1)
+   await tile.locator('.tile-settings-toggle').click()
+   await tile.getByRole('switch',{name:'Show Timer'}).click()
+   assert.equal((await get()).timed,false);assert(await tile.locator('.wid-dial').isHidden())
+   await tile.locator('.tile-settings-toggle').click()
+   await hit('back');assert.equal((await get()).round,0)
    break
  }
  case 'documentcamera':{

@@ -38,7 +38,10 @@ const saved=[]
 const pause=()=>page.waitForTimeout(330)
 const tap=async k=>key(k).tap()
 const hit=async k=>action(k).click()
-const choose=n=>tile.locator('select').selectOption(String(n))
+const choose=async n=>{
+ await tile.locator('.tt-format-select').click()
+ await tile.getByRole('option').nth(n).click()
+}
 const move=async (a,b)=>{
  const pos=await a.boundingBox(),to=await b.boundingBox()
  await page.mouse.move(pos.x+pos.width/2,pos.y+pos.height/2);await page.mouse.down()
@@ -113,7 +116,7 @@ for(const type of names){
  case 'texttospeech':{
   await hit('edit')
   await tile.locator('textarea').fill('Rain falls gently. Birds sing.')
-  await tile.locator('[aria-label="Reading Speed"]').selectOption('8')
+  await tile.locator('.tt-format-select[aria-label="Reading Speed"]').click();await tile.getByRole('option').nth(3).click()
   await hit('save')
   const passage=tile.locator('.wid-reader')
   await passage.focus();await page.keyboard.press('End')

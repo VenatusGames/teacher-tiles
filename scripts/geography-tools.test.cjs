@@ -38,7 +38,10 @@ const saved=[]
 const pause=()=>page.waitForTimeout(330)
 const tap=async k=>key(k).tap()
 const hit=async k=>action(k).click()
-const choose=n=>tile.locator('select').selectOption(String(n))
+const choose=async n=>{
+ await tile.locator('.tt-format-select').click()
+ await tile.getByRole('option').nth(n).click()
+}
 const move=async (a,b)=>{
  const pos=await a.boundingBox(),to=await b.boundingBox()
  await page.mouse.move(pos.x+pos.width/2,pos.y+pos.height/2);await page.mouse.down()
@@ -68,7 +71,8 @@ for(const type of names){
  const xy=await tile.boundingBox()
  switch(type){
  case 'timeline':{
-  await hit('example')
+  assert.equal(await tile.locator('[data-act=example]').count(),0)
+  await page.evaluate(()=>m._boardSetState({events:['1957','1961','1969','1997'].map(date=>({title:'Event '+date,date}))}))
   const ev=n=>tile.locator('[data-event="'+n+'"]')
   await move(ev(0),ev(2));assert.equal((await get()).events[2].date,'1957')
   await hit('sort')
@@ -94,6 +98,8 @@ for(const type of names){
   assert((await get()).lon>start)
   await choose(2);await hit('grid');await hit('plus')
   assert.equal((await get()).labels,2);assert.equal((await get()).grid,true);assert.equal((await get()).zoom,1)
+  await c.hover();await page.mouse.wheel(0,-110);await pause()
+  assert.equal((await get()).zoom,2)
   await page.evaluate(()=>m._boardSetState({lon:-52,lat:-12}))
   await pause();await c.tap()
   assert.equal((await get()).place,'Brazil')
@@ -105,6 +111,8 @@ for(const type of names){
   await move(at(10),at(15));assert.deepEqual((await get()).cells.slice(10,16),[1,1,1,1,1,1])
   await move(part(3),at(24));assert.equal((await get()).cells[24],3)
   await move(at(24),at(25));assert.equal((await get()).cells[25],3)
+  await move(at(25),part(3));assert.equal((await get()).cells[25],0)
+  await hit('undo');assert.equal((await get()).cells[25],3)
   await hit('group');await part(7).tap();await at(33).tap();assert.equal((await get()).cells[33],7)
   await hit('erase');await at(33).tap();assert.equal((await get()).cells[33],0)
   await hit('undo');assert.equal((await get()).cells[33],7)

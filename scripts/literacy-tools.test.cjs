@@ -38,7 +38,10 @@ const saved=[]
 const pause=()=>page.waitForTimeout(330)
 const tap=async k=>key(k).tap()
 const hit=async k=>action(k).click()
-const choose=n=>tile.locator('select').selectOption(String(n))
+const choose=async n=>{
+ await tile.locator('.tt-format-select').click()
+ await tile.getByRole('option').nth(n).click()
+}
 const drag=async(k,selector)=>{
  const r=await tile.locator(selector).boundingBox()
  await key(k).hover();await page.mouse.down()

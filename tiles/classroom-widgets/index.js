@@ -30,6 +30,7 @@
     const tool=labs[type](s,root,bar,changed,live,type,m);
     tool.render();
     if(!live)return;
+    window.TeacherTilesActivities?.setup(m);
     const click=e=>{
       const b=e.target.closest('[data-act]');
       if(!b||b.disabled)return;
@@ -43,8 +44,11 @@
     };
     bar.addEventListener('click',click);
     root.addEventListener('click',click);
+    const syncTimer=type==='stationrotation'?window.TeacherTilesActivities?.setting(m,'Show Timer',()=>s.timed,value=>{
+      tool.cancel();s.timed=value;tool.render();changed();
+    }):null;
     m._boardGetState=()=>structuredClone(tool.snapshot?.()??s);
-    m._boardSetState=v=>{tool.restore?.();Object.assign(s,state(v));tool.render()};
+    m._boardSetState=v=>{tool.restore?.();Object.assign(s,state(v));syncTimer?.();tool.render()};
     const cleanup=m._cleanup,deactivate=m._deactivate;
     m._deactivate=()=>{tool.cancel?.();deactivate?.()};
     m._cleanup=()=>{tool.destroy?.();cleanup?.()};
@@ -159,20 +163,20 @@
         root.innerHTML=`<div class="wid-rotation-edit">
           <label>Stations<textarea rows="3" placeholder="One station per line">${escape(s.stations.join('\n'))}</textarea></label>
           <label>Groups<textarea rows="3" placeholder="One group per line">${escape(s.groups.join('\n'))}</textarea></label>
-          <label>Seconds per Round<input type="number" min="5" max="5940" value="${s.seconds}"></label>
+          <label ${s.timed?'':'hidden'}>Seconds per Round<input type="number" min="5" max="5940" value="${s.seconds}"></label>
           <span role="status">Use 2–8 names per list, one per line.</span></div>`;
         bar.innerHTML=saveBar();return;
       }
       const count=s.stations.length;
       const rows=s.stations.map((label,i)=>`<div class="wid-station">
         <b>${escape(label)}</b><div>${s.groups.map((g,k)=>(s.round+k)%count===i?`<span style="--team:${['#d5eaff','#d7f6e7','#ffe6cc','#ebe2ff','#ffdbe5','#fff3bd','#bdeff2','#e8efc2'][k]}">${escape(g)}</span>`:'').join('')||'—'}</div></div>`).join('');
-      root.innerHTML=`<div class="wid-rotation" style="--count:${count}">
-        <div class="wid-dial"><div><span>${s.remaining?'Round '+(s.round+1)+' of '+count:'Complete'}</span><b>${format(s.remaining)}</b></div></div>
+      root.innerHTML=`<div class="wid-rotation${s.timed?'':' wid-untimed'}" style="--count:${count}">
+        <div class="wid-dial" ${s.timed?'':'hidden'}><div><span>${s.remaining?'Round '+(s.round+1)+' of '+count:'Complete'}</span><b>${format(s.remaining)}</b></div></div>
         <div class="wid-stations">${rows}</div></div>`;
       clock();
       bar.innerHTML=button('reset','Reset Rotation')+button('edit','Edit Stations')+
         button('back','Previous Round',undefined,undefined,!s.round)+button('next','Next Round',undefined,undefined,s.round===count-1)+
-        button('toggle',deadline?'Pause':'Start',deadline?'Pause':s.remaining?'Start':'Restart');
+        (s.timed?button('toggle',deadline?'Pause':'Start',deadline?'Pause':s.remaining?'Start':'Restart'):'');
     }
     function clock(){
       const dial=root.querySelector('.wid-dial');
@@ -294,6 +298,7 @@
       select.replaceChildren(new Option('Default Voice',''));
       list.forEach(v=>select.add(new Option(v.name+' · '+v.lang,v.voiceURI)));
       select.value=list.find(v=>v.voiceURI===chosen)?.voiceURI||list.find(v=>v.lang===s.language)?.voiceURI||'';
+      window.TeacherTilesActivities?.selectors(root);
     }
     function mark(i){
       if(i===index)return;
@@ -381,7 +386,7 @@
       root.innerHTML=`<div class="wid-choices">
         ${s.build?'<div class="wid-phrase" aria-label="Your message"></div>':''}
         <div class="wid-options" style="--cols:${cols};--rows:${Math.ceil(n/cols)}">
-        ${s.cards.map((r,i)=>`<button class="wid-option" type="button" data-act="choose" data-index="${i}" aria-pressed="${i===selected}" style="--tint:${['#9dcbff','#a4e5ca','#ffcf8c','#d1b3ff','#f9bace','#8de0eb'][i%6]}">${image(r)}<span>${escape(r.label)}</span></button>`).join('')}
+        ${s.cards.map((r,i)=>`<button class="wid-option" type="button" data-act="choose" data-index="${i}" aria-pressed="${i===selected}" style="--tint:${['#9dcbff','#a4e5ca','#ffcf8c','#d1b3ff','#f9bace','#8de0eb'][i%6]}">${image(r)}<span style="--chars:${Math.max(1,Array.from(r.label).length)}">${escape(r.label)}</span></button>`).join('')}
         </div><span class="wid-status" role="status"></span></div>`;
       controls();
     }
@@ -492,6 +497,7 @@
     }
     function pop(b){
       const id=+b.dataset.index;
+      if(typeof playUiSfx==='function')playUiSfx('bubble',pressed.has(id) ? .56 : .75,root.closest('.module'));
       if(pressed.has(id))pressed.delete(id);else pressed.add(id);
       b.setAttribute('aria-pressed',pressed.has(id));
     }
@@ -603,6 +609,7 @@
         inputs.forEach((device,i)=>select.add(new Option(device.label||'Camera '+(i+1),device.deviceId)));
         select.value=track.getSettings().deviceId||source;
         select.onchange=()=>{source=select.value;start()};
+        window.TeacherTilesActivities?.selectors(root);
         frame.append(select);
       }catch(error){
         if(generation!==token)return;

@@ -71,9 +71,8 @@ for(const type of names){
  const xy=await tile.boundingBox()
  switch(type){
  case 'fractionbars':
-  assert.equal(await key('add2').count(),0)
-  await hit('tray')
-  await tap('add2');await drag([260,354],[64,140]);await tap('add4')
+  assert.equal(await key('add2').count(),1)
+  await tap('add2');await drag([260,218],[55,84]);await tap('add4')
   assert.deepEqual((await get()).pieces,[{d:2,row:0,x:0},{d:4,row:1,x:0},{d:4,row:0,x:60}])
   await tap('part1');assert.equal((await get()).pieces.length,2)
   await hit('addRow');await hit('addRow');assert(await action('addRow').isDisabled())
@@ -89,7 +88,9 @@ for(const type of names){
   await hit('next')
   await drag([144,30],[112,90])
   assert.deepEqual((await get()).bands[0].points,[0,8,4,16])
-  await hit('undo');assert.deepEqual((await get()).bands[0].points,[0,4,16]);break
+  await tap('p8');assert.deepEqual((await get()).bands[0].points,[0,4,16])
+  await hit('undo');assert.deepEqual((await get()).bands[0].points,[0,8,4,16])
+  await drag([112,90],[176,90]);assert.deepEqual((await get()).bands[0].points,[0,9,4,16]);break
  case 'numberbonds':
   const counter=await key('move0-0').evaluate(el=>{
     const {x,y,width,height}=el.getBBox()
@@ -105,15 +106,24 @@ for(const type of names){
   await tap('hide0');assert.equal((await get()).hide,0);break
  case 'rekenrek':
   await drag([300,119],[151,119]);assert.equal((await get()).beads[0],5)
-  assert.equal(await title(),'5 on the left')
+  assert.equal(await title(),'')
   await drag([384,119],[333,119])
   assert.deepEqual((await get()).offsets.slice(5,10),[97,97,97,148,148])
   await drag([333,119],[357,119])
   assert.deepEqual((await get()).offsets.slice(5,10),[97,97,121,148,148])
-  await hit('rows');await tap('9-9');assert.equal(await title(),'15 on the left');break
+  await hit('less');assert.equal((await get()).rows,1)
+  for(let i=0;i<9;i++)await hit('more')
+  await tile.locator('.tt-format-select').first().click()
+  await tile.getByRole('option',{name:'Purple'}).click()
+  assert.equal((await get()).colors[0],5)
+  await tap('9-9');assert.equal((await get()).beads[9],10);break
  case 'placevalue':
   await drag([99,156],[231,156]);assert.deepEqual((await get()).digits,[0,5,2,3,4,0,0])
-  await tap('up6');await hit('notation');assert.equal(await title(),'523.401');break
+  await tap('up6');await hit('notation');assert.equal(await title(),'523.401')
+  await tap('card2');await page.keyboard.type('8');await page.keyboard.press('Enter')
+  assert.equal(await title(),'583.401')
+  await tile.getByRole('switch',{name:'Show Value',includeHidden:true}).evaluate(b=>b.click())
+  assert.equal(await title(),'');break
  case 'arrays':
   await drag([220,109],[304,190]);assert.equal(await title(),'7 × 9 = 63')
   await hit('mode');assert.equal(await title(),'63 ÷ 7 = 9');break
@@ -126,11 +136,17 @@ for(const type of names){
  case 'solids':
   await drag([210,128],[289,198]);assert.notEqual((await get()).yaw,32)
   for(let i=0;i<4;i++){
-   await tile.locator('select').selectOption(String(i))
+   await tile.locator('.tt-format-select').click();await tile.getByRole('option').nth(i).click()
    await hit('net');await page.waitForTimeout(680)
    assert.equal(await tile.locator('polygon').count(),i<2?6:5)
    assert.equal((await get()).net,true)
    await hit('reset')
+  }
+  for(let i=4;i<=7;i++){
+   await tile.locator('.tt-format-select').click();await tile.getByRole('option').nth(i).click()
+   assert.equal((await get()).shape,i)
+   if(i===4)assert.equal(await action('net').count(),0)
+   else {await hit('net');assert((await get()).net)}
   }
   break
  case 'longdivision':
