@@ -2296,6 +2296,8 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
 .activity-shelf:is([data-kind=solids],[data-kind=phonicsboard],[data-kind=solarsystem],[data-kind=magneticletters]){
   width:min(332px,calc(100vw - 16px));grid-template-columns:repeat(3,minmax(0,1fr))
 }
+.activity-shelf[data-kind=globe]{width:min(352px,calc(100vw - 16px));grid-template-columns:repeat(4,minmax(0,1fr))}
+.activity-shelf[data-kind=balloon]{width:min(300px,calc(100vw - 16px))}
 .activity-shelf[data-kind=rekenrek]{width:min(354px,calc(100vw - 16px));grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
 .activity-shelf[data-kind=rekenrek] button span{white-space:nowrap}
 .activity-shelf[data-kind=solids]{width:min(396px,calc(100vw - 16px));grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -2477,40 +2479,52 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
 .qs-art [data-step].qs-visible,.qs-failed .qs-disaster{animation:qs-arrive .42s cubic-bezier(.2,.8,.25,1.4)}
 
 .qs-block{transition:opacity .3s}
-.qs-happy,.qs-uneasy,.qs-afraid{transition:opacity .12s ease-out}
-.qs-bank{animation:qs-bank 8s ease-in-out infinite alternate}
-.qs-drop{animation:qs-drop 1.1s ease-in-out infinite}
-.qs-bits{opacity:0}
-.qs-failed .qs-bits{opacity:1}
-.qs-burst{opacity:0}
-.qs-failed .qs-burst{animation:qs-burst .77s ease-out both}
-.sound-scene:not(.qs-running) :is(.qs-bank,.qs-drop){animation-play-state:paused}
-@keyframes qs-burst{from{opacity:0;transform:translateY(-10px)}14%{opacity:1}to{opacity:0;transform:translateY(-146px) rotate(135deg)}}
-@keyframes qs-bank{from{transform:translateX(-12px)}to{transform:translateX(17px)}}
-@keyframes qs-drop{from{opacity:0;transform:translateY(-10px)}47%{opacity:1}to{opacity:0;transform:translateY(14px)}}
+.qs-art{--qs-color:var(--qs-balloon-color,#ed3653);--qs-edge:color-mix(in srgb,var(--qs-color),#3c1736 23%)}
+.qs-high-clouds,.qs-far-bank,.qs-mid-bank,.qs-near-bank{animation:qs-clouds 52s linear infinite}
+.qs-far-bank{animation-duration:41s}
+.qs-mid-bank{animation-duration:31s;animation-delay:-8s}
+.qs-near-bank{animation-duration:23s;animation-delay:-13s}
+.sound-scene:not(.qs-running) :is(.qs-high-clouds,.qs-far-bank,.qs-mid-bank,.qs-near-bank){animation-play-state:paused}
+.balloon-module .activity-picker span{display:none}
+@keyframes qs-clouds{to{transform:translateX(-520px)}}
+.qs-flash,.qs-bits,.qs-burst{opacity:0}
+.qs-flash{transform-box:fill-box;transform-origin:center}
+.qs-failed .qs-flash{animation:qs-flash .66s ease-out both}
+.qs-failed .qs-bits{animation:qs-scatter .94s ease-out both}
+.qs-failed .qs-burst{animation:qs-burst .81s ease-out both}
+@keyframes qs-flash{
+  0%{transform:scale(.28);opacity:0}
+  13%{transform:scale(.83);opacity:1}
+  34%{transform:scale(1);opacity:.96}
+  100%{transform:scale(1.24);opacity:0}
+}
+@keyframes qs-scatter{0%,50%{opacity:1}100%{opacity:0}}
+@keyframes qs-burst{
+  0%{opacity:0;transform:translateY(-20px)}
+  14%{opacity:1}
+  100%{opacity:0;transform:translateY(-152px) rotate(152deg) scale(.42)}
+}
 .qs-art .qs-hatch{opacity:0;transform-origin:260px 238px;transform:translateY(70px) scale(.6)}
 .qs-art.qs-hatched .qs-hatch{opacity:1;transform:none;transition:transform .6s .14s cubic-bezier(.16,.95,.31,1.26),opacity .23s .14s}
 .qs-final-crack{opacity:0}
 .qs-hatched .qs-unbroken{opacity:0;transition:opacity .18s .14s}
 .qs-hatched .qs-final-crack{opacity:1}
 
-.qs-roll,.qs-blink,.qs-twinkle,.qs-leg,.qs-peck,.qs-cuddle{transform-box:fill-box;transform-origin:center}
-.qs-roll{animation:qs-roll .86s linear infinite}
-.qs-rod{animation:qs-rod .86s linear infinite}
+.qs-blink,.qs-twinkle,.qs-cuddle{transform-box:fill-box;transform-origin:center}
 .qs-puff{animation:qs-puff 2.15s linear infinite}
 .qs-drift{animation:qs-drift 16s ease-in-out infinite alternate}
 .qs-blink{animation:qs-blink 4s linear infinite}
 .qs-cuddle{animation:qs-cuddle 2.5s ease-in-out alternate infinite;transform-origin:bottom}
-.qs-wing{animation:qs-wing .078s ease-in-out alternate infinite;transform-origin:0 0}
-.qs-resting .qs-wing{animation:none;transform:rotate(35deg) scale(.75,.82)}
-.qs-peck{animation:qs-peck 4.1s ease-in-out infinite;transform-origin:bottom}
-.qs-leg{animation:qs-leg .36s linear infinite;transform-origin:top}
 .qs-smoke{animation:qs-smoke 4.6s linear infinite}
 .qs-failed .qs-smoke{animation:none}
-.qs-running .qs-simmer{animation:qs-simmer 1.43s ease-in-out infinite}
+.qs-spill,.qs-streak{opacity:0}
+.qs-failed .qs-spill{opacity:1;animation:qs-spill 1.35s .09s cubic-bezier(.36,.08,.44,1) both}
+.qs-failed .qs-streak{opacity:1;animation:qs-streak .64s .81s ease-out both}
+@keyframes qs-spill{0%{transform:translateY(-188px)}100%{transform:translateY(0)}}
+@keyframes qs-streak{from{opacity:0}to{opacity:1}}
 .qs-failed .qs-jet{transform-box:fill-box;transform-origin:bottom;animation:qs-jet .28s ease-in-out alternate 13}
 @keyframes qs-jet{to{transform:scale(.96,.83)}}
-@keyframes qs-simmer{0%,100%{transform:translateY(4px);opacity:0}40%{opacity:1}70%{transform:translateY(-9px);opacity:0}}
+.qs-failed .qs-cone .qs-disaster{transform-box:view-box;transform-origin:260px 109px}
 .qs-ember{animation:qs-ember 1.5s ease-out 3}
 .qs-puff,.qs-ember,.qs-smoke,.qs-meteor{opacity:0}
 .qs-art:not(.qs-failed) .qs-ember{animation:none}
@@ -2524,18 +2538,13 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
 .module.board-tool.sound-scene.has-tile-settings-open:has(> .board-tool-stage > .board-tool-actions:not([hidden])){
   padding:42px 18px 10px;--tool-controls:1;--tool-events:auto
 }
-.sound-scene:not(.qs-running) .qs-art:not(.qs-hatched) :is(.qs-drift,.qs-roll,.qs-puff,.qs-rod,.qs-smoke,.qs-twinkle,.qs-wing,.qs-meteor,.qs-reflection,.qs-aurora,.qs-peck,.qs-leg,.qs-blink),
-.sound-scene.qs-loud :is(.qs-roll,.qs-rod){animation-play-state:paused}
+.sound-scene:not(.qs-running) .qs-art:not(.qs-hatched) :is(.qs-drift,.qs-puff,.qs-smoke,.qs-twinkle,.qs-meteor,.qs-reflection,.qs-aurora,.qs-blink){animation-play-state:paused}
 @keyframes qs-arrive{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
 @keyframes qs-drift{to{transform:translateX(50px)}}
 @keyframes qs-roll{to{transform:rotate(360deg)}}
-@keyframes qs-rod{0%,100%{transform:translateY(-5px)}25%{transform:translateX(5px)}50%{transform:translateY(5px)}75%{transform:translateX(-5px)}}
 @keyframes qs-puff{0%{opacity:0;transform:translate(188px,-89px) scale(.45) translate(-188px,89px)}12%{opacity:1}to{opacity:0;transform:translate(7px,-177px) scale(2.3) translate(-188px,89px)}}
 @keyframes qs-blink{0%,36%,41%,100%{transform:scaleY(1)}38.5%{transform:scaleY(.065)}}
 @keyframes qs-cuddle{to{transform:rotate(4deg) scaleY(1.04)}}
-@keyframes qs-wing{to{transform:rotate(12deg) scale(.65,.84)}}
-@keyframes qs-peck{0%,55%,82%,100%{transform:none}65%,77%{transform:rotate(-17deg)}71%{transform:rotate(-7deg)}}
-@keyframes qs-leg{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(12deg) translateY(-4px)}}
 @keyframes qs-smoke{from{transform:translate(0,0);opacity:0}15%{opacity:.72}to{transform:translate(-98px,-137px);opacity:0}}
 @keyframes qs-ember{from{opacity:1}to{transform:translateY(-129px);opacity:0}}
 @keyframes qs-twinkle{to{transform:scale(.68);opacity:.6}}
@@ -2575,6 +2584,7 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
 
 .qs-front,.qs-facing .qs-side{display:none}
 .qs-facing .qs-front{display:inline}
+.qs-facing .qs-foot:nth-child(2)>path{transform:scaleX(-1)}
 .qs-running .qs-flap{animation:qs-flap 3.1s ease-in-out infinite;transform-box:fill-box;transform-origin:left}
 @keyframes qs-flap{0%,52%,66%,78%,100%{transform:none}60%,72%{transform:rotate(-29deg)}}
 .module.board-tool.sound-scene.bouncingballs-module{width:min(810px,92vw);height:min(552px,85vh)}

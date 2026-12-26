@@ -1542,7 +1542,7 @@ body:is(.theme-webbed,.theme-webbed-light) .workspace{z-index:1;background:none!
 .theme-picker .theme-pack-sample.theme-card--webbed-light .theme-card__copy{background:#11121b;color:#fff}
 body:is(.theme-haunted-house,.theme-haunted-house-light){--grid:transparent;--bg:#242440}
 body:is(.theme-haunted-house,.theme-haunted-house-light) .workspace{z-index:1;background:none!important}
-.theme-card--haunted-house,.theme-card--haunted-house .animated-theme-preview,.board-preview-theme-haunted-house,.theme-card--haunted-house-light,.theme-card--haunted-house-light .animated-theme-preview,.board-preview-theme-haunted-house-light,.animated-theme-shop--haunted-house{background:#242440 url("assets/themes/haunted-house.webp") center/cover!important;color:#fff}
+.theme-card--haunted-house,.theme-card--haunted-house .animated-theme-preview,.board-preview-theme-haunted-house,.theme-card--haunted-house-light,.theme-card--haunted-house-light .animated-theme-preview,.board-preview-theme-haunted-house-light,.animated-theme-shop--haunted-house{background:#242440 url("assets/themes/previews/haunted-house.webp?v=illustrated-1") center/cover!important;color:#fff}
 .theme-card--haunted-house .theme-card__copy{background:#171827ed;color:#f5f2ff}
 .theme-picker .theme-pack-sample.theme-card--haunted-house .theme-card__copy{background:#242440;color:#fff}
 .theme-card--haunted-house-light .theme-card__copy{background:#fff9efed;color:#292536}

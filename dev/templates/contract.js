@@ -288,9 +288,10 @@
       };
     }
   }
-  function getSoundSceneState(input,shared=false){
+  function getSoundSceneState(input,shared=false,type){
     const s=input||{},duration=Math.round(num(s.duration,15,7200,300));
     return {
+      ...(type==='balloon'?{color:['red','orange','yellow','green','teal','blue','purple','pink'].includes(s.color)?s.color:'red'}:{}),
       mode:['timer','ambient'].includes(s.mode)?s.mode:'noise',duration,
       seed:Math.floor(num(s.seed,1,2147483647,1)),threshold:num(s.threshold,10,95,45),sensitivity:num(s.sensitivity,50,200,100),
       elapsed:shared?0:num(s.elapsed,0,duration,0),risk:shared?0:num(s.risk,0,1,0),failed:!shared&&s.failed===true
@@ -310,7 +311,7 @@
     chickencoop:s=>getSoundSceneState(s,true),
     bouncingballs:s=>getSoundSceneState(s,true),
     volcano:s=>getSoundSceneState(s,true),
-    balloon:s=>getSoundSceneState(s,true),
+    balloon:s=>getSoundSceneState(s,true,'balloon'),
     wobblytower:s=>getSoundSceneState(s,true),
     constellations:s=>getSoundSceneState(s,true),
     stationrotation:s=>getClassroomState('stationrotation',s),
