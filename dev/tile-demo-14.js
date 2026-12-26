@@ -78,7 +78,7 @@
         <span>${escape(ev.date)}</span><i></i><div>${illustration(ev,i)}</div><b>${escape(ev.title)}</b>
       </button>`;
     }).join('');
-    const empty=()=>`<div class="geo-empty">${pathIcon()}<strong>Add Your First Event</strong>${button('example','Load Space Exploration Example','Try a Space Timeline')}</div>`;
+    const empty=()=>`<div class="geo-empty">${pathIcon()}<strong>Add Your First Event</strong>${button('example','Load Space Exploration Example','Space Timeline')}</div>`;
     function pathIcon(){
       return `<svg viewBox="0 0 180 84">${path('M13 44H167M42 44V19M90 44V68M138 44V19','#92acce',4)}
         ${[42,90,138].map((x,i)=>circle(x,44,6,'#7190b7')+rect(x-16,i===1?60:6,32,21,6,['#83b1fa','#ffbb81','#60c7a0'][i])).join('')}</svg>`;
@@ -311,7 +311,7 @@
       shade.addColorStop(0,'#ffffff25');shade.addColorStop(.73,'#174d7e03');shade.addColorStop(.98,'#0f428455');shade.addColorStop(1,'#cbf5ff9e');
       ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
       const size=clamp(Math.min(cx,cy)*.085,11,26),boxes=[];
-      ctx.font=`bold ${size}px system-ui`;ctx.textBaseline='middle';ctx.textAlign='center';
+      ctx.font=`bold ${size}px Inter,system-ui,sans-serif`;ctx.textBaseline='middle';ctx.textAlign='center';
       ctx.lineWidth=3;ctx.strokeStyle='#ffffffdf';ctx.fillStyle='#15385b';
       function label(name,p){
         const [x,y,z]=point(p);
@@ -792,7 +792,7 @@
         if(!word.trim())return word;
         tokens.push({start,word});return `<span data-word="${tokens.length-1}">${escape(word)}</span>`;
       });
-      root.innerHTML=`<div class="wid-reader" tabindex="0" aria-label="Reading passage. Use the left and right arrows to select a word. Press Space to read or pause."><div>${html.trim()?html:'Choose Edit to add text.'}</div></div><span role="status" class="wid-status"></span>`;
+      root.innerHTML=`<div class="wid-reader" tabindex="0" aria-label="Reading passage. Use the left and right arrows to select a word. Press Space to read or pause."><div>${html.trim()?html:''}</div></div><span role="status" class="wid-status"></span>`;
       buttons();
     }
     function updateVoices(){
@@ -897,7 +897,7 @@
     function controls(){
       if(s.build){
         const line=root.querySelector('.wid-phrase');
-        line.textContent=phrase.map(i=>s.cards[i].label).join(' ')||'Choose pictures to build a message';
+        line.textContent=phrase.map(i=>s.cards[i].label).join(' ');
         line.scrollLeft=line.scrollWidth;
       }
       bar.innerHTML=(communication?button('mode','Build a Message','Build',s.build):'')+
@@ -1065,7 +1065,7 @@
           <path d="M25 68V31a6 6 0 0 1 6-6H57M17 71H80" stroke="#38577f" stroke-width="6" stroke-linecap="round" fill="none"/>
           <rect x="45" y="18" width="29" height="16" rx="6" fill="#6596ed"/><path d="M53 34h13v5H53Z" fill="#375678"/>
           <path d="M53 41h13l10 21H42Z" fill="#ffda80"/><path d="M40 64H77" stroke="#6499ef" stroke-width="4" stroke-linecap="round"/></svg>
-          <strong>Document Camera</strong><span role="status">${escape(message||'Show a page, freeze it and draw on top.')}</span>
+          <strong>Document Camera</strong><span role="status">${escape(message)}</span>
           <div>${controller?button('stop','Cancel','Cancel'):button('start','Start Camera','Start Camera')+button('example','Try Sample','Try Sample')}</div>`;
         bar.replaceChildren();return;
       }
@@ -1122,12 +1122,12 @@
       stop();reveal(960,600);still.hidden=false;
       const c=still.getContext('2d');
       c.fillStyle='#fffdf6';c.fillRect(0,0,960,600);
-      c.fillStyle='#375786';c.font='bold 46px system-ui';c.fillText('Find the Fraction',70,94);
-      c.font='30px system-ui';c.fillText('What fraction of the squares are shaded?',70,157);
+      c.fillStyle='#375786';c.font='bold 46px Inter,system-ui,sans-serif';c.fillText('Find the Fraction',70,94);
+      c.font='30px Inter,system-ui,sans-serif';c.fillText('What fraction of the squares are shaded?',70,157);
       for(let i=0;i<8;i++){
         c.fillStyle=i<3?'#85bafa':'#e4eaf1';c.fillRect(72+i*103,238,93,93);
       }
-      c.fillStyle='#547198';c.font='bold 38px system-ui';c.fillText('1/4',117,475);c.fillText('3/8',435,475);c.fillText('5/8',765,475);
+      c.fillStyle='#547198';c.font='bold 38px Inter,system-ui,sans-serif';c.fillText('1/4',117,475);c.fillText('3/8',435,475);c.fillText('5/8',765,475);
     }
     function stroke(line,index){
       const a=line.points[Math.max(0,index-1)],b=line.points[index];

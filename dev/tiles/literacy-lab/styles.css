@@ -6,13 +6,6 @@
   --lit-paper:color-mix(in srgb,currentColor 5%,transparent);
 }
 .module.magneticletters-module,.module.phonicsboard-module {width:548px;height:450px}
-.module.literacy-lab .board-tool-actions {margin-inline:108px -6px;gap:5px;justify-content:flex-end}
-.literacy-lab .board-tool-button {padding-inline:8px}
-.literacy-lab .board-tool-actions select {
-  appearance:auto;border:1px solid var(--border);border-radius:10px;
-  font:700 13px system-ui;color:var(--text);padding:0 6px;cursor:pointer;
-  height:32px;min-width:0;background:var(--surface-solid);box-shadow:0 3px 9px #0f172a12;
-}
 .lit-surface {
   container-type:size;flex:1;min-height:0;position:relative;display:flex;
   flex-direction:column;align-items:stretch;justify-content:center;
@@ -49,22 +42,23 @@
 .lit-magnet-board::before {
   content:"";position:absolute;inset:34% 2% 26%;border-block:2px dashed var(--lit-edge);pointer-events:none;
 }
-.lit-magnet-board span {font-size:min(4.5cqw,7cqh);opacity:.48}
 .lit-rack {
   display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(3,1fr);
-  height:40%;gap:min(.8cqw,1cqh);margin-top:3cqh;flex:none;
+  height:calc(40% * var(--tool-controls,1));margin-top:calc(3cqh * var(--tool-controls,1));
+  gap:min(.8cqw,1cqh);flex:none;overflow:hidden;
+  opacity:var(--tool-controls,1);pointer-events:var(--tool-events,auto);
+  transition:height .22s,margin-top .22s,opacity .16s;
 }
 .lit-surface .lit-magnet {
-  color:var(--tint);font-weight:900;letter-spacing:-.05em;
-  font-family:"Arial Rounded MT Bold",var(--module-font,Inter),system-ui,sans-serif;
+  color:var(--tint);font-weight:800;letter-spacing:0;
+  font-family:var(--module-font,Inter),system-ui,sans-serif;
   line-height:1;text-shadow:0 .062em color-mix(in srgb,var(--tint) 67%,#142746),0 .105em .105em #09234d30;
-  -webkit-text-stroke:.018em var(--tint);
 }
 .lit-surface .lit-pick {
   background:var(--lit-paper);border-radius:9px;
   font-size:min(6.9cqw,9.2cqh);padding:0 0 .16em;
 }
-.lit-pairs .lit-pick {font-size:min(5.8cqw,8.8cqh)}
+.lit-pairs .lit-pick {font-size:min(5.2cqw,8.3cqh)}
 .lit-surface .lit-placed {position:absolute;transform:translate(-50%,-50%);font-size:min(11.4cqw,17cqh)}
 .lit-pick:hover {transform:translateY(-2px);background:var(--lit-edge)}
 .lit-magnet-board .lit-placed:hover {transform:translate(-50%,-54%) scale(1.08)}
@@ -140,3 +134,5 @@
   .lit-rime strong,.lit-focus strong,.lit-chunks [aria-pressed=true] {animation:lit-rise .25s cubic-bezier(.2,.78,.35,1.28)}
   @keyframes lit-rise {from{opacity:.05;transform:translateY(.16em) scale(.9)}}
 }
+
+@media(prefers-reduced-motion:reduce){.lit-rack{transition:none}}

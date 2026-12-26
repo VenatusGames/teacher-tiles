@@ -3,17 +3,21 @@
 }
 .module.protractor-module {width:460px;height:393px}
 .module.rekenrek-module {height:370px}
-.module.math-lab .board-tool-actions {
-  margin-inline:106px -6px; gap:5px; justify-content:flex-end;
+.module.math-lab:is(.fractionbars-module,.geoboard-module,.numberbonds-module) {min-width:450px}
+.math-lab {
+  --math-paper:color-mix(in srgb,currentColor 5%,transparent);
+  --math-edge:color-mix(in srgb,currentColor 16%,transparent);
 }
-.math-lab .board-tool-button {font-size:13px;padding-inline:8px}
+.math-count {font:700 13px/1.1 Inter,system-ui,sans-serif; white-space:nowrap; text-align:center}
+.math-lab .board-tool-actions [data-math^=color] {padding:0}
+.math-lab .board-tool-button[aria-pressed=true] span {outline:2px solid var(--text);outline-offset:2px}
+.math-lab [data-math=more],.math-lab [data-math=less],
+.math-lab [data-math=moreGroups],.math-lab [data-math=fewer],
+.math-lab [data-math=addRow],.math-lab [data-math=removeRow] {font-size:18px}
+.math-lab [data-math=addRow],.math-lab [data-math=more] {margin-right:4px}
+.math-scene [data-key^=hide] {cursor:pointer}
+
 .math-lab .board-tool-button span {width:16px;height:16px;border-radius:50%;box-shadow:inset 0 -2px #24365424}
-.math-lab .board-tool-actions :is(select,input) {
-  box-sizing:border-box; height:32px; padding:0 6px; min-width:0;
-  font:700 13px var(--module-font,Inter,sans-serif);
-  background:var(--surface-solid);color:var(--text);
-  border-radius:10px; border:1px solid var(--border);
-}
 .math-lab .board-tool-actions select {width:148px;cursor:pointer}
 .math-lab input[type=number] {width:62px;appearance:textfield;text-align:center}
 .math-lab input[name=divisor] {width:42px}
@@ -37,7 +41,7 @@
 }
 .placevalue-module .math-readout {font-size:min(3.85cqw,6.3cqh)}
 @media (prefers-reduced-motion:no-preference) {
-  .rekenrek-module .math-scene [data-key] {transition:transform .22s cubic-bezier(.2,.84,.32,1)}
+  .rekenrek-module .math-scene:not(.math-held) [data-key] {transition:transform .22s cubic-bezier(.2,.84,.32,1)}
   .math-draw-result {transform-box:fill-box;transform-origin:center;animation:math-pick .32s ease-out}
   @keyframes math-pick {from{transform:translateY(-65px) scale(.45)}65%{transform:translateY(3px) scale(1.08)}}
 }

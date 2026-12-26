@@ -54,7 +54,7 @@ function setupWorldMap(m){
     kicker.textContent=states?'STATE':'COUNTRY';
     name.textContent=countryName||'Country';
     hemisphere.textContent=states?'United States of America':'Natural Earth country boundary';
-    fact.textContent=states?'Scroll to zoom, drag to explore, or choose another state. Alaska and Hawaii appear as insets.':'Click another country to compare its location, or use a continent button for a closer regional view.';
+    fact.textContent=states?'Scroll to zoom, drag to explore, or choose another state. Alaska and Hawaii appear as insets.':'';
     if(notify)notifyBoardChanged('world-map-country');
   };
   const project=point=>states?[point[0]*.8+110,point[1]*.8+16]:[(point[0]+180)/360*1000,(90-point[1])/180*480+20];
@@ -190,7 +190,11 @@ function setupWorldMap(m){
   name.textContent=states?'Loading states…':'Loading world map…';
   fetch(states?'assets/us-states-albers-10m.json':'assets/world-countries-110m.json',{signal:controller.signal}).then(response=>{if(!response.ok)throw new Error('map-data');return response.json()}).then(topology=>{
     renderTopology(topology);
-    if(!selected&&!pendingCountry){name.textContent=states?'50 States':'World Map';hemisphere.textContent=states?'United States of America':'Real Natural Earth boundaries';fact.textContent=states?'Click a state to select it. Scroll to zoom and drag to explore. Alaska and Hawaii are shown as insets.':'Click any country, or use a continent button to zoom and learn.'}
+    if(!selected&&!pendingCountry&&states){
+      name.textContent='50 States';
+      hemisphere.textContent='United States of America';
+      fact.textContent='Alaska and Hawaii are shown as insets.';
+    }else if(!selected&&!pendingCountry)name.textContent='World Map';
   }).catch(error=>{if(error?.name!=='AbortError'){name.textContent='Map unavailable';fact.textContent='The geographic boundary file could not be loaded.'}});
   m._boardGetState=()=>({title:tileTitle.get(),selected,selectedCountry,zoom,centerX,centerY});
   m._boardSetState=state=>{

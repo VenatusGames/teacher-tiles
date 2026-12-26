@@ -1,3 +1,34 @@
+// Shared by Draw and the board annotation controls.
+function drawInstrumentArt(id){
+  const tip={
+    brush:`<path fill="var(--ink)" d="M12 21 14 6Q16 0 18 6L20 21Z"/><path fill="#424854" d="M10 27v-8h12v8Z"/>`,
+    fine:`<path d="M16 5v9" stroke="var(--ink)" stroke-width="3.6" stroke-linecap="round"/><path fill="#b0b7c1" d="M11 25 13 9h6l2 16"/><path fill="#fafafa" d="M14 11h2v13h-3Z"/>`,
+    marker:`<path fill="var(--ink)" d="M10 22V8l12-5v19Z"/><path d="M10 8l12-5v4l-12 5Z" fill="#0002"/><path fill="#465265" d="M8 25V14h16v11"/>`,
+    highlighter:`<path fill="var(--ink)" stroke="#0002" d="M8 18V6l16 5v10Z"/><path fill="#0001" d="M8 6l16 5v3L8 9Z"/><path fill="#485565" d="M6 27V17h20v10Z"/>`
+  };
+  const barrel=id==='brush'?'#303442':id==='marker'?'#f3f6fa':'#fcfcfd';
+  const width=id==='fine'?7:id==='brush'?9:id==='marker'?11:12;
+  const art=id==='pencil'?`
+    <path fill="#ffb634" d="M7 76V26L16 4l9 22v50Z"/>
+    <path fill="#f08c1c" d="M19 24h6v52h-6Z"/><path fill="#ffe287" d="M7 24h5v52H7Z"/>
+    <path fill="#f8d19e" d="M7 27 15 5q1-3 2 0l8 22q-3-6-6 0-3-6-7 0-2-6-5 0"/>
+    <path fill="var(--ink)" d="M12.5 12 15 4q1-3 2 0l2.5 8Z"/><rect x="7" y="43" width="18" height="5" fill="var(--ink)"/>`
+  :id==='eraser'?`
+    <rect x="3" y="10" width="26" height="65" rx="5" fill="#fc8d9c"/><path fill="#fff5" d="M6 14q0-2 3-2h15q-2 3-6 3H6Z"/>
+    <path fill="#fff" d="M2 34h28v42H2Z"/><path fill="#6d86ad" d="M2 38h28v38H2Z"/>
+    <path d="m2 56 20-18h8v6L2 69Z" fill="#fff4"/>`
+  :`<g fill="${barrel}" stroke="#24283c30">
+      <path d="M${16-width} 76V34q0-5 5-12h${2*width-10}q5 7 5 12v42"/>
+    </g>${tip[id]}
+    <path d="M${16-width} 36h${2*width}v${id==='highlighter'?42:8}H${16-width}Z" fill="var(--ink)"/>
+    <path d="M${16-width} 34h${2*width}" stroke="#0002"/>
+    <path d="M${18-width} 46h${2*width-4}" stroke="var(--ink)" stroke-width="1.5"/>`;
+  return `<svg class="draw-instrument" viewBox="0 0 32 76" aria-hidden="true">${art}
+    <path d="M${id==='eraser'?5:18-width} 31v45" stroke="#fff" opacity=".26" stroke-width="2.5"/>
+    <path d="M${id==='eraser'?27:14+width} 31v45" stroke="#11182a" opacity=".10" stroke-width="3"/>
+  </svg>`;
+}
+
 function setupDraw(m){
   const svg=path=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
   // Pens with different presets still use the existing serialized stroke types.
@@ -16,35 +47,6 @@ function setupDraw(m){
     ['rectangle','Rectangle','<rect x="3" y="4" width="18" height="16" rx="2.5"/>'],
     ['ellipse','Ellipse','<circle cx="12" cy="12" r="9"/>']
   ];
-  function penArt(id){
-    const tip={
-      brush:`<path fill="var(--ink)" d="M12 21 14 6Q16 0 18 6L20 21Z"/><path fill="#424854" d="M10 27v-8h12v8Z"/>`,
-      fine:`<path d="M16 5v9" stroke="var(--ink)" stroke-width="3.6" stroke-linecap="round"/><path fill="#b0b7c1" d="M11 25 13 9h6l2 16"/><path fill="#fafafa" d="M14 11h2v13h-3Z"/>`,
-      marker:`<path fill="var(--ink)" d="M10 22V8l12-5v19Z"/><path d="M10 8l12-5v4l-12 5Z" fill="#0002"/><path fill="#465265" d="M8 25V14h16v11"/>`,
-      highlighter:`<path fill="var(--ink)" stroke="#0002" d="M8 18V6l16 5v10Z"/><path fill="#0001" d="M8 6l16 5v3L8 9Z"/><path fill="#485565" d="M6 27V17h20v10Z"/>`
-    };
-    const barrel=id==='brush'?'#303442':id==='marker'?'#f3f6fa':'#fcfcfd';
-    const width=id==='fine'?7:id==='brush'?9:id==='marker'?11:12;
-    const art=id==='pencil'?`
-      <path fill="#ffb634" d="M7 76V26L16 4l9 22v50Z"/>
-      <path fill="#f08c1c" d="M19 24h6v52h-6Z"/><path fill="#ffe287" d="M7 24h5v52H7Z"/>
-      <path fill="#f8d19e" d="M7 27 15 5q1-3 2 0l8 22q-3-6-6 0-3-6-7 0-2-6-5 0"/>
-      <path fill="var(--ink)" d="M12.5 12 15 4q1-3 2 0l2.5 8Z"/><rect x="7" y="43" width="18" height="5" fill="var(--ink)"/>`
-    :id==='eraser'?`
-      <rect x="3" y="10" width="26" height="65" rx="5" fill="#fc8d9c"/><path fill="#fff5" d="M6 14q0-2 3-2h15q-2 3-6 3H6Z"/>
-      <path fill="#fff" d="M2 34h28v42H2Z"/><path fill="#6d86ad" d="M2 38h28v38H2Z"/>
-      <path d="m2 56 20-18h8v6L2 69Z" fill="#fff4"/>`
-    :`<g fill="${barrel}" stroke="#24283c30">
-        <path d="M${16-width} 76V34q0-5 5-12h${2*width-10}q5 7 5 12v42"/>
-      </g>${tip[id]}
-      <path d="M${16-width} 36h${2*width}v${id==='highlighter'?42:8}H${16-width}Z" fill="var(--ink)"/>
-      <path d="M${16-width} 34h${2*width}" stroke="#0002"/>
-      <path d="M${18-width} 46h${2*width-4}" stroke="var(--ink)" stroke-width="1.5"/>`;
-    return `<svg class="draw-instrument" viewBox="0 0 32 76" aria-hidden="true">${art}
-      <path d="M${id==='eraser'?5:18-width} 31v45" stroke="#fff" opacity=".26" stroke-width="2.5"/>
-      <path d="M${id==='eraser'?27:14+width} 31v45" stroke="#11182a" opacity=".10" stroke-width="3"/>
-    </svg>`;
-  }
   const body=document.createElement('div');
   body.className='draw-palette';
   const button=(cls,title,icon)=>`<button type="button" class="${cls}" aria-label="${title}" title="${title}">${svg(icon)}</button>`;
@@ -54,7 +56,7 @@ function setupDraw(m){
       <span class="draw-active-notice" aria-live="polite"></span>
     </header>
     <div class="draw-pen-rack" role="group" aria-label="Pens and eraser">
-      ${pens.map(([id,name,kind,ink])=>`<button type="button" ${id===kind?`data-draw-tool="${kind}"`:''} data-pen="${id}" style="--ink:${ink}" title="${name}" aria-label="${name}" aria-pressed="false">${penArt(id)}</button>`).join('')}
+      ${pens.map(([id,name,kind,ink])=>`<button type="button" ${id===kind?`data-draw-tool="${kind}"`:''} data-pen="${id}" style="--ink:${ink}" title="${name}" aria-label="${name}" aria-pressed="false">${drawInstrumentArt(id)}</button>`).join('')}
     </div>
     <div class="draw-ink-row">
       <div class="draw-quick" role="group" aria-label="Quick colors"></div>

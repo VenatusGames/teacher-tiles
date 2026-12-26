@@ -1180,19 +1180,55 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
     const s=input||{};
     const integer=getMathInteger;
     switch(type) {
-      case 'fractionbars':
-        return {pieces:list(s.pieces,36).filter(p=>p && [1,2,3,4,5,6,8,10,12].includes(p.d))
-          .map(p=>({d:p.d,row:integer(p.row,0,2,0),x:integer(p.x,0,120-120/p.d,0)})), labels:s.labels!==false};
+      case 'fractionbars': {
+        const rows = integer(s.rows, 1, 5, 3);
+        const pieces = list(s.pieces, 60)
+          .filter(piece => piece && [1,2,3,4,5,6,8,10,12].includes(piece.d))
+          .map(piece => ({
+            d: piece.d,
+            row: integer(piece.row, 0, rows - 1, 0),
+            x: integer(piece.x, 0, 120 - 120 / piece.d, 0)
+          }));
+        return {rows, pieces, labels: s.labels !== false};
+      }
       case 'geoboard':
         return {bands:list(s.bands,24).filter(Boolean).map(b=>({
           color:integer(b.color,0,4,0),points:list(b.points,35).filter(i=>Number.isInteger(i)&&i>=0&&i<35)
         })).filter(b=>b.points.length),color:integer(s.color,0,4,0)};
       case 'numberbonds': {
-        const total=integer(s.total,1,20,10);
-        return {total,left:integer(s.left,0,total,Math.floor(total/2)),hide:integer(s.hide,-1,2,-1)};
+        const total = integer(s.total, 1, 20, 10);
+        const legacyLeft = integer(s.left, 0, total, Math.floor(total / 2));
+        const values = list(s.parts, 5);
+        const parts = [];
+        let remaining = total;
+        for (const value of values.length >= 2 ? values.slice(0, -1) : [legacyLeft]) {
+          const count = integer(value, 0, remaining, 0);
+          parts.push(count);
+          remaining -= count;
+        }
+        parts.push(remaining);
+        return {total, parts, left: parts[0], hide: integer(s.hide, -1, parts.length, -1)};
       }
-      case 'rekenrek':
-        return {rows:s.rows===10?10:2,beads:Array.from({length:10},(_,i)=>integer(s.beads?.[i],0,10,0)),show:s.show!==false};
+      case 'rekenrek': {
+        // Flat offsets from each bead's packed-left position. A nondecreasing
+        // offset keeps the beads ordered. Legacy boards stored only counts.
+        const offsets = [];
+        const beads = [];
+        for (let row = 0; row < 10; row++) {
+          const count = integer(s.beads?.[row], 0, 10, 0);
+          let previous = 0;
+          let left = 0;
+          for (let col = 0; col < 10; col++) {
+            const saved = s.offsets?.[row * 10 + col];
+            const fallback = col < count ? 0 : 148;
+            previous = integer(saved, previous, 148, Math.max(previous, fallback));
+            offsets.push(previous);
+            if (previous < 74) left++;
+          }
+          beads.push(left);
+        }
+        return {rows: s.rows === 10 ? 10 : 2, beads, offsets, show: s.show !== false};
+      }
       case 'placevalue':
         return {digits:Array.from({length:7},(_,i)=>integer(s.digits?.[i],0,9,[0,3,2,5,4,0,0][i])),expanded:s.expanded!==false};
       case 'arrays':
@@ -1584,7 +1620,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
   const target=(key,title,content)=>`<g data-key="${key}" role="button" tabindex="0" aria-label="${title}">${content}</g>`;
   const button=(id,title,content,disabled=false)=>`<button class="board-tool-button" type="button" data-math="${id}" title="${title}" aria-label="${title}" ${disabled?'disabled':''}>${content}</button>`;
   const reset=()=>button('reset','Reset','<svg viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 .8 6"/></svg>');
-  const reveal=shown=>button('show',shown?'Hide Answer':'Show Answer',`<svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>${shown?'':'<path d="M3 3l18 18"/>'}</svg>`);
+  const reveal=(shown,name='Answer')=>button('show',(shown?'Hide ':'Show ')+name,`<svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>${shown?'':'<path d="M3 3l18 18"/>'}</svg>`);
   const stepper=(name,value,min,max)=>button('less','Decrease '+name,'−',value<=min)+`<strong>${value}</strong>`+button('more','Increase '+name,'+',value>=max);
   let serial=0;
   function build(tile,type,data,interactive) {
@@ -1618,7 +1654,8 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         art.innerHTML=tool.paint().replaceAll('url(#math-bead-light)','url(#'+id+')');
         tool.mount?.(art);
       }
-      const note=tool.readout();
+      const note=tool.readout?.()||'';
+      if(output.hidden!==!note)output.hidden=!note;
       if(output.textContent!==note)output.textContent=note;
     }
     function refresh(){
@@ -1645,11 +1682,25 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       }
     }
     function act(key,keyboard=false) {
+      if(gesture)return;
       const before=JSON.stringify(s);
       tool.action(key);
       if(key==='net')animate();
       else if(tool.animate)cancelAnimationFrame(animation);
       commit(before,keyboard?'[data-math="'+key+'"]':null);
+      if(key==='tray'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        art.querySelector('.math-strip-tray')?.animate(
+          [{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],
+          {duration:180,easing:'ease-out'});
+      }
+    }
+    if(tool.close){
+      tile.addEventListener('pointerleave',e=>{
+        if(!gesture&&e.pointerType==='mouse'&&tool.close())refresh();
+      });
+      tile.addEventListener('keydown',e=>{
+        if(!gesture&&e.key==='Escape'&&tool.close()){e.stopPropagation();refresh()}
+      });
     }
     controls.addEventListener('click',e=>{
       const b=e.target.closest('[data-math]');
@@ -1680,12 +1731,12 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       gesture={id:e.pointerId,key,start,matrix:type==='protractor'?svg.getScreenCTM().inverse():null,before:JSON.stringify(s),moved:false};
       svg.setPointerCapture(e.pointerId);
       svg.classList.add('math-held');
-      tool.start?.(key,start);
+      tool.start?.(key,start,e.target.closest('[data-key]'));
     });
     svg.addEventListener('pointermove',e=>{
       if(gesture?.id!==e.pointerId||!tool.drag)return;
       const p=point(e),g=gesture;
-      if(!g.moved&&Math.hypot(p.x-g.start.x,p.y-g.start.y)<4)return;
+      if(!g.moved&&Math.hypot(p.x-g.start.x,p.y-g.start.y)<(type==='rekenrek'?1:4))return;
       g.moved=true;
       tool.drag(g.key,p,g.start);
       if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint()});
@@ -1726,152 +1777,326 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
     tile._cleanup=()=>{cancelAnimationFrame(frame);cancelAnimationFrame(animation);prior?.()};
   }
 
+  const mathIcon=path=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+  const undo=disabled=>button('undo','Undo',mathIcon('M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12H9'),disabled);
+  const adjust=(name,value,min,max,minus,plus)=>button(minus,'Decrease '+name,'−',value<=min)+
+    `<strong class="math-count">${name==='Whole'?'Whole '+value:value+' '+name}</strong>`+button(plus,'Increase '+name,'+',value>=max);
+
   function fractionbars(s) {
-    const sizes=[1,2,3,4,5,6,8,10,12];
-    const colors=['#ff9a96','#7ac5fe','#ffc770','#71dbc0','#baa5fa','#ffabcf','#89d7eb','#ffae78','#b6dc76'];
-    let ghost=null;
-    const width=d=>360/d;
-    const piece=(d,x,y,w,h)=>card(x+1,y,w-2,h,5,colors[sizes.indexOf(d)])+
-      (s.labels?label(x+w/2,y+h/2,d===1?'1':'1/'+d,Math.min(17,w*.38)): '');
-    const total=row=>sum(s.pieces.filter(p=>p.row===row).map(p=>120/p.d));
-    function slots(d,row,ignore){
-      const gaps=[];
+    // A whole spans 120 units, the least common multiple of the denominators.
+    const bins=[[1],[2,4,5],[3,6,8,10,12]];
+    const colors={1:'#ff9a96',2:'#7ac5fe',3:'#ffc770',4:'#71dbc0',5:'#baa5fa',6:'#ffabcf',8:'#89d7eb',10:'#ffae78',12:'#b6dc76'};
+    const unit=3.2,origin=16;
+    const width=d=>384/d;
+    const pitch=()=>Math.min(88,Math.floor(290/s.rows));
+    const trackY=i=>8+i*pitch();
+    const trayY=()=>trackY(s.rows)+4;
+    const height=()=>Math.min(44,pitch()-14);
+    const top=row=>trackY(row)+(pitch()-height())/2;
+    const partLabel=d=>d===1?'1':'1/'+d;
+    const piece=(d,x,y)=>card(x+1,y,width(d)-2,height(),6,colors[d])+
+      (s.labels?label(x+width(d)/2,y+height()/2,partLabel(d),Math.min(18,width(d)*.39)):'');
+    const gcd=(a,b)=>b?gcd(b,a%b):a;
+    let open=false,grab=null,ghost=null;
+    const history=[];
+    function remember(){
+      history.push({rows:s.rows,pieces:structuredClone(s.pieces)});
+      if(history.length>60)history.shift();
+    }
+    function gaps(d,row,ignore){
+      const free=[];
       let x=0;
       for(const p of s.pieces.filter((p,i)=>p.row===row&&i!==ignore).sort((a,b)=>a.x-b.x)){
-        if(p.x-x>=120/d)gaps.push([x,p.x-120/d]);
-        x=p.x+120/p.d;
+        if(p.x-x>=120/d)free.push([x,p.x-120/d]);
+        x=Math.max(x,p.x+120/p.d);
       }
-      if(120-x>=120/d)gaps.push([x,120-120/d]);
-      return gaps;
+      if(120-x>=120/d)free.push([x,120-120/d]);
+      return free;
     }
-    function drop(key,p,moved) {
-      const i=key.startsWith('part')?+key.slice(4):-1;
-      const d=i<0?+key.slice(3):s.pieces[i].d;
-      ghost=null;
-      if(i>=0&&(!moved||p.y<79||p.y>294||p.x<5||p.x>405)){s.pieces.splice(i,1);return}
-      if(i<0&&s.pieces.length>=36)return;
-      for(const row of moved?[clamp(Math.floor((p.y-80)/70),0,2)]:[0,1,2]){
-        const gaps=slots(d,row,i);
-        if(!gaps.length)continue;
-        const desired=moved?round((p.x-18-width(d)/2)/3):0;
-        const edges=gaps.flat();
-        const x=edges.reduce((a,b)=>Math.abs(a-desired)<=Math.abs(b-desired)?a:b);
-        if(i>=0)s.pieces.splice(i,1);
-        s.pieces.push({d,row,x});break;
-      }
+    function position(d,row,i,desired){
+      const ranges=gaps(d,row,i);
+      if(!ranges.length)return null;
+      const candidates=ranges.map(([a,b])=>desired<=a+3?a:desired>=b-3?b:round(desired));
+      return candidates.sort((a,b)=>Math.abs(a-desired)-Math.abs(b-desired))[0];
     }
-    const gcd=(a,b)=>b?gcd(b,a%b):a;
+    function read(key){
+      const index=key.startsWith('part')?+key.slice(4):-1;
+      const item=s.pieces[index];
+      return {index,d:item?item.d:+key.slice(3)};
+    }
+    function tray(){
+      return `<g class="math-strip-tray">`+rect(5,trayY(),404,166,13,'var(--surface-solid)','stroke="var(--border)"')+
+        bins.map((bin,r)=>{
+          let x=origin;
+          return bin.map(d=>{
+            const part=target('add'+d,'Add '+partLabel(d),piece(d,x,trayY()+8+52*r));
+            x+=width(d)+4;
+            return part;
+          }).join('');
+        }).join('')+'</g>';
+    }
+    function track(row){
+      const n=sum(s.pieces.filter(p=>p.row===row).map(p=>120/p.d)),g=gcd(120,n);
+      const total=n===120?'1':n?n/g+'/'+120/g:'–';
+      return rect(origin-4,top(row)-4,392,height()+9,10,'var(--math-paper)','stroke="var(--math-edge)" stroke-width="1.5"')+
+        (s.labels?label(443,trackY(row)+pitch()/2,total,Math.min(20,96/total.length),'currentColor'):'');
+    }
     return {
-      paint:()=>sizes.map((d,i)=>target('add'+d,'Add 1 over '+d,piece(d,6+52*i,10,51,43))).join('')+
-        seq(3,i=>{
-          const n=total(i),g=gcd(120,n);
-          return rect(14,83+70*i,368,56,10,'#94a5c51c','stroke="#98adc6" stroke-dasharray="5 5"')+
-            (s.labels?label(430,111+i*70,n===120?'1':n?n/g+'/'+120/g:'–',19,'currentColor'):'');
-        })+s.pieces.map(({d,row,x},i)=>target('part'+i,'Move or remove strip',piece(d,18+3*x,86+70*row,width(d),47))).join('')+
-        (ghost?piece(ghost.d,ghost.x-width(ghost.d)/2,ghost.y-23,width(ghost.d),47):''),
-      drag(key,p){ghost={...p,d:key.startsWith('part')?s.pieces[+key.slice(4)].d:+key.slice(3)}},
-      end:drop,cancel(){ghost=null},
+      view:()=>`0 0 480 ${trayY()+(open?174:0)}`,
+      paint:()=>seq(s.rows,track)+s.pieces.map(({d,row,x},i)=>i===ghost?.index?'':
+        target('part'+i,'Move or remove '+partLabel(d),piece(d,origin+unit*x,top(row)))).join('')+
+        (open?tray():'')+
+        (ghost?.at!=null?rect(origin+unit*ghost.at,top(ghost.row),width(ghost.d),height(),6,colors[ghost.d],'opacity=".38"'):'')+
+        (ghost?`<g opacity=".94" pointer-events="none">${piece(ghost.d,ghost.x,ghost.y)}</g>`:''),
+      start(key,p,el){
+        const {index,d}=read(key);
+        const box=el.getBBox();
+        grab={index,d,dx:p.x-box.x+1,dy:p.y-box.y};
+      },
+      drag(key,p){
+        const {index,d,dx,dy}=grab;
+        const x=p.x-dx,y=p.y-dy;
+        const row=Math.floor((p.y-8)/pitch());
+        const inside=row>=0&&row<s.rows&&p.x>=0&&p.x<=415;
+        const at=inside?position(d,row,index,(x-origin)/unit):null;
+        ghost={index,d,x,y,row,at,inside};
+      },
+      end(key,p,moved){
+        const {index,d}=read(key);
+        remember();
+        if(moved){
+          if(ghost.at!=null){
+            if(index>=0)s.pieces.splice(index,1);
+            s.pieces.push({d,row:ghost.row,x:ghost.at});
+          }else if(!ghost.inside&&index>=0)s.pieces.splice(index,1);
+        }else if(index>=0)s.pieces.splice(index,1);
+        else for(let row=0;row<s.rows;row++){
+          const x=position(d,row,-1,0);
+          if(x!=null){s.pieces.push({d,row,x});break}
+        }
+        if(JSON.stringify(history.at(-1).pieces)===JSON.stringify(s.pieces))history.pop();
+        grab=ghost=null;
+      },
+      cancel(){grab=ghost=null;history.length=0},
+      close(){if(!open)return false;open=false;return true},
       feedback(art,prior){
         if(s.pieces.length<=prior.pieces.length)return;
         art.querySelector('[data-key="part'+(s.pieces.length-1)+'"]')?.animate(
-          [{transform:'translateY(-8px)',opacity:.65},{transform:'translateY(2px)'},{transform:'none'}],{duration:215});
+          [{transform:'translateY(-5px)'},{transform:'translateY(1px)'},{transform:'none'}],{duration:180});
       },
-      readout:()=>s.pieces.length?'Drag to move · Tap a strip to remove':'Tap or drag a strip into a row',
-      controls:()=>button('labels','Toggle Fraction Labels',s.labels?'Hide Labels':'Show Labels')+button('undo','Remove Last Strip','Undo',!s.pieces.length)+reset(),
-      action(k){if(k==='labels')s.labels=!s.labels;else if(k==='undo')s.pieces.pop();else s.pieces=[]}
+      controls:()=>button('tray',open?'Close Fraction Bars':'Open Fraction Bars',mathIcon('M3 4h18v5H3zM3 14h8v5H3zm12 0h6v5h-6z')+'Bars').replace('data-math',`aria-expanded="${open}" data-math`)+
+        adjust(s.rows===1?'Row':'Rows',s.rows,1,5,'removeRow','addRow')+
+        reveal(s.labels,'Labels')+undo(!s.pieces.length&&!history.length)+reset(),
+      action(k){
+        if(k==='tray')open=!open;
+        if(k==='show')s.labels=!s.labels;
+        if(k==='undo'){
+          const prior=history.pop();
+          if(prior)Object.assign(s,prior);
+          else s.pieces.pop();
+        }
+        if(['addRow','removeRow','reset'].includes(k))remember();
+        if(k==='reset')s.pieces=[];
+        if(k==='addRow'&&s.rows<5)s.rows++;
+        if(k==='removeRow'&&s.rows>1){
+          const empty=Array.from({length:s.rows},(_,r)=>r).reverse().find(r=>!s.pieces.some(p=>p.row===r));
+          const row=empty??s.rows-1;
+          s.pieces=s.pieces.filter(p=>p.row!==row);
+          for(const p of s.pieces)if(p.row>row)p.row--;
+          s.rows--;
+        }
+      }
     };
   }
 
   function geoboard(s) {
     const peg=i=>[48+i%7*64,30+Math.floor(i/7)*60];
     const near=p=>clamp(round((p.x-48)/64),0,6)+7*clamp(round((p.y-30)/60),0,4);
-    let active=-1,stretch=null;
-    function add(i){
-      if(active<0){
-        if(s.bands.length===24)return;
-        active=s.bands.push({color:s.color,points:[i]})-1;
-      }else{
-        const pts=s.bands[active].points;
-        if(pts[0]===i&&pts.length>2)active=-1;
-        else if(!pts.includes(i))pts.push(i);
+    let active=-1,preview=null;
+    const history=[];
+    function remember(){
+      history.push({bands:structuredClone(s.bands),active});
+      if(history.length>60)history.shift();
+    }
+    function edit(key,i){
+      if(key.startsWith('edge')){
+        const [b,n]=key.slice(4).split('-').map(Number);
+        return {b,n:n+1,insert:true};
       }
+      if(active>=0)return null;
+      for(let b=s.bands.length-1;b>=0;b--){
+        const n=s.bands[b].points.indexOf(i);
+        if(n>=0)return {b,n,insert:false};
+      }
+      return null;
+    }
+    function draw(b,i){
+      const pts=b.points.map(peg);
+      if(preview?.b===i)pts.splice(preview.n,preview.insert?0:1,preview.xy);
+      const color=palette[b.color];
+      const edges=pts.length>2?pts.length:pts.length-1;
+      const shape=`<polygon points="${pts.join(' ')}" stroke="${color}" stroke-width="7" stroke-linejoin="round" fill="${color}" fill-opacity=".19"/>`;
+      return shape+seq(edges,j=>target('edge'+i+'-'+j,'Stretch band',line(...pts[j],...pts[(j+1)%pts.length],'transparent',22)));
+    }
+    function complete(){
+      if(s.bands[active]?.points.length===1)s.bands.splice(active,1);
+      active=-1;
+    }
+    function link(i){
+      if(active===-1){
+        if(s.bands.length<24)active=s.bands.push({color:s.color,points:[i]})-1;
+        return;
+      }
+      const pts=s.bands[active].points;
+      if(i===pts[0])complete();
+      else if(!pts.includes(i))pts.push(i);
     }
     return {
-      paint:()=>card(12,1,456,294,22,'#233c63')+rect(19,8,442,280,17,'#324e77')+
-        s.bands.map(b=>`<polygon points="${b.points.map(peg).join(' ')}" stroke="${palette[b.color]}" stroke-width="7" stroke-linejoin="round" fill="${palette[b.color]}" fill-opacity=".25"/>`).join('')+
-        (stretch&&active>=0?line(...peg(s.bands[active].points.at(-1)),stretch.x,stretch.y,palette[s.color],7):'')+
+      paint:()=>card(12,1,456,293,22,'#25395a')+rect(19,8,442,280,17,'#334e73')+
+        s.bands.map(draw).join('')+
+        (preview?.b===-1?line(...peg(preview.from),...preview.xy,palette[s.color],7):'')+
         seq(35,i=>{
-          const [x,y]=peg(i);
-          return target('p'+i,'Peg '+(i+1),circle(x,y,26,'transparent')+circle(x,y+4,9,'#162c50')+
-            circle(x,y,8,'#eaf6ff','stroke="#a2c0db" stroke-width="2"')+(s.bands[active]?.points.includes(i)?circle(x,y,4,palette[s.color]):''));
+          const [x,y]=peg(i),b=s.bands[active];
+          const selected=b?.points.includes(i),snap=preview?.to===i;
+          return target('p'+i,'Peg '+(i+1),circle(x,y,19,'transparent')+
+            (snap||selected?circle(x,y,snap?16:13,palette[b?.color??s.color]):'')+
+            circle(x,y+3,9,'#11233b')+circle(x,y,8,'#eef5ff','stroke="#b3c7e0" stroke-width="2"')+
+            (b?.points[0]===i?circle(x,y,4,palette[b.color]):''));
         }),
-      start(k){add(+k.slice(1))},
-      drag(k,p){stretch=p;const i=near(p),[x,y]=peg(i);if(active>=0&&Math.hypot(x-p.x,y-p.y)<17&&s.bands[active].points.at(-1)!==i)add(i)},
-      end(k,p,moved){stretch=null;if(!p)add(+k.slice(1));if(moved&&s.bands[active]?.points.length>=3)active=-1},
-      cancel(){active=-1;stretch=null},
-      readout:()=>active<0?'Tap pegs or drag to stretch a band':'Connect more pegs or start a new band',
-      controls:()=>button('color','Change Band Color',`<span style="background:${palette[s.color]}"></span>`)+button('next','Start Another Band','New Band')+button('undo','Undo Last Peg','Undo',!s.bands.length)+reset(),
+      drag(k,p){
+        const i=+k.slice(1),to=near(p);
+        const override=edit(k,i);
+        const [x,y]=peg(to);
+        const xy=Math.hypot(p.x-x,p.y-y)<20?[x,y]:[p.x,p.y];
+        preview={...(override||{b:-1,from:i}),xy,to};
+        if(!override&&active!==-1){
+          preview={b:active,n:s.bands[active].points.length,insert:true,xy,to};
+        }
+      },
+      end(k,p,moved){
+        const start=+k.slice(1);
+        if(!moved&&k.startsWith('edge'))return;
+        remember();
+        if(moved&&preview.b>=0){
+          const pts=s.bands[preview.b].points;
+          if(!pts.includes(preview.to))pts.splice(preview.n,preview.insert?0:1,preview.to);
+          if(active===preview.b&&preview.to===pts[0])complete();
+        }else{
+          link(start);
+          if(moved&&preview.to!==start)link(preview.to);
+        }
+        preview=null;
+      },
+      cancel(){active=-1;preview=null;history.length=0},
+      controls:()=>palette.map((c,i)=>button('color'+i,['Blue','Red','Green','Orange','Purple'][i]+' Band',
+        `<span style="background:${c}"></span>`).replace('data-math',`aria-pressed="${s.color===i}" data-math`)).join('')+
+        button('next','Finish Band','Done',active<0)+undo(!s.bands.length&&!history.length)+reset(),
       action(k){
         if(k==='undo'){
-          const b=s.bands.at(-1);
-          b.points.pop();if(!b.points.length)s.bands.pop();
-          active=b.points.length?s.bands.length-1:-1;
-          return;
+          const prev=history.pop();
+          if(prev){s.bands=prev.bands;active=prev.active}
+          else{s.bands.pop();active=-1}
+        }else if(k==='reset'){remember();s.bands=[];active=-1}
+        else if(k==='next')complete();
+        else if(k.startsWith('color')){
+          s.color=+k.slice(5);
+          if(active>=0)s.bands[active].color=s.color;
         }
-        if(k==='color')s.color=(s.color+1)%palette.length;
-        if(k==='reset')s.bands=[];
-        active=-1;
       }
     };
   }
 
   function numberbonds(s) {
-    let ghost;
-    function group(i,n,x,c){
-      const pitch=n<=10?39:32;
-      const cols=n<=10?5:6;
+    let ghost=null;
+    const pitch=()=>468/s.parts.length;
+    const center=i=>6+pitch()*(i+.5);
+    const destination=p=>p.y<100||p.y>300||p.x<6||p.x>=474?-1:Math.floor((p.x-6)/pitch());
+    const value=(i,n)=>s.hide===i?'?':n;
+    function group(i,n){
+      const x=center(i),c=palette[i],w=pitch()-10;
+      const cols=Math.max(1,Math.min(n,Math.ceil(Math.sqrt(n*w/112))));
       const rows=Math.ceil(n/cols);
-      return card(x,131,218,159,24,c+'20')+
-        target('hide'+(i+1),'Cover or reveal part',circle(x+109,135,35,c)+label(x+109,135,s.hide===i+1?'?':n,34,'white'))+
-        seq(n,j=>target('move'+i+'-'+j,'Move counter',bead(x+109+(j%cols-(Math.min(cols,n-Math.floor(j/cols)*cols)-1)/2)*pitch,
-          229+(Math.floor(j/cols)-(rows-1)/2)*(rows===4?29:34),rows===4?13:15,c)));
+      const gap=Math.min(36,(w-12)/cols,110/Math.max(1,rows));
+      const active=ghost?.to===i;
+      return rect(x-w/2,134,w,157,17,c,`fill-opacity="${active ? .23 : .1}" stroke="${c}" stroke-opacity="${active?1:.32}" stroke-width="2"`)+
+        target('hide'+(i+1),'Cover or reveal part '+(i+1),circle(x,133,30,c)+label(x,133,value(i+1,n),30,'white'))+
+        seq(n,j=>{
+          const row=Math.floor(j/cols),items=Math.min(cols,n-row*cols);
+          const px=x+gap*(j%cols-(items-1)/2),py=227+gap*(row-(rows-1)/2);
+          const key='move'+i+'-'+j;
+          return ghost?.key===key?'':target(key,'Move counter from group '+(i+1),bead(px,py,gap*.42,c));
+        });
+    }
+    function move(from,to){
+      if(to<0||to===from||!s.parts[from])return;
+      s.parts[from]--;s.parts[to]++;s.left=s.parts[0];
     }
     return {
-      paint:()=>line(240,46,129,135,'#abbad4',6)+line(240,46,351,135,'#abbad4',6)+
-        target('hide0','Cover or reveal whole',circle(240,46,43,'#ffcd65')+label(240,46,s.hide===0?'?':s.total,39))+
-        group(0,s.left,20,palette[0])+group(1,s.total-s.left,242,palette[1])+
-        (ghost?bead(ghost.x,ghost.y,18,ghost.x<240?palette[0]:palette[1]):''),
-      drag(k,p){if(k.startsWith('move'))ghost=p},
-      end(k,p,moved){
+      paint:()=>seq(s.parts.length,i=>line(240,45,center(i),133,'#9eafc7',5))+
+        target('hide0','Cover or reveal whole',circle(240,45,40,'#ffcd65')+label(240,45,value(0,s.total),38))+
+        s.parts.map((n,i)=>group(i,n)).join('')+
+        (ghost?bead(ghost.x,ghost.y,16,palette[ghost.to]||palette[+ghost.key[4]]):''),
+      drag(key,p){if(key.startsWith('move'))ghost={key,...p,to:destination(p)}},
+      end(key,p,moved){
         ghost=null;
-        if(k.startsWith('hide')){const i=+k.slice(4);s.hide=s.hide===i?-1:i}
-        else if(!moved||Number(p.x>=240)!==+k[4])s.left+=k[4]==='0'?-1:1;
+        if(key.startsWith('hide')){const i=+key.slice(4);s.hide=s.hide===i?-1:i}
+        else move(+key[4],moved?destination(p):(+key[4]+1)%s.parts.length);
+      },
+      arrow(key,d){
+        if(key.startsWith('move'))move(+key[4],(+key[4]+d+s.parts.length)%s.parts.length);
       },
       cancel(){ghost=null},
-      readout:()=>s.hide>=0?'Find the missing number':'Move a counter · Tap a number to hide',
-      controls:()=>stepper('Whole',s.total,1,20)+reset(),
-      action(k){if(k==='reset'){s.left=Math.floor(s.total/2);s.hide=-1}
-        else{s.total+=k==='less'?-1:1;s.left=Math.min(s.total,s.left)}}
+      controls:()=>adjust('Whole',s.total,1,20,'less','more')+
+        adjust('Groups',s.parts.length,2,5,'fewer','moreGroups')+reset(),
+      action(k){
+        const parts=s.parts;
+        if(k==='reset'){
+          s.parts=parts.map((_,i)=>Math.floor(s.total/parts.length)+Number(i>=parts.length-s.total%parts.length));
+          s.hide=-1;
+        }else if(k==='moreGroups'&&parts.length<5){
+          const i=parts.indexOf(Math.max(...parts)),split=Math.floor(parts[i]/2);
+          parts[i]-=split;parts.push(split);
+        }else if(k==='fewer'&&parts.length>2){
+          const n=parts.pop();
+          parts[parts.length-1]+=n;
+          if(s.hide>parts.length)s.hide=-1;
+        }else if(k==='less'&&s.total>1){
+          parts[parts.findLastIndex(v=>v>0)]--;s.total--;
+        }else if(k==='more'&&s.total<20){parts[parts.length-1]++;s.total++}
+        s.left=s.parts[0];
+      }
     };
   }
 
   function rekenrek(s) {
-    const x=(n,j)=>40+28*j+(j<n?0:148);
-    let offset=0;
-    function change(k,p,moved){
-      const [i,j]=k.split('-').map(Number);
-      const left=moved?p.x-offset<40+28*j+74:j>=s.beads[i];
-      s.beads[i]=left?Math.max(s.beads[i],j+1):Math.min(s.beads[i],j);
+    const packed=j=>40+28*j;
+    const x=(i,j)=>packed(j)+s.offsets[i*10+j];
+    let grab=0,dirty=-1;
+    function slide(i,j,offset){
+      // Each offset is free space before a bead, excluding the beads to its left.
+      // Transfer movement only on contact, so reversing leaves the pushed beads behind.
+      const at=clamp(round(offset),0,148);
+      const start=10*i;
+      let left=0;
+      for(let k=0;k<10;k++){
+        const old=s.offsets[start+k];
+        const next=k<j?Math.min(old,at):k>j?Math.max(old,at):at;
+        s.offsets[start+k]=next;
+        if(next<74)left++;
+      }
+      s.beads[i]=left;
+      dirty=i;
     }
+    let nodes=[];
     return {
       view:()=>s.rows===2?'0 54 480 192':'0 0 480 300',
-      update(art){
-        const beads=art.querySelectorAll('[data-key]');
-        if(beads.length!==10*s.rows)return false;
-        for(const item of beads){
-          const [i,j]=item.dataset.key.split('-').map(Number);
-          item.style.transform='translateX('+x(s.beads[i],j)+'px)';
+      mount(art){nodes=Array.from(art.querySelectorAll('[data-key]'));dirty=-1},
+      update(){
+        if(nodes.length!==10*s.rows)return false;
+        for(let i=dirty<0?0:dirty;i<(dirty<0?s.rows:dirty+1);i++){
+          for(let j=0;j<10;j++)nodes[i*10+j].style.transform='translateX('+x(i,j)+'px)';
         }
+        dirty=-1;
         return true;
       },
       paint:()=>{
@@ -1881,17 +2106,34 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
           seq(s.rows,i=>{
             const cy=150+(i-(s.rows-1)/2)*(s.rows===2?61:26.5);
             return line(23,cy,457,cy,'#93a1b4',5)+seq(10,j=>{
-              const n=s.beads[i],cx=x(n,j);
+              const cx=x(i,j);
               const c=(j<5)!==(i>=5)?'#ef4054':'#fafafa';
-              return target(i+'-'+j,'Row '+(i+1)+' bead '+(j+1),rect(-14,cy-13,28,26,0,'transparent')+bead(0,cy,13,c)).replace('<g ', '<g style="transform:translateX('+cx+'px)" ');
+              return target(i+'-'+j,'Row '+(i+1)+' bead '+(j+1),rect(-14,cy-13,28,26,0,'transparent')+bead(0,cy,s.rows===2?13.8:12.8,c)).replace('<g ', '<g style="transform:translateX('+cx+'px)" ');
             });
           });
       },
-      start(k,p){const [i,j]=k.split('-').map(Number);offset=p.x-x(s.beads[i],j)},
-      drag(k,p){change(k,p,true)},end:change,
-      readout:()=>s.show?sum(s.beads.slice(0,s.rows))+' on the left':'Slide the beads to count',
-      controls:()=>button('rows','Switch Rows',s.rows===2?'10 Rows':'2 Rows')+reveal(s.show)+reset(),
-      action(k){if(k==='rows')s.rows=12-s.rows;else if(k==='show')s.show=!s.show;else s.beads.fill(0)}
+      start(k,p){const [i,j]=k.split('-').map(Number);grab=p.x-x(i,j)},
+      drag(k,p){
+        const [i,j]=k.split('-').map(Number);
+        slide(i,j,p.x-grab-packed(j));
+      },
+      end(k,p,moved){
+        if(moved)return;
+        const [i,j]=k.split('-').map(Number);
+        slide(i,j,s.offsets[10*i+j]<74?148:0);
+      },
+      arrow(k,d){
+        const [i,j]=k.split('-').map(Number);
+        slide(i,j,s.offsets[10*i+j]+d*8);
+      },
+      cancel(){dirty=-1},
+      readout:()=>s.show?sum(s.beads.slice(0,s.rows))+' on the left':'',
+      controls:()=>button('rows','Switch Rows',s.rows===2?'10 Rows':'2 Rows')+reveal(s.show,'Count')+reset(),
+      action(k){
+        if(k==='rows')s.rows=12-s.rows;
+        else if(k==='show')s.show=!s.show;
+        else{s.beads.fill(0);s.offsets.fill(148)}
+      }
     };
   }
 
@@ -2005,7 +2247,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         ${circle(240,219,9,ink)+circle(240,219,4,'white')}</g>`,
       drag:turn,end(k,p){if(p)turn(k,p);else this.arrow(k,5)},
       arrow(k,d){if(k==='base')s.base=(s.base+d)%360;else s.angle=clamp(s.angle+d,0,180)},
-      readout:()=>s.show?s.angle+'°':'Drag the red ray to measure',
+      readout:()=>s.show?s.angle+'°':'',
       controls:()=>button('rotate','Rotate 45 Degrees','Rotate')+reveal(s.show)+reset(),
       action(k){if(k==='rotate')this.arrow('base',45);else if(k==='show')s.show=!s.show;else{s.base=0;s.angle=60}}
     };
@@ -2047,7 +2289,6 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
             {duration:310,easing:'cubic-bezier(.2,.8,.35,1.16)'});
         });
       },
-      readout:()=>source<0?'Drag a cup to pour '+volume(1):'Choose a receiving cup',
       controls:()=>button('units','Change Units',s.ml?'Liters':'Milliliters')+button('empty','Empty Cups','Empty')+reset(),
       action(k){source=-1;if(k==='units')s.ml=!s.ml;else s.levels=k==='empty'?[0,0,0]:[8,0,0]}
     };
@@ -2139,7 +2380,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         const steps=solve(),w=String(s.dividend).length*26;
         const h=85+steps.length*46,scale=Math.min(1.5,286/h);
         const start=240-w*scale/2;
-        return `<g transform="translate(${start} ${150-h*scale/2}) scale(${scale})" font-family="monospace">
+        return `<g transform="translate(${start} ${150-h*scale/2}) scale(${scale})">
           ${rect(-72,0,w+138,h,15,'#eef4ff')}
           ${digit(-19,55,s.divisor,blue)}
           <path d="M-6 34H${w+9}M-6 34q14 20 0 38" stroke="#748eb7" stroke-width="2.5" fill="none"/>
@@ -2387,7 +2628,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       item.y=clamp(Math.round(y),145,855);
     }
     return {
-      view:()=>`<div class="lit-magnet-board">${s.pieces.length?'':'<span>Tap or drag letters here</span>'}${s.pieces.map((v,i)=>letter(v.value,i,false,v.x,v.y)).join('')}</div>
+      view:()=>`<div class="lit-magnet-board">${s.pieces.map((v,i)=>letter(v.value,i,false,v.x,v.y)).join('')}</div>
         <div class="lit-rack ${s.mode===2?'lit-pairs':''}">${pieces().map((v,i)=>letter(v,i,true)).join('')}</div>`,
       controls:()=>select('mode','Letter Set',['Lowercase','Uppercase','Phonics'],s.mode)+button('undo','Remove Last Magnet','Undo',!s.pieces.length)+button('reset','Clear Magnets',icon('trash')),
       act(k,i){
@@ -2448,7 +2689,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       });
     }
     function instruction(){
-      if(!checked)return 'Tap or drag words into order';
+      if(!checked)return '';
       const attempt=s.placed.map(display).join(' ')+s.mark;
       if(attempt===s.sentence)return 'That matches!';
       if(s.placed.map(display).join(' ').toLowerCase()===words().join(' ').toLowerCase())return 'Check capitals and punctuation';
@@ -2555,7 +2796,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         const [end,...starts]=family();
         return `<div class="lit-rime" aria-live="polite"><strong>${beginning()}</strong><b>${end}</b></div>
           <div class="lit-onsets">${chips(starts,starts.indexOf(beginning()),'swap')}</div>
-          <div class="lit-note" role="status">Choose a beginning sound</div>`;
+          <div class="lit-note" role="status"></div>`;
       },
       controls:()=>select('family','Word Ending',families.map(v=>'–'+v[0]),s.family)+button('back','Previous Word')+button('next','Next Word')+listen(),
       act(k,i){
@@ -2630,7 +2871,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
           <div class="lit-spelling">${[...s.word].map((l,i)=>`<span>${l}</span>${i===s.word.length-1?'':`<button type="button" aria-label="Split after letter ${i+1}" aria-pressed="${cuts.includes(i+1)}" data-act="cut" data-i="${i+1}"></button>`}`).join('')}</div>
           <div class="lit-chunks" aria-live="polite">${groups.map((v,i)=>`<button type="button" class="lit-chip" data-act="beat" data-i="${i}" aria-pressed="${beat===i}" ${swatch(i)}>${v}</button>`).join('')}</div>
           <strong>${groups.length} syllable${groups.length===1?'':'s'}</strong>
-          <div class="lit-note" role="status">${s.cuts===null&&!lexicon.has(s.word.toLowerCase())?'Suggested split · ':''}Tap between letters to adjust</div></div>`;
+          <div class="lit-note" role="status">${s.cuts===null&&!lexicon.has(s.word.toLowerCase())?'Suggested Split':''}</div></div>`;
       },
       controls:()=>editing?button('cancel','Cancel','Cancel')+button('apply','Split Word','Split Word'):
         button('edit','Edit Word',icon('edit')+'Word')+button('next','Highlight Next Syllable','Step')+listen()+button('reset','Restore Suggested Breaks'),

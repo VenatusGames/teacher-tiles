@@ -401,9 +401,6 @@
     close:'M6 6l12 12M18 6 6 18',collapse:'m6 9 6 6 6-6',expand:'m6 15 6-6 6 6',
     reset:'M4 4v6h6M4 10a8.3 8.3 0 1 1 .8 6',
     undo:'M8 5 3 10l5 5M4 10h10a6 6 0 0 1 0 12',redo:'m16 5 5 5-5 5m4-5H10a6 6 0 0 0 0 12',
-    pen:'M4 20l1-5L17 3q1-1 2 0l2 2q1 1 0 2L9 19ZM14 6l4 4',
-    marker:'m7 14 8-11 6 5-8 11Zm1 1-4 4h8m-9 2h16',
-    eraser:'M9 20H7l-5-5L14 3l8 7-11 10Zm-2-10 8 7m-5 3h11',
     clear:'M3 6h18M10 10v7m4-7v7M9 6V3h6v3M6 6l1 15h10l1-15',
     plus:'M5 12h14m-7-7v14',minus:'M5 12h14'
   };
@@ -417,7 +414,8 @@
     if(!premium()||document.querySelector(':is(#boards-view,#profile-modal,#shop-modal,#settings-modal):not([hidden])'))close();
   });
   function sync(){
-    launcher.classList.toggle('ttg-premium',!premium());
+    const crown=launcher.querySelector('.subscriber-crown');
+    if(crown)crown.hidden=premium();
     if(!premium())close();
   }
   function close(){
@@ -703,15 +701,28 @@
       html=control('reveal',label,label);
     }
     if(active==='annotate'){
-      stage.dataset.pen=pen;
-      html=`<div>${control('pen','Pen',undefined,pen==='pen')}${control('marker','Highlighter',undefined,pen==='marker')}${control('eraser','Eraser',undefined,pen==='eraser')}<input aria-label="Line Width" type="range" min="2" max="18" value="${width}">${control('undo','Undo')}${control('redo','Redo')}${control('clear','Clear Ink')}</div><div>${swatches}<span>Temporary ink</span></div>`;
+      const modes=[['pen','Pen','brush'],['marker','Highlighter','highlighter'],['eraser','Eraser','eraser']];
+      html=`<div class="draw-pen-rack" role="group" aria-label="Annotation Tools">
+        ${modes.map(([id,title,art])=>control(id,title,drawInstrumentArt(art),pen===id)).join('')}
+      </div>
+      <div><input aria-label="Line Width" type="range" min="2" max="18" value="${width}">${control('undo','Undo')}${control('redo','Redo')}${control('clear','Clear Ink')}</div>
+      <div>${swatches}<span>Temporary ink</span></div>`;
     }
     settings.innerHTML=html;
     if(active==='annotate'){
       settings.querySelector('input').oninput=e=>width=Number(e.target.value);
-      updateInkButtons();
+      syncAnnotation();
     }
     place();
+  }
+  function syncAnnotation(){
+    stage.dataset.pen=pen;
+    settings.style.setProperty('--ink',colors[hue]);
+    for(const button of settings.querySelectorAll('[aria-pressed]')){
+      const id=button.dataset.do;
+      button.setAttribute('aria-pressed',id===pen||id==='color'+hue);
+    }
+    updateInkButtons();
   }
   function action(k){
     const effect=stage.lastChild;
@@ -736,6 +747,8 @@
     if(k==='undo'&&lines.lastChild){redo.push(lines.lastChild);lines.lastChild.remove()}
     if(k==='redo'&&redo.length)lines.append(redo.pop());
     if(k==='clear'){lines.replaceChildren();redo=[]}
+    // Keep the instrument elements mounted so the active pen can slide up.
+    if(active==='annotate'){syncAnnotation();return}
     controls();
     if(restoreFocus)settings.querySelector('[data-do="'+k+'"]')?.focus({preventScroll:true});
   }

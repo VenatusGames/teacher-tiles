@@ -96,3 +96,28 @@
   .board-tool .board-tool-button,.board-tool-stage > .board-tool-actions,
   .module.board-tool:has(> .board-tool-stage > .board-tool-actions:not([hidden])) { transition:none; }
 }
+
+/* Shared activity controls. Keep the tile font for lesson content. */
+.module.board-tool:is(.math-lab,.literacy-lab,.science-lab,.geography-lab,.classroom-widgets) {
+  font-family:var(--module-font,Inter,system-ui,sans-serif);
+}
+:is(.math-lab,.literacy-lab,.science-lab,.geography-lab,.classroom-widgets) .board-tool-actions {
+  margin-inline:108px -6px; gap:5px; justify-content:flex-end;
+  font:700 13px/1.1 Inter,system-ui,sans-serif;
+}
+:is(.math-lab,.literacy-lab,.science-lab,.geography-lab,.classroom-widgets) .board-tool-button {
+  padding-inline:8px;
+}
+:is(.math-lab,.literacy-lab,.science-lab,.geography-lab,.classroom-widgets) .board-tool-actions :is(select,input) {
+  box-sizing:border-box; height:32px; min-width:0; padding:0 6px;
+  border:1px solid var(--border); border-radius:10px; color:var(--text);
+  background:var(--surface-solid,var(--surface)); box-shadow:0 3px 9px #0f172a14;
+  font:700 13px Inter,system-ui,sans-serif;
+}
+.board-tool-actions select {cursor:pointer}
+.board-tool-actions .board-tool-button:is([aria-pressed=true],[aria-expanded=true]) {
+  color:color-mix(in srgb,#367be1 80%,var(--text));
+  background:color-mix(in srgb,#509cff 16%,var(--surface-solid,var(--surface)));
+  border-color:color-mix(in srgb,#509cff 52%,var(--border));
+}
+.board-tool-actions :is(button,select,input):focus-visible {outline:2px solid #4286ef;outline-offset:2px}

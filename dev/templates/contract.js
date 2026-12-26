@@ -42,19 +42,55 @@
     const s=input||{};
     const integer=getMathInteger;
     switch(type) {
-      case 'fractionbars':
-        return {pieces:list(s.pieces,36).filter(p=>p && [1,2,3,4,5,6,8,10,12].includes(p.d))
-          .map(p=>({d:p.d,row:integer(p.row,0,2,0),x:integer(p.x,0,120-120/p.d,0)})), labels:s.labels!==false};
+      case 'fractionbars': {
+        const rows = integer(s.rows, 1, 5, 3);
+        const pieces = list(s.pieces, 60)
+          .filter(piece => piece && [1,2,3,4,5,6,8,10,12].includes(piece.d))
+          .map(piece => ({
+            d: piece.d,
+            row: integer(piece.row, 0, rows - 1, 0),
+            x: integer(piece.x, 0, 120 - 120 / piece.d, 0)
+          }));
+        return {rows, pieces, labels: s.labels !== false};
+      }
       case 'geoboard':
         return {bands:list(s.bands,24).filter(Boolean).map(b=>({
           color:integer(b.color,0,4,0),points:list(b.points,35).filter(i=>Number.isInteger(i)&&i>=0&&i<35)
         })).filter(b=>b.points.length),color:integer(s.color,0,4,0)};
       case 'numberbonds': {
-        const total=integer(s.total,1,20,10);
-        return {total,left:integer(s.left,0,total,Math.floor(total/2)),hide:integer(s.hide,-1,2,-1)};
+        const total = integer(s.total, 1, 20, 10);
+        const legacyLeft = integer(s.left, 0, total, Math.floor(total / 2));
+        const values = list(s.parts, 5);
+        const parts = [];
+        let remaining = total;
+        for (const value of values.length >= 2 ? values.slice(0, -1) : [legacyLeft]) {
+          const count = integer(value, 0, remaining, 0);
+          parts.push(count);
+          remaining -= count;
+        }
+        parts.push(remaining);
+        return {total, parts, left: parts[0], hide: integer(s.hide, -1, parts.length, -1)};
       }
-      case 'rekenrek':
-        return {rows:s.rows===10?10:2,beads:Array.from({length:10},(_,i)=>integer(s.beads?.[i],0,10,0)),show:s.show!==false};
+      case 'rekenrek': {
+        // Flat offsets from each bead's packed-left position. A nondecreasing
+        // offset keeps the beads ordered. Legacy boards stored only counts.
+        const offsets = [];
+        const beads = [];
+        for (let row = 0; row < 10; row++) {
+          const count = integer(s.beads?.[row], 0, 10, 0);
+          let previous = 0;
+          let left = 0;
+          for (let col = 0; col < 10; col++) {
+            const saved = s.offsets?.[row * 10 + col];
+            const fallback = col < count ? 0 : 148;
+            previous = integer(saved, previous, 148, Math.max(previous, fallback));
+            offsets.push(previous);
+            if (previous < 74) left++;
+          }
+          beads.push(left);
+        }
+        return {rows: s.rows === 10 ? 10 : 2, beads, offsets, show: s.show !== false};
+      }
       case 'placevalue':
         return {digits:Array.from({length:7},(_,i)=>integer(s.digits?.[i],0,9,[0,3,2,5,4,0,0][i])),expanded:s.expanded!==false};
       case 'arrays':

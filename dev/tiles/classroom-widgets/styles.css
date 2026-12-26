@@ -1,7 +1,4 @@
 .module.classroom-widgets{width:560px;height:400px;min-width:425px;min-height:300px}
-.module.classroom-widgets .board-tool-actions{margin-inline:108px -6px;gap:5px;justify-content:flex-end}
-.classroom-widgets .board-tool-button{padding-inline:8px}
-.classroom-widgets .board-tool-button[aria-pressed=true]{color:#1f68c1;background:#e1efff}
 .wid-surface{color:inherit;font-family:var(--module-font,Inter,system-ui,sans-serif);--wid-border:color-mix(in srgb,currentColor 13%,transparent);--wid-soft:color-mix(in srgb,currentColor 5%,transparent)}
 .wid-surface{position:relative;min-height:0;flex:1;display:flex;direction:ltr;container-type:size;user-select:none}
 .wid-surface *{box-sizing:border-box}
@@ -40,7 +37,7 @@
 .wid-pictures{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:1cqh}
 .wid-pictures button{border:1px solid var(--wid-border);background:var(--wid-soft);border-radius:10px;padding:3px;min-height:0}
 .wid-editor button[data-index][aria-pressed=true]{background:#dbeaff;color:#1a4680;border-color:#719cea}
-.wid-editor input,.wid-rotation-edit :is(input,textarea),.wid-camera select{min-width:0;min-height:0;border:1px solid var(--border);border-radius:10px;padding:6px 9px;background:var(--surface-solid);color:var(--text);font:500 clamp(14px,3cqw,22px) system-ui;resize:none;flex:1}
+.wid-editor input,.wid-rotation-edit :is(input,textarea),.wid-camera select{min-width:0;min-height:0;border:1px solid var(--border);border-radius:10px;padding:6px 9px;background:var(--surface-solid);color:var(--text);font:500 clamp(14px,3cqw,22px) Inter,system-ui,sans-serif;resize:none;flex:1}
 .wid-rotation-edit{grid-template-rows:minmax(0,1fr) auto;gap:2cqh 2cqw}
 .wid-rotation-edit label{display:flex;flex-direction:column;min-width:0;gap:4px;font-size:clamp(13px,3cqw,24px);font-weight:700}
 .wid-rotation-edit span{font-size:clamp(12px,2.6cqw,18px);align-self:center}
@@ -97,7 +94,7 @@
 .wid-reader [data-word]:hover{background:var(--wid-soft)}
 .wid-reader [data-word].wid-speaking{color:#322607;background:#ffdf76;box-shadow:0 0 0 .09em #ffdf76}
 .wid-tts-edit>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.wid-tts-edit :is(select,textarea){font:500 clamp(13px,2.7cqw,22px)/1.45 system-ui;color:var(--text);background:var(--surface-solid);padding:6px;min-width:0;border:1px solid var(--border);border-radius:10px}
+.wid-tts-edit :is(select,textarea){font:500 clamp(13px,2.7cqw,22px)/1.45 Inter,system-ui,sans-serif;color:var(--text);background:var(--surface-solid);padding:6px;min-width:0;border:1px solid var(--border);border-radius:10px}
 .wid-tts-edit textarea{resize:none;min-height:0;flex:1;padding:10px}
 .wid-tts-edit select:first-child{flex:1}
 .wid-tts-edit label{display:flex;align-items:center;gap:4px;font-size:clamp(12px,2.6cqw,20px);font-weight:650}
@@ -112,3 +109,5 @@
  .wid-bubbles button:active{transform:scale(.94)}
  .wid-talking .wid-option[aria-pressed=true] .wid-pic{animation:wid-pop .25s ease-out}
 }
+
+.wid-camera [role=status]:empty {display:none}
