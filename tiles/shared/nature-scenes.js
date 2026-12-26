@@ -9,14 +9,14 @@
   if(theme!=='beach'&&theme!=='frosted-window')return living.prepare(theme);
   if(plates.has(theme))return plates.get(theme).promise;
   const image=new Image(),entry={image,ready:false};
-  image.src=new URL(theme+'.webp?v=scenes-2',artRoot).href;
+  image.src=new URL(theme+'.webp?v=photographs-3',artRoot).href;
   entry.promise=image.decode().then(()=>{entry.ready=true}).catch(()=>plates.delete(theme));
   plates.set(theme,entry);
   return entry.promise;
  }
  function scene(g,w,h,theme,paint){
-  const s=Math.max(w/W,h/H),focus=theme==='beach' ? .73 : .80;
-  // In portrait retain the sun or a group of pines instead of just empty sky.
+  const s=Math.max(w/W,h/H),focus=theme==='beach' ? .57 : .68;
+  // In portrait retain the shore break or a group of pines.
   g.save();
   g.translate((w-W*s)*focus,(h-H*s)*(theme==='beach' ? .5 : .85));
   g.scale(s,s);paint();g.restore();
@@ -35,27 +35,20 @@
  }
  function waves(g,t,image){
   const motion=window.TeacherTilesForestMotion?.()?.draw(image,t,'beach');
-  if(motion)g.drawImage(motion,0,249,W,490,0,249,W,490);
-  else{
-   // Software fallback for devices without GPU canvas support.
-   const front=x=>689+11*Math.sin(t*.72+x*.00144+.27*Math.sin(x*.0094+t*.29))
-     +3*Math.sin(x*.012+t*.5)+2*Math.sin(x*.027-t*.65);
-   g.beginPath();g.moveTo(0,672);
-   for(let x=0;x<=W;x+=4)g.lineTo(x,front(x)+random(x)*2);
-   g.lineTo(W,672);g.closePath();
-   g.fillStyle='#9de0dd50';g.fill();
-   for(let i=0;i<865;i++){
-    const x=random(i+901)*W;
-    g.fillStyle='#fffef5';g.globalAlpha=.23+.16*Math.sin(t*1.3+i);
-    g.fillRect(x,front(x)-random(5+i)*7,3+random(10+i)*8,.7+random(i)*1.5);
-   }
+  if(motion){
+   g.drawImage(motion,0,367,W,264,0,367,W,264);
+   return;
   }
-  // Short glints widen along the reflection below the sun.
-  g.fillStyle='#fffae6';
-  for(let i=0;i<116;i++){
-   const p=random(i+82),x=1168+(random(i+190)-.5)*(71+p*151)+Math.sin(t*1.1+i)*6;
-   g.globalAlpha=.72*Math.pow(.5+.5*Math.sin(t*(1.9+random(i+28))+i*41),4);
-   g.fillRect(x,257+p*209+Math.sin(t*1.8+i)*p*3,1.1+p*6,.9+p*.68);
+  // The CPU path follows the actual wave front, using the photograph's surf.
+  const sx=image.naturalWidth/W,sy=image.naturalHeight/H;
+  const crest=551+Math.sin(t*.81)*7+Math.cos(t*.52)*2.6;
+  g.drawImage(image,0,464*sy,W*sx,87*sy,0,464,W,crest-463.65);
+  g.drawImage(image,0,551*sy,W*sx,68*sy,0,crest,W,619-crest);
+  g.fillStyle='#f3fffa';
+  for(let i=0;i<189;i++){
+   const p=random(i+82),x=random(i+190)*W+Math.sin(t*1.1+i)*4;
+   g.globalAlpha=.56*Math.pow(.5+.5*Math.sin(t*(1.65+random(i+28))+i*41),4);
+   g.fillRect(x,388+p*126+Math.sin(t*1.8+i)*p*3,1.1+p*5,.75+p*.55);
   }
  }
  const living=window.TeacherTilesLivingScenes;

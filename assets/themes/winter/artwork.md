@@ -1,8 +1,8 @@
 # Winter artwork
 
-## Photorealistic themes
+## Photo themes
 
-See the [artwork notes and preview instructions](../photography.md) for Outdoor Christmas Tree, Snowy Forest and Frosted. The animated scenes still use the original theme IDs on saved boards.
+See the [photographer credits and preview instructions](../photography.md) for Outdoor Christmas Tree, Snowy Forest and Frosted. The animated scenes still use the original theme IDs on saved boards.
 
 ## Earlier winter artwork
 

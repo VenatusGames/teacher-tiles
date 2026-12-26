@@ -6,7 +6,7 @@
  const random=i=>{const v=Math.sin(i*127.1+47.3)*43758.5453;return v-Math.floor(v)};
  let flames=null,flameTried=false;
  const flameComposite=document.createElement('canvas');flameComposite.width=flameComposite.height=384;const flameContext=flameComposite.getContext('2d');
- const fireRegions={fireplace:{x:810,y:776,w:1050,h:710,logTop:540},campfire:{x:800,y:761,w:321,h:330,logTop:635},'christmas-tree':{x:668,y:647,w:246,h:223,logTop:533}};
+ const fireRegions={fireplace:{x:810,y:776,w:1050,h:710,logTop:540},campfire:{x:812,y:721,w:370,h:330,logTop:607},'christmas-tree':{x:170,y:633,w:246,h:240}};
  function glowSprite(color){const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d'),gradient=g.createRadialGradient(48,48,0,48,48,48);gradient.addColorStop(0,color);gradient.addColorStop(.12,color);gradient.addColorStop(.4,color.replace('1)', '.15)'));gradient.addColorStop(1,color.replace('1)', '0)'));g.fillStyle=gradient;g.fillRect(0,0,96,96);return c}
  const gold=glowSprite('rgba(255,192,54,1)'),warm=glowSprite('rgba(255,120,24,1)'),mist=glowSprite('rgba(165,178,190,1)');
  function sprite(g,source,x,y,r,alpha=1){g.globalAlpha=alpha;g.drawImage(source,x-r,y-r,r*2,r*2);g.globalAlpha=1}
@@ -15,24 +15,28 @@
   const scale=Math.max(w/W,h/H);
   // Keep the fire and tree together where possible. On a phone focus on the tree.
   const narrow=Math.min(1,Math.max(0,(970-w/scale)/436));
-  const focus=theme==='christmas-tree'?981+290*narrow:theme==='fireflies'?800+91*narrow:W/2;
+  const focus=theme==='christmas-tree'?779+256*narrow:theme==='fireflies'?800+91*narrow:W/2;
   const x=Math.min(0,Math.max(w-W*scale,w/2-focus*scale));
   const y=(h-H*scale)*(theme==='campfire' ? .74 : theme==='christmas-tree' ? .53 : .5);
   g.translate(x,y);g.scale(scale,scale);paint();g.restore();
  }
  // Highlights on individual bulbs, in the same coordinates as the cabin.
  const bulbs=[
-  [1273,39],[1254,89],[1304,115],[1284,158],[1330,212],[1274,257],[1194,283],
-  [1319,288],[1382,289],[1324,324],[1234,346],[1385,405],[1423,414],[1186,426],
-  [1265,430],[1328,439],[1416,453],[1166,496],[1351,502],[1262,510],[1144,556],
-  [1092,559],[1465,560],[1423,576],[1224,596],[1309,605],[1169,608]
+  [1019,106],[1060,124],[984,124],[950,185],[1002,187],[1081,207],[1020,230],
+  [1081,252],[926,269],[969,272],[1124,299],[962,322],[1085,322],[903,342],
+  [1126,348],[1167,359],[1006,399],[913,405],[1088,419],[1128,423],[842,423],
+  [1235,454],[952,457],[832,468],[1052,477],[1091,482],[1166,486],[968,499],
+  [878,509],[1022,512],[1246,525],[1086,561],[1302,561],[1246,567],[978,571],
+  [936,592],[799,592],[1019,608],[1311,616],[784,630],[1207,641],[1067,643],
+  [956,667],[1029,669],[1173,683],[1310,688],[1270,689],[1103,699],[754,702],
+  [1009,704]
  ];
  function prepare(theme){
   if(!names.includes(theme))return Promise.resolve();
   if(cache.has(theme))return cache.get(theme).promise;
   // Keep at most two decoded background plates in memory.
   if(cache.size>=2){const key=cache.keys().next().value;cache.delete(key)}
-  const image=new Image(),entry={image,ready:false};cache.set(theme,entry);image.src=new URL(theme+'.webp'+(theme==='fireplace'?'':'?v=scenes-2'),assetRoot).href;
+  const image=new Image(),entry={image,ready:false};cache.set(theme,entry);image.src=new URL(theme+'.webp'+(theme==='fireplace'?'':'?v=photographs-3'),assetRoot).href;
   entry.promise=image.decode().then(()=>{entry.ready=true;if(fireRegions[theme])entry.mask=logMask(image,fireRegions[theme],theme);}).catch(()=>{entry.failed=true});return entry.promise;
  }
  function paint(g,w,h,theme){
@@ -43,7 +47,20 @@
   const c=document.createElement('canvas');c.width=c.height=384;const g=c.getContext('2d',{willReadFrequently:true}),sx=image.naturalWidth/W,sy=image.naturalHeight/H;
   g.drawImage(image,(region.x-region.w/2)*sx,(region.y-region.h)*sy,region.w*sx,region.h*sy,0,0,384,384);
   const pixels=g.getImageData(0,0,384,384);
-  for(let y=0;y<384;y++)for(let x=0;x<384;x++){const i=(y*384+x)*4,yy=region.y-region.h+y/384*region.h,xx=region.x-region.w/2+x/384*region.w;let top=region.logTop;if(theme==='campfire')top+=Math.abs(xx-796)*.68;else if(theme==='christmas-tree')top+=Math.abs(xx-646)*.25;else top=xx<665?535+Math.max(0,xx-235)*.36:xx>915?574+(xx-915)*.37:684;const fade=Math.max(0,Math.min(1,(yy-top)/14));const light=pixels.data[i]*.3+pixels.data[i+1]*.6+pixels.data[i+2]*.1;pixels.data[i+3]=Math.max(0,Math.min(1,(95-light)/55))*fade*255;}
+  for(let y=0;y<384;y++)for(let x=0;x<384;x++){
+   const i=(y*384+x)*4,yy=region.y-region.h+y/384*region.h,xx=region.x-region.w/2+x/384*region.w;
+   const light=pixels.data[i]*.3+pixels.data[i+1]*.6+pixels.data[i+2]*.1;
+   if(theme==='christmas-tree'){
+    // Fire seen through the iron screen, below the curved crosspiece and behind the gifts.
+    const obscured=xx<72||xx>266||yy>587||yy<376+xx*.092;
+    pixels.data[i+3]=obscured?255:Math.min(255,light*3.8);
+    continue;
+   }
+   const top=theme==='campfire'?region.logTop+(xx-746)*.17:
+      xx<665?535+Math.max(0,xx-235)*.36:xx>915?574+(xx-915)*.37:684;
+   const fade=Math.max(0,Math.min(1,(yy-top)/14));
+   pixels.data[i+3]=Math.max(0,Math.min(1,(95-light)/55))*fade*255;
+  }
   g.putImageData(pixels,0,0);return c;
  }
  function flamesAt(g,t,theme){
@@ -62,11 +79,11 @@
  }
  function campLight(g,t){
   // The two trunks catch reflected firelight. The clearing and the sky stay still.
-  const flutter=.52+.24*Math.sin(t*4.4)+.17*Math.cos(t*3)+.07*Math.sin(t*9.2);
+  const flutter=.5+.215*Math.cos(t*3.09)+.155*Math.sin(t*3.86)+.075*Math.cos(t*8.67)+.05*Math.sin(t*12.23);
   g.save();g.globalCompositeOperation='screen';
   g.save();g.scale(.50,1);
-  sprite(g,warm,270,448,369,.16*flutter);
-  sprite(g,warm,2970,390,391,.115*flutter);
+  sprite(g,warm,788,443,368,.132*flutter);
+  sprite(g,warm,2186,399,347,.115*flutter);
   g.restore();
   g.save();g.scale(1,.36);sprite(g,warm,800,2048,638,.12*flutter);g.restore();
   sprite(g,warm,800,696,390,.065+.085*flutter);
@@ -86,8 +103,11 @@
    const x=random(i+207)*W+Math.sin(t*rate+i*2.1)*(18+d*54)+Math.cos(t*.23+i*21)*23;
    const y=325+random(i+623)*385+d*115+Math.sin(t*rate*.79+i*3.9)*(10+d*32)+Math.sin(t*1.22+i)*5;
    // Each insect has its own flash period, with short attacks and longer tails.
-   const age=(t*(.13+random(i+423)*.21)+random(i+101))%1;
-   const flash=Math.sin(Math.PI*Math.min(1,age*1.65))**2*(1-age);
+   const clock=t*(.15+random(i+423)*.24)+random(i+101);
+   const cycle=Math.floor(clock);
+   const start=random(i*17+cycle*31)*.27,duration=.37+.33*random(i+cycle*11);
+   const age=Math.max(0,Math.min(1,(clock-cycle-start)/duration));
+   const flash=Math.sin(Math.PI*age)**2*(1-age*.72);
    if(flash<.005)continue;
    const alpha=flash*(.86+.47*depth),r=1+2.55*d;
    sprite(g,insectGlow,x,y,r*8.5,alpha*.51);
@@ -100,12 +120,12 @@
  function cabin(g,t){
   // Snow falls outside the glass and disappears behind the sash and wooden muntins.
   g.save();g.beginPath();
-  for(const x of [82,203]){g.rect(x,145,104,129);g.rect(x,298,104,137)}
-  g.clip();g.fillStyle='#e8f6ff';
-  for(let i=0;i<68;i++){
-   const depth=random(i+26),p=(random(i)+t*(.058+.101*depth))%1;
-   const x=65+random(i+117)*260+Math.sin(t*.53+i)*10-p*20;
-   g.globalAlpha=.32+.52*depth;g.beginPath();g.arc(x,137+p*307,.7+depth*1.53,0,TAU);g.fill();
+  g.rect(724,277,14,148);g.rect(747,285,111,94);g.rect(747,379,45,65);
+  g.clip();g.fillStyle='#ecf6ff';
+  for(let i=0;i<29;i++){
+   const depth=random(i+26),p=(random(i)+t*(.085+.143*depth))%1;
+   const x=728+random(i+117)*144+Math.sin(t*.53+i)*10-p*14;
+   g.globalAlpha=.36+.55*depth;g.beginPath();g.arc(x,267+p*189,.7+depth*1.5,0,TAU);g.fill();
   }
   g.restore();
   g.save();g.globalCompositeOperation='screen';
@@ -130,8 +150,10 @@
     flamesAt(g,t,theme);emberDrift(g,t,800,688,128,304,19);
    }else if(theme==='fireflies')insects(g,t);
    else{
-    flamesAt(g,t,theme);emberDrift(g,t,665,606,166,157,12);
-    relight(g,t,660,558,480);cabin(g,t);
+    g.save();
+    g.globalAlpha=.72;flamesAt(g,t,theme);g.restore();
+    emberDrift(g,t,167,572,110,115,5);
+    relight(g,t,147,553,442);cabin(g,t);
    }
   });
  }

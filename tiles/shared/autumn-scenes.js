@@ -13,11 +13,11 @@
   if(assets.has(theme))return assets.get(theme).promise;
   const image=new Image(),entry={image,ready:false};
   assets.set(theme,entry);
-  image.src=new URL(`${theme}.webp?v=scenes-2`,assetBase).href;
+  image.src=new URL(`${theme}.webp?v=photographs-3`,assetBase).href;
   const loading=[image.decode()];
   if(theme==='autumn-forest'){
    entry.leaves=new Image();
-   entry.leaves.src=new URL('autumn-maples.webp?v=scenes-2',assetBase).href;
+   entry.leaves.src=new URL('autumn-maples.webp?v=photographs-3',assetBase).href;
    loading.push(entry.leaves.decode().catch(()=>{entry.leaves=null}));
   }
   entry.promise=Promise.all(loading).then(()=>{entry.ready=true}).catch(()=>{entry.failed=true});
@@ -29,46 +29,52 @@
   if(item?.ready)frame(g,w,h,theme,()=>g.drawImage(item.image,0,0,W,H));
  }
  let steam;
- function makeSteam(){
+ function makeSteam(index){
   const c=document.createElement('canvas');c.width=168;c.height=240;
   const g=c.getContext('2d');
-  g.filter='blur(11px)';g.strokeStyle='#fff9e9';g.lineWidth=23;g.lineCap='round';
-  g.beginPath();g.moveTo(84,210);g.bezierCurveTo(26,146,149,91,84,24);g.stroke();
+  g.filter='blur(11px)';g.strokeStyle='#fff9e9';g.lineWidth=16+random(index)*11;g.lineCap='round';
+  g.beginPath();g.moveTo(84,210);
+  g.bezierCurveTo(29+random(index+3)*113,156,19+random(index+7)*132,97,43+random(index+15)*80,27);
+  g.stroke();
   return c;
  }
  function fall(g,t,sheet){
   if(!sheet)return;
-  for(let i=0;i<32;i++){
-   const depth=random(i+4),rate=.038+depth*.039,p=(random(i+80)+t*rate)%1;
+  const count=sheet.naturalWidth/sheet.naturalHeight;
+  for(let i=0;i<26;i++){
+   const depth=random(i+4),rate=.036+depth*.041,clock=random(i+80)+t*rate;
+   const pass=Math.floor(clock),p=clock-pass,seed=pass*83+i;
    const airborne=t-Math.max(0,p-.94)/rate;
    const breeze=Math.sin(airborne*.34)*36+Math.sin(airborne*.92)*10;
-   // Drift in from either canopy. Slow the last turn as the leaf settles.
-   const startX=(i%2?W:0)+(i%2?-1:1)*random(i+9)*685;
-   const drop=Math.min(1,p/.94),land=717+depth*185,phase=i*4.73+drop*15;
-   const swing=Math.sin(phase),size=13+depth*depth*39;
-   const x=startX+drop*(77+random(i+64)*100)+breeze*(.3+.7*depth)+swing*(32+depth*41);
+   // The breeze affects the whole canopy, while each leaf tumbles on its own.
+   const startX=random(seed+9)*W;
+   const drop=Math.min(1,p/.94),land=674+depth*215,phase=seed*4.73+drop*(10+random(seed+14)*13);
+   const swing=Math.sin(phase),size=11+depth*depth*31;
+   const x=startX+drop*(34+random(seed+64)*109)+breeze*(.3+.7*depth)+swing*(28+depth*36);
    const y=-47+(land+47)*drop+Math.sin(phase*2)*7*(1-drop);
-   g.save();g.translate(x,y);g.rotate(i*2.4+drop*2.3+swing*1.17);
-   g.scale(.24+.76*Math.abs(Math.sin(phase*.65+i)),1);
-   g.globalAlpha=(.65+.34*depth)*Math.min(1,(1-p)*12);
-   g.drawImage(sheet,(i%3)*144,0,144,144,-size/2,-size/2,size,size);
+   g.save();g.translate(x,y);g.rotate(seed*2.4+drop*2.3+swing*1.17);
+   g.scale(.24+.76*Math.abs(Math.sin(phase*.65+seed)),1);
+   g.globalAlpha=(.67+.33*depth)*Math.min(1,(1-p)*12);
+   const cell=Math.floor(random(seed+29)*count)*sheet.naturalHeight;
+   g.drawImage(sheet,cell,0,sheet.naturalHeight,sheet.naturalHeight,-size/2,-size/2,size,size);
    g.restore();
   }
  }
- const dishes=[[207,395,.85],[752,567,1.21],[1375,411,.8]];
+ const dishes=[[697,518,.75],[871,494,.93],[926,547,.59]];
  function draw(g,w,h,theme,t){frame(g,w,h,theme,()=>{
   if(theme==='autumn-forest')fall(g,t,assets.get(theme)?.leaves);
   else if(theme==='feast'){
    // Cache the soft edge, then let individual wisps expand into the air.
-   if(!steam)steam=makeSteam();
+   if(!steam)steam=Array.from({length:7},(_,i)=>makeSteam(i));
    for(const [x,y,r]of dishes){
     for(let i=0;i<6;i++){
-     const seed=i+x,phase=(t*(.12+.062*random(seed))+random(seed+41))%1;
-     const xx=x+Math.sin(t*.71+seed+phase*2)*21*r+(i-2.5)*26*r;
+     const seed=i+x,age=t*(.124+.058*random(seed))+random(seed+41),phase=age%1;
+     const stream=seed+Math.floor(age);
+     const xx=x+Math.sin(t*.71+seed+phase*2)*21*r+(i-2.5)*26*r+(random(stream)-.5)*phase*62;
      const yy=y-phase*167*r;
      const width=(46+phase*99)*r,height=(77+phase*75)*r;
-     g.globalAlpha=Math.sin(phase*Math.PI)*(.18+.14*random(seed+123));
-     g.drawImage(steam,xx-width/2,yy-height*.72,width,height);
+     g.globalAlpha=Math.sin(phase*Math.PI)*(.112+.114*random(seed+123));
+     g.drawImage(steam[stream%steam.length],xx-width/2,yy-height*.72,width,height);
     }
    }
   }

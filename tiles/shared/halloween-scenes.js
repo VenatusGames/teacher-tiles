@@ -5,7 +5,7 @@
   function prepare(theme){
     if(assets.has(theme))return assets.get(theme).promise;
     const image=new Image(),entry={image,ready:false};assets.set(theme,entry);
-    image.src=theme==='webbed'?'assets/themes/webbed.svg':'assets/themes/haunted-house.webp?v=scenes-2';
+    image.src=theme==='webbed'?'assets/themes/webbed.svg':'assets/themes/haunted-house.webp?v=photographs-3';
     entry.promise=image.decode().then(()=>{entry.ready=true}).catch(()=>{});
     return entry.promise;
   }
@@ -49,15 +49,23 @@
     const x=90+random(i+7)*720,y=180+(random(i+61)-.5)*80,r=35+random(i+111)*65;
     const grad=cg.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,'#bfc1dd24');grad.addColorStop(.5,'#969dc619');grad.addColorStop(1,'#69769b00');cg.fillStyle=grad;cg.fillRect(x-r,y-r,r*2,r*2);
   }
-  const lights=[[849,560,63],[1084,548,57],[948,412,58],[830,347,36],[1111,343,45],[938,205,31],[1125,440,39]];
-  const mistBanks=[[343,545,720,159,.27],[350,602,698,123,.31],[1470,526,432,111,.27],[396,209,580,122,.17]];
+  // Paired panes of the tower and gallery, measured in the original frame.
+  const lights=[[847,536,25,69],[883,536,23,69],[1004,545,34,53],[1070,545,39,53],
+    [1120,545,24,53],[1285,535,25,60],[1322,535,23,60],[873,292,11,39]];
+  const mistBanks=[[337,643,898,207,.34],[408,720,816,108,.29],[1347,759,659,103,.28],[295,243,623,122,.16]];
   function haunted(g,t){
     g.save();g.globalCompositeOperation='screen';
-    for(const [x,y,r] of lights){
-      const flicker=.55+.26*Math.sin(t*2.37+x)+.14*Math.sin(t*5.71-y)+.05*Math.sin(t*8.7+y);
+    for(const [x,y,w,h] of lights){
+      const flicker=(.62+.10*Math.sin(t*1.37+x)+.068*Math.sin(t*2-y)+.03*Math.sin(t*5.2+y))
+        *(x===1004||x===1120 ? .28 : 1);
+      const r=h*1.09;
       const light=g.createRadialGradient(x,y,1,x,y,r);
-      light.addColorStop(0,'#ffc86b9a');light.addColorStop(.28,'#ff983560');light.addColorStop(1,'#ff842000');
+      light.addColorStop(0,'#ffab586b');light.addColorStop(.35,'#ff992621');light.addColorStop(1,'#ff842000');
       g.fillStyle=light;g.globalAlpha=flicker;g.fillRect(x-r,y-r,r*2,r*2);
+      const inside=g.createLinearGradient(x,y-h*.5,x,y+h*.5);
+      inside.addColorStop(0,'#e88b323d');inside.addColorStop(.76,'#ffbe50ef');inside.addColorStop(1,'#e7732677');
+      g.fillStyle=inside;g.globalAlpha=flicker*.8;
+      g.fillRect(x-w*.5,y-h*.5,w,h*.30);g.fillRect(x-w*.5,y-h*.12,w,h*.62);
     }
     // Wisps fade before reaching the porch, leaving the building silhouette intact.
     for(const [cx,cy,w,h,strength] of mistBanks){
@@ -70,9 +78,9 @@
     g.restore();
     // Stagger the crossing, with short glides between bursts of wingbeats.
     for(let i=0;i<6;i++){
-      const p=(t*(.037+.009*random(i+81))+.54-i*.057+random(i+72)*.04)%1;
+      const p=(t*(.038+.01*random(i+81))+.54-i*.057+random(i+72)*.04)%1;
       if(p>.85)continue;
-      const x=p*980-74,y=305-257*p+random(i+25)*85+Math.sin(t*1.4+i*3.7)*16;
+      const x=p*934-74,y=327-241*p+random(i+25)*65+Math.sin(t*1.25+i*3.7)*13;
       const s=1.55+random(i+41)*2.04;
       const flap=Math.sin(t*(14+random(i)*5)+i)*(.66+.34*Math.cos(t*2.7+i));
       g.save();g.globalAlpha=Math.min(1,(.85-p)*12);g.translate(x,y);

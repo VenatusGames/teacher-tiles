@@ -19,8 +19,8 @@
    uniform float time;
    uniform bool coast;
 
-   // Project the undulations of the sea surface into the sun's reflection.
-   // The coast itself is stationary. A thin new layer of foamy water runs up the wet sand.
+   // Shallow waves speed up over the sand. The image supplies both the foam
+   // texture and the tint so static and animated frames share one coastline.
    float hash(vec2 p){
     vec3 q=fract(vec3(p.xyx)*.1031);
     q+=dot(q,q.yzx+33.33);
@@ -33,31 +33,20 @@
    }
    vec3 coastLight(vec3 base){
     float x=uv.x,y=1.-uv.y;
-    if(y<=.277||y>.82)return base;
-    float depth=clamp((y-.277)*2.,0.,1.);
-    float offshore=smoothstep(.277,.294,y)*(1.-smoothstep(.71,.759,y));
-    float d=log(1.+depth*4.);
-    float a=sin(d*27.-time*1.9+sin(x*21.+time*.76)*.42);
-    float b=sin(d*72.-time*2.8+x*5.+sin(x*52.-time*.55)*.59);
-    float c=sin(y*408.-time*3.3+x*19.+sin(x*128.+time)*2.);
-    float wave=a*.58+b*.27+c*.15;
-    vec3 water=base*(1.+wave*.115*offshore);
-    float reflection=1.-smoothstep(.0,.055+.29*depth,abs(x-.73));
-    float shimmer=pow(max(0.,.48+.27*b+.25*c),9.)*reflection;
-    water+=offshore*(vec3(.88,.84,.65)*shimmer*.53+vec3(.22,.38,.36)*smoothstep(.69,.97,wave)*depth*.33);
-    if(y<.71)return water;
-    float phase=time*.72+x*2.3+sin(x*15.+time*.29)*.27;
-    float advance=.5+.5*sin(phase);
-    float front=.763+.027*advance+.0032*sin(x*19.+time*.5)+.0025*sin(x*43.-time*.65);
-    float edge=front-y;
-    if(edge<-.008)return water;
-    vec2 p=vec2(x*116.,edge*192.);
-    float lace=foam(p+time*.26)*.6+foam(p*2.9-time*.38)*.4;
-    edge+=(lace-.5)*.013;
-    float weight=smoothstep(-.001,.001,edge)*smoothstep(.721,.77,y);
-    float crest=(1.-smoothstep(.0,.034,edge))*(.24+.75*smoothstep(.24,.72,lace));
-    vec3 wash=mix(base,vec3(.36,.74,.71),.19+.14*advance);
-    return mix(water,mix(wash,vec3(1.,.99,.96),crest),weight);
+    if(y<=.409||y>.70)return base;
+    float wet=smoothstep(.409,.424,y)*(1.-smoothstep(.625,.694,y));
+    float depth=clamp((y-.409)*5.,0.,1.);
+    float swash=smoothstep(.512,.61,y)*wet;
+    float incoming=time*.83+1.9*x+.84*foam(vec2(x*9.,time*.25));
+    float lap=(.78*sin(incoming)+.22*sin(.632*time-2.4*x))*.011;
+    float curl=foam(vec2(x*27.+time*.25,y*42.-time*.59))-.5;
+    float ripple=foam(vec2(x*85.-time*.29,128.*y-time*1.27))-.5;
+    float foamShift=swash*(lap+.006*curl+.002*ripple);
+    vec2 sampleUV=uv+vec2(ripple*.00125,foamShift+wet*(curl*.004+ripple*.002));
+    vec3 surface=texture2D(plate,sampleUV).rgb;
+    float glint=smoothstep(.30,.49,ripple)*smoothstep(.0,.35,curl);
+    float light=.084*curl+.096*ripple;
+    return surface*(1.+wet*light)+vec3(.98,.99,1.)*glint*.38*depth*wet;
    }
    void main(){
     vec3 color=texture2D(plate,uv).rgb;
@@ -66,10 +55,10 @@
     }else{
      // Moving light through the canopy. Tree trunks and the distant moon stay still.
      float x=uv.x,y=uv.y;
-     float light=sin(12.*x+8.*y+time*.42+sin(23.*x-time*.17)*1.4);
+     float light=foam(vec2(x*8.,y*6.)+vec2(time*.21,-time*.108))-.5;
      float g=clamp((color.g-color.r)*11.,0.,1.);
      float foliage=g*(1.-smoothstep(.64,.88,y));
-     color*=1.+(.13*light+.045*sin(37.*y+time*.79+41.*x))*foliage;
+     color*=1.+.38*light*foliage;
     }
     gl_FragColor=vec4(color,1.);
    }`]];

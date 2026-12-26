@@ -38,10 +38,10 @@ async function check(page,id){
     // Check where the motion lands. A busy particle layer alone could otherwise
     // hide an empty fireplace, a misplaced window or a missing tree.
     const regions={
-      'christmas-tree':[[82,145,222,290,100],[555,427,226,209,500],[1090,25,386,585,400]],
+      'christmas-tree':[[724,274,145,177,100],[68,390,204,203,500],[905,54,323,598,400]],
       'campfire':[[672,489,254,267,500]],
-      'feast':[[115,185,185,192,100],[590,310,330,264,100],[1260,196,239,204,100]],
-      'haunted-house':[[282,88,380,265,55]],
+      'feast':[[613,297,159,208,100],[781,295,249,210,100]],
+      'haunted-house':[[111,88,496,296,55],[782,475,565,121,100]],
       'fireflies':[[624,427,450,332,180]],
     };
     for(const [left,top,width,height,minimum] of regions[id]||[]){
@@ -88,8 +88,8 @@ async function checkShore(page){
         for(let i=0;i<a.length;i+=4){
           if(Math.abs(a[i+1]-b[i+1])<10)continue;
           const y=Math.floor(i/3840);
-          if(y<145)sky++;
-          if(y>320&&y<505)surf++;
+          if(y<219)sky++;
+          if(y>301&&y<382)surf++;
         }
         stats.push({sky,surf});
       }
