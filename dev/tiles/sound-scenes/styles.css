@@ -1,0 +1,53 @@
+.module.board-tool.sound-scene{width:534px;height:434px;min-width:374px;min-height:304px}
+.sound-scene .qs-art{display:block;width:100%;height:100%;min-height:0;flex:1;overflow:hidden}
+.qs-readout{display:flex;align-items:center;gap:12px;min-height:26px;margin:6px 4px 0;font:700 clamp(12px,3.1cqw,22px)/1.25 var(--module-font,Inter,sans-serif)}
+.qs-clock{font-variant-numeric:tabular-nums}
+.qs-clock:empty{display:none}
+.qs-progress,.qs-level{position:relative;border-radius:20px;background:color-mix(in srgb,currentColor 12%,transparent);height:8px;flex:1}
+.qs-progress::before,.qs-level::before{content:"";display:block;border-radius:inherit;background:#5297f2;width:var(--fill);height:100%}
+.qs-level::before{background:#35bd87}
+.qs-level::after{content:"";position:absolute;top:-3px;bottom:-3px;left:var(--limit);background:currentColor;width:2px;border-radius:2px}
+.qs-loud .qs-level::before{background:#ee6170}
+.qs-loud .qs-status{color:#dc4050}
+.sound-scene .board-tool-actions{margin-inline:108px -6px;justify-content:flex-end}
+.sound-scene .qs-play{min-width:83px}
+.sound-scene .tile-settings-panel{min-width:min(284px,90vw)}
+.qs-settings{display:grid;gap:12px;width:100%;font:600 13px Inter,system-ui,sans-serif}
+.qs-settings .qs-modes{display:flex;gap:3px;border-radius:11px;background:var(--surface-soft);padding:3px}
+.qs-settings .qs-modes button{flex:auto;color:var(--text);white-space:nowrap;border:none;background:transparent;border-radius:9px;padding:8px 5px;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
+.qs-settings .qs-modes [aria-pressed=true]{background:var(--surface-solid);box-shadow:0 1px 6px #1c325331;color:#4082e6}
+.qs-settings label:not([hidden]){display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px}
+.qs-settings input[type=range]{grid-column:1/-1;accent-color:#448df4;width:100%}
+.qs-settings input[type=number]{width:74px;border:1px solid var(--border);border-radius:9px;background:var(--surface-solid);padding:6px;color:var(--text);font:inherit}
+.qs-art [data-step],.qs-art [data-until],.qs-disaster{opacity:0;transform-box:fill-box;transform-origin:center}
+.qs-art .qs-visible,.qs-failed .qs-disaster{opacity:1}
+.qs-failed .qs-intact,.qs-failed .qs-smoke{opacity:0}
+.qs-art [data-step].qs-visible,.qs-failed .qs-disaster{animation:qs-arrive .42s cubic-bezier(.2,.8,.25,1.4)}
+.qs-block,.qs-lava,.qs-inflate,.qs-baby,.qs-cap,.qs-load,.qs-train,.qs-woods,.qs-ties,.qs-station{transition:transform .14s linear,opacity .4s}
+.qs-failed .qs-block{transition:transform .65s cubic-bezier(.3,.6,.5,1.25)}
+.qs-baby,.qs-cap{transition-duration:.45s}
+.qs-roll,.qs-twinkle{transform-box:fill-box;transform-origin:center}
+.qs-drift{animation:qs-drift 16s ease-in-out infinite alternate}
+.qs-fly{animation:qs-fly 4s ease-in-out infinite alternate}
+.qs-twinkle{animation:qs-twinkle 1.8s ease-in-out infinite alternate}
+.qs-hop{animation:qs-hop 2.4s ease-in-out infinite}
+.qs-roll{animation:qs-roll 2.6s linear infinite}
+.qs-puff{animation:qs-puff 2.1s linear infinite}
+.qs-ember{animation:qs-ember 1.8s ease-in 2}
+.sound-scene:not(.qs-running) :is(.qs-drift,.qs-fly,.qs-twinkle,.qs-hop,.qs-roll,.qs-puff){animation-play-state:paused}
+.qs-puff,.qs-ember{opacity:0}
+.qs-art:not(.qs-failed) .qs-ember{animation:none}
+@keyframes qs-arrive{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+@keyframes qs-drift{to{transform:translateX(50px)}}
+@keyframes qs-fly{from{transform:translate(-10px,18px) rotate(-7deg)}to{transform:translate(31px,-12px) rotate(8deg)}}
+@keyframes qs-roll{to{transform:rotate(360deg)}}
+@keyframes qs-puff{10%{opacity:.8}to{opacity:0;transform:translate(-58px,-72px)}}
+@keyframes qs-ember{0%{opacity:0;transform:translateY(-40px)}20%{opacity:1}to{opacity:0;transform:translateY(98px)}}
+@keyframes qs-hop{0%,58%,80%,100%{transform:none}70%,91%{transform:translateY(-9px)}}
+@keyframes qs-twinkle{to{transform:scale(.68);opacity:.6}}
+@media(prefers-reduced-motion:reduce){.qs-art *{animation:none!important;transition:none!important}}
+
+.qs-ball:not(.qs-hot) .qs-popped,.qs-ball.qs-hot .qs-kernel{display:none}
+.module.board-tool.sound-scene.has-tile-settings-open:has(> .board-tool-stage > .board-tool-actions:not([hidden])){
+  padding:42px 18px 10px;--tool-controls:1;--tool-events:auto
+}

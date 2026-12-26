@@ -1,6 +1,8 @@
+import '../tiles/sound-scenes/art.js';
+import '../tiles/sound-scenes/index.js';
 import '../tiles/scoreboard/index.js';
 import '../tiles/manipulative-clock/index.js';
-import '../templates/contract.js?v=accessibility-2';
+import '../templates/contract.js?v=sound-scenes-1';
 import '../tiles/math-lab/index.js';
 import '../tiles/literacy-lab/index.js';
 import '../tiles/science-lab/index.js';
@@ -46,6 +48,7 @@ const EDITABLE_TILE_HEADINGS={
   sentenceexpansion:'.sentence-heading',
   reminders:'.reminders-heading',
   glitterjar:'.glitter-jar-heading',
+  mysteryegg:'.board-tool-title',beehive:'.board-tool-title',allaboard:'.board-tool-title',constructionsite:'.board-tool-title',chickencoop:'.board-tool-title',bouncingballs:'.board-tool-title',volcano:'.board-tool-title',balloon:'.board-tool-title',wobblytower:'.board-tool-title',constellations:'.board-tool-title',
   fractionbars:'.board-tool-title',geoboard:'.board-tool-title',numberbonds:'.board-tool-title',rekenrek:'.board-tool-title',placevalue:'.board-tool-title',arrays:'.board-tool-title',protractor:'.board-tool-title',measuringcups:'.board-tool-title',solids:'.board-tool-title',longdivision:'.board-tool-title',probabilitybag:'.board-tool-title',
   magneticletters:'.board-tool-title',sentencebuilder:'.board-tool-title',phonicsboard:'.board-tool-title',syllablesplitter:'.board-tool-title',wordfamilies:'.board-tool-title',handwritingmodel:'.board-tool-title',
   solarsystem:'.board-tool-title',moonphases:'.board-tool-title',circuitbuilder:'.board-tool-title',microscope:'.board-tool-title',humanbody:'.board-tool-title',magnetlab:'.board-tool-title',
@@ -490,6 +493,7 @@ function applyPreviewState(module, state) {
     module.querySelector('.board-tool-title')?.classList.toggle('tile-heading-hidden',state.dataset?.tileHeadingHidden!=='false');
     if(state.type==='manipulativeclock')window.TeacherTilesPracticeClock.render(module,special);
     if(state.type==='scale')window.TeacherTilesScale.render(module,special);
+    if(module.classList.contains('sound-scene'))window.TeacherTilesSoundScenes.preview(module,state.type,special);
     if(module.classList.contains('math-lab'))window.TeacherTilesMath.render(module,state.type,special);
     if(module.classList.contains('literacy-lab'))window.TeacherTilesLiteracy.render(module,state.type,special);
     if(module.classList.contains('science-lab'))window.TeacherTilesScience.render(module,state.type,special);

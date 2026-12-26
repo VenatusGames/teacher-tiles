@@ -970,6 +970,7 @@ setMenuCategory('all');
 window.addEventListener('teachertiles:languagechange',()=>requestAnimationFrame(applyMenuView));
 
 const TILE_SKIN_CATALOG=Object.freeze([
+  Object.freeze({id:'bouncingballs-popcorn',productId:'tile-skin-bouncingballs-popcorn',tileType:'bouncingballs',tileLabel:'Bouncing Balls',name:'Popcorn',description:'Pop fluffy popcorn as the room gets louder.',tags:'popcorn noise sound bouncing balls snack',released:92,preview:'tiles/sound-scenes/popcorn.svg'}),
   Object.freeze({id:'counters-bears',productId:'tile-skin-counters-bears',tileType:'counters',tileLabel:'Counters',name:'Math Bears',description:'Count, sort, and make patterns with four colors of little bears.',tags:'math bear counters counting sorting manipulatives teddy',released:91,preview:'tiles/counters/math-bears.svg'}),
   Object.freeze({id:'santaslist-frosted',productId:'tile-skin-santaslist-frosted',tileType:'santaslist',tileLabel:"Santa's List",name:'Frosted List',description:'An icy blue scroll with snowflakes and elegant winter lettering.',tags:'christmas holiday santa list frosted snowflakes',released:90,preview:'tiles/santas-list/assets/frosted-preview.png?v=20261127-wide-list'}),
   Object.freeze({"id": "christmastimer-snowman", "productId": "tile-skin-christmastimer-snowman", "tileType": "christmastimer", "tileLabel": "Christmas Timer", "name": "Snowman", "description": "Six cheerful snowman faces with cozy hats and frosty details.", "tags": "christmas holiday timer snowman", "released": 88, "preview": "tiles/christmas-timer/assets/snowman-preview.svg?v=4"}),
@@ -1273,6 +1274,7 @@ function setupModuleByType(m,type){
   if(type==='classroomjobs')window.TeacherTilesClassroomJobs.setup(m);
   if(type==='countdown')window.TeacherTilesCountdown.setup(m);
   if(type==='manipulativeclock')window.TeacherTilesPracticeClock.setup(m);
+  if(m.classList.contains('sound-scene'))window.TeacherTilesSoundScenes.setup(m,type);
   if(m.classList.contains('math-lab'))window.TeacherTilesMath.setup(m,type);
   if(m.classList.contains('literacy-lab'))window.TeacherTilesLiteracy.setup(m,type);
   if(m.classList.contains('science-lab'))window.TeacherTilesScience.setup(m,type);
@@ -1455,6 +1457,7 @@ const EDITABLE_TILE_HEADINGS={
   noise:'.nm-heading',
   squishy:'.squishy-heading',
   countdown:'.countdown-heading',
+  mysteryegg:'.board-tool-title',beehive:'.board-tool-title',allaboard:'.board-tool-title',constructionsite:'.board-tool-title',chickencoop:'.board-tool-title',bouncingballs:'.board-tool-title',volcano:'.board-tool-title',balloon:'.board-tool-title',wobblytower:'.board-tool-title',constellations:'.board-tool-title',
   fractionbars:'.board-tool-title',geoboard:'.board-tool-title',numberbonds:'.board-tool-title',rekenrek:'.board-tool-title',placevalue:'.board-tool-title',arrays:'.board-tool-title',protractor:'.board-tool-title',measuringcups:'.board-tool-title',solids:'.board-tool-title',longdivision:'.board-tool-title',probabilitybag:'.board-tool-title',
   magneticletters:'.board-tool-title',sentencebuilder:'.board-tool-title',phonicsboard:'.board-tool-title',syllablesplitter:'.board-tool-title',wordfamilies:'.board-tool-title',handwritingmodel:'.board-tool-title',
   solarsystem:'.board-tool-title',moonphases:'.board-tool-title',circuitbuilder:'.board-tool-title',microscope:'.board-tool-title',humanbody:'.board-tool-title',magnetlab:'.board-tool-title',
