@@ -29,6 +29,7 @@
     function render(){
       root.innerHTML=tool.view();
       bar.innerHTML=tool.controls();
+      if(interactive)window.TeacherTilesActivities?.selectors(bar);
       tool.ready?.();
     }
     function message(value){
@@ -43,7 +44,6 @@
       const voices=engine.getVoices().filter(v=>v.localService&&/^en\b/i.test(v.lang));
       const local=voices.find(v=>v.lang==='en-US')||voices[0];
       if(!local)return unavailable();
-      if(type==='phonicsboard')message('');
       if(voice)engine.cancel();
       voice=new SpeechSynthesisUtterance(word);
       voice.voice=local;voice.lang=local.lang;voice.rate=.8;
@@ -54,8 +54,9 @@
     tool=activities[type](s,root,bar,message);
     render();
     if(!interactive)return;
+    window.TeacherTilesActivities?.setup(m);
     // Some browsers populate their list asynchronously on first access.
-    if(tool.sound)window.speechSynthesis?.getVoices();
+    if(type==='wordfamilies')window.speechSynthesis?.getVoices();
     function change(fn,focus){
       const before=JSON.stringify(s);
       const repaint=fn();
@@ -146,12 +147,25 @@
       cancelDrag();tool.stop?.();
       if(voice){window.speechSynthesis?.cancel();voice=null}
     }
+    const resize=type==='magneticletters'?new ResizeObserver(()=>tool.ready()):null;
+    resize?.observe(root);
     const cleanup=m._cleanup,deactivate=m._deactivate;
     m._deactivate=()=>{stop();deactivate?.()};
-    m._cleanup=()=>{disposed=true;stop();cleanup?.()};
+    m._cleanup=()=>{disposed=true;resize?.disconnect();stop();cleanup?.()};
   }
 
   function magneticletters(s,root){
+    function guides(){
+      const board=root.querySelector('.lit-magnet-board');
+      if(!board)return 2;
+      const rows=Math.max(1,Math.round(board.clientHeight/Math.min(86,root.clientWidth*.165||86)));
+      board.style.setProperty('--lines',rows);
+      for(const magnet of board.querySelectorAll('.lit-placed')){
+        const item=s.pieces[+magnet.dataset.i];
+        if(item)magnet.style.top=(Math.min(rows-1,Math.floor(item.y*rows/1000))+.5)*100/rows+'%';
+      }
+      return rows;
+    }
     const sounds='ch sh th wh ph ng ck qu ee ai oa oo ea ay ow ou oi er ar or st bl cl gr tr br'.split(' ');
     const pieces=()=>s.mode===2?sounds:[...(s.mode===1?alphabet.toUpperCase():alphabet)];
     const letter=(v,i,source,x,y)=>{
@@ -164,15 +178,19 @@
       const half=v=>v.length>1?88:/[WwmM]/.test(v)?63:48;
       const next=last?last.x+half(last.value)+half(value):90;
       const newLine=next+half(value)>1000;
-      s.pieces.push({value,x:newLine?90:next,y:!last?250:newLine?(last.y<550?last.y+395:250):last.y});
+      const rows=guides();
+      const row=last?(Math.floor(last.y*rows/1000)+Number(newLine))%rows:0;
+      s.pieces.push({value,x:newLine?90:next,y:Math.round((row+.5)*1000/rows)});
     }
     function move(item,x,y){
       item.x=clamp(Math.round(x),item.value.length>1?94:62,item.value.length>1?906:938);
-      item.y=clamp(Math.round(y),145,855);
+      const margin=Math.round(390/guides());
+      item.y=clamp(Math.round(y),margin,1000-margin);
     }
     return {
       view:()=>`<div class="lit-magnet-board">${s.pieces.map((v,i)=>letter(v.value,i,false,v.x,v.y)).join('')}</div>
         <div class="lit-rack ${s.mode===2?'lit-pairs':''}">${pieces().map((v,i)=>letter(v,i,true)).join('')}</div>`,
+      ready:guides,
       controls:()=>select('mode','Letter Set',['Lowercase','Uppercase','Phonics'],s.mode)+button('undo','Remove Last Magnet','Undo',!s.pieces.length)+button('reset','Clear Magnets',icon('trash')),
       act(k,i){
         if(k==='mode')s.mode=i;
@@ -184,7 +202,7 @@
       nudge(key,d){
         if(!key.startsWith('piece'))return;
         const item=s.pieces[+key.split('-')[1]];
-        move(item,item.x+(d==='ArrowLeft'?-20:d==='ArrowRight'?20:0),item.y+(d==='ArrowUp'?-35:d==='ArrowDown'?35:0));
+        move(item,item.x+(d==='ArrowLeft'?-20:d==='ArrowRight'?20:0),item.y+(d==='ArrowUp'?-1:d==='ArrowDown'?1:0)*1000/guides());
       },
       drop(key,p,e){
         const [kind,index]=key.split('-');
@@ -199,7 +217,8 @@
         }
         const item=kind==='new'?s.pieces.at(-1):s.pieces[index];
         const y=p.y*root.getBoundingClientRect().height/r.height*1000;
-        move(item,p.x*1000,[250,645].find(n=>Math.abs(y-n)<55)??y);
+        const spacing=1000/guides(),baseline=(Math.floor(y/spacing)+.5)*spacing;
+        move(item,p.x*1000,baseline);
       }
     };
   }
@@ -316,9 +335,8 @@
           ${items.map(([letters,,word],i)=>`<button type="button" class="lit-phoneme" data-act="pick" data-i="${i}" aria-pressed="${entry()===items[i]}" ${swatch(s.group)}><b>${letters}</b><small>${word.toLowerCase()}</small></button>`).join('')}
         </div><div class="lit-note" role="status"></div>`;
       },
-      controls:()=>select('group','Sound Group',wall.map(v=>v[0]),s.group)+listen(),
+      controls:()=>select('group','Sound Group',wall.map(v=>v[0]),s.group),
       act(k,i){if(k==='group'){s.group=i;s.sound=0}else s.sound=i},
-      sound:()=>entry().slice(2).join('. ').toLowerCase()
     };
   }
 
@@ -414,10 +432,10 @@
           <div class="lit-spelling">${[...s.word].map((l,i)=>`<span>${l}</span>${i===s.word.length-1?'':`<button type="button" aria-label="Split after letter ${i+1}" aria-pressed="${cuts.includes(i+1)}" data-act="cut" data-i="${i+1}"></button>`}`).join('')}</div>
           <div class="lit-chunks" aria-live="polite">${groups.map((v,i)=>`<button type="button" class="lit-chip" data-act="beat" data-i="${i}" aria-pressed="${beat===i}" ${swatch(i)}>${v}</button>`).join('')}</div>
           <strong>${groups.length} syllable${groups.length===1?'':'s'}</strong>
-          <div class="lit-note" role="status">${s.cuts===null&&!lexicon.has(s.word.toLowerCase())?'Suggested Split':''}</div></div>`;
+          <div class="lit-note" role="status"></div></div>`;
       },
       controls:()=>editing?button('cancel','Cancel','Cancel')+button('apply','Split Word','Split Word'):
-        button('edit','Edit Word',icon('edit')+'Word')+button('next','Highlight Next Syllable','Step')+listen()+button('reset','Restore Suggested Breaks'),
+        button('edit','Edit Word',icon('edit')+'Word')+button('next','Highlight Next Syllable','Step')+button('reset','Restore Suggested Breaks'),
       ready(){if(editing)root.querySelector('input').select()},
       close(){if(editing){editing=false;return true}},
       act(k,i){
@@ -439,7 +457,6 @@
         }
         if(k==='reset')s.cuts=null;
       },
-      sound:()=>s.word
     };
   }
 

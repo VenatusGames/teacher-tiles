@@ -89,10 +89,11 @@
           }
           beads.push(left);
         }
-        return {rows: s.rows === 10 ? 10 : 2, beads, offsets, show: s.show !== false};
+        return {rows: integer(s.rows,1,10,2), beads, offsets,
+          colors: [integer(s.colors?.[0],0,11,0),integer(s.colors?.[1],0,11,1)]};
       }
       case 'placevalue':
-        return {digits:Array.from({length:7},(_,i)=>integer(s.digits?.[i],0,9,[0,3,2,5,4,0,0][i])),expanded:s.expanded!==false};
+        return {digits:Array.from({length:7},(_,i)=>integer(s.digits?.[i],0,9,[0,3,2,5,4,0,0][i])),expanded:s.expanded!==false,showValue:s.showValue!==false};
       case 'arrays':
         return {rows:integer(s.rows,1,10,4),cols:integer(s.cols,1,12,6),divide:s.divide===true,show:s.show!==false};
       case 'protractor':
@@ -100,7 +101,7 @@
       case 'measuringcups':
         return {levels:Array.from({length:3},(_,i)=>integer(s.levels?.[i],0,8,[8,0,0][i])),ml:s.ml===true};
       case 'solids':
-        return {shape:integer(s.shape,0,3,0),yaw:Math.round(num(s.yaw,-360,360,32)),pitch:Math.round(num(s.pitch,-90,90,-23)),net:s.net===true};
+        return {shape:integer(s.shape,0,7,0),yaw:Math.round(num(s.yaw,-360,360,32)),pitch:Math.round(num(s.pitch,-90,90,-23)),net:s.net===true&&s.shape!==4};
       case 'longdivision':
         return {dividend:integer(s.dividend,0,99999,847),divisor:integer(s.divisor,1,99,7),step:integer(s.step,0,20,0)};
       case 'probabilitybag': {
@@ -155,7 +156,7 @@
     const bound=(v,lo,hi,fallback)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,Math.round(v))):fallback;
     switch(type) {
       case 'solarsystem':
-        return {planet:bound(s.planet,0,7,2),speed:bound(s.speed,0,3,1),paused:s.paused===true,day:bound(s.day,0,100000000,0)};
+        return {planet:bound(s.planet,0,8,2),focus:s.focus===true,speed:bound(s.speed,0,3,1),paused:s.paused===true,day:bound(s.day,0,100000000,0)};
       case 'moonphases':
         return {phase:bound(s.phase,0,7,3),labels:s.labels!==false,south:s.south===true};
       case 'circuitbuilder': {
@@ -226,7 +227,7 @@
       const groups=getNames('groups',['Blue Team','Green Team','Orange Team']);
       const seconds=integer(source.seconds,5,5940,300);
       return {
-        stations,groups,seconds,
+        stations,groups,seconds,timed:source.timed!==false,
         round:integer(source.round,0,stations.length-1,0),
         remaining:integer(source.remaining,0,seconds,seconds)
       };

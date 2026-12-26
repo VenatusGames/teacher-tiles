@@ -27,6 +27,7 @@
     const tool=labs[type](s,root,bar,changed,live);
     tool.render();
     if(!live)return;
+    window.TeacherTilesActivities?.setup(m);
     const click=e=>{
       const b=e.target.closest('[data-act]');
       if(!b||b.disabled)return;
@@ -43,12 +44,6 @@
     m._cleanup=()=>{tool.destroy?.();cleanup?.()};
   }
 
-  const milestones=[
-    ['1957','Sputnik 1','The first artificial satellite to orbit Earth sent radio signals that people could pick up on the ground.'],
-    ['1961','First Human in Space','Yuri Gagarin orbited Earth aboard Vostok 1.'],
-    ['1969','Moon Landing','Apollo 11 astronauts Neil Armstrong and Buzz Aldrin walked on the Moon while Michael Collins orbited above.'],
-    ['1997','Mars Rover','Sojourner became the first rover to explore the surface of Mars.']
-  ].map(([date,title,details],i)=>({date,title,details,art:i+1,image:''}));
   function illustration(ev,i){
     if(ev.image)return `<img draggable="false" src="${ev.image}" alt="">`;
     const art=[
@@ -78,7 +73,7 @@
         <span>${escape(ev.date)}</span><i></i><div>${illustration(ev,i)}</div><b>${escape(ev.title)}</b>
       </button>`;
     }).join('');
-    const empty=()=>`<div class="geo-empty">${pathIcon()}<strong>Add Your First Event</strong>${button('example','Load Space Exploration Example','Space Timeline')}</div>`;
+    const empty=()=>`<div class="geo-empty">${pathIcon()}${button('add','Add Event','Add Event')}</div>`;
     function pathIcon(){
       return `<svg viewBox="0 0 180 84">${path('M13 44H167M42 44V19M90 44V68M138 44V19','#92acce',4)}
         ${[42,90,138].map((x,i)=>circle(x,44,6,'#7190b7')+rect(x-16,i===1?60:6,32,21,6,['#83b1fa','#ffbb81','#60c7a0'][i])).join('')}</svg>`;
@@ -109,7 +104,7 @@
         <span role="status">${warning||`${offset+1}–${Math.min(count,offset+3)} of ${count}`}</span>
         ${button('next','Later Events',undefined,undefined,offset+3>=count)}</div>`:empty();
       bar.innerHTML=(previous?button('undo','Undo Last Change'):'' )+
-        button('sort','Sort by Date',undefined,undefined,count<2)+button('add','Add Event','+ Event',undefined,count>=32);
+        (count?button('sort','Sort by Date',undefined,undefined,count<2)+button('add','Add Event','+ Event',undefined,count>=32):'');
     }
     function thumbnail(){
       root.querySelector('.geo-thumb').innerHTML=draft.image||draft.art?illustration(draft,0):'';
@@ -156,7 +151,6 @@
           record();const i=selected<0?s.events.length:selected;
           s.events[i]=draft;offset=clamp(offset,i-2,i);draft=null;selected=-1;changed();break;
         }
-        case 'example':record();s.events=structuredClone(milestones);changed();break;
         case 'sort':
           if(s.events.some(ev=>!Number.isFinite(dateValue(ev.date))))warning='Use years or YYYY-MM-DD';
           else{record();s.events.sort((a,b)=>dateValue(a.date)-dateValue(b.date));offset=0;changed()}
@@ -329,6 +323,7 @@
     function render(){
       bar.innerHTML=`<select aria-label="Globe Labels">${['No Labels','Continents','Countries','Oceans'].map((v,i)=>`<option value="${i}" ${i===s.labels?'selected':''}>${v}</option>`).join('')}</select>`+
         button('grid','Latitude and Longitude',undefined,s.grid)+button('minus','Zoom Out',undefined,undefined,!s.zoom)+button('plus','Zoom In',undefined,undefined,s.zoom===3)+button('reset','Reset Globe');
+      if(live)window.TeacherTilesActivities?.selectors(bar);
       output.textContent=s.place;
       refresh();
     }
@@ -341,6 +336,18 @@
     const resize=new ResizeObserver(refresh);
     if(live){
       resize.observe(canvas);
+      let wheel=0,when=0;
+      root.closest('.module').addEventListener('wheel',e=>{
+        if(e.ctrlKey||!e.deltaY||e.target.closest('[popover],.tile-settings-panel'))return;
+        e.preventDefault();e.stopPropagation();
+        const now=performance.now();
+        if(now-when>180||Math.sign(wheel)!==Math.sign(e.deltaY))wheel=0;
+        when=now;wheel+=e.deltaY*(e.deltaMode?24:1);
+        if(Math.abs(wheel)<42)return;
+        const direction=wheel<0?1:-1;
+        wheel=0;
+        if(s.zoom+direction>=0&&s.zoom+direction<=3)act(direction>0?'plus':'minus');
+      },{passive:false});
       const rotate=(x,y)=>{s.lon=((x+180)%360+360)%360-180;s.lat=clamp(y,-90,90);refresh()};
       bar.addEventListener('change',e=>{s.labels=+e.target.value;refresh();changed()});
       canvas.addEventListener('keydown',e=>{
@@ -419,7 +426,7 @@
           ${s.grid?'<rect x=".5" y=".5" width="49" height="49" stroke="#48864744" stroke-dasharray="3 3" fill="none"/>':''}</g>`;
       })+`<rect class="geo-target" x="${focus%10*50+2}" y="${Math.floor(focus/10)*50+2}" width="46" height="46" rx="6" fill="#ffffff55" stroke="#236fe2" stroke-width="3"/>`;
       const target=drag?drag.to:-1;
-      if(target>=0&&drag.kind)map.innerHTML+=`<g opacity=".8" transform="translate(${target%10*50} ${Math.floor(target/10)*50})">${buildings[drag.kind]}</g>`;
+      if(target>=0&&drag.kind&&(!drag.move||target!==drag.from))map.innerHTML+=`<g opacity=".8" transform="translate(${target%10*50} ${Math.floor(target/10)*50})">${buildings[drag.kind]}</g>`;
     }
     function render(){
       paint();
@@ -451,7 +458,7 @@
       return p.x>=0&&p.x<500&&p.y>=0&&p.y<300?Math.floor(p.x/50)+10*Math.floor(p.y/50):-1;
     }
     function cancel(){
-      if(drag){s.cells=drag.before;drag=null;paint()}
+      if(drag){root.classList.remove('activity-deleting','activity-moving');s.cells=drag.before;drag=null;paint()}
     }
     if(live){
       tray.onclick=e=>{
@@ -471,7 +478,7 @@
         if(!b&&from<0)return;
         e.preventDefault();e.stopPropagation();bringToFront(root.closest('.module'));
         if(b){choice=+b.dataset.part;render()}
-        const move=!b&&choice&&s.cells[from]&&s.cells[from]!==1;
+        const move=!b&&choice&&s.cells[from]!==0;
         drag={id:e.pointerId,from,to:from,move,kind:move?s.cells[from]:choice,before:s.cells.slice(),brush:!move&&!b&&[0,1,6,11].includes(choice)};
         if(drag.brush)s.cells[from]=choice;
         root.setPointerCapture(e.pointerId);paint();
@@ -486,15 +493,19 @@
           if(prev>=0&&prev%10===next%10)for(let i=Math.min(prev,next);i<=Math.max(prev,next);i+=10)s.cells[i]=choice;
           s.cells[next]=choice;
         }
-        if(drag.move)s.cells[drag.from]=next===drag.from?drag.kind:0;
+        if(drag.move){
+          root.classList.add('activity-moving');
+          s.cells[drag.from]=next===drag.from?drag.kind:0;
+          root.classList.toggle('activity-deleting',next<0);
+        }
         paint();
       };
       root.onpointerup=e=>{
         if(drag?.id!==e.pointerId)return;
         const {before,move,kind,from}=drag,to=cell(e);
-        drag=null;
+        drag=null;root.classList.remove('activity-deleting','activity-moving');
         if(move&&from!==to)s.cells[from]=to<0?0:before[to];
-        if(to>=0){focus=to;s.cells[to]=move&&to!==from?kind:choice}
+        if(to>=0){focus=to;s.cells[to]=move?kind:choice}
         finish(before);
         if(to>=0&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
           map.children[to].animate([{opacity:.4},{opacity:1}],{duration:185});
@@ -539,6 +550,7 @@
     const tool=labs[type](s,root,bar,changed,live,type,m);
     tool.render();
     if(!live)return;
+    window.TeacherTilesActivities?.setup(m);
     const click=e=>{
       const b=e.target.closest('[data-act]');
       if(!b||b.disabled)return;
@@ -552,8 +564,11 @@
     };
     bar.addEventListener('click',click);
     root.addEventListener('click',click);
+    const syncTimer=type==='stationrotation'?window.TeacherTilesActivities?.setting(m,'Show Timer',()=>s.timed,value=>{
+      tool.cancel();s.timed=value;tool.render();changed();
+    }):null;
     m._boardGetState=()=>structuredClone(tool.snapshot?.()??s);
-    m._boardSetState=v=>{tool.restore?.();Object.assign(s,state(v));tool.render()};
+    m._boardSetState=v=>{tool.restore?.();Object.assign(s,state(v));syncTimer?.();tool.render()};
     const cleanup=m._cleanup,deactivate=m._deactivate;
     m._deactivate=()=>{tool.cancel?.();deactivate?.()};
     m._cleanup=()=>{tool.destroy?.();cleanup?.()};
@@ -668,20 +683,20 @@
         root.innerHTML=`<div class="wid-rotation-edit">
           <label>Stations<textarea rows="3" placeholder="One station per line">${escape(s.stations.join('\n'))}</textarea></label>
           <label>Groups<textarea rows="3" placeholder="One group per line">${escape(s.groups.join('\n'))}</textarea></label>
-          <label>Seconds per Round<input type="number" min="5" max="5940" value="${s.seconds}"></label>
+          <label ${s.timed?'':'hidden'}>Seconds per Round<input type="number" min="5" max="5940" value="${s.seconds}"></label>
           <span role="status">Use 2–8 names per list, one per line.</span></div>`;
         bar.innerHTML=saveBar();return;
       }
       const count=s.stations.length;
       const rows=s.stations.map((label,i)=>`<div class="wid-station">
         <b>${escape(label)}</b><div>${s.groups.map((g,k)=>(s.round+k)%count===i?`<span style="--team:${['#d5eaff','#d7f6e7','#ffe6cc','#ebe2ff','#ffdbe5','#fff3bd','#bdeff2','#e8efc2'][k]}">${escape(g)}</span>`:'').join('')||'—'}</div></div>`).join('');
-      root.innerHTML=`<div class="wid-rotation" style="--count:${count}">
-        <div class="wid-dial"><div><span>${s.remaining?'Round '+(s.round+1)+' of '+count:'Complete'}</span><b>${format(s.remaining)}</b></div></div>
+      root.innerHTML=`<div class="wid-rotation${s.timed?'':' wid-untimed'}" style="--count:${count}">
+        <div class="wid-dial" ${s.timed?'':'hidden'}><div><span>${s.remaining?'Round '+(s.round+1)+' of '+count:'Complete'}</span><b>${format(s.remaining)}</b></div></div>
         <div class="wid-stations">${rows}</div></div>`;
       clock();
       bar.innerHTML=button('reset','Reset Rotation')+button('edit','Edit Stations')+
         button('back','Previous Round',undefined,undefined,!s.round)+button('next','Next Round',undefined,undefined,s.round===count-1)+
-        button('toggle',deadline?'Pause':'Start',deadline?'Pause':s.remaining?'Start':'Restart');
+        (s.timed?button('toggle',deadline?'Pause':'Start',deadline?'Pause':s.remaining?'Start':'Restart'):'');
     }
     function clock(){
       const dial=root.querySelector('.wid-dial');
@@ -803,6 +818,7 @@
       select.replaceChildren(new Option('Default Voice',''));
       list.forEach(v=>select.add(new Option(v.name+' · '+v.lang,v.voiceURI)));
       select.value=list.find(v=>v.voiceURI===chosen)?.voiceURI||list.find(v=>v.lang===s.language)?.voiceURI||'';
+      window.TeacherTilesActivities?.selectors(root);
     }
     function mark(i){
       if(i===index)return;
@@ -890,7 +906,7 @@
       root.innerHTML=`<div class="wid-choices">
         ${s.build?'<div class="wid-phrase" aria-label="Your message"></div>':''}
         <div class="wid-options" style="--cols:${cols};--rows:${Math.ceil(n/cols)}">
-        ${s.cards.map((r,i)=>`<button class="wid-option" type="button" data-act="choose" data-index="${i}" aria-pressed="${i===selected}" style="--tint:${['#9dcbff','#a4e5ca','#ffcf8c','#d1b3ff','#f9bace','#8de0eb'][i%6]}">${image(r)}<span>${escape(r.label)}</span></button>`).join('')}
+        ${s.cards.map((r,i)=>`<button class="wid-option" type="button" data-act="choose" data-index="${i}" aria-pressed="${i===selected}" style="--tint:${['#9dcbff','#a4e5ca','#ffcf8c','#d1b3ff','#f9bace','#8de0eb'][i%6]}">${image(r)}<span style="--chars:${Math.max(1,Array.from(r.label).length)}">${escape(r.label)}</span></button>`).join('')}
         </div><span class="wid-status" role="status"></span></div>`;
       controls();
     }
@@ -1001,6 +1017,7 @@
     }
     function pop(b){
       const id=+b.dataset.index;
+      if(typeof playUiSfx==='function')playUiSfx('bubble',pressed.has(id) ? .56 : .75,root.closest('.module'));
       if(pressed.has(id))pressed.delete(id);else pressed.add(id);
       b.setAttribute('aria-pressed',pressed.has(id));
     }
@@ -1112,6 +1129,7 @@
         inputs.forEach((device,i)=>select.add(new Option(device.label||'Camera '+(i+1),device.deviceId)));
         select.value=track.getSettings().deviceId||source;
         select.onchange=()=>{source=select.value;start()};
+        window.TeacherTilesActivities?.selectors(root);
         frame.append(select);
       }catch(error){
         if(generation!==token)return;

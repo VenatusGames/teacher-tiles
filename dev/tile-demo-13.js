@@ -1227,10 +1227,11 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
           }
           beads.push(left);
         }
-        return {rows: s.rows === 10 ? 10 : 2, beads, offsets, show: s.show !== false};
+        return {rows: integer(s.rows,1,10,2), beads, offsets,
+          colors: [integer(s.colors?.[0],0,11,0),integer(s.colors?.[1],0,11,1)]};
       }
       case 'placevalue':
-        return {digits:Array.from({length:7},(_,i)=>integer(s.digits?.[i],0,9,[0,3,2,5,4,0,0][i])),expanded:s.expanded!==false};
+        return {digits:Array.from({length:7},(_,i)=>integer(s.digits?.[i],0,9,[0,3,2,5,4,0,0][i])),expanded:s.expanded!==false,showValue:s.showValue!==false};
       case 'arrays':
         return {rows:integer(s.rows,1,10,4),cols:integer(s.cols,1,12,6),divide:s.divide===true,show:s.show!==false};
       case 'protractor':
@@ -1238,7 +1239,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       case 'measuringcups':
         return {levels:Array.from({length:3},(_,i)=>integer(s.levels?.[i],0,8,[8,0,0][i])),ml:s.ml===true};
       case 'solids':
-        return {shape:integer(s.shape,0,3,0),yaw:Math.round(num(s.yaw,-360,360,32)),pitch:Math.round(num(s.pitch,-90,90,-23)),net:s.net===true};
+        return {shape:integer(s.shape,0,7,0),yaw:Math.round(num(s.yaw,-360,360,32)),pitch:Math.round(num(s.pitch,-90,90,-23)),net:s.net===true&&s.shape!==4};
       case 'longdivision':
         return {dividend:integer(s.dividend,0,99999,847),divisor:integer(s.divisor,1,99,7),step:integer(s.step,0,20,0)};
       case 'probabilitybag': {
@@ -1293,7 +1294,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
     const bound=(v,lo,hi,fallback)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,Math.round(v))):fallback;
     switch(type) {
       case 'solarsystem':
-        return {planet:bound(s.planet,0,7,2),speed:bound(s.speed,0,3,1),paused:s.paused===true,day:bound(s.day,0,100000000,0)};
+        return {planet:bound(s.planet,0,8,2),focus:s.focus===true,speed:bound(s.speed,0,3,1),paused:s.paused===true,day:bound(s.day,0,100000000,0)};
       case 'moonphases':
         return {phase:bound(s.phase,0,7,3),labels:s.labels!==false,south:s.south===true};
       case 'circuitbuilder': {
@@ -1364,7 +1365,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       const groups=getNames('groups',['Blue Team','Green Team','Orange Team']);
       const seconds=integer(source.seconds,5,5940,300);
       return {
-        stations,groups,seconds,
+        stations,groups,seconds,timed:source.timed!==false,
         round:integer(source.round,0,stations.length-1,0),
         remaining:integer(source.remaining,0,seconds,seconds)
       };
@@ -1600,6 +1601,72 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
 ;
 (() => {
   'use strict';
+  function selectors(container) {
+    const toolbar=window.TeacherTilesFormattingToolbar;
+    if(!toolbar||!HTMLElement.prototype.showPopover)return;
+    for(const input of container.querySelectorAll('select')){
+      if(input._formatControl){input._formatControl.sync();continue}
+      toolbar.selectMenu(input,{kind:'activity'});
+      const trigger=input.nextElementSibling;
+      trigger.classList.add('board-tool-button');
+      const menu=trigger.nextElementSibling;
+      menu.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
+      menu.addEventListener('toggle',()=>{
+        if(menu.matches(':popover-open'))menu.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'});
+      });
+      // A change can rebuild the complete control row.
+      input.addEventListener('change',()=>{
+        const label=input.getAttribute('aria-label');
+        const tile=input.closest('.module');
+        if(menu.contains(document.activeElement))queueMicrotask(()=>{
+          const current=[...tile.querySelectorAll('select')].find(el=>el.getAttribute('aria-label')===label);
+          current?.nextElementSibling?.focus({preventScroll:true});
+        });
+      });
+    }
+  }
+
+  function setup(tile) {
+    const stage=tile.querySelector('.board-tool-stage');
+    if(!stage)return;
+    stage.addEventListener('wheel',e=>{
+      if(e.ctrlKey)return;
+      for(let el=e.target;el&&el!==stage;el=el.parentElement){
+        if(el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1)continue;
+        const css=getComputedStyle(el);
+        if(el.scrollHeight>el.clientHeight+1&&/auto|scroll/.test(css.overflowY)){
+          e.stopPropagation();return;
+        }
+        if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(css.overflowX)){
+          e.stopPropagation();
+          if(!e.deltaX){e.preventDefault();el.scrollLeft+=e.deltaY*(e.deltaMode===1?16:1)}
+          return;
+        }
+      }
+    },{passive:false});
+  }
+
+  function setting(tile,title,read,change) {
+    window.TeacherTilesSettings?.ensure(tile);
+    const panel=tile.querySelector('.tile-settings-panel');
+    if(!panel)return ()=>{};
+    const row=document.createElement('div');
+    row.className='tile-settings-switch-row';
+    const label=document.createElement('span'),toggle=document.createElement('button');
+    label.textContent=title;
+    toggle.type='button';toggle.className='tile-settings-switch';
+    toggle.setAttribute('aria-label',title);toggle.setAttribute('role','switch');
+    toggle.append(document.createElement('i'));row.append(label,toggle);panel.append(row);
+    const sync=()=>toggle.setAttribute('aria-checked',String(read()));
+    toggle.onclick=()=>{change(!read());sync()};
+    sync();return sync;
+  }
+  window.TeacherTilesActivities={selectors,setting,setup};
+})();
+
+;
+(() => {
+  'use strict';
   if (window.TeacherTilesMath) return;
 
   const activities={fractionbars,geoboard,numberbonds,rekenrek,placevalue,arrays,protractor,measuringcups,solids,longdivision,probabilitybag};
@@ -1615,24 +1682,23 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
   const line=(x,y,a,b,c='#bdcce2',w=2)=>`<path d="M${x} ${y}L${a} ${b}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
   const label=(x,y,t,size=18,c=ink,weight=700)=>`<text x="${x}" y="${y}" dy=".34em" font-size="${size}" fill="${c}" font-weight="${weight}" text-anchor="middle">${t}</text>`;
   const card=(x,y,w,h,r,c)=>rect(x,y+3,w,h,r,'#24396622')+rect(x,y,w,h,r,c);
-  const bead=(x,y,r,c)=>circle(x,y+2,r,'#13284727')+circle(x,y,r,c,'stroke="#18346023"')+
-    circle(x,y+1,r*.91,'url(#math-bead-light)')+circle(x-r*.32,y-r*.42,r*.18,'#ffffff9c');
+  const bead=(x,y,r,c)=>circle(x,y+r*.13,r,'#1721311c')+
+    circle(x,y,r,c)+circle(x,y,r,'#0002')+
+    circle(x,y-r*.11,r*.87,c)+circle(x,y,r*.946,'none',`stroke="color-mix(in srgb,${c} 78%,black)" stroke-width="${r*.108}"`);
   const target=(key,title,content)=>`<g data-key="${key}" role="button" tabindex="0" aria-label="${title}">${content}</g>`;
   const button=(id,title,content,disabled=false)=>`<button class="board-tool-button" type="button" data-math="${id}" title="${title}" aria-label="${title}" ${disabled?'disabled':''}>${content}</button>`;
   const reset=()=>button('reset','Reset','<svg viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 .8 6"/></svg>');
   const reveal=(shown,name='Answer')=>button('show',(shown?'Hide ':'Show ')+name,`<svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>${shown?'':'<path d="M3 3l18 18"/>'}</svg>`);
   const stepper=(name,value,min,max)=>button('less','Decrease '+name,'−',value<=min)+`<strong>${value}</strong>`+button('more','Increase '+name,'+',value>=max);
-  let serial=0;
   function build(tile,type,data,interactive) {
     const svg=tile.querySelector('.math-scene');
     const controls=tile.querySelector('.board-tool-actions');
     const output=tile.querySelector('.math-readout');
     const normalize=v=>window.TeacherTilesTemplateContract.getMathState(type,v);
     const s=normalize(data);
-    const id='math-'+(++serial);
-    const tool=activities[type](s);
+    const tool=activities[type](s,tile);
     svg.setAttribute('viewBox','0 0 480 300');
-    svg.innerHTML=`<defs><radialGradient id="${id}" cx=".36" cy=".22" r=".78"><stop stop-color="white" stop-opacity=".36"/><stop offset=".6" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#15264a" stop-opacity=".2"/></radialGradient></defs><g class="math-art"></g>`;
+    svg.innerHTML='<g class="math-art"></g>';
     const art=svg.lastElementChild;
     let gesture=null,frame=0,animation=0,layout='';
     function animate(){
@@ -1651,7 +1717,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       const view=tool.view?.();
       if(view&&svg.getAttribute('viewBox')!==view)svg.setAttribute('viewBox',view);
       if(!tool.update?.(art)){
-        art.innerHTML=tool.paint().replaceAll('url(#math-bead-light)','url(#'+id+')');
+        art.innerHTML=tool.paint();
         tool.mount?.(art);
       }
       const note=tool.readout?.()||'';
@@ -1668,11 +1734,17 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
           controls.querySelector('[data-math=back]').disabled=!s.step;
           controls.querySelector('[data-math=next]').disabled=tool.complete();
         }else controls.innerHTML=html;
+        if(interactive)window.TeacherTilesActivities?.selectors(controls);
+        tool.decorate?.();
         layout=html;
       }
     }
     refresh();
     if(!interactive)return;
+    window.TeacherTilesActivities?.setup(tile);
+    const syncValue=type==='placevalue'?window.TeacherTilesActivities?.setting(tile,'Show Value',()=>s.showValue,on=>{
+      s.showValue=on;refresh();notifyBoardChanged(type);
+    }):null;
     function commit(before,key) {
       refresh();
       if(key)tile.querySelector(key)?.focus({preventScroll:true});
@@ -1695,6 +1767,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       }
     }
     if(tool.close){
+      tile.addEventListener('pointerenter',()=>{if(!gesture&&tool.enter?.())refresh()});
       tile.addEventListener('pointerleave',e=>{
         if(!gesture&&e.pointerType==='mouse'&&tool.close())refresh();
       });
@@ -1710,6 +1783,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       const field=e.target;
       if(!field.name)return;
       const before=JSON.stringify(s);
+      if(tool.animate)cancelAnimationFrame(animation);
       tool.edit(field.name,Number(field.value));
       if(field.tagName==='INPUT')field.value=s[field.name];
       commit(before);
@@ -1766,12 +1840,13 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       const before=JSON.stringify(s);
       if(e.key.startsWith('Arrow'))tool.arrow?.(key,e.key==='ArrowLeft'||e.key==='ArrowDown'?-1:1);
       else {tool.end(key,null,false);if(tool.animate)animate()}
-      commit(before,'[data-key="'+key+'"]');
+      commit(before,svg.querySelector('.place-digit')?null:'[data-key="'+key+'"]');
     });
     tile._boardGetState=()=>gesture?JSON.parse(gesture.before):structuredClone(s);
     tile._boardSetState=saved=>{
+      svg.querySelector('foreignObject')?.remove();
       gesture=null;cancelAnimationFrame(animation);svg.classList.remove('math-held');
-      Object.assign(s,normalize(saved));tool.cancel?.();refresh();
+      Object.assign(s,normalize(saved));tool.cancel?.();syncValue?.();refresh();
     };
     const prior=tile._cleanup;
     tile._cleanup=()=>{cancelAnimationFrame(frame);cancelAnimationFrame(animation);prior?.()};
@@ -1788,16 +1863,16 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
     const colors={1:'#ff9a96',2:'#7ac5fe',3:'#ffc770',4:'#71dbc0',5:'#baa5fa',6:'#ffabcf',8:'#89d7eb',10:'#ffae78',12:'#b6dc76'};
     const unit=3.2,origin=16;
     const width=d=>384/d;
-    const pitch=()=>Math.min(88,Math.floor(290/s.rows));
+    const pitch=()=>open?Math.max(36,Math.min(74,Math.floor(150/s.rows))):Math.min(104,Math.floor(270/s.rows));
     const trackY=i=>8+i*pitch();
     const trayY=()=>trackY(s.rows)+4;
-    const height=()=>Math.min(44,pitch()-14);
+    const height=()=>open?Math.min(32,pitch()-11):Math.min(55,pitch()-14);
     const top=row=>trackY(row)+(pitch()-height())/2;
     const partLabel=d=>d===1?'1':'1/'+d;
     const piece=(d,x,y)=>card(x+1,y,width(d)-2,height(),6,colors[d])+
       (s.labels?label(x+width(d)/2,y+height()/2,partLabel(d),Math.min(18,width(d)*.39)):'');
     const gcd=(a,b)=>b?gcd(b,a%b):a;
-    let open=false,grab=null,ghost=null;
+    let open=true,preferred=true,grab=null,ghost=null;
     const history=[];
     function remember(){
       history.push({rows:s.rows,pieces:structuredClone(s.pieces)});
@@ -1825,12 +1900,12 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       return {index,d:item?item.d:+key.slice(3)};
     }
     function tray(){
-      return `<g class="math-strip-tray">`+rect(5,trayY(),404,166,13,'var(--surface-solid)','stroke="var(--border)"')+
+      return `<g class="math-strip-tray">`+rect(5,trayY(),470,119,13,'var(--surface-solid)','stroke="var(--border)"')+
         bins.map((bin,r)=>{
           let x=origin;
           return bin.map(d=>{
-            const part=target('add'+d,'Add '+partLabel(d),piece(d,x,trayY()+8+52*r));
-            x+=width(d)+4;
+            const part=target('add'+d,'Add '+partLabel(d),piece(d,x,trayY()+6+37*r));
+            x+=width(d)+14;
             return part;
           }).join('');
         }).join('')+'</g>';
@@ -1842,7 +1917,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         (s.labels?label(443,trackY(row)+pitch()/2,total,Math.min(20,96/total.length),'currentColor'):'');
     }
     return {
-      view:()=>`0 0 480 ${trayY()+(open?174:0)}`,
+      view:()=>`0 0 480 ${trayY()+(open?123:0)}`,
       paint:()=>seq(s.rows,track)+s.pieces.map(({d,row,x},i)=>i===ghost?.index?'':
         target('part'+i,'Move or remove '+partLabel(d),piece(d,origin+unit*x,top(row)))).join('')+
         (open?tray():'')+
@@ -1878,6 +1953,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         grab=ghost=null;
       },
       cancel(){grab=ghost=null;history.length=0},
+      enter(){if(open||!preferred)return false;open=true;return true},
       close(){if(!open)return false;open=false;return true},
       feedback(art,prior){
         if(s.pieces.length<=prior.pieces.length)return;
@@ -1888,7 +1964,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         adjust(s.rows===1?'Row':'Rows',s.rows,1,5,'removeRow','addRow')+
         reveal(s.labels,'Labels')+undo(!s.pieces.length&&!history.length)+reset(),
       action(k){
-        if(k==='tray')open=!open;
+        if(k==='tray')preferred=open=!open;
         if(k==='show')s.labels=!s.labels;
         if(k==='undo'){
           const prior=history.pop();
@@ -1923,7 +1999,11 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         const [b,n]=key.slice(4).split('-').map(Number);
         return {b,n:n+1,insert:true};
       }
-      if(active>=0)return null;
+      if(active>=0){
+        const n=s.bands[active].points.indexOf(i);
+        if(n>=0)return {b:active,n,insert:false};
+        return null;
+      }
       for(let b=s.bands.length-1;b>=0;b--){
         const n=s.bands[b].points.indexOf(i);
         if(n>=0)return {b,n,insert:false};
@@ -1957,9 +2037,10 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         (preview?.b===-1?line(...peg(preview.from),...preview.xy,palette[s.color],7):'')+
         seq(35,i=>{
           const [x,y]=peg(i),b=s.bands[active];
-          const selected=b?.points.includes(i),snap=preview?.to===i;
+          const owner=b?.points.includes(i)?b:s.bands.findLast(band=>band.points.includes(i));
+          const selected=!!owner,snap=preview?.to===i;
           return target('p'+i,'Peg '+(i+1),circle(x,y,19,'transparent')+
-            (snap||selected?circle(x,y,snap?16:13,palette[b?.color??s.color]):'')+
+            (snap||selected?circle(x,y,snap?16:13,palette[owner?.color??b?.color??s.color]):'')+
             circle(x,y+3,9,'#11233b')+circle(x,y,8,'#eef5ff','stroke="#b3c7e0" stroke-width="2"')+
             (b?.points[0]===i?circle(x,y,4,palette[b.color]):''));
         }),
@@ -1977,10 +2058,18 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         const start=+k.slice(1);
         if(!moved&&k.startsWith('edge'))return;
         remember();
-        if(moved&&preview.b>=0){
+        const pinned=!moved&&edit(k,start);
+        if(pinned&&!(active===pinned.b&&pinned.n===0&&s.bands[active].points.length>1)){
+          const pts=s.bands[pinned.b].points;
+          pts.splice(pinned.n,1);
+          if(pts.length<2){
+            s.bands.splice(pinned.b,1);
+            active=-1;
+          }
+        }else if(moved&&preview.b>=0){
           const pts=s.bands[preview.b].points;
           if(!pts.includes(preview.to))pts.splice(preview.n,preview.insert?0:1,preview.to);
-          if(active===preview.b&&preview.to===pts[0])complete();
+          if(preview.insert&&active===preview.b&&preview.to===pts[0])complete();
         }else{
           link(start);
           if(moved&&preview.to!==start)link(preview.to);
@@ -2068,7 +2157,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
     };
   }
 
-  function rekenrek(s) {
+  function rekenrek(s,tile) {
     const packed=j=>40+28*j;
     const x=(i,j)=>packed(j)+s.offsets[i*10+j];
     let grab=0,dirty=-1;
@@ -2087,12 +2176,17 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       s.beads[i]=left;
       dirty=i;
     }
-    let nodes=[];
+    const colors=['#e04747','#fafafa','#488edb','#f2c547','#3eae73','#9956d8','#f58437','#ed71a2','#24b8c4','#334155','#9fd14c','#b87b54'];
+    const names=['Red','White','Blue','Yellow','Green','Purple','Orange','Pink','Teal','Charcoal','Lime','Brown'];
+    const picker=i=>`<select name="color${i}" aria-label="${i?'Second':'First'} Five Beads">${names.map((name,k)=>`<option value="${k}" ${s.colors[i]===k?'selected':''}>${name}</option>`).join('')}</select>`;
+    const step=()=>Math.max(26.5,Math.min(61,239/Math.max(1,s.rows-1)));
+    const height=()=>Math.min(292,Math.max(96,(s.rows-1)*step()+58));
+    let nodes=[],lastColors='';
     return {
-      view:()=>s.rows===2?'0 54 480 192':'0 0 480 300',
-      mount(art){nodes=Array.from(art.querySelectorAll('[data-key]'));dirty=-1},
+      view:()=>`0 ${146-height()/2} 480 ${height()+10}`,
+      mount(art){lastColors=s.colors.join();nodes=Array.from(art.querySelectorAll('[data-key]'));dirty=-1},
       update(){
-        if(nodes.length!==10*s.rows)return false;
+        if(nodes.length!==10*s.rows||lastColors!==s.colors.join())return false;
         for(let i=dirty<0?0:dirty;i<(dirty<0?s.rows:dirty+1);i++){
           for(let j=0;j<10;j++)nodes[i*10+j].style.transform='translateX('+x(i,j)+'px)';
         }
@@ -2100,14 +2194,14 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         return true;
       },
       paint:()=>{
-        const h=s.rows===2?152:292,y=150-h/2;
+        const h=height(),y=150-h/2;
         return card(4,y,472,h,14,'#b56635')+rect(6,y,468,h-4,14,'#edaa60')+
           rect(24,y+10,432,h-24,6,'#fff8eb')+
           seq(s.rows,i=>{
-            const cy=150+(i-(s.rows-1)/2)*(s.rows===2?61:26.5);
+            const cy=150+(i-(s.rows-1)/2)*step();
             return line(23,cy,457,cy,'#93a1b4',5)+seq(10,j=>{
               const cx=x(i,j);
-              const c=(j<5)!==(i>=5)?'#ef4054':'#fafafa';
+              const c=colors[s.colors[(j<5)!==(i>=5)?0:1]];
               return target(i+'-'+j,'Row '+(i+1)+' bead '+(j+1),rect(-14,cy-13,28,26,0,'transparent')+bead(0,cy,s.rows===2?13.8:12.8,c)).replace('<g ', '<g style="transform:translateX('+cx+'px)" ');
             });
           });
@@ -2127,17 +2221,28 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         slide(i,j,s.offsets[10*i+j]+d*8);
       },
       cancel(){dirty=-1},
-      readout:()=>s.show?sum(s.beads.slice(0,s.rows))+' on the left':'',
-      controls:()=>button('rows','Switch Rows',s.rows===2?'10 Rows':'2 Rows')+reveal(s.show,'Count')+reset(),
+      decorate(){
+        for(const select of tile.querySelectorAll('.board-tool-actions select')){
+          const trigger=select.nextElementSibling;
+          if(!trigger?.classList.contains('tt-format-select'))continue;
+          trigger.style.setProperty('--bead-color',colors[select.value]);
+          const menu=trigger.nextElementSibling;
+          menu.addEventListener('beforetoggle',e=>{
+            if(e.newState==='open')for(const option of menu.querySelectorAll('[role=option]'))
+              option.style.setProperty('--bead-color',colors[option.dataset.value]);
+          });
+        }
+      },
+      controls:()=>adjust(s.rows===1?'Row':'Rows',s.rows,1,10,'less','more')+picker(0)+picker(1)+reset(),
+      edit(k,n){s.colors[+k.at(-1)]=n},
       action(k){
-        if(k==='rows')s.rows=12-s.rows;
-        else if(k==='show')s.show=!s.show;
+        if(k==='more'||k==='less')s.rows=clamp(s.rows+(k==='more'?1:-1),1,10);
         else{s.beads.fill(0);s.offsets.fill(148)}
       }
     };
   }
 
-  function placevalue(s) {
+  function placevalue(s,tile) {
     const names=['1,000','100','10','1','0.1','0.01','0.001'];
     const colors=['#a390f8','#79c8ff','#62dabb','#ffd362','#ffae7f','#ff8fac','#caa0fb'];
     const x=i=>33+66*i+(i>3?17:0);
@@ -2154,6 +2259,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
           target('card'+i,'Move digit '+s.digits[i],digit(i,cx,155));
       })+circle(272,188,6,'currentColor')+(ghost?digit(ghost.i,ghost.x,ghost.y):''),
       readout:()=>{
+        if(!s.showValue)return '';
         const n=s.digits.reduce((a,b)=>10*a+b,0)/1000;
         return s.expanded?s.digits.map((d,i)=>d?d*10**(6-i)/1000:null).filter(Boolean).join(' + ')||'0':n.toLocaleString('en-US');
       },
@@ -2163,6 +2269,32 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         if(moved&&k.startsWith('card')){
           const j=nearest(p);
           [s.digits[i],s.digits[j]]=[s.digits[j],s.digits[i]];
+        }else if(k.startsWith('card')){
+          const svg=tile.querySelector('.math-scene');
+          const field=document.createElementNS(svg.namespaceURI,'foreignObject');
+          field.setAttribute('x',x(i)-27);field.setAttribute('y',116);
+          field.setAttribute('width',54);field.setAttribute('height',78);
+          const input=document.createElement('input');
+          input.className='place-digit';input.inputMode='numeric';input.maxLength=1;
+          input.setAttribute('aria-label','Digit for '+names[i]);
+          input.value=s.digits[i];input.style.backgroundColor=colors[i];
+          input.onpointerdown=e=>e.stopPropagation();
+          input.onkeydown=e=>{
+            e.stopPropagation();
+            if(['Escape','Enter'].includes(e.key))input.blur();
+          };
+          input.onblur=()=>field.remove();
+          input.setAttribute('data-preserve-text-edit','true');
+          input.oninput=()=>{
+            if(!/^[0-9]$/.test(input.value)){input.value='';return}
+            s.digits[i]=Number(input.value);
+            const digit=svg.querySelector('[data-key="card'+i+'"] text');
+            if(digit)digit.textContent=s.digits[i];
+            tile.querySelector('.math-readout').textContent=this.readout();
+            notifyBoardChanged('placevalue');
+            input.select();
+          };
+          field.append(input);svg.append(field);input.focus({preventScroll:true});input.select();
         }else s.digits[i]=(s.digits[i]+(k.startsWith('down')?9:1))%10;
       },
       cancel(){ghost=null},
@@ -2254,39 +2386,60 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
   }
 
   function measuringcups(s) {
-    let source=-1,hover=-1,drop=null;
+    let source=-1,hover=-1;
     const cup=p=>clamp(Math.floor(p.x/160),0,2);
     const volume=n=>s.ml?n*125+' mL':(['0','⅛','¼','⅜','½','⅝','¾','⅞','1'][n]+' L');
     function pour(a,b){if(a!==b&&s.levels[a]&&s.levels[b]<8){s.levels[a]--;s.levels[b]++}}
     return {
       paint:()=>s.levels.map((n,i)=>{
-        const x=11+i*160,y=211-20*n,c=['#36aff6','#12baaa','#9274f3'][i];
-        return target('cup'+i,'Pour '+volume(n)+' from cup '+(i+1),
-          `<path d="M${x+115} 69h7q20 0 14 32l-9 40q-2 9-12 9" fill="none" stroke="#92b3d0" stroke-width="7" stroke-linejoin="round"/>
-          <path d="M${x-1} 33h116v168q0 18-18 18h-69q-18 0-18-18V52Z" fill="#d9eeff" fill-opacity=".73" stroke="${source===i||hover===i?blue:'#92b3d0'}" stroke-width="4"/>
-          ${n?'<g class="math-liquid">'+rect(x+15,y,95,n*20+3,6,c)+`<ellipse cx="${x+62.5}" cy="${y+2}" rx="47" ry="5" fill="white" opacity=".37"/></g>`:''}
-          ${seq(8,j=>line(x+12,51+20*j,x+(j%2?29:42),51+20*j,ink,2))}
-          ${line(x+98,49,x+98,190,'#ffffff78',6)}
-          ${label(x+64,245,volume(n),20,'currentColor')}`)+
+        const x=10+i*160,c=['#398eee','#13b99d','#9660df'][i],y=206-n*20;
+        const edge=source===i||hover===i?blue:'#739aba';
+        const glass=`<g transform="translate(${x} 0)">
+          <path d="M105 61h15q25 0 19 27l-9 46q-3 19-25 19" fill="none" stroke="${edge}" stroke-width="12" stroke-linejoin="round"/>
+          <path d="M105 61h15q25 0 19 27l-9 46q-3 19-25 19" fill="none" stroke="#e5f5ff" stroke-width="6"/>
+          <path d="M1 25H113V198Q113 216 95 216H32Q14 216 14 198V45Z" fill="#e4f3ff" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/>
+          ${n?`<g class="math-liquid">
+            <path d="M20 ${y}Q39 ${y-5} 63 ${y}T107 ${y}V197Q107 210 94 210H33Q20 210 20 197Z" fill="${c}"/>
+            <path d="M20 ${y}Q42 ${y-6} 64 ${y}T107 ${y}" fill="none" stroke="#ffffff75" stroke-width="4"/>
+          </g>`:''}
+          <path d="M2 25H114" stroke="${edge}" stroke-width="6" stroke-linecap="round"/>
+          <path d="M98 42V189Q98 200 88 200" stroke="#ffffff91" stroke-width="7" fill="none" stroke-linecap="round"/>
+          ${seq(8,j=>line(21,46+20*j,j%2?33:45,46+20*j,ink,2.4)+(j%2?'':label(62,46+20*j,['1','¾','½','¼'][j/2],14,ink)))}
+          </g>`;
+        return target('cup'+i,'Pour '+volume(n)+' from cup '+(i+1),glass+
+          label(x+64,242,volume(n),20,'currentColor'))+
           target('sub'+i,'Remove 125 mL',circle(x+38,279,18,'#e6edf8')+label(x+38,279,'−',23))+
           target('add'+i,'Add 125 mL',circle(x+91,279,18,'#e6edf8')+label(x+91,279,'+',23));
-      }).join('')+(drop?'<g transform="translate('+drop.x+' '+drop.y+')"><path d="M0 -24Q-26 6 -10 14Q0 21 10 14Q26 6 0 -24Z" fill="#199bee" stroke="white" stroke-width="2"/></g>':''),
-      drag(k,p){if(k.startsWith('cup')){source=+k.at(-1);hover=cup(p);if(s.levels[source])drop=p}},
+      }).join(''),
+      drag(k,p){if(k.startsWith('cup')){source=+k.at(-1);hover=cup(p)}},
       end(k,p,moved){
         const i=+k.at(-1);
         if(!k.startsWith('cup'))s.levels[i]=clamp(s.levels[i]+(k.startsWith('add')?1:-1),0,8);
         else if(moved){pour(i,cup(p));source=-1}
         else if(source<0&&s.levels[i])source=i;
         else{if(source>=0)pour(source,i);source=-1}
-        hover=-1;drop=null;
+        hover=-1;
       },
-      cancel(){hover=source=-1;drop=null},
+      cancel(){hover=source=-1},
       feedback(art,prior){
+        const from=s.levels.findIndex((n,i)=>n<prior.levels[i]);
+        const to=s.levels.findIndex((n,i)=>n>prior.levels[i]);
+        if(from>=0&&to>=0){
+          const x=from*160+74,u=to*160+74;
+          const flow=document.createElementNS(art.namespaceURI,'path');
+          flow.setAttribute('d',`M${x} ${206-prior.levels[from]*20} C${x} -18 ${u} -18 ${u} ${206-20*s.levels[to]}`);
+          flow.setAttribute('fill','none');flow.setAttribute('stroke',['#398eee','#13b99d','#9660df'][from]);
+          flow.setAttribute('stroke-width','8');flow.setAttribute('stroke-linecap','round');
+          flow.setAttribute('pathLength',1);flow.setAttribute('stroke-dasharray','.27 1');
+          flow.style.pointerEvents='none';art.append(flow);
+          flow.animate([{strokeDashoffset:.28,opacity:0},{strokeDashoffset:.12,opacity:1,offset:.15},
+            {strokeDashoffset:-.78,opacity:1,offset:.8},{strokeDashoffset:-1,opacity:0}],{duration:440,easing:'ease-in-out'}).onfinish=()=>flow.remove();
+        }
         s.levels.forEach((n,i)=>{
           if(prior.levels[i]===n)return;
           const liquid=art.querySelector('[data-key="cup'+i+'"] .math-liquid');
           liquid?.animate([{transform:'scaleY('+(prior.levels[i]/n)+')'},{transform:'scaleY(1)'}],
-            {duration:310,easing:'cubic-bezier(.2,.8,.35,1.16)'});
+            {duration:310,delay:i===to&&from>=0?230:0,fill:'backwards',easing:'cubic-bezier(.2,.8,.35,1.16)'});
         });
       },
       controls:()=>button('units','Change Units',s.ml?'Liters':'Milliliters')+button('empty','Empty Cups','Empty')+reset(),
@@ -2294,14 +2447,26 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
     };
   }
 
+  let solidId=0;
   function solids(s) {
-    const names=['Cube','Rectangular Prism','Triangular Prism','Square Pyramid'];
-    const counts=['6 faces · 12 edges · 8 vertices','6 faces · 12 edges · 8 vertices','5 faces · 9 edges · 6 vertices','5 faces · 8 edges · 5 vertices'];
+    const shading='solid-surface-'+(++solidId);
+    const roundFill='url(#'+shading+')';
+    const names=['Cube','Rectangular Prism','Triangular Prism','Square Pyramid','Sphere','Cone','Cylinder','Triangular Pyramid'];
+    const counts=['6 faces · 12 edges · 8 vertices','6 faces · 12 edges · 8 vertices','5 faces · 9 edges · 6 vertices','5 faces · 8 edges · 5 vertices',
+      '1 curved surface · 0 vertices','1 flat face · 1 curved surface · 1 vertex','2 flat faces · 1 curved surface · 0 vertices','4 faces · 6 edges · 4 vertices'];
     const colors=['#63adfa','#a58af5','#45d0b7','#ffcf66','#fa8383','#ffa366'];
     let yaw,pitch,fold=+s.net;
     // Construct adjoining faces at their hinges. Fold angles depend on the
     // triangle altitude for a prism and the slant height for a pyramid.
     function faces(t) {
+      if(s.shape===7){
+        const triangle=[[-1,.577,0],[1,.577,0],[0,-1.155,0]];
+        const angle=(1-t)*Math.acos(-1/3);
+        return [triangle,...triangle.map((a,i)=>{
+          const b=triangle[(i+1)%3],k=.5+1.5*Math.cos(angle);
+          return [a,b,[(a[0]+b[0])*k,(a[1]+b[1])*k,-Math.sqrt(3)*Math.sin(angle)]];
+        })];
+      }
       const prism=s.shape===2,pyramid=s.shape===3;
       const w=s.shape===1?1.6:1,h=prism?1.45:1,d=pyramid?2.25:prism?1.73:2;
       const a=(1-t)*Math.PI/2,slant=Math.hypot(w,d);
@@ -2321,7 +2486,49 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       }
       return f;
     }
+    // Orthographic surfaces. Project the circular rim as an ellipse and
+    // use tangent lines from the apex for the cone silhouette.
+    function curved(){
+      const axis=s.yaw-32,tilt=s.pitch*rad;
+      const shell='#63adfa',edge='#294372';
+      const face=(x,y,rx,ry,fill)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${edge}" stroke-width="2.4"/>`;
+      const path=(d,fill)=>`<path d="${d}" fill="${fill}" stroke="${edge}" stroke-width="2.4" stroke-linejoin="round"/>`;
+      const ring=(r,a)=>face(0,0,r,Math.abs(Math.sin(a))*r,'none');
+      const frame=body=>`<g transform="translate(240 150) rotate(${axis})">${body}</g>`;
+      if(s.shape===4){
+        return frame(face(0,0,124,124,roundFill)+
+          `<g opacity=".45">${ring(124,tilt)}<g transform="rotate(90)">${ring(124,axis*rad+.55)}</g></g>`+
+          `<ellipse cx="-43" cy="-61" rx="38" ry="20" transform="rotate(-25 -43 -61)" fill="#ffffff50"/>`);
+      }
+      const cone=s.shape===5,r=cone?98:88,h=cone?192:172;
+      const y=h*Math.cos(tilt)/2,b=Math.abs(r*Math.sin(tilt));
+      let body,net;
+      if(cone){
+        const sine=clamp(-b/(2*y||.001),-1,1),x=r*Math.sqrt(1-sine*sine);
+        body=face(0,y,r,b,'#a58af5');
+        if(x>0){
+          const side=path(`M0 ${ -y } L${x} ${y+b*sine} A${r} ${b} 0 1 1 ${-x} ${y+b*sine}Z`,roundFill);
+          const rim=`<ellipse cx="0" cy="${y}" rx="${r}" ry="${b}" fill="none" stroke="${edge}" stroke-width="1.8" stroke-dasharray="5 5"/>`;
+          body=s.pitch>0?side+body:body+side+rim;
+        }
+        // The sector arc length equals the circumference of the base.
+        const slant=Math.hypot(r,h),theta=Math.PI*r/slant;
+        const u=slant*Math.sin(theta),v=slant*Math.cos(theta);
+        net=`<g transform="translate(240 20) scale(.65)">${path(`M0 0 L${u} ${v} A${slant} ${slant} 0 0 1 ${-u} ${v}Z`,shell)}${face(0,slant+r,r,r,'#a58af5')}</g>`;
+      }else{
+        body=face(0,y,r,b,'#45d0b7')+path(`M${-r} ${-y}H${r}V${y}a${r} ${b} 0 0 1 ${-2*r} 0Z`,roundFill)+face(0,-y,r,b,'#a58af5');
+        if(s.pitch>0)body=`<g transform="scale(1 -1)">${body}</g>`;
+        net=`<g transform="translate(240 150) scale(.52)">${path(`M${-Math.PI*r} ${-h/2}h${2*Math.PI*r}v${h}h${-2*Math.PI*r}Z`,shell)}${face(0,-h/2-r,r,r,'#a58af5')}${face(0,h/2+r,r,r,'#45d0b7')}</g>`;
+      }
+      return `<g opacity="${1-fold}" transform="translate(240 150) scale(${.9-fold*.25}) translate(-240 -150)">${frame(body)}</g><g opacity="${fold}">${net}</g>`;
+    }
     function model(){
+      if(s.shape>=4&&s.shape<=6){
+        const stops='<stop stop-color="#98d7ff"/><stop offset=".5" stop-color="#63adfa"/><stop offset="1" stop-color="#3974c9"/>';
+        const light=s.shape===4?`<radialGradient id="${shading}" cx=".33" cy=".24" r=".81">${stops}</radialGradient>`:
+          `<linearGradient id="${shading}">${stops}</linearGradient>`;
+        return target('model','Rotate solid',`<defs>${light}</defs>`+rect(0,0,480,300,0,'transparent')+curved());
+      }
       const a=s.yaw*rad*(1-fold),b=s.pitch*rad*(1-fold);
       const mesh=faces(fold).map((face,i)=>{
         const pts=face.map(([x,y,z])=>{
@@ -2345,8 +2552,8 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       end(k,p,moved){if(!moved){if(s.net){s.net=false}else s.yaw=(s.yaw+30)%360}},
       arrow(k,d){if(!s.net)s.yaw=(s.yaw+d*10)%360},
       controls:()=>`<select name="shape" aria-label="Choose Solid">${names.map((name,i)=>`<option value="${i}" ${s.shape===i?'selected':''}>${name}</option>`).join('')}</select>`+
-        button('net','Toggle Net',s.net?'Fold':'Unfold')+reset(),
-      edit(k,n){s.shape=n},
+        (s.shape===4?'':button('net','Toggle Net',s.net?'Fold':'Unfold'))+reset(),
+      edit(k,n){s.shape=n;s.net=false;fold=0},
       action(k){
         if(k==='net')s.net=!s.net;
         else{Object.assign(s,{yaw:32,pitch:-23,net:false});fold=0}
@@ -2359,7 +2566,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
     };
   }
 
-  function longdivision(s) {
+  function longdivision(s,tile) {
     function solve(){
       const steps=[],digits=String(s.dividend);
       let n=0;
@@ -2378,10 +2585,13 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
     return {
       paint(){
         const steps=solve(),w=String(s.dividend).length*26;
-        const h=85+steps.length*46,scale=Math.min(1.5,286/h);
-        const start=240-w*scale/2;
+        const h=76+Math.min(steps.length*46,Math.floor((s.step+1)/4)*46+(s.step%4===2?24:0)),scale=Math.min(438/(w+98),286/h);
+        tile.style.setProperty('--division-ratio',480/(h*scale+12));
+        const start=240-(w/2-16)*scale;
+        const height=h*scale+12;
+        tile.querySelector('.math-scene').setAttribute('viewBox',`0 ${150-height/2} 480 ${height}`);
         return `<g transform="translate(${start} ${150-h*scale/2}) scale(${scale})">
-          ${rect(-72,0,w+138,h,15,'#eef4ff')}
+          ${rect(-64,0,w+96,h,13,'#eef4ff')}
           ${digit(-19,55,s.divisor,blue)}
           <path d="M-6 34H${w+9}M-6 34q14 20 0 38" stroke="#748eb7" stroke-width="2.5" fill="none"/>
           ${seq(String(s.dividend).length,i=>digit((i+1)*26,55,String(s.dividend)[i]))}
@@ -2423,10 +2633,13 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
     return {
       paint(){
         const pool=remaining(),n=sum(s.results);
-        return target('draw','Draw One Ball',`<path d="M79 89L55 41Q100 60 153 41L131 89C229 231 176 255 105 255S-18 231 79 89" fill="#7852ca" stroke="#583ab6" stroke-width="4"/>
-          <path d="M79 93Q-35 235 106 243Q59 191 99 96" fill="#a982fa"/>
-          <path d="M75 88q26 9 62 0" stroke="#ffca60" stroke-width="12" fill="none" stroke-linecap="round"/>
-          ${s.last<0?label(105,177,'?',68,'white'):`<g class="math-draw-result">${bead(105,174,39,palette[s.last])}</g>`}
+        return target('draw','Draw One Ball',`<g stroke-linejoin="round">
+          <path d="M65 83Q53 65 47 40Q50 30 69 35Q80 19 98 29Q112 16 126 31Q147 23 157 40L142 84C169 117 200 162 187 211Q174 250 106 250Q28 251 18 210C6 165 39 120 65 83Z" fill="#5541b1" stroke="#413297" stroke-width="4"/>
+          <path d="M66 86Q82 94 135 87C153 122 183 157 172 201Q164 234 95 235Q35 233 26 201Q15 158 66 86Z" fill="#8064dc"/>
+          <path d="M56 44Q69 36 81 47L89 78H73ZM92 37Q106 30 118 38L112 79H98Z" fill="#9877eb"/>
+          <path d="M69 93Q46 127 44 157M130 94Q151 115 154 143M86 95L76 124" fill="none" stroke="#6449bd" stroke-width="8" stroke-linecap="round"/>
+          <path d="M62 80Q101 90 144 80M62 89Q100 99 144 89M143 86Q172 76 165 97Q157 106 143 86L164 121M144 86L136 119" fill="none" stroke="#ffd575" stroke-width="7" stroke-linecap="round"/>
+          </g>${s.last<0?label(105,177,'?',68,'white'):`<g class="math-draw-result">${bead(105,174,39,palette[s.last])}</g>`}
           ${label(105,277,sum(pool)+' in bag',17,'currentColor')}`)+
           label(262,22,'In Bag',16,'currentColor')+label(398,22,'Drawn',16,'currentColor')+
           seq(4,i=>{
@@ -2438,7 +2651,6 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
               rect(343,y+19,110,8,4,'#96a6bf40')+rect(343,y+19,n?110*s.results[i]/n:0,8,4,palette[i]);
           });
       },
-      readout:()=>sum(s.results)+' drawn · '+(s.replace?'With replacement':'Without replacement'),
       controls:()=>button('replace','Toggle Replacement',s.replace?'Keep Out':'Put Back')+button('draw','Draw One','Draw',!sum(remaining()))+button('ten','Draw Up to Ten','×10',!sum(remaining()))+reset(),
       end(k){if(k==='draw')draw();else{const i=+k.at(-1);s.counts[i]=clamp(s.counts[i]+(k.startsWith('add')?1:-1),0,12);clear()}},
       action(k){
@@ -2486,6 +2698,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
     function render(){
       root.innerHTML=tool.view();
       bar.innerHTML=tool.controls();
+      if(interactive)window.TeacherTilesActivities?.selectors(bar);
       tool.ready?.();
     }
     function message(value){
@@ -2500,7 +2713,6 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       const voices=engine.getVoices().filter(v=>v.localService&&/^en\b/i.test(v.lang));
       const local=voices.find(v=>v.lang==='en-US')||voices[0];
       if(!local)return unavailable();
-      if(type==='phonicsboard')message('');
       if(voice)engine.cancel();
       voice=new SpeechSynthesisUtterance(word);
       voice.voice=local;voice.lang=local.lang;voice.rate=.8;
@@ -2511,8 +2723,9 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
     tool=activities[type](s,root,bar,message);
     render();
     if(!interactive)return;
+    window.TeacherTilesActivities?.setup(m);
     // Some browsers populate their list asynchronously on first access.
-    if(tool.sound)window.speechSynthesis?.getVoices();
+    if(type==='wordfamilies')window.speechSynthesis?.getVoices();
     function change(fn,focus){
       const before=JSON.stringify(s);
       const repaint=fn();
@@ -2603,12 +2816,25 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       cancelDrag();tool.stop?.();
       if(voice){window.speechSynthesis?.cancel();voice=null}
     }
+    const resize=type==='magneticletters'?new ResizeObserver(()=>tool.ready()):null;
+    resize?.observe(root);
     const cleanup=m._cleanup,deactivate=m._deactivate;
     m._deactivate=()=>{stop();deactivate?.()};
-    m._cleanup=()=>{disposed=true;stop();cleanup?.()};
+    m._cleanup=()=>{disposed=true;resize?.disconnect();stop();cleanup?.()};
   }
 
   function magneticletters(s,root){
+    function guides(){
+      const board=root.querySelector('.lit-magnet-board');
+      if(!board)return 2;
+      const rows=Math.max(1,Math.round(board.clientHeight/Math.min(86,root.clientWidth*.165||86)));
+      board.style.setProperty('--lines',rows);
+      for(const magnet of board.querySelectorAll('.lit-placed')){
+        const item=s.pieces[+magnet.dataset.i];
+        if(item)magnet.style.top=(Math.min(rows-1,Math.floor(item.y*rows/1000))+.5)*100/rows+'%';
+      }
+      return rows;
+    }
     const sounds='ch sh th wh ph ng ck qu ee ai oa oo ea ay ow ou oi er ar or st bl cl gr tr br'.split(' ');
     const pieces=()=>s.mode===2?sounds:[...(s.mode===1?alphabet.toUpperCase():alphabet)];
     const letter=(v,i,source,x,y)=>{
@@ -2621,15 +2847,19 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       const half=v=>v.length>1?88:/[WwmM]/.test(v)?63:48;
       const next=last?last.x+half(last.value)+half(value):90;
       const newLine=next+half(value)>1000;
-      s.pieces.push({value,x:newLine?90:next,y:!last?250:newLine?(last.y<550?last.y+395:250):last.y});
+      const rows=guides();
+      const row=last?(Math.floor(last.y*rows/1000)+Number(newLine))%rows:0;
+      s.pieces.push({value,x:newLine?90:next,y:Math.round((row+.5)*1000/rows)});
     }
     function move(item,x,y){
       item.x=clamp(Math.round(x),item.value.length>1?94:62,item.value.length>1?906:938);
-      item.y=clamp(Math.round(y),145,855);
+      const margin=Math.round(390/guides());
+      item.y=clamp(Math.round(y),margin,1000-margin);
     }
     return {
       view:()=>`<div class="lit-magnet-board">${s.pieces.map((v,i)=>letter(v.value,i,false,v.x,v.y)).join('')}</div>
         <div class="lit-rack ${s.mode===2?'lit-pairs':''}">${pieces().map((v,i)=>letter(v,i,true)).join('')}</div>`,
+      ready:guides,
       controls:()=>select('mode','Letter Set',['Lowercase','Uppercase','Phonics'],s.mode)+button('undo','Remove Last Magnet','Undo',!s.pieces.length)+button('reset','Clear Magnets',icon('trash')),
       act(k,i){
         if(k==='mode')s.mode=i;
@@ -2641,7 +2871,7 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
       nudge(key,d){
         if(!key.startsWith('piece'))return;
         const item=s.pieces[+key.split('-')[1]];
-        move(item,item.x+(d==='ArrowLeft'?-20:d==='ArrowRight'?20:0),item.y+(d==='ArrowUp'?-35:d==='ArrowDown'?35:0));
+        move(item,item.x+(d==='ArrowLeft'?-20:d==='ArrowRight'?20:0),item.y+(d==='ArrowUp'?-1:d==='ArrowDown'?1:0)*1000/guides());
       },
       drop(key,p,e){
         const [kind,index]=key.split('-');
@@ -2656,7 +2886,8 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         }
         const item=kind==='new'?s.pieces.at(-1):s.pieces[index];
         const y=p.y*root.getBoundingClientRect().height/r.height*1000;
-        move(item,p.x*1000,[250,645].find(n=>Math.abs(y-n)<55)??y);
+        const spacing=1000/guides(),baseline=(Math.floor(y/spacing)+.5)*spacing;
+        move(item,p.x*1000,baseline);
       }
     };
   }
@@ -2773,9 +3004,8 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
           ${items.map(([letters,,word],i)=>`<button type="button" class="lit-phoneme" data-act="pick" data-i="${i}" aria-pressed="${entry()===items[i]}" ${swatch(s.group)}><b>${letters}</b><small>${word.toLowerCase()}</small></button>`).join('')}
         </div><div class="lit-note" role="status"></div>`;
       },
-      controls:()=>select('group','Sound Group',wall.map(v=>v[0]),s.group)+listen(),
+      controls:()=>select('group','Sound Group',wall.map(v=>v[0]),s.group),
       act(k,i){if(k==='group'){s.group=i;s.sound=0}else s.sound=i},
-      sound:()=>entry().slice(2).join('. ').toLowerCase()
     };
   }
 
@@ -2871,10 +3101,10 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
           <div class="lit-spelling">${[...s.word].map((l,i)=>`<span>${l}</span>${i===s.word.length-1?'':`<button type="button" aria-label="Split after letter ${i+1}" aria-pressed="${cuts.includes(i+1)}" data-act="cut" data-i="${i+1}"></button>`}`).join('')}</div>
           <div class="lit-chunks" aria-live="polite">${groups.map((v,i)=>`<button type="button" class="lit-chip" data-act="beat" data-i="${i}" aria-pressed="${beat===i}" ${swatch(i)}>${v}</button>`).join('')}</div>
           <strong>${groups.length} syllable${groups.length===1?'':'s'}</strong>
-          <div class="lit-note" role="status">${s.cuts===null&&!lexicon.has(s.word.toLowerCase())?'Suggested Split':''}</div></div>`;
+          <div class="lit-note" role="status"></div></div>`;
       },
       controls:()=>editing?button('cancel','Cancel','Cancel')+button('apply','Split Word','Split Word'):
-        button('edit','Edit Word',icon('edit')+'Word')+button('next','Highlight Next Syllable','Step')+listen()+button('reset','Restore Suggested Breaks'),
+        button('edit','Edit Word',icon('edit')+'Word')+button('next','Highlight Next Syllable','Step')+button('reset','Restore Suggested Breaks'),
       ready(){if(editing)root.querySelector('input').select()},
       close(){if(editing){editing=false;return true}},
       act(k,i){
@@ -2896,7 +3126,6 @@ window.TeacherTilesNeonColorLabels=Object.freeze({blue:'Electric Blue',green:'La
         }
         if(k==='reset')s.cuts=null;
       },
-      sound:()=>s.word
     };
   }
 
