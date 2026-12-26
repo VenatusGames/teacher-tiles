@@ -111,7 +111,7 @@
 /* Photorealistic winter scenes with lightweight, aligned animation overlays. */
 (()=>{'use strict';
 const tau=Math.PI*2,rand=i=>{const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)},art=new Map();
-function load(name){if(!art.has(name)){const image=new Image();const ready=new Promise(resolve=>{image.onload=()=>resolve();image.onerror=()=>resolve()});art.set(name,{image,ready});image.src='assets/themes/winter/'+name+'.webp?v=scenes-2'}return art.get(name).ready}
+function load(name){if(!art.has(name)){const image=new Image();const ready=new Promise(resolve=>{image.onload=()=>resolve();image.onerror=()=>resolve()});art.set(name,{image,ready});image.src='assets/themes/winter/'+name+'.webp?v=photographs-3'}return art.get(name).ready}
 function prepare(id){
  if(id.startsWith('outdoor-christmas-tree'))return load(id.endsWith('-day')?'outdoor-forest-day':'outdoor-forest');
  if(id.startsWith('menorah-window'))return load(id);
@@ -187,19 +187,23 @@ function snowflakes(g,w,h,t){const count=Math.max(125,Math.min(320,Math.round(w*
 function snow(g,w,h,t,count=100,opacity=1){for(let i=0;i<count;i++){const depth=.4+rand(i+11)*.6,y=(rand(i+30)*(h+20)+t*(10+depth*22))%(h+20)-10,x=(rand(i+90)*w+Math.sin(t*.17+i)*25+w)%w;g.globalAlpha=opacity*(.3+depth*.55);circle(g,x,y,(1+rand(i+70)*2.4)*Math.max(.5,Math.min(w/1100,h/700)),'#fff')}g.globalAlpha=1}
 // Each soft glint has a matching bulb in both exposures of the tree.
 const treeLights=[
-  [785,149],[815,168],[815,206],[844,210],[792,215],[764,225],[715,264],
-  [777,268],[831,288],[719,335],[789,336],[916,370],[854,376],[894,376],
-  [734,456],[781,487],[947,488],[615,513],[673,533],[757,539],[738,543],
-  [905,552],[981,569],[881,578],[701,586],[822,607],[880,631],[1027,657],
-  [561,661],[588,667],[999,675],[644,678],[714,684],[693,686],[727,695],
-  [771,696],[876,722],[682,732],[729,763],[1012,769]
+  [809,121],[805,150],[818,181],[769,194],[827,221],[755,257],[781,279],
+  [860,295],[831,305],[766,309],[881,314],[741,328],[822,331],[769,356],
+  [874,360],[743,372],[767,386],[835,387],[887,395],[795,405],[714,435],
+  [758,436],[799,437],[908,445],[863,447],[712,490],[889,500],[755,521],
+  [786,522],[709,526],[848,535],[825,550],[893,551],[850,563],[798,564],
+  [910,586],[908,613],[676,626],[697,643],[873,652],[802,664],[771,668],
+  [920,670],[889,685],[821,688],[756,695],[845,702],[941,708],[740,717],
+  [820,718],[671,722],[774,725],[842,739],[922,763],[888,774],[670,782],
+  [950,789],[687,804],[858,805],[781,807],[816,809],[895,814],[923,821],
+  [722,822]
 ];
 function halo(g,x,y,r,opacity){const light=g.createRadialGradient(x,y,0,x,y,r);light.addColorStop(0,'#fff0a9');light.addColorStop(.2,'#ffd17a99');light.addColorStop(1,'#ffb95100');g.globalAlpha=opacity;g.fillStyle=light;g.fillRect(x-r,y-r,r*2,r*2)}
 // Small, independently hinged tips respond to the breeze. Build their soft edges once
 // per exposure, away from the trunk, ornaments and stationary lights.
 const boughs=new WeakMap();
-const tips=[[689,230],[885,224],[656,276],[914,300],[620,369],[968,422],
- [588,474],[1007,516],[568,531],[1041,581],[536,613],[1069,676],[530,663]];
+const tips=[[764,237],[859,277],[724,378],[876,385],[684,514],[917,482],
+ [677,577],[923,567],[906,678],[648,711],[947,724],[939,767],[661,762]];
 function moveBranches(g,image,t){
  let pieces=boughs.get(image);
  if(!pieces){
@@ -237,19 +241,15 @@ function draw(g,w,h,v,t){g.save();
    }
    g.globalCompositeOperation='screen';
    treeLights.forEach(([x,y],i)=>{
-    const wave=.5+.5*Math.sin(t*(1.25+rand(i)*.84)+i*5.16);
-    const glow=wave**4*(.65+.35*Math.sin(t*.71+i));
-    const r=16+glow*22;
-    g.globalAlpha=(v.dark ? .92:.67)*(.12+.8*glow);
+    const wave=.5+.5*Math.sin(t*(1.07+rand(i)*.96)+i*5.16);
+    const glow=wave**3*(.69+.31*Math.cos(t*.71+i));
+    const r=(9+rand(i+981)*9+glow*12)*(v.dark?1:.78);
+    g.globalAlpha=(v.dark ? .91 : .54)*(.29+.71*glow);
     g.drawImage(bulbGlow,x-r,y-r,2*r,2*r);
-    if(glow>.65){
-     const sparkle=(glow-.65)/.35;
-     g.globalAlpha=.6*sparkle;g.fillStyle='#fff4db';
-     g.fillRect(x-.58,y-10*sparkle,1.16,20*sparkle);
-     g.fillRect(x-8*sparkle,y-.58,16*sparkle,1.16);
-    }
+    g.globalAlpha=(.68+.3*glow)*(v.dark?1:.75);
+    circle(g,x,y,1.05+rand(i+26)+glow*.84,'#ffecac');
    });
-   halo(g,802,84,69,(v.dark ? .25:.12)+.075*Math.cos(t*1.12));
+   halo(g,800,73,45,(v.dark ? .36:.18)+.093*Math.cos(t*1.12));
    // A breeze shakes fine snow off individual boughs. The trunk stays firmly planted.
    tips.forEach(([x,y],i)=>{
     const phase=(t/(18+i*.84)+i*.391)%1;
