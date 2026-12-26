@@ -111,7 +111,7 @@
 /* Photorealistic winter scenes with lightweight, aligned animation overlays. */
 (()=>{'use strict';
 const tau=Math.PI*2,rand=i=>{const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)},art=new Map();
-function load(name){if(!art.has(name)){const image=new Image();const ready=new Promise(resolve=>{image.onload=()=>resolve();image.onerror=()=>resolve()});art.set(name,{image,ready});image.src='assets/themes/winter/'+name+'.webp?v=photographs-3'}return art.get(name).ready}
+function load(name){if(!art.has(name)){const image=new Image();const ready=new Promise(resolve=>{image.onload=()=>resolve();image.onerror=()=>resolve()});art.set(name,{image,ready});image.src='assets/themes/winter/'+name+'.webp?v=winter-4'}return art.get(name).ready}
 function prepare(id){
  if(id.startsWith('outdoor-christmas-tree'))return load(id.endsWith('-day')?'outdoor-forest-day':'outdoor-forest');
  if(id.startsWith('menorah-window'))return load(id);
@@ -187,23 +187,25 @@ function snowflakes(g,w,h,t){const count=Math.max(125,Math.min(320,Math.round(w*
 function snow(g,w,h,t,count=100,opacity=1){for(let i=0;i<count;i++){const depth=.4+rand(i+11)*.6,y=(rand(i+30)*(h+20)+t*(10+depth*22))%(h+20)-10,x=(rand(i+90)*w+Math.sin(t*.17+i)*25+w)%w;g.globalAlpha=opacity*(.3+depth*.55);circle(g,x,y,(1+rand(i+70)*2.4)*Math.max(.5,Math.min(w/1100,h/700)),'#fff')}g.globalAlpha=1}
 // Each soft glint has a matching bulb in both exposures of the tree.
 const treeLights=[
-  [809,121],[805,150],[818,181],[769,194],[827,221],[755,257],[781,279],
-  [860,295],[831,305],[766,309],[881,314],[741,328],[822,331],[769,356],
-  [874,360],[743,372],[767,386],[835,387],[887,395],[795,405],[714,435],
-  [758,436],[799,437],[908,445],[863,447],[712,490],[889,500],[755,521],
-  [786,522],[709,526],[848,535],[825,550],[893,551],[850,563],[798,564],
-  [910,586],[908,613],[676,626],[697,643],[873,652],[802,664],[771,668],
-  [920,670],[889,685],[821,688],[756,695],[845,702],[941,708],[740,717],
-  [820,718],[671,722],[774,725],[842,739],[922,763],[888,774],[670,782],
-  [950,789],[687,804],[858,805],[781,807],[816,809],[895,814],[923,821],
-  [722,822]
+  [812,121],[807,150],[824,181],[759,194],[836,221],[740,257],[775,279],
+  [880,295],[841,305],[755,309],[908,314],[721,328],[829,331],[759,356],
+  [899,360],[724,372],[756,386],[847,387],[916,395],[793,405],[685,435],
+  [744,436],[799,437],[944,445],[884,447],[682,490],[919,500],[740,521],
+  [781,522],[678,526],[864,535],[833,550],[924,551],[867,563],[797,564],
+  [947,586],[944,613],[634,626],[662,643],[898,652],[803,664],[761,668],
+  [960,670],[919,685],[828,688],[741,695],[860,702],[988,708],[720,717],
+  [827,718],[628,722],[765,725],[856,739],[963,763],[918,774],[626,782],
+  [1000,789],[649,804],[878,805],[775,807],[821,809],[927,814],[964,821],
+  [696,822]
 ];
 function halo(g,x,y,r,opacity){const light=g.createRadialGradient(x,y,0,x,y,r);light.addColorStop(0,'#fff0a9');light.addColorStop(.2,'#ffd17a99');light.addColorStop(1,'#ffb95100');g.globalAlpha=opacity;g.fillStyle=light;g.fillRect(x-r,y-r,r*2,r*2)}
 // Small, independently hinged tips respond to the breeze. Build their soft edges once
 // per exposure, away from the trunk, ornaments and stationary lights.
 const boughs=new WeakMap();
-const tips=[[764,237],[859,277],[724,378],[876,385],[684,514],[917,482],
- [677,577],[923,567],[906,678],[648,711],[947,724],[939,767],[661,762]];
+const tips=[
+  [752,237],[879,277],[698,378],[902,385],[645,514],[956,482],[636,577],
+  [964,567],[942,678],[597,711],[996,724],[986,767],[614,762]
+];
 function moveBranches(g,image,t){
  let pieces=boughs.get(image);
  if(!pieces){
@@ -226,6 +228,12 @@ function moveBranches(g,image,t){
   g.drawImage(pieces[i],side*65-56,-21);g.restore();
  });
 }
+// Gaps between the outer boughs and the decorated fir. Keep two drifts
+// behind the fir and let only the nearest flakes pass in front of it.
+const treeDepths=[
+ new Path2D('M260 0 H1204 L1061 179 1106 166 994 306 1049 285 971 427 1029 398 970 524 1040 490 991 681 1050 797 978 897 529 878 590 736 547 664 598 620 524 522 600 555 558 476 584 471 496 360 530 366 458 233 470 246 Z'),
+ new Path2D('M0 0 H1600 V900 H0 Z M1040 824 L1023 772 986 708 1010 717 962 643 977 648 967 600 930 574 951 564 938 529 972 488 930 436 951 434 915 365 930 363 950 320 904 309 884 265 920 265 869 218 846 164 860 171 823 112 831 85 803 72 771 85 776 121 741 175 759 170 713 235 724 237 684 274 700 317 670 339 690 365 627 455 658 448 622 520 640 515 601 594 635 580 602 641 619 649 580 718 593 722 554 807 572 826 647 850 759 875 845 870 1001 842 Z')
+];
 let bulbGlow;
 function draw(g,w,h,v,t){g.save();
  if(v.kind==='falling-snow')snowflakes(g,w,h,t);
@@ -249,7 +257,9 @@ function draw(g,w,h,v,t){g.save();
     g.globalAlpha=(.68+.3*glow)*(v.dark?1:.75);
     circle(g,x,y,1.05+rand(i+26)+glow*.84,'#ffecac');
    });
-   halo(g,800,73,45,(v.dark ? .36:.18)+.093*Math.cos(t*1.12));
+   // Reflected light warms the snow at the mounting point as well as the star.
+   if(v.dark)halo(g,802,114,49,.21+.033*Math.cos(t*.85));
+   halo(g,802,99,32,(v.dark ? .34:.095)+.026*Math.cos(t*1.12));
    // A breeze shakes fine snow off individual boughs. The trunk stays firmly planted.
    tips.forEach(([x,y],i)=>{
     const phase=(t/(18+i*.84)+i*.391)%1;
@@ -257,11 +267,12 @@ function draw(g,w,h,v,t){g.save();
     for(let j=0;j<16;j++){
      const age=phase/.14-rand(i*64+j)*.22;
      if(age<0)continue;
-     g.globalAlpha=.63*Math.sin(Math.PI*age)*(1-age);
+     g.globalAlpha=.39*Math.sin(Math.PI*age)*(1-age);
      circle(g,x+age*(36+rand(j)*43)+rand(j+55)*21,y+(32+rand(j+1)*52)*age*age,.6+rand(j+7),'#fff');
     }
    });
-   g.restore();snow(g,w,h,t,157,.75);
+   g.restore();
+   window.TeacherTilesNatureScenes.snowfall(g,t,treeDepths,v.dark ? .77 : 1.08);
   }
   if(v.kind==='menorah-window'){
    const p=placement(w,h,image);

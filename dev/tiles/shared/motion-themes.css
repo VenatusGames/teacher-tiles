@@ -13,12 +13,12 @@ body.theme-menorah-window-day .workspace{z-index:1;background:none!important}
 .theme-card--outdoor-christmas-tree .theme-card__copy{background:#102c42;color:inherit}
 body.theme-outdoor-christmas-tree{--bg:#102c42;--grid:transparent;background:#102c42}
 body.theme-outdoor-christmas-tree .workspace{z-index:1;background:none!important}
-.theme-card--outdoor-christmas-tree .theme-card__preview,.theme-pack__sheet--outdoor-christmas-tree,.motion-theme-shop--outdoor-christmas-tree,.board-preview-theme-outdoor-christmas-tree{background:#102c42 url('../../assets/themes/previews/outdoor-christmas-tree.webp?v=photographs-3') center 43%/cover no-repeat!important}
+.theme-card--outdoor-christmas-tree .theme-card__preview,.theme-pack__sheet--outdoor-christmas-tree,.motion-theme-shop--outdoor-christmas-tree,.board-preview-theme-outdoor-christmas-tree{background:#102c42 url('../../assets/themes/previews/outdoor-christmas-tree.webp?v=winter-4') center 43%/cover no-repeat!important}
 .theme-card--outdoor-christmas-tree-day{background:#d4e7f4;color:#243344;border-color:color-mix(in srgb,#eaf6ff 55%,#d4e7f4)}
 .theme-card--outdoor-christmas-tree-day .theme-card__copy{background:#d4e7f4;color:inherit}
 body.theme-outdoor-christmas-tree-day{--bg:#d4e7f4;--grid:transparent;background:#d4e7f4}
 body.theme-outdoor-christmas-tree-day .workspace{z-index:1;background:none!important}
-.theme-card--outdoor-christmas-tree-day .theme-card__preview,.theme-pack__sheet--outdoor-christmas-tree-day,.motion-theme-shop--outdoor-christmas-tree-day,.board-preview-theme-outdoor-christmas-tree-day{background:#d4e7f4 url('../../assets/themes/previews/outdoor-christmas-tree-day.webp?v=photographs-3') center 43%/cover no-repeat!important}
+.theme-card--outdoor-christmas-tree-day .theme-card__preview,.theme-pack__sheet--outdoor-christmas-tree-day,.motion-theme-shop--outdoor-christmas-tree-day,.board-preview-theme-outdoor-christmas-tree-day{background:#d4e7f4 url('../../assets/themes/previews/outdoor-christmas-tree-day.webp?v=winter-4') center 43%/cover no-repeat!important}
 .theme-card--falling-snow-blue{background:#789bb7;color:#243344;border-color:color-mix(in srgb,#d7eaf8 55%,#789bb7)}
 .theme-card--falling-snow-blue .theme-card__copy{background:#789bb7;color:inherit}
 body.theme-falling-snow-blue{--bg:#789bb7;--grid:transparent;background:#789bb7}
