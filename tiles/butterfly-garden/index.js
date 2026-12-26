@@ -62,7 +62,7 @@
     let flowers=[];
     let butterflies=[];
     let particles=[];
-    let mode='ambient';
+    let mode='microphone';
     let active=false;
     let pending=false;
     let disposed=false;
@@ -351,7 +351,7 @@
       goldenCooldown=Math.max(0,goldenCooldown-dt);
       if(goldenCooldown>0)return;
       const quietReady=mode==='microphone'&&active&&veryQuietRun>=GOLDEN_QUIET_DELAY;
-      const ambientReady=mode==='ambient'&&ambientRun>=GOLDEN_AMBIENT_DELAY;
+      const ambientReady=mode!=='microphone'&&ambientRun>=GOLDEN_AMBIENT_DELAY;
       if(!quietReady&&!ambientReady)return;
       const chance=quietReady?dt/18:dt/28;
       if(Math.random()<chance){
@@ -504,22 +504,19 @@
       if(notifyChange)notify('settings');
     }
 
+    const timer=TeacherTilesMeterModes.classic(moduleElement,setMode,wake);
     function setMode(nextMode,{notifyChange=true}={}){
-      const normalized=nextMode==='microphone'?'microphone':'ambient';
+      const normalized=TeacherTilesMeterModes.normalize(nextMode);
       if(mode!==normalized){
         stopMicrophone();
         mode=normalized;
       }
       meter.hidden=mode!=='microphone';
       micButton.hidden=mode!=='microphone';
+      timer.sync(mode);
       moduleElement.dataset.butterflyMode=mode;
-      moduleElement.querySelectorAll('[data-butterfly-mode]').forEach(button=>{
-        const selected=button.dataset.butterflyMode===mode;
-        button.classList.toggle('is-active',selected);
-        button.setAttribute('aria-pressed',String(selected));
-      });
       moduleElement.querySelectorAll('.butterflygarden-mic-setting').forEach(element=>{element.hidden=mode!=='microphone'});
-      if(mode==='ambient')say('No mic mode · Flowers grow over time and butterflies visit later.');
+      if(mode!=='microphone')say('Ambient mode · Flowers grow over time and butterflies visit later.');
       else if(!active)say('Microphone off · Enable it so quiet voices help the garden grow.');
       if(notifyChange)notify('mode');
       wake();
@@ -528,7 +525,7 @@
     async function startMicrophone(){
       if(active||pending||mode!=='microphone')return;
       if(!navigator.mediaDevices?.getUserMedia){
-        say('Microphone unavailable on this device. You can still use No mic mode.');
+        say('Microphone unavailable on this device. You can still use Ambient mode.');
         return;
       }
       pending=true;
@@ -555,7 +552,7 @@
       }catch(error){
         if(token!==requestToken||disposed)return;
         pending=false;
-        stopMicrophone(error?.name==='NotAllowedError'?'Microphone permission was declined. You can still use No mic mode.':'Could not start the microphone. Check your device and try again.');
+        stopMicrophone(error?.name==='NotAllowedError'?'Microphone permission was declined. You can still use Ambient mode.':'Could not start the microphone. Check your device and try again.');
       }
     }
 
@@ -599,7 +596,7 @@
     }
 
     function updateGrowth(dt){
-      if(mode==='ambient'){
+      if(mode!=='microphone'){
         ambientRun+=dt;
         quietRun+=dt;
         veryQuietRun+=dt;
@@ -644,7 +641,7 @@
       rareBadge.hidden=true;
       particlesContext.clearRect(0,0,particlesCanvas.width,particlesCanvas.height);
       refreshCounts();
-      if(mode==='ambient')say('Garden reset · Flowers will begin growing again over time.');
+      if(mode!=='microphone')say('Garden reset · Flowers will begin growing again over time.');
       else if(active)say('Garden reset · Keep the room calm to begin growing again.');
       else say('Garden reset · Enable the microphone when you are ready to grow again.');
       notify('reset');
@@ -657,9 +654,9 @@
         say('Golden butterfly visiting · A very calm room brought a rare guest to the garden!');
         return;
       }
-      if(mode==='ambient'){
-        if(flowers.length<10)say(`No mic mode · ${flowers.length} flowers blooming · More will grow slowly over time.`);
-        else say(`No mic mode · ${flowers.length} flowers blooming · Butterflies are visiting the garden.`);
+      if(mode!=='microphone'){
+        if(flowers.length<10)say(`Ambient mode · ${flowers.length} flowers blooming · More will grow slowly over time.`);
+        else say(`Ambient mode · ${flowers.length} flowers blooming · Butterflies are visiting the garden.`);
         return;
       }
       if(!active&&!pending){say('Microphone off · Enable it so quiet voices help the garden grow.');return;}
@@ -675,6 +672,7 @@
     function tick(now){
       animationFrame=0;
       if(disposed||document.hidden||!visible)return;
+      if(!timer.tick(now))return;
       const dt=lastFrameTime?Math.min(.1,(now-lastFrameTime)/1000):0;
       lastFrameTime=now;
       elapsed+=dt;
@@ -700,7 +698,6 @@
 
     thresholdInput.addEventListener('input',()=>{applySettings();wake()});
     sensitivityInput.addEventListener('input',()=>{applySettings();wake()});
-    moduleElement.querySelectorAll('[data-butterfly-mode]').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.butterflyMode)));
     resetButton?.addEventListener('click',()=>{resetGarden();resetButton.blur();});
     micButton.addEventListener('click',()=>{
       if(mode!=='microphone')return;
@@ -726,7 +723,7 @@
     }
     document.addEventListener('visibilitychange',handleVisibility);
 
-    moduleElement._boardGetState=()=>({
+    moduleElement._boardGetState=()=>({...timer.save(),
       mode,
       threshold:getThreshold(),
       sensitivity:getSensitivity(),
@@ -755,7 +752,7 @@
       thresholdInput.value=String(clamp(Number(state?.threshold)||45,15,85));
       sensitivityInput.value=String(clamp(Number(state?.sensitivity)||100,30,200));
       applySettings(false);
-      setMode(state?.mode,{notifyChange:false});
+      setMode(timer.restore(state),{notifyChange:false});
       const savedFlowers=Array.isArray(state?.flowers)?state.flowers:[];
       savedFlowers.slice(0,maxFlowers()).forEach(savedFlower=>addFlower(savedFlower,false));
       flowers.forEach(flower=>{flower.growth=1});
@@ -776,7 +773,7 @@
     };
 
     applySettings(false);
-    setMode('ambient',{notifyChange:false});
+    setMode('microphone',{notifyChange:false});
     resizeCanvas();
     refreshCounts();
     drawParticles();

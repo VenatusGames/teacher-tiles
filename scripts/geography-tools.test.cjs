@@ -162,9 +162,31 @@ assert.equal((await get()).selected,'europe')
 assert((await get()).zoom>2)
 await wm.locator('[data-map-zoom=reset]').click()
 assert.equal((await get()).zoom,1)
+const ocean=await wm.locator('.worldmap-stage').evaluate(el=>getComputedStyle(el).backgroundImage)
+const landColors=()=>wm.locator('[data-country-name]').evaluateAll(nodes=>nodes.slice(0,7).map(el=>getComputedStyle(el).getPropertyValue('--country-color')))
+const palette=await landColors()
 await openTile('usstates')
 await loc('Iowa').waitFor()
-assert(['rgb(216, 202, 145)','rgb(200, 211, 148)','rgb(215, 185, 148)','rgb(171, 203, 176)'].includes(await loc('Iowa').evaluate(p=>getComputedStyle(p).fill)))
+assert.equal(await wm.locator('[data-country-name]').count(),50)
+assert.equal(await wm.locator('.worldmap-stage').evaluate(el=>getComputedStyle(el).backgroundImage),ocean)
+const stateColors=await wm.locator('[data-country-name]').evaluateAll(nodes=>
+ Object.fromEntries(nodes.map(el=>[el.dataset.countryId,getComputedStyle(el).getPropertyValue('--country-color')]))
+)
+assert.deepEqual(new Set(Object.values(stateColors)),new Set(palette))
+const borders=new Map()
+for(const {id,arcs} of require('../assets/us-states-albers-10m.json').objects.states.geometries){
+ if(!stateColors[id])continue
+ for(const ref of arcs.flat(2)){
+   const edge=ref<0?~ref:ref,neighbor=borders.get(edge)
+   if(neighbor&&neighbor!==id)assert.notEqual(stateColors[id],stateColors[neighbor])
+   borders.set(edge,id)
+ }
+}
+await loc('Iowa').focus()
+await page.keyboard.press('Enter')
+await page.waitForTimeout(300)
+assert.equal(await loc('Iowa').evaluate(p=>getComputedStyle(p).fill),'rgb(255, 152, 101)')
+assert.equal(await wm.locator('select[aria-label="Choose a state"]').inputValue(),(await get()).selectedCountry)
 assert.deepEqual(errors,[]);console.log("PASS geography activities, restore, template sharing, World Map and 50 States")
 
 console.log('errors',errors)

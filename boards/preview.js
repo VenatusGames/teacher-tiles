@@ -1,8 +1,9 @@
+import '../tiles/sound-scenes/modes.js';
 import '../tiles/sound-scenes/art.js';
 import '../tiles/sound-scenes/index.js';
 import '../tiles/scoreboard/index.js';
 import '../tiles/manipulative-clock/index.js';
-import '../templates/contract.js?v=sound-scenes-1';
+import '../templates/contract.js?v=meter-2';
 import '../tiles/math-lab/index.js';
 import '../tiles/literacy-lab/index.js';
 import '../tiles/science-lab/index.js';

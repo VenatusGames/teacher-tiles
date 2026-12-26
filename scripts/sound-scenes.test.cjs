@@ -118,7 +118,7 @@ const saved=await page.evaluate(types=>{
  }
  return items
 },types)
-const contract=require('./templates/contract.js')
+const contract=require('../templates/contract.js')
 const shared=contract.sanitize({objects:saved},{knownTypes:types})
 assert.equal(shared.snapshot.objects.length,10)
 for(const item of shared.snapshot.objects){
@@ -126,6 +126,129 @@ for(const item of shared.snapshot.objects){
  assert.equal(item.special.threshold,53)
  assert.equal(item.special.elapsed,0)
  assert.equal(item.special.risk,0)
+}
+
+const classics=['noise','fishtank','sleepymonster','quietcritters','butterflygarden','pumpkinpatch','christmastree']
+await page.evaluate(()=>{window.samplesSeen=new Set()
+ window.TeacherTilesQuietSample=(_,mode)=>samplesSeen.add(mode)
+})
+const elapsed=s=>s.timerElapsed??s.elapsed
+const before=await page.evaluate(()=>tracks.length)
+for(const type of classics){
+ await create(type)
+ const controls=tile.locator('.qs-modes button')
+ assert.deepEqual(await controls.allTextContents(),['Noise Meter','Timer','Ambient'])
+ assert.equal(await controls.first().getAttribute('aria-pressed'),'true')
+ assert.ok(['noise','microphone'].includes((await state()).mode))
+ await tile.locator('.tile-settings-toggle').click()
+ await controls.nth(1).click()
+ await tile.locator('.tile-settings-toggle').click()
+ const toggle=tile.locator('.qs-play,.ct-start')
+ await page.evaluate(()=>samplesSeen.clear())
+ await toggle.click()
+ await page.waitForFunction(()=>samplesSeen.has('timer'))
+ await page.waitForTimeout(160)
+ await toggle.click()
+ const timer=await state()
+ assert.equal(timer.mode,'timer')
+ assert.ok(elapsed(timer)>0)
+ await tile.evaluate(m=>{
+   const snapshot=serializeBoardModule(m)
+   clearTeacherTilesBoard()
+   window.m=restoreTeacherTilesBoardObject(snapshot)
+ })
+ await page.waitForTimeout(100)
+ assert.equal((await state()).mode,'timer')
+ assert.equal(elapsed(await state()),elapsed(timer))
+ await tile.hover()
+ await tile.locator('.tile-settings-toggle').click()
+ await page.evaluate(()=>samplesSeen.clear())
+ await controls.last().click()
+ await tile.locator('.tile-settings-toggle').click()
+ if(type==='christmastree')await toggle.click()
+ await page.waitForFunction(()=>samplesSeen.has('ambient'))
+ assert.equal((await state()).mode,'ambient')
+ await tile.evaluate(m=>m._boardSetState({mode:'timer',duration:15,timerElapsed:14.8,elapsed:14.8}))
+ await toggle.click()
+ await page.waitForFunction(()=>{const s=m._boardGetState();return (s.timerElapsed??s.elapsed)===15})
+ console.log(type,'three modes OK')
+}
+assert.equal(await page.evaluate(()=>tracks.length),before)
+// A trip can return to a place. Its saved seed must reproduce the same stops.
+await create('allaboard')
+const trip=seed=>tile.evaluate((tile,seed)=>{
+ const draw=TeacherTilesSoundArt.create(tile,'allaboard',seed,300)
+ const locations=['desert','valley','coast','peaks','tunnel']
+ const stops=[]
+ for(let i=0;i<17;i++){
+   const p=(i+.38)*.96/17
+   draw(p,0,0,0,0,false,p*300)
+   stops.push(locations.find(x=>tile.querySelector('.qs-'+x).style.opacity==='1')||'farm')
+ }
+ draw(1,0,0,0,0,false,300)
+ return {stops,station:tile.querySelector('.qs-station').transform.baseVal.getItem(0).matrix.e}
+},seed)
+const journey=await trip(44)
+assert.equal(journey.station,0)
+assert.ok(new Set(journey.stops).size>=4)
+assert.deepEqual(await trip(44),journey)
+assert.notDeepEqual((await trip(3909)).stops,journey.stops)
+await create('mysteryegg')
+const animals=await tile.evaluate(tile=>{
+ const variants=new Set()
+ for(let seed=1;seed<=30;seed++){
+   const draw=TeacherTilesSoundArt.create(tile,'mysteryegg',seed)
+   draw(.999,0,0,0,0,false,299)
+   if(getComputedStyle(tile.querySelector('.qs-final-crack')).opacity!=='0')throw Error('Early hatch')
+   draw(1,0,0,0,0,false,300)
+   const baby=tile.querySelector('.qs-hatch')
+   if(!baby.querySelector('.qs-blink'))throw Error('Hatchling missing eyes')
+   variants.add(baby.innerHTML.replace(/qs[0-9]+-/g,''))
+ }
+ return variants.size
+})
+assert.equal(animals,30)
+await create('bouncingballs')
+assert.ok((await tile.boundingBox()).width>=780)
+await setInput('quiet')
+const height=()=>tile.evaluate(m=>Math.min(...Array.from(m.querySelectorAll('.qs-ball'),b=>b.transform.baseVal.getItem(0).matrix.f)))
+await play()
+await page.waitForTimeout(250)
+assert.ok(await height()>185)
+await setInput('loud')
+await page.waitForFunction(()=>Array.from(m.querySelectorAll('.qs-ball')).some(b=>b.transform.baseVal.getItem(0).matrix.f<150))
+await setInput('quiet')
+// A real pile can be more than four balls high. Verify that the pile
+// settles and does not gain height from an idle animation.
+await page.waitForFunction(()=>Array.from(m.querySelectorAll('.qs-ball')).every(b=>b.transform.baseVal.getItem(0).matrix.f>150))
+await page.waitForTimeout(1500)
+const settled=await height()
+await page.waitForTimeout(300)
+assert.ok(settled>150 && await height()>150)
+await play()
+await released()
+// Exercise collisions in both skins with a single impulse and no mic.
+// Only floor pieces can launch. The upper rows can only rise
+// by receiving an impulse through contact.
+for(const popcorn of [false,true]){
+  const physics=await tile.evaluate((tile,popcorn)=>{
+    tile.dataset.tileSkin=popcorn?'bouncingballs-popcorn':''
+    const draw=TeacherTilesSoundArt.create(tile,'bouncingballs',44)
+    const balls=Array.from(tile.querySelectorAll('.qs-ball'))
+    const y=b=>b.transform.baseVal.getItem(0).matrix.f
+    draw(0,0,0,0,0,false,0)
+    const top=balls.slice(popcorn?17:13)
+    const initial=Math.min(...top.map(y))
+    draw(0,0,1,.008,.008,false,0)
+    let high=initial
+    for(let i=0;i<180;i++){
+      draw(0,0,0,1/60,i/60,false,0)
+      high=Math.min(high,...top.map(y))
+    }
+    return {initial,high,final:Math.min(...balls.map(y))}
+  },popcorn)
+  assert.ok(physics.high<physics.initial-16)
+  assert.ok(physics.final>150)
 }
 assert.deepEqual(errors,[])
 

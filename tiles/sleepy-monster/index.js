@@ -73,13 +73,12 @@
     let level=0;
     let lastSprite='';
     let pulseTimer=0;
-    let savedStateRestored=false;
     let cycleSleepSeconds=0;
     let sleepCycleActive=false;
     let goalReached=false;
     let goalEnabled=true;
     let goalSeconds=300;
-    let mode='ambient';
+    let mode='microphone';
 
     function threshold(){return clamp(Number(thresholdInput.value)||45,15,85)}
     function sensitivity(){return clamp(Number(sensitivityInput.value)||100,30,200)}
@@ -154,23 +153,20 @@
 
     function say(text){status.textContent=text}
 
+    const timer=TeacherTilesMeterModes.classic(m,setMode,wake);
     function setMode(next,{notify=true}={}){
-      const normalized=next==='microphone'?'microphone':'ambient';
+      const normalized=TeacherTilesMeterModes.normalize(next);
       if(mode!==normalized){
         stop();
         mode=normalized;
       }
+      timer.sync(mode);
       m.dataset.sleepyMode=mode;
       micButton.hidden=mode!=='microphone';
       meter.hidden=mode!=='microphone'||!active;
-      m.querySelectorAll('[data-sleepy-mode]').forEach(button=>{
-        const selected=button.dataset.sleepyMode===mode;
-        button.classList.toggle('is-active',selected);
-        button.setAttribute('aria-pressed',String(selected));
-      });
       m.querySelectorAll('.sleepymonster-mic-setting').forEach(element=>{element.hidden=mode!=='microphone';});
-      if(mode==='ambient')say('No mic mode · He will doze off on his own after a little time.');
-      else if(!active)say('Microphone mode · Enable it so room noise can wake him up.');
+      if(mode!=='microphone')say('Ambient mode · He will doze off on his own after a little time.');
+      else if(!active)say('Noise Meter mode · Enable it so room noise can wake him up.');
       if(notify)notifyBoardChanged('sleepy-monster-mode');
       wake();
     }
@@ -320,7 +316,6 @@
     }
 
     micButton.addEventListener('click',startMicrophone);
-    m.querySelectorAll('[data-sleepy-mode]').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.sleepyMode)));
 
     function updateAudio(dt){
       if(active&&analyser&&samples){
@@ -337,7 +332,7 @@
     }
 
     function updateNoiseTimers(dt){
-      if(mode==='ambient'){
+      if(mode!=='microphone'){
         if(state==='idle'||state==='walk'||state==='grumpy-walk')quietTime+=dt;
         else quietTime=0;
         loudTime=0;
@@ -433,6 +428,7 @@
     function tick(now){
       frame=0;
       if(disposed||document.hidden||!visible)return;
+      if(!timer.tick(now))return;
       const dt=last?Math.min(.08,(now-last)/1000):0;
       last=now;
       updateAudio(dt);
@@ -515,7 +511,7 @@
     }
     document.addEventListener('visibilitychange',onVisibility);
 
-    m._boardGetState=()=>({
+    m._boardGetState=()=>({...timer.save(),
       threshold:threshold(),
       sensitivity:sensitivity(),
       quietDelay:quietDelay(),
@@ -533,7 +529,7 @@
 
     m._boardSetState=s=>{
       stop();
-      mode=s?.mode==='microphone'?'microphone':'ambient';
+      mode=timer.restore(s);
       thresholdInput.value=String(clamp(Number(s?.threshold)||45,15,85));
       sensitivityInput.value=String(clamp(Number(s?.sensitivity)||100,30,200));
       delayInput.value=String(clamp(Number(s?.quietDelay)||4.5,1.5,12));
@@ -558,9 +554,8 @@
       updateSettingLabels();
       updateMovement(0);
       updateSprite(0);
-      savedStateRestored=true;
-      if(mode==='microphone')say(restored.startsWith('sleep-')?'Still asleep. Enable the microphone so room noise can wake him.':'Microphone mode · Enable it so the monster can react to room noise.');
-      else say(restored.startsWith('sleep-')?'Still asleep in No mic mode.':'No mic mode · He will doze off on his own after a little time.');
+      if(mode==='microphone')say(restored.startsWith('sleep-')?'Still asleep. Enable the microphone so room noise can wake him.':'Noise Meter mode · Enable it so the monster can react to room noise.');
+      else say(restored.startsWith('sleep-')?'Still asleep in Ambient mode.':'Ambient mode · He will doze off on his own after a little time.');
       wake();
     };
 
@@ -588,11 +583,10 @@
     goalEnabledInput.checked=goalEnabled;
     goalInput.disabled=!goalEnabled;
     updateSettingLabels();
-    setMode('ambient',{notify:false});
+    setMode('microphone',{notify:false});
     setState('idle',{announce:false});
     updateMovement(0);
     updateSprite(0);
-    if(!savedStateRestored)say('No mic mode · He will doze off on his own after a little time.');
     wake();
   }
 

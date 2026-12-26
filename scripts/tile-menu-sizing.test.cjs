@@ -124,7 +124,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  assert.deepEqual(await results(),noiseTiles);
  assert.equal(noiseTiles[0],'noise');
  assert.deepEqual([...noiseCategory].sort(),[...noiseTiles].sort());
- assert.deepEqual(noiseTiles.sort(),['butterflygarden','christmastree','fishtank','noise','pumpkinpatch','quietcritters','sleepymonster']);
+ assert.deepEqual(noiseTiles.sort(),['allaboard', 'balloon', 'beehive', 'bouncingballs', 'butterflygarden', 'chickencoop', 'christmastree', 'constellations', 'constructionsite', 'fishtank', 'mysteryegg', 'noise', 'pumpkinpatch', 'quietcritters', 'sleepymonster', 'volcano', 'wobblytower']);
  await search.fill('calculator');
  assert(await menu.locator('[data-module=calculator]').isVisible());
  await back();await back();await back();

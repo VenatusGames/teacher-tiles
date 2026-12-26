@@ -296,7 +296,13 @@
       elapsed:shared?0:num(s.elapsed,0,duration,0),risk:shared?0:num(s.risk,0,1,0),failed:!shared&&s.failed===true
     };
   }
+  const classicMode=s=>({mode:['ambient','timer'].includes(s.mode)?s.mode:'microphone',duration:num(s.duration,15,7200,300)});
+  const visitorSettings=s=>({...classicMode(s),threshold:num(s.threshold,15,85,45),sensitivity:num(s.sensitivity,30,200,100)});
   const adapters={
+    fishtank:visitorSettings,
+    quietcritters:visitorSettings,
+    butterflygarden:visitorSettings,
+    sleepymonster:s=>({...visitorSettings(s),quietDelay:num(s.quietDelay,1.5,12,4.5),goalEnabled:s.goalEnabled!==false,sleepGoalSeconds:num(s.sleepGoalSeconds,30,3600,300)}),
     mysteryegg:s=>getSoundSceneState(s,true),
     beehive:s=>getSoundSceneState(s,true),
     allaboard:s=>getSoundSceneState(s,true),
@@ -343,7 +349,7 @@
     longdivision:s=>getMathState('longdivision',s),
     probabilitybag:s=>getMathState('probabilitybag',s),
     meter:s=>({title:text(s.title||'Our Goal',100),goal:num(s.goal,.01,1000000,100),value:num(s.value,0,num(s.goal,.01,1000000,100),0),style:s.style==='square'?'square':'thermometer',color:/^#[0-9a-f]{6}$/i.test(s.color||'')?s.color:'#549de3'}),
-    christmastree:s=>({mode:s.mode==='noise'?'noise':'timer',duration:num(s.duration,10,7200,300),threshold:num(s.threshold,10,95,45),sensitivity:num(s.sensitivity,50,200,100),seed:Math.floor(num(s.seed,1,2147483647,1)),elapsed:0}),
+    christmastree:s=>({mode:['ambient','timer'].includes(s.mode)?s.mode:'noise',duration:num(s.duration,10,7200,300),threshold:num(s.threshold,10,95,45),sensitivity:num(s.sensitivity,50,200,100),seed:Math.floor(num(s.seed,1,2147483647,1)),elapsed:0}),
     // Shared templates must not publish the teacher's class or student names.
     santaslist:s=>({title:text(s.title||"Santa's List",80),classId:'',className:'',students:[],listed:[]}),
     christmascarols:s=>({
@@ -388,7 +394,7 @@
     thankfulturkey:s=>({title:text(s.title||'Thankful Turkey',200),feathers:list(s.feathers,30).filter(v=>typeof v==='string').map(v=>text(v,60).trim()).filter(Boolean)}),
     cookafeast:s=>({title:text(s.title,200),orientation:'horizontal',barStyle:token(s.barStyle),running:false,completed:false,dish:''}),
     pumpkincarving:s=>({cuts:list(s.cuts,100).filter(p=>typeof p==='string'&&p.length<=24000&&/^[MLAZamlz0-9eE.,\s+-]+$/.test(p))}),
-    pumpkinpatch:s=>({layoutVersion:3,plants:list(s.plants,24).filter(p=>p&&typeof p==='object').map(p=>({sprite:num(p.sprite,1,4,1),color:['orange','green','yellow'].includes(p.color)?p.color:'orange',x:num(p.x,5,95,50),y:num(p.y,48,94,75),size:num(p.size,7,27,15),growth:num(p.growth,0,1,0)})),progress:0,mode:'ambient',threshold:num(s.threshold,15,85,55)}),
+    pumpkinpatch:s=>({layoutVersion:3,plants:list(s.plants,24).filter(p=>p&&typeof p==='object').map(p=>({sprite:num(p.sprite,1,4,1),color:['orange','green','yellow'].includes(p.color)?p.color:'orange',x:num(p.x,5,95,50),y:num(p.y,48,94,75),size:num(p.size,7,27,15),growth:num(p.growth,0,1,0)})),progress:0,...classicMode(s),threshold:num(s.threshold,15,85,55)}),
     trickortreat:s=>({variant:Math.round(num(s.variant,0,7,0)),lastKnock:-1,reward:null}),
     manipulativeclock:s=>({minutes:Math.round(num(s.minutes,0,719,610)),showTime:s.showTime!==false}),
     scale:s=>{
@@ -422,7 +428,7 @@
     cvcword:s=>({category:token(s.category),completed:false}),
     highfrequency:s=>({grade:token(s.grade),completed:false}),
     robothfw:s=>({grade:token(s.grade),completed:false,started:false}),
-    noise:s=>({version:1,threshold:num(s.threshold,10,100,70),sensitivity:num(s.sensitivity,50,200,100),view:token(s.view)}),
+    noise:s=>({version:1,...classicMode(s),threshold:num(s.threshold,10,100,70),sensitivity:num(s.sensitivity,50,200,100),view:token(s.view)}),
     randomnumber:s=>({min:num(s.min,-1000000,1000000,1),max:num(s.max,-1000000,1000000,100)}),
     squishy:s=>({version:1,color:token(s.color)}),
     colorpicker:s=>({color:token(s.color)}),
