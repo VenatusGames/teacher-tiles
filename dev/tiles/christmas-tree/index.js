@@ -6,7 +6,7 @@
   function number(value,min,max,fallback){return Number.isFinite(Number(value))?Math.max(min,Math.min(max,Number(value))):fallback;}
   function normalize(value={}){
     if(!value||typeof value!=='object')value={};
-    return {mode:value.mode==='noise'?'noise':'timer',duration:number(value.duration,10,7200,300),threshold:number(value.threshold,10,95,45),sensitivity:number(value.sensitivity,50,200,100),elapsed:number(value.elapsed,0,7200,0),seed:Math.floor(number(value.seed,1,2147483647,1))};
+    return {mode:['ambient','timer'].includes(value.mode)?value.mode:'noise',duration:number(value.duration,10,7200,300),threshold:number(value.threshold,10,95,45),sensitivity:number(value.sensitivity,50,200,100),elapsed:number(value.elapsed,0,7200,0),seed:Math.floor(number(value.seed,1,2147483647,1))};
   }
   function random(seed){let n=seed;return()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};}
   function decorations(seed){
@@ -70,9 +70,11 @@
     const samples=new Uint8Array(1024),start=tile.querySelector('.ct-start'),status=tile.querySelector('.ct-status'),meter=tile.querySelector('.ct-meter'),readout=tile.querySelector('.ct-time');
     TeacherTilesSettings.ensure(tile);
     const settings=tile.querySelector('.tile-settings-panel'),controls=document.createElement('div');controls.className='ct-settings';
-    controls.innerHTML='<label>Mode<select aria-label="Tree Mode"><option value="timer">Timer</option><option value="noise">Noise Meter</option></select></label><label>Time to Decorate (Minutes)<input class="ct-duration" type="number" min="0.167" max="120" step="0.5" value="5"></label><label class="ct-noise-setting">Quiet Threshold <output class="ct-threshold-value">45%</output><input class="ct-threshold" type="range" min="10" max="95" value="45"></label><label class="ct-noise-setting">Microphone Sensitivity<input class="ct-sensitivity" type="range" min="50" max="200" value="100"></label>';
+    controls.innerHTML='<label>Time to Decorate (Minutes)<input class="ct-duration" type="number" min="0.167" max="120" step="0.5" value="5"></label><label class="ct-noise-setting">Quiet Threshold <output class="ct-threshold-value">45%</output><input class="ct-threshold" type="range" min="10" max="95" value="45"></label><label class="ct-noise-setting">Microphone Sensitivity<input class="ct-sensitivity" type="range" min="50" max="200" value="100"></label>';
     settings.append(controls);
-    const mode=controls.querySelector('select'),duration=controls.querySelector('.ct-duration'),threshold=controls.querySelector('.ct-threshold'),sensitivity=controls.querySelector('.ct-sensitivity');
+    controls.classList.add('qs-settings');
+    const select=TeacherTilesMeterModes.picker(controls,mode=>{stop();state.mode=mode;if(mode==='ambient'&&state.elapsed>=state.duration)state.elapsed=0;syncSettings();update();changed()});
+    const duration=controls.querySelector('.ct-duration'),threshold=controls.querySelector('.ct-threshold'),sensitivity=controls.querySelector('.ct-sensitivity');
     function changed(){(tile._presentationChanged||window.notifyBoardChanged)?.('christmas-tree');}
     function update(animate=false){
       const progress=Math.min(1,state.elapsed/state.duration),count=Math.floor(progress*nodes.length);
@@ -96,14 +98,18 @@
       }
     }
     function stop(){generation++;pending=false;running=false;cancelAnimationFrame(frame);stream?.getTracks().forEach(track=>track.stop());stream=null;if(context)context.close().catch(()=>{});context=analyser=null;level=0;update();}
+    let lastComplete=0;
     function tick(now){
+      if(state.elapsed<state.duration)lastComplete=now;
       if(!running||!tile.isConnected){stop();return;}
       const delta=Math.min(.25,Math.max(0,(now-last)/1000));last=now;
       if(analyser){analyser.getByteTimeDomainData(samples);let sum=0;for(const sample of samples)sum+=((sample-128)/128)**2;const raw=Math.max(0,Math.min(100,(20*Math.log10(Math.sqrt(sum/samples.length)||.00001)+60)/60*state.sensitivity));level+=(raw-level)*.2;}
-      if(state.mode==='timer'||level<state.threshold)state.elapsed=Math.min(state.duration,state.elapsed+delta);
+      if(state.mode!=='noise'||level<state.threshold)state.elapsed=Math.min(state.duration,state.elapsed+delta);
       window.TeacherTilesQuietSample?.(tile, state.mode, context, stream, level<state.threshold);
       if(now-lastRender>=100||state.elapsed>=state.duration){update(true);lastRender=now;}
-      if(state.elapsed>=state.duration){stop();launchConfetti(tile);playUiSfx('tile-effect',1,tile);playUiSfx('confetti-celebration',1,tile);changed();return;}
+      if(state.elapsed>=state.duration&&state.mode==='ambient'){
+        if(now-lastComplete>3500){state.elapsed=0;state.seed=1+Math.floor(Math.random()*2147483646);nodes=paint(tile,state);update();}
+      }else if(state.elapsed>=state.duration){stop();launchConfetti(tile);playUiSfx('tile-effect',1,tile);playUiSfx('confetti-celebration',1,tile);changed();return;}
       frame=requestAnimationFrame(tick);
     }
     start.addEventListener('click',async()=>{
@@ -122,8 +128,7 @@
       pending=false;running=true;last=performance.now();update();frame=requestAnimationFrame(tick);
     });
     tile.querySelector('.ct-reset').addEventListener('click',()=>{stop();state.elapsed=0;state.seed=1+Math.floor(Math.random()*2147483646);nodes=paint(tile,state);update();changed();});
-    function syncSettings(){mode.value=state.mode;duration.value=Number((state.duration/60).toFixed(2));threshold.value=state.threshold;sensitivity.value=state.sensitivity;controls.querySelector('output').textContent=state.threshold+'%';controls.querySelectorAll('.ct-noise-setting').forEach(row=>row.hidden=state.mode!=='noise');}
-    mode.onchange=()=>{stop();state.mode=mode.value;syncSettings();update();changed();};
+    function syncSettings(){select(state.mode);duration.closest('label').hidden=readout.hidden=state.mode==='ambient';duration.value=Number((state.duration/60).toFixed(2));threshold.value=state.threshold;sensitivity.value=state.sensitivity;controls.querySelector('output').textContent=state.threshold+'%';controls.querySelectorAll('.ct-noise-setting').forEach(row=>row.hidden=state.mode!=='noise');}
     duration.onchange=()=>{stop();state.duration=number(Number(duration.value)*60,10,7200,300);state.elapsed=Math.min(state.elapsed,state.duration);syncSettings();update();changed();};
     threshold.oninput=()=>{state.threshold=Number(threshold.value);syncSettings();update();};threshold.onchange=changed;
     sensitivity.oninput=()=>state.sensitivity=Number(sensitivity.value);sensitivity.onchange=changed;

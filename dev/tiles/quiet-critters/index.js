@@ -162,7 +162,7 @@
     let quietCharge=0;
     let calmTime=0;
     let returnCooldown=0;
-    let mode='ambient';
+    let mode='microphone';
     let nextInvite=random(14,22);
     let soundDisabled=false;
     const activeSparkles=new Set();
@@ -643,10 +643,10 @@
       calmTime=0;
       loudRun=0;
       returnCooldown=0;
-      nextInvite=mode==='ambient'?random(14,22):random(10,16);
-      if(mode==='ambient'){
-        setBadge('NO MIC');
-        say('No mic mode · The forest is starting fresh. Quiet critters will visit slowly over time.');
+      nextInvite=mode!=='microphone'?random(14,22):random(10,16);
+      if(mode!=='microphone'){
+        setBadge(mode==='timer'?'TIMER':'AMBIENT');
+        say('Ambient mode · The forest is starting fresh. Quiet critters will visit slowly over time.');
       }else if(active){
         setBadge(level<=threshold()-4?'QUIET':'LISTENING',level<=threshold()-4?'quiet':'neutral');
         say('Quiet Critters reset · Keep the room calm to invite new visitors.');
@@ -695,18 +695,15 @@
       }
     }
 
+    const timer=TeacherTilesMeterModes.classic(moduleElement,setMode,wake);
     function setMode(nextMode,{notifyChange=true}={}){
-      const normalized=nextMode==='microphone'?'microphone':'ambient';
+      const normalized=TeacherTilesMeterModes.normalize(nextMode);
       if(mode!==normalized){
         if(active||pending)stopMicrophone();
         mode=normalized;
       }
+      timer.sync(mode);
       moduleElement.dataset.quietcrittersMode=mode;
-      moduleElement.querySelectorAll('[data-quietcritters-mode]').forEach(button=>{
-        const selected=button.dataset.quietcrittersMode===mode;
-        button.classList.toggle('is-active',selected);
-        button.setAttribute('aria-pressed',String(selected));
-      });
       moduleElement.querySelectorAll('.quietcritters-mic-setting').forEach(element=>{element.hidden=mode!=='microphone'});
       micButton.hidden=mode!=='microphone';
       levelWrap.hidden=mode!=='microphone'||!active;
@@ -714,16 +711,16 @@
       loudRun=0;
       calmTime=0;
       returnCooldown=0;
-      nextInvite=mode==='ambient'?random(14,22):random(10,16);
-      if(mode==='ambient'){
+      nextInvite=mode!=='microphone'?random(14,22):random(10,16);
+      if(mode!=='microphone'){
         stageMessage.hidden=true;
-        setBadge('NO MIC');
-        say(critters.length?`${critters.length} quiet ${critters.length===1?'critter is':'critters are'} visiting in No mic mode.`:'No mic mode · Quiet critters will visit slowly over time.');
+        setBadge(mode==='timer'?'TIMER':'AMBIENT');
+        say(critters.length?`${critters.length} quiet ${critters.length===1?'critter is':'critters are'} visiting in Ambient mode.`:'Ambient mode · Quiet critters will visit slowly over time.');
       }else if(!active){
         stageMessage.hidden=false;
         stageMessage.textContent='Enable the microphone to let room noise guide the forest.';
         setBadge('MIC OFF');
-        say('Microphone mode · Enable it so quiet voices can invite critters.');
+        say('Noise Meter mode · Enable it so quiet voices can invite critters.');
       }
       if(notifyChange)notify('mode');
       wake();
@@ -735,7 +732,7 @@
       if(!navigator.mediaDevices?.getUserMedia){
         stageMessage.hidden=false;
         stageMessage.textContent='Microphone access is not available in this browser.';
-        say('Microphone unavailable in this browser. You can still use No mic mode.');
+        say('Microphone unavailable in this browser. You can still use Ambient mode.');
         return;
       }
       pending=true;
@@ -780,7 +777,7 @@
         wake();
       }catch(error){
         if(disposed||token!==requestToken)return;
-        stopMicrophone(error?.name==='NotAllowedError'?'Microphone permission was declined. You can still use No mic mode.':'Could not start the microphone. Check your device and try again.');
+        stopMicrophone(error?.name==='NotAllowedError'?'Microphone permission was declined. You can still use Ambient mode.':'Could not start the microphone. Check your device and try again.');
       }
     }
 
@@ -799,12 +796,12 @@
     }
 
     function updateQuietLogic(dt){
-      if(mode==='ambient'){
+      if(mode!=='microphone'){
         quietCharge+=dt;
         calmTime+=dt;
-        setBadge('NO MIC');
-        if(critters.length)say(`${critters.length} quiet ${critters.length===1?'critter is':'critters are'} visiting in No mic mode.`);
-        else say('No mic mode · Quiet critters will visit slowly over time.');
+        setBadge(mode==='timer'?'TIMER':'AMBIENT');
+        if(critters.length)say(`${critters.length} quiet ${critters.length===1?'critter is':'critters are'} visiting in Ambient mode.`);
+        else say('Ambient mode · Quiet critters will visit slowly over time.');
         if(quietCharge>=nextInvite&&critters.length<MAX_CRITTERS){
           spawnCritter();
           quietCharge=0;
@@ -862,6 +859,7 @@
     function tick(timestamp){
       animationFrame=0;
       if(disposed)return;
+      if(!timer.tick(timestamp))return;
       const now=timestamp/1000;
       const dt=lastFrameTime?Math.min(.08,now-lastFrameTime):0;
       lastFrameTime=now;
@@ -869,7 +867,7 @@
       window.TeacherTilesQuietSample?.(moduleElement, mode, audioContext, stream, level<=threshold()-4);
       updateQuietLogic(dt);
       updateCritters(now);
-      if(mode==='ambient'||active||pending||critters.length)animationFrame=requestAnimationFrame(tick);
+      if(mode!=='microphone'||active||pending||critters.length)animationFrame=requestAnimationFrame(tick);
       else lastFrameTime=0;
     }
 
@@ -877,7 +875,6 @@
       if(!disposed&&!suspended&&moduleElement.isConnected&&!animationFrame){lastFrameTime=0;animationFrame=requestAnimationFrame(tick)}
     }
 
-    moduleElement.querySelectorAll('[data-quietcritters-mode]').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.quietcrittersMode)));
     resetButton?.addEventListener('click',()=>{resetVisitors();resetButton.blur();});
     micButton.addEventListener('click',()=>{
       if(mode!=='microphone')return;
@@ -907,7 +904,7 @@
     document.addEventListener('visibilitychange',onVisibility);
 
     moduleElement._boardGetState=()=>(
-      {
+      {...timer.save(),
         mode,
         threshold:threshold(),
         sensitivity:sensitivity(),
@@ -921,7 +918,7 @@
       sensitivityInput.value=String(clamp(Number(state?.sensitivity)||100,30,200));
       updateSettings(false);
       setSoundDisabled(Boolean(state?.soundDisabled),{notifyChange:false});
-      setMode(state?.mode,{notifyChange:false});
+      setMode(timer.restore(state),{notifyChange:false});
     };
 
     const priorDeactivate=moduleElement._deactivate;
@@ -971,7 +968,7 @@
     randomizeForest();
     updateSettings(false);
     setSoundDisabled(false,{notifyChange:false});
-    setMode('ambient',{notifyChange:false});
+    setMode('microphone',{notifyChange:false});
     startAmbience();
   }
 

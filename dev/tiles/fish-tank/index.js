@@ -13,13 +13,13 @@
     return state;
   }
   function advance(state,{mode,listening,level=0,threshold=45},dt){
-    if(mode==='ambient')ecology(state,0,threshold,dt);
+    if(mode==='ambient'||mode==='timer')ecology(state,0,threshold,dt);
     else if(listening)ecology(state,level,threshold,dt);
-    return mode==='ambient'||listening;
+    return mode==='ambient'||mode==='timer'||listening;
   }
   function setup(m){
     const canvas=m.querySelector('canvas'),ctx=canvas.getContext('2d'),button=m.querySelector('.fish-mic'),resetButton=m.querySelector('.fish-reset'),status=m.querySelector('.fish-status'),meter=m.querySelector('meter'),threshold=m.querySelector('.fish-threshold'),sensitivity=m.querySelector('.fish-sensitivity'),collection=m.querySelector('.fish-collection');
-    let fishes=[],food=[],frame=0,last=0,time=0,active=false,pending=false,disposed=false,visible=true,stream=null,audio=null,analyser=null,samples=null,request=0,level=0,nextArrival=8,nextSwap=24+Math.random()*14,lastFeed=0,lastStatus='',lastNotify=0,mode='ambient';
+    let fishes=[],food=[],frame=0,last=0,time=0,active=false,pending=false,disposed=false,visible=true,stream=null,audio=null,analyser=null,samples=null,request=0,level=0,nextArrival=8,nextSwap=24+Math.random()*14,lastFeed=0,lastStatus='',lastNotify=0,mode='microphone';
     const environment={quiet:0,loud:0,scared:0};
     const images=species.map(s=>{const img=new Image();img.src=`tiles/fish-tank/assets/${s[0]}.png`;img.onload=()=>{if(!disposed)draw();};return img;});
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -59,21 +59,21 @@
     }
     [0,3,5,6].forEach(i=>addFish(i,true));
     function say(text){if(text!==lastStatus){status.textContent=text;lastStatus=text;}}
-    function stop(message='Microphone off · Enable it or choose No mic mode'){
+    function stop(message='Microphone off · Enable it or choose Ambient mode'){
       ++request;active=false;pending=false;stream?.getTracks().forEach(t=>t.stop());stream=null;
       if(audio&&audio.state!=='closed')audio.close().catch(()=>{});audio=analyser=samples=null;level=0;environment.quiet=environment.loud=environment.scared=0;nextArrival=8;scheduleSwap(20+Math.random()*14);
       button.disabled=false;button.textContent='Enable microphone';button.setAttribute('aria-pressed','false');meter.value=0;say(message);
     }
+    const timer=TeacherTilesMeterModes.classic(m,setMode,wake);
     function setMode(next,{notify=true}={}){
-      next=next==='microphone'?'microphone':'ambient';
+      next=TeacherTilesMeterModes.normalize(next);
       if(mode!==next){stop();mode=next;}
+      timer.sync(mode);
       m.dataset.fishMode=mode;button.hidden=mode!=='microphone';meter.hidden=mode!=='microphone';
-      m.querySelectorAll('[data-fish-mode]').forEach(b=>{const selected=b.dataset.fishMode===mode;b.classList.toggle('is-active',selected);b.setAttribute('aria-pressed',String(selected));});
       m.querySelectorAll('.fish-mic-setting').forEach(el=>el.hidden=mode!=='microphone');
-      say(mode==='ambient'?'No mic mode · Visitors arrive over time':'Microphone off · Enable it to listen');
+      say(mode!=='microphone'?'Ambient mode · Visitors arrive over time':'Microphone off · Enable it to listen');
       if(notify)notifyBoardChanged('fish-mode');wake();
     }
-    m.querySelectorAll('[data-fish-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.fishMode)));
     button.addEventListener('click',async()=>{
       if(mode!=='microphone')return;
       if(active||pending){stop();return;}
@@ -101,7 +101,7 @@
       lastNotify=time;
       collection.textContent='4 fish · 4 species';
       lastStatus='';
-      if(mode==='ambient')say('No mic mode · Tank reset. Visitors will arrive over time.');
+      if(mode!=='microphone')say('Ambient mode · Tank reset. Visitors will arrive over time.');
       else if(active)say('Tank reset · Keep the room quiet to invite new fish.');
       else say('Tank reset · Enable the microphone when you are ready to listen.');
       notifyBoardChanged('fish-reset');
@@ -135,7 +135,7 @@
           else if(fishes.length<18&&!departureInProgress){addFish(species.indexOf(visitor||unlocked[Math.floor(Math.random()*Math.min(7,unlocked.length))]));notifyBoardChanged('fish-visitor');}
         }
         if(environment.quiet===0)nextArrival=8;
-        say(mode==='ambient'?`No mic · ${Math.floor(environment.quiet)}s · ${environment.quiet<30?'Visitors on their way':'Rare visitors are exploring'}`:environment.scared>0?'A little loud — the fish are finding shelter.':`Quiet for ${Math.floor(environment.quiet)}s · ${environment.quiet<30?'More fish are on their way':environment.quiet<180?'Keep it calm for rare visitors':'Rare visitors feel at home'}`);
+        say(mode!=='microphone'?`Ambient · ${Math.floor(environment.quiet)}s · ${environment.quiet<30?'Visitors on their way':'Rare visitors are exploring'}`:environment.scared>0?'A little loud — the fish are finding shelter.':`Quiet for ${Math.floor(environment.quiet)}s · ${environment.quiet<30?'More fish are on their way':environment.quiet<180?'Keep it calm for rare visitors':'Rare visitors feel at home'}`);
       }
       maybeSwapFish();
       const motionScale=reduced.matches?.35:1;
@@ -182,15 +182,15 @@
       for(const f of fishes){const img=images[f.index];if(!img.complete||!img.naturalWidth)continue;const size=Math.min(w*f.size,h*.28);ctx.save();ctx.translate(f.x*w,(f.y+(reduced.matches?0:Math.sin(time*1.5+f.phase)*.009))*h);ctx.scale(f.dir*species[f.index][3],1);ctx.drawImage(img,-size/2,-size/2,size,size);ctx.restore();}
       ctx.fillStyle='#9a6030';for(const p of food){ctx.beginPath();ctx.arc(p.x*w,p.y*h,Math.max(1.5,w*.003),0,Math.PI*2);ctx.fill();}
     }
-    function tick(now){frame=0;if(disposed||document.hidden||!visible)return;const dt=last?Math.min(.1,(now-last)/1000):0;last=now;time+=dt;update(dt);draw();frame=requestAnimationFrame(tick);}
+    function tick(now){frame=0;if(disposed||document.hidden||!visible||!timer.tick(now))return;const dt=last?Math.min(.1,(now-last)/1000):0;last=now;time+=dt;update(dt);draw();frame=requestAnimationFrame(tick);}
     function wake(){if(!disposed&&!document.hidden&&visible&&!frame){last=0;frame=requestAnimationFrame(tick);}}
     const resize=new ResizeObserver(entries=>{const r=entries[0].contentRect,ratio=Math.min(devicePixelRatio||1,2);if(r.width&&r.height){canvas.width=Math.round(r.width*ratio);canvas.height=Math.round(r.height*ratio);draw();}});resize.observe(canvas);
     const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(!visible){cancelAnimationFrame(frame);frame=0;last=0;}else wake();});observer.observe(canvas);
     function visibility(){if(document.hidden){cancelAnimationFrame(frame);frame=0;last=0;if(active||pending)stop('Microphone paused while the tab is hidden.');}else wake();}
     document.addEventListener('visibilitychange',visibility);
-    m._boardGetState=()=>({mode,threshold:Number(threshold.value),sensitivity:Number(sensitivity.value),fish:fishes.filter(f=>!f.scaredDeparture).map(f=>f.leaving&&Number.isInteger(f.replacementIndex)?f.replacementIndex:f.index)});
-    m._boardSetState=s=>{stop();setMode(s?.mode,{notify:false});food=[];threshold.value=String(clamp(Number(s?.threshold)||45,15,85));sensitivity.value=String(clamp(Number(s?.sensitivity)||100,30,200));m.querySelector('.fish-threshold-value').textContent=`${threshold.value}%`;fishes=[];const stock=(Array.isArray(s?.fish)?s.fish:[0,3,5,6]).filter(i=>Number.isInteger(i)&&i>=0&&i<species.length).slice(0,18);stock.forEach(i=>addFish(i,true));scheduleSwap(22+Math.random()*14);draw();};
-    const prior=m._cleanup;m._cleanup=()=>{disposed=true;stop();cancelAnimationFrame(frame);resize.disconnect();observer.disconnect();document.removeEventListener('visibilitychange',visibility);images.forEach(img=>img.onload=null);prior?.();};setMode('ambient',{notify:false});wake();
+    m._boardGetState=()=>({...timer.save(),mode,threshold:Number(threshold.value),sensitivity:Number(sensitivity.value),fish:fishes.filter(f=>!f.scaredDeparture).map(f=>f.leaving&&Number.isInteger(f.replacementIndex)?f.replacementIndex:f.index)});
+    m._boardSetState=s=>{stop();setMode(timer.restore(s),{notify:false});food=[];threshold.value=String(clamp(Number(s?.threshold)||45,15,85));sensitivity.value=String(clamp(Number(s?.sensitivity)||100,30,200));m.querySelector('.fish-threshold-value').textContent=`${threshold.value}%`;fishes=[];const stock=(Array.isArray(s?.fish)?s.fish:[0,3,5,6]).filter(i=>Number.isInteger(i)&&i>=0&&i<species.length).slice(0,18);stock.forEach(i=>addFish(i,true));scheduleSwap(22+Math.random()*14);draw();};
+    const prior=m._cleanup;m._cleanup=()=>{disposed=true;stop();cancelAnimationFrame(frame);resize.disconnect();observer.disconnect();document.removeEventListener('visibilitychange',visibility);images.forEach(img=>img.onload=null);prior?.();};setMode('microphone',{notify:false});wake();
   }
   window.TeacherTilesFishTank=Object.freeze({setup,eligible,ecology,advance});
 })();

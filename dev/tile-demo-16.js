@@ -6159,6 +6159,7 @@ function setupWorldMap(m){
     selected='';
     legend.querySelectorAll('[data-map-legend]').forEach(button=>button.classList.remove('is-active'));
     countries.querySelectorAll('[data-country-id]').forEach(path=>path.classList.toggle('is-selected',path.dataset.countryId===selectedCountry));
+    if(states)legend.querySelector('select').value=selectedCountry;
     kicker.textContent=states?'STATE':'COUNTRY';
     name.textContent=countryName||'Country';
     hemisphere.textContent=states?'United States of America':'Natural Earth country boundary';
@@ -6194,6 +6195,17 @@ function setupWorldMap(m){
     };
     const svgNs='http://www.w3.org/2000/svg';
     const fragment=document.createDocumentFragment();
+    // US Census state codes grouped by Globe palette slot. Adjacent states
+    // have different colors, independent of the order in the topology file.
+    const stateColors=[
+      [9,19,21,33,37,42,48],
+      [15,17,23,44,45,46,50],
+      [12,22,25,30,31,40],
+      [20,24,28,32,35,38,39,53],
+      [1,5,6,8,16,26,34,51],
+      [4,10,13,18,27,29,36,56],
+      [2,41,47,49,54,55]
+    ];
     for(const geometry of (states?topology.objects?.states:topology.objects?.countries)?.geometries||[]){
       if(states&&(Number(geometry.id)===11||Number(geometry.id)>56))continue;
       const path=document.createElementNS(svgNs,'path');
@@ -6201,6 +6213,10 @@ function setupWorldMap(m){
       path.setAttribute('d',geometryPath(geometry));
       path.dataset.countryId=String(geometry.id||countryName);
       path.dataset.countryName=countryName;
+      if(states){
+        const slot=stateColors.findIndex(group=>group.includes(Number(geometry.id)));
+        if(slot>=0)path.style.setProperty('--country-color',`var(--geo-land-${slot})`);
+      }
       path.setAttribute('tabindex','0');
       path.setAttribute('role','button');
       path.setAttribute('aria-label',countryName);

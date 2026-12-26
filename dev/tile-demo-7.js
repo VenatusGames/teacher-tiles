@@ -179,6 +179,111 @@
 ;
 (() => {
   'use strict';
+  const names={noise:'Noise Meter',timer:'Timer',ambient:'Ambient'};
+  const normalize=value=>value==='ambient'||value==='timer'?value:'microphone';
+  function picker(container,change){
+    const tabs=document.createElement('div');
+    tabs.className='qs-modes';
+    tabs.setAttribute('role','group');
+    tabs.setAttribute('aria-label','Meter Mode');
+    tabs.innerHTML=Object.entries(names).map(([key,name])=>
+      '<button type="button" data-mode="'+key+'">'+name+'</button>').join('');
+    tabs.addEventListener('click',event=>{
+      const button=event.target.closest('button');
+      if(button&&button.getAttribute('aria-pressed')!=='true')change(button.dataset.mode);
+    });
+    container.prepend(tabs);
+    return mode=>{
+      for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.mode===(mode==='microphone'?'noise':mode)));
+    };
+  }
+
+  // Existing scenes drive this clock from their own visible animation frames.
+  // A paused timer never advances the scene or contributes activity samples.
+  function classic(tile,change,wake){
+    const panel=tile.querySelector('.tile-settings-panel');
+    const settings=document.createElement('div');
+    settings.className='qs-settings';
+    panel.querySelector('.qs-mode-slot').replaceWith(settings);
+    const select=picker(settings,value=>change(normalize(value)));
+    const timeSetting=document.createElement('label');
+    timeSetting.className='qs-time-setting';
+    timeSetting.innerHTML='Duration (Minutes)<input type="number" class="qs-duration" step="0.25" min="0.25" max="120">';
+    // Append the new field after legacy inputs to preserve saved field indexes.
+    panel.append(timeSetting);
+    const input=timeSetting.querySelector('input');
+    const status=tile.querySelector('.fish-status,.sleepymonster-status,.butterflygarden-status,.quietcritters-status,.patch-status,.nm-status');
+    const bar=document.createElement('div');
+    bar.className='qs-timer';
+    bar.innerHTML='<span class="qs-clock"></span><span class="qs-progress"></span><button type="button" class="tile-action qs-play"></button>'+
+      '<button class="tile-action qs-reset" type="button" aria-label="Reset Timer" title="Reset Timer">'+
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 .8 6"/></svg></button>';
+    status.after(bar);
+    const [clock,progress,play,reset]=bar.children;
+    let duration=300,elapsed=0,running=false,mode='',last=0,painted=-1;
+    const changed=()=> (tile._presentationChanged||window.notifyBoardChanged)?.('meter-timer');
+    function paint(){
+      const seconds=Math.ceil(duration-elapsed);
+      clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+      play.textContent=running?'Pause':seconds===0?'Again':elapsed?'Resume':'Start';
+      progress.style.setProperty('--fill',elapsed/duration*100+'%');
+      painted=seconds;
+    }
+    function sync(next){
+      if(mode!==next){elapsed=0;running=false}
+      mode=next;
+      select(mode);
+      bar.hidden=timeSetting.hidden=mode!=='timer';
+      status.classList.toggle('qs-replaced',mode==='timer');
+      input.value=duration/60;
+      paint();
+    }
+    function restore(state){
+      running=false;
+      sync(normalize(state?.mode));
+      duration=Math.max(15,Math.min(7200,Math.round(Number(state?.duration)||300)));
+      elapsed=mode==='timer'?Math.max(0,Math.min(duration,Number(state?.timerElapsed)||0)):0;
+      input.value=duration/60;
+      paint();
+      return mode;
+    }
+    function rewind(){running=false;elapsed=0;paint();wake()}
+    input.onchange=()=>{
+      duration=Math.max(15,Math.min(7200,Math.round(Number(input.value)*60)||duration));
+      input.value=duration/60;
+      rewind();changed();
+    };
+    play.onclick=()=>{
+      if(elapsed>=duration)elapsed=0;
+      running=!running;
+      last=performance.now();
+      paint();wake();changed();
+    };
+    reset.onclick=()=>{rewind();changed()};
+    tile.querySelector('.fish-reset,.sleepymonster-reset,.quietcritters-reset,.butterflygarden-reset,.patch-reset')?.addEventListener('click',rewind);
+    function tick(now){
+      if(mode!=='timer')return true;
+      if(!running)return false;
+      elapsed=Math.min(duration,elapsed+Math.max(0,Math.min(.5,(now-last)/1000)));
+      last=now;
+      if(elapsed>=duration){
+        running=false;paint();changed();
+        window.launchConfetti?.(tile);
+        window.playUiSfx?.('tile-effect',1,tile);
+        return false;
+      }
+      if(painted!==Math.ceil(duration-elapsed))paint();
+      return true;
+    }
+    return {sync,restore,tick,get progress(){return elapsed/duration},
+      save:()=>({duration,timerElapsed:Math.round(elapsed*100)/100})};
+  }
+  window.TeacherTilesMeterModes=Object.freeze({classic,picker,normalize,names});
+})();
+
+;
+(() => {
+  'use strict';
   const species=[
     ['blue-fish','Blue fish',0,1],['pink-clownfish','Pink clownfish',0,1],['striped-fish','Striped fish',0,1],['goldfish','Goldfish',0,1],['red-fish','Red fish',0,1],['butterfly-fish','Butterfly fish',0,1],['clownfish','Clownfish',0,1],
     ['tuna','Tuna',30,-1],['pufferfish','Pufferfish',60,1],['tilapia','Tilapia',90,1],['anglerfish','Anglerfish',120,1],['shark','Shark',180,-1]
@@ -192,13 +297,13 @@
     return state;
   }
   function advance(state,{mode,listening,level=0,threshold=45},dt){
-    if(mode==='ambient')ecology(state,0,threshold,dt);
+    if(mode==='ambient'||mode==='timer')ecology(state,0,threshold,dt);
     else if(listening)ecology(state,level,threshold,dt);
-    return mode==='ambient'||listening;
+    return mode==='ambient'||mode==='timer'||listening;
   }
   function setup(m){
     const canvas=m.querySelector('canvas'),ctx=canvas.getContext('2d'),button=m.querySelector('.fish-mic'),resetButton=m.querySelector('.fish-reset'),status=m.querySelector('.fish-status'),meter=m.querySelector('meter'),threshold=m.querySelector('.fish-threshold'),sensitivity=m.querySelector('.fish-sensitivity'),collection=m.querySelector('.fish-collection');
-    let fishes=[],food=[],frame=0,last=0,time=0,active=false,pending=false,disposed=false,visible=true,stream=null,audio=null,analyser=null,samples=null,request=0,level=0,nextArrival=8,nextSwap=24+Math.random()*14,lastFeed=0,lastStatus='',lastNotify=0,mode='ambient';
+    let fishes=[],food=[],frame=0,last=0,time=0,active=false,pending=false,disposed=false,visible=true,stream=null,audio=null,analyser=null,samples=null,request=0,level=0,nextArrival=8,nextSwap=24+Math.random()*14,lastFeed=0,lastStatus='',lastNotify=0,mode='microphone';
     const environment={quiet:0,loud:0,scared:0};
     const images=species.map(s=>{const img=new Image();img.src=`tiles/fish-tank/assets/${s[0]}.png`;img.onload=()=>{if(!disposed)draw();};return img;});
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -238,21 +343,21 @@
     }
     [0,3,5,6].forEach(i=>addFish(i,true));
     function say(text){if(text!==lastStatus){status.textContent=text;lastStatus=text;}}
-    function stop(message='Microphone off · Enable it or choose No mic mode'){
+    function stop(message='Microphone off · Enable it or choose Ambient mode'){
       ++request;active=false;pending=false;stream?.getTracks().forEach(t=>t.stop());stream=null;
       if(audio&&audio.state!=='closed')audio.close().catch(()=>{});audio=analyser=samples=null;level=0;environment.quiet=environment.loud=environment.scared=0;nextArrival=8;scheduleSwap(20+Math.random()*14);
       button.disabled=false;button.textContent='Enable microphone';button.setAttribute('aria-pressed','false');meter.value=0;say(message);
     }
+    const timer=TeacherTilesMeterModes.classic(m,setMode,wake);
     function setMode(next,{notify=true}={}){
-      next=next==='microphone'?'microphone':'ambient';
+      next=TeacherTilesMeterModes.normalize(next);
       if(mode!==next){stop();mode=next;}
+      timer.sync(mode);
       m.dataset.fishMode=mode;button.hidden=mode!=='microphone';meter.hidden=mode!=='microphone';
-      m.querySelectorAll('[data-fish-mode]').forEach(b=>{const selected=b.dataset.fishMode===mode;b.classList.toggle('is-active',selected);b.setAttribute('aria-pressed',String(selected));});
       m.querySelectorAll('.fish-mic-setting').forEach(el=>el.hidden=mode!=='microphone');
-      say(mode==='ambient'?'No mic mode · Visitors arrive over time':'Microphone off · Enable it to listen');
+      say(mode!=='microphone'?'Ambient mode · Visitors arrive over time':'Microphone off · Enable it to listen');
       if(notify)notifyBoardChanged('fish-mode');wake();
     }
-    m.querySelectorAll('[data-fish-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.fishMode)));
     button.addEventListener('click',async()=>{
       if(mode!=='microphone')return;
       if(active||pending){stop();return;}
@@ -280,7 +385,7 @@
       lastNotify=time;
       collection.textContent='4 fish · 4 species';
       lastStatus='';
-      if(mode==='ambient')say('No mic mode · Tank reset. Visitors will arrive over time.');
+      if(mode!=='microphone')say('Ambient mode · Tank reset. Visitors will arrive over time.');
       else if(active)say('Tank reset · Keep the room quiet to invite new fish.');
       else say('Tank reset · Enable the microphone when you are ready to listen.');
       notifyBoardChanged('fish-reset');
@@ -314,7 +419,7 @@
           else if(fishes.length<18&&!departureInProgress){addFish(species.indexOf(visitor||unlocked[Math.floor(Math.random()*Math.min(7,unlocked.length))]));notifyBoardChanged('fish-visitor');}
         }
         if(environment.quiet===0)nextArrival=8;
-        say(mode==='ambient'?`No mic · ${Math.floor(environment.quiet)}s · ${environment.quiet<30?'Visitors on their way':'Rare visitors are exploring'}`:environment.scared>0?'A little loud — the fish are finding shelter.':`Quiet for ${Math.floor(environment.quiet)}s · ${environment.quiet<30?'More fish are on their way':environment.quiet<180?'Keep it calm for rare visitors':'Rare visitors feel at home'}`);
+        say(mode!=='microphone'?`Ambient · ${Math.floor(environment.quiet)}s · ${environment.quiet<30?'Visitors on their way':'Rare visitors are exploring'}`:environment.scared>0?'A little loud — the fish are finding shelter.':`Quiet for ${Math.floor(environment.quiet)}s · ${environment.quiet<30?'More fish are on their way':environment.quiet<180?'Keep it calm for rare visitors':'Rare visitors feel at home'}`);
       }
       maybeSwapFish();
       const motionScale=reduced.matches?.35:1;
@@ -361,15 +466,15 @@
       for(const f of fishes){const img=images[f.index];if(!img.complete||!img.naturalWidth)continue;const size=Math.min(w*f.size,h*.28);ctx.save();ctx.translate(f.x*w,(f.y+(reduced.matches?0:Math.sin(time*1.5+f.phase)*.009))*h);ctx.scale(f.dir*species[f.index][3],1);ctx.drawImage(img,-size/2,-size/2,size,size);ctx.restore();}
       ctx.fillStyle='#9a6030';for(const p of food){ctx.beginPath();ctx.arc(p.x*w,p.y*h,Math.max(1.5,w*.003),0,Math.PI*2);ctx.fill();}
     }
-    function tick(now){frame=0;if(disposed||document.hidden||!visible)return;const dt=last?Math.min(.1,(now-last)/1000):0;last=now;time+=dt;update(dt);draw();frame=requestAnimationFrame(tick);}
+    function tick(now){frame=0;if(disposed||document.hidden||!visible||!timer.tick(now))return;const dt=last?Math.min(.1,(now-last)/1000):0;last=now;time+=dt;update(dt);draw();frame=requestAnimationFrame(tick);}
     function wake(){if(!disposed&&!document.hidden&&visible&&!frame){last=0;frame=requestAnimationFrame(tick);}}
     const resize=new ResizeObserver(entries=>{const r=entries[0].contentRect,ratio=Math.min(devicePixelRatio||1,2);if(r.width&&r.height){canvas.width=Math.round(r.width*ratio);canvas.height=Math.round(r.height*ratio);draw();}});resize.observe(canvas);
     const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(!visible){cancelAnimationFrame(frame);frame=0;last=0;}else wake();});observer.observe(canvas);
     function visibility(){if(document.hidden){cancelAnimationFrame(frame);frame=0;last=0;if(active||pending)stop('Microphone paused while the tab is hidden.');}else wake();}
     document.addEventListener('visibilitychange',visibility);
-    m._boardGetState=()=>({mode,threshold:Number(threshold.value),sensitivity:Number(sensitivity.value),fish:fishes.filter(f=>!f.scaredDeparture).map(f=>f.leaving&&Number.isInteger(f.replacementIndex)?f.replacementIndex:f.index)});
-    m._boardSetState=s=>{stop();setMode(s?.mode,{notify:false});food=[];threshold.value=String(clamp(Number(s?.threshold)||45,15,85));sensitivity.value=String(clamp(Number(s?.sensitivity)||100,30,200));m.querySelector('.fish-threshold-value').textContent=`${threshold.value}%`;fishes=[];const stock=(Array.isArray(s?.fish)?s.fish:[0,3,5,6]).filter(i=>Number.isInteger(i)&&i>=0&&i<species.length).slice(0,18);stock.forEach(i=>addFish(i,true));scheduleSwap(22+Math.random()*14);draw();};
-    const prior=m._cleanup;m._cleanup=()=>{disposed=true;stop();cancelAnimationFrame(frame);resize.disconnect();observer.disconnect();document.removeEventListener('visibilitychange',visibility);images.forEach(img=>img.onload=null);prior?.();};setMode('ambient',{notify:false});wake();
+    m._boardGetState=()=>({...timer.save(),mode,threshold:Number(threshold.value),sensitivity:Number(sensitivity.value),fish:fishes.filter(f=>!f.scaredDeparture).map(f=>f.leaving&&Number.isInteger(f.replacementIndex)?f.replacementIndex:f.index)});
+    m._boardSetState=s=>{stop();setMode(timer.restore(s),{notify:false});food=[];threshold.value=String(clamp(Number(s?.threshold)||45,15,85));sensitivity.value=String(clamp(Number(s?.sensitivity)||100,30,200));m.querySelector('.fish-threshold-value').textContent=`${threshold.value}%`;fishes=[];const stock=(Array.isArray(s?.fish)?s.fish:[0,3,5,6]).filter(i=>Number.isInteger(i)&&i>=0&&i<species.length).slice(0,18);stock.forEach(i=>addFish(i,true));scheduleSwap(22+Math.random()*14);draw();};
+    const prior=m._cleanup;m._cleanup=()=>{disposed=true;stop();cancelAnimationFrame(frame);resize.disconnect();observer.disconnect();document.removeEventListener('visibilitychange',visibility);images.forEach(img=>img.onload=null);prior?.();};setMode('microphone',{notify:false});wake();
   }
   window.TeacherTilesFishTank=Object.freeze({setup,eligible,ecology,advance});
 })();
@@ -450,13 +555,12 @@
     let level=0;
     let lastSprite='';
     let pulseTimer=0;
-    let savedStateRestored=false;
     let cycleSleepSeconds=0;
     let sleepCycleActive=false;
     let goalReached=false;
     let goalEnabled=true;
     let goalSeconds=300;
-    let mode='ambient';
+    let mode='microphone';
 
     function threshold(){return clamp(Number(thresholdInput.value)||45,15,85)}
     function sensitivity(){return clamp(Number(sensitivityInput.value)||100,30,200)}
@@ -531,23 +635,20 @@
 
     function say(text){status.textContent=text}
 
+    const timer=TeacherTilesMeterModes.classic(m,setMode,wake);
     function setMode(next,{notify=true}={}){
-      const normalized=next==='microphone'?'microphone':'ambient';
+      const normalized=TeacherTilesMeterModes.normalize(next);
       if(mode!==normalized){
         stop();
         mode=normalized;
       }
+      timer.sync(mode);
       m.dataset.sleepyMode=mode;
       micButton.hidden=mode!=='microphone';
       meter.hidden=mode!=='microphone'||!active;
-      m.querySelectorAll('[data-sleepy-mode]').forEach(button=>{
-        const selected=button.dataset.sleepyMode===mode;
-        button.classList.toggle('is-active',selected);
-        button.setAttribute('aria-pressed',String(selected));
-      });
       m.querySelectorAll('.sleepymonster-mic-setting').forEach(element=>{element.hidden=mode!=='microphone';});
-      if(mode==='ambient')say('No mic mode · He will doze off on his own after a little time.');
-      else if(!active)say('Microphone mode · Enable it so room noise can wake him up.');
+      if(mode!=='microphone')say('Ambient mode · He will doze off on his own after a little time.');
+      else if(!active)say('Noise Meter mode · Enable it so room noise can wake him up.');
       if(notify)notifyBoardChanged('sleepy-monster-mode');
       wake();
     }
@@ -697,7 +798,6 @@
     }
 
     micButton.addEventListener('click',startMicrophone);
-    m.querySelectorAll('[data-sleepy-mode]').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.sleepyMode)));
 
     function updateAudio(dt){
       if(active&&analyser&&samples){
@@ -714,7 +814,7 @@
     }
 
     function updateNoiseTimers(dt){
-      if(mode==='ambient'){
+      if(mode!=='microphone'){
         if(state==='idle'||state==='walk'||state==='grumpy-walk')quietTime+=dt;
         else quietTime=0;
         loudTime=0;
@@ -810,6 +910,7 @@
     function tick(now){
       frame=0;
       if(disposed||document.hidden||!visible)return;
+      if(!timer.tick(now))return;
       const dt=last?Math.min(.08,(now-last)/1000):0;
       last=now;
       updateAudio(dt);
@@ -892,7 +993,7 @@
     }
     document.addEventListener('visibilitychange',onVisibility);
 
-    m._boardGetState=()=>({
+    m._boardGetState=()=>({...timer.save(),
       threshold:threshold(),
       sensitivity:sensitivity(),
       quietDelay:quietDelay(),
@@ -910,7 +1011,7 @@
 
     m._boardSetState=s=>{
       stop();
-      mode=s?.mode==='microphone'?'microphone':'ambient';
+      mode=timer.restore(s);
       thresholdInput.value=String(clamp(Number(s?.threshold)||45,15,85));
       sensitivityInput.value=String(clamp(Number(s?.sensitivity)||100,30,200));
       delayInput.value=String(clamp(Number(s?.quietDelay)||4.5,1.5,12));
@@ -935,9 +1036,8 @@
       updateSettingLabels();
       updateMovement(0);
       updateSprite(0);
-      savedStateRestored=true;
-      if(mode==='microphone')say(restored.startsWith('sleep-')?'Still asleep. Enable the microphone so room noise can wake him.':'Microphone mode · Enable it so the monster can react to room noise.');
-      else say(restored.startsWith('sleep-')?'Still asleep in No mic mode.':'No mic mode · He will doze off on his own after a little time.');
+      if(mode==='microphone')say(restored.startsWith('sleep-')?'Still asleep. Enable the microphone so room noise can wake him.':'Noise Meter mode · Enable it so the monster can react to room noise.');
+      else say(restored.startsWith('sleep-')?'Still asleep in Ambient mode.':'Ambient mode · He will doze off on his own after a little time.');
       wake();
     };
 
@@ -965,11 +1065,10 @@
     goalEnabledInput.checked=goalEnabled;
     goalInput.disabled=!goalEnabled;
     updateSettingLabels();
-    setMode('ambient',{notify:false});
+    setMode('microphone',{notify:false});
     setState('idle',{announce:false});
     updateMovement(0);
     updateSprite(0);
-    if(!savedStateRestored)say('No mic mode · He will doze off on his own after a little time.');
     wake();
   }
 

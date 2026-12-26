@@ -2473,36 +2473,111 @@ body.dark :is(#shop-coin-balance,#profile-coin-balance),body.dark .shop-coin-pac
 .qs-settings input[type=number]{width:74px;border:1px solid var(--border);border-radius:9px;background:var(--surface-solid);padding:6px;color:var(--text);font:inherit}
 .qs-art [data-step],.qs-art [data-until],.qs-disaster{opacity:0;transform-box:fill-box;transform-origin:center}
 .qs-art .qs-visible,.qs-failed .qs-disaster{opacity:1}
-.qs-failed .qs-intact,.qs-failed .qs-smoke{opacity:0}
+.qs-failed .qs-intact,.qs-failed .qs-plume{opacity:0}
 .qs-art [data-step].qs-visible,.qs-failed .qs-disaster{animation:qs-arrive .42s cubic-bezier(.2,.8,.25,1.4)}
-.qs-block,.qs-lava,.qs-inflate,.qs-baby,.qs-cap,.qs-load,.qs-train,.qs-woods,.qs-ties,.qs-station{transition:transform .14s linear,opacity .4s}
-.qs-failed .qs-block{transition:transform .65s cubic-bezier(.3,.6,.5,1.25)}
-.qs-baby,.qs-cap{transition-duration:.45s}
-.qs-roll,.qs-twinkle{transform-box:fill-box;transform-origin:center}
-.qs-drift{animation:qs-drift 16s ease-in-out infinite alternate}
-.qs-fly{animation:qs-fly 4s ease-in-out infinite alternate}
-.qs-twinkle{animation:qs-twinkle 1.8s ease-in-out infinite alternate}
-.qs-hop{animation:qs-hop 2.4s ease-in-out infinite}
-.qs-roll{animation:qs-roll 2.6s linear infinite}
-.qs-puff{animation:qs-puff 2.1s linear infinite}
-.qs-ember{animation:qs-ember 1.8s ease-in 2}
-.sound-scene:not(.qs-running) :is(.qs-drift,.qs-fly,.qs-twinkle,.qs-hop,.qs-roll,.qs-puff){animation-play-state:paused}
-.qs-puff,.qs-ember{opacity:0}
-.qs-art:not(.qs-failed) .qs-ember{animation:none}
-@keyframes qs-arrive{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
-@keyframes qs-drift{to{transform:translateX(50px)}}
-@keyframes qs-fly{from{transform:translate(-10px,18px) rotate(-7deg)}to{transform:translate(31px,-12px) rotate(8deg)}}
-@keyframes qs-roll{to{transform:rotate(360deg)}}
-@keyframes qs-puff{10%{opacity:.8}to{opacity:0;transform:translate(-58px,-72px)}}
-@keyframes qs-ember{0%{opacity:0;transform:translateY(-40px)}20%{opacity:1}to{opacity:0;transform:translateY(98px)}}
-@keyframes qs-hop{0%,58%,80%,100%{transform:none}70%,91%{transform:translateY(-9px)}}
-@keyframes qs-twinkle{to{transform:scale(.68);opacity:.6}}
-@media(prefers-reduced-motion:reduce){.qs-art *{animation:none!important;transition:none!important}}
 
+.qs-block{transition:opacity .3s}
+.qs-happy,.qs-uneasy,.qs-afraid{transition:opacity .12s ease-out}
+.qs-bank{animation:qs-bank 8s ease-in-out infinite alternate}
+.qs-drop{animation:qs-drop 1.1s ease-in-out infinite}
+.qs-bits{opacity:0}
+.qs-failed .qs-bits{opacity:1}
+.qs-burst{opacity:0}
+.qs-failed .qs-burst{animation:qs-burst .77s ease-out both}
+.sound-scene:not(.qs-running) :is(.qs-bank,.qs-drop){animation-play-state:paused}
+@keyframes qs-burst{from{opacity:0;transform:translateY(-10px)}14%{opacity:1}to{opacity:0;transform:translateY(-146px) rotate(135deg)}}
+@keyframes qs-bank{from{transform:translateX(-12px)}to{transform:translateX(17px)}}
+@keyframes qs-drop{from{opacity:0;transform:translateY(-10px)}47%{opacity:1}to{opacity:0;transform:translateY(14px)}}
+.qs-art .qs-hatch{opacity:0;transform-origin:260px 238px;transform:translateY(70px) scale(.6)}
+.qs-art.qs-hatched .qs-hatch{opacity:1;transform:none;transition:transform .6s .14s cubic-bezier(.16,.95,.31,1.26),opacity .23s .14s}
+.qs-final-crack{opacity:0}
+.qs-hatched .qs-unbroken{opacity:0;transition:opacity .18s .14s}
+.qs-hatched .qs-final-crack{opacity:1}
+
+.qs-roll,.qs-blink,.qs-twinkle,.qs-leg,.qs-peck,.qs-cuddle{transform-box:fill-box;transform-origin:center}
+.qs-roll{animation:qs-roll .86s linear infinite}
+.qs-rod{animation:qs-rod .86s linear infinite}
+.qs-puff{animation:qs-puff 2.15s linear infinite}
+.qs-drift{animation:qs-drift 16s ease-in-out infinite alternate}
+.qs-blink{animation:qs-blink 4s linear infinite}
+.qs-cuddle{animation:qs-cuddle 2.5s ease-in-out alternate infinite;transform-origin:bottom}
+.qs-wing{animation:qs-wing .078s ease-in-out alternate infinite;transform-origin:0 0}
+.qs-resting .qs-wing{animation:none;transform:rotate(35deg) scale(.75,.82)}
+.qs-peck{animation:qs-peck 4.1s ease-in-out infinite;transform-origin:bottom}
+.qs-leg{animation:qs-leg .36s linear infinite;transform-origin:top}
+.qs-smoke{animation:qs-smoke 4.6s linear infinite}
+.qs-failed .qs-smoke{animation:none}
+.qs-running .qs-simmer{animation:qs-simmer 1.43s ease-in-out infinite}
+.qs-failed .qs-jet{transform-box:fill-box;transform-origin:bottom;animation:qs-jet .28s ease-in-out alternate 13}
+@keyframes qs-jet{to{transform:scale(.96,.83)}}
+@keyframes qs-simmer{0%,100%{transform:translateY(4px);opacity:0}40%{opacity:1}70%{transform:translateY(-9px);opacity:0}}
+.qs-ember{animation:qs-ember 1.5s ease-out 3}
+.qs-puff,.qs-ember,.qs-smoke,.qs-meteor{opacity:0}
+.qs-art:not(.qs-failed) .qs-ember{animation:none}
+.qs-twinkle{animation:qs-twinkle 1.8s ease-in-out infinite alternate}
+.qs-aurora{animation:qs-aurora 9s ease-in-out infinite alternate}
+.qs-meteor{animation:qs-meteor 7s linear infinite}
+.qs-reflection{animation:qs-reflection 3s ease-in-out infinite alternate}
+.qs-hot .qs-popped{animation:qs-pop .16s ease-out}
+@keyframes qs-pop{from{transform:scale(.62)}63%{transform:scale(1.11)}to{transform:scale(1)}}
 .qs-ball:not(.qs-hot) .qs-popped,.qs-ball.qs-hot .qs-kernel{display:none}
 .module.board-tool.sound-scene.has-tile-settings-open:has(> .board-tool-stage > .board-tool-actions:not([hidden])){
   padding:42px 18px 10px;--tool-controls:1;--tool-events:auto
 }
+.sound-scene:not(.qs-running) .qs-art:not(.qs-hatched) :is(.qs-drift,.qs-roll,.qs-puff,.qs-rod,.qs-smoke,.qs-twinkle,.qs-wing,.qs-meteor,.qs-reflection,.qs-aurora,.qs-peck,.qs-leg,.qs-blink),
+.sound-scene.qs-loud :is(.qs-roll,.qs-rod){animation-play-state:paused}
+@keyframes qs-arrive{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+@keyframes qs-drift{to{transform:translateX(50px)}}
+@keyframes qs-roll{to{transform:rotate(360deg)}}
+@keyframes qs-rod{0%,100%{transform:translateY(-5px)}25%{transform:translateX(5px)}50%{transform:translateY(5px)}75%{transform:translateX(-5px)}}
+@keyframes qs-puff{0%{opacity:0;transform:translate(188px,-89px) scale(.45) translate(-188px,89px)}12%{opacity:1}to{opacity:0;transform:translate(7px,-177px) scale(2.3) translate(-188px,89px)}}
+@keyframes qs-blink{0%,36%,41%,100%{transform:scaleY(1)}38.5%{transform:scaleY(.065)}}
+@keyframes qs-cuddle{to{transform:rotate(4deg) scaleY(1.04)}}
+@keyframes qs-wing{to{transform:rotate(12deg) scale(.65,.84)}}
+@keyframes qs-peck{0%,55%,82%,100%{transform:none}65%,77%{transform:rotate(-17deg)}71%{transform:rotate(-7deg)}}
+@keyframes qs-leg{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(12deg) translateY(-4px)}}
+@keyframes qs-smoke{from{transform:translate(0,0);opacity:0}15%{opacity:.72}to{transform:translate(-98px,-137px);opacity:0}}
+@keyframes qs-ember{from{opacity:1}to{transform:translateY(-129px);opacity:0}}
+@keyframes qs-twinkle{to{transform:scale(.68);opacity:.6}}
+@keyframes qs-aurora{from{opacity:.35}to{opacity:1;transform:translateX(-35px)}}
+@keyframes qs-meteor{0%,83%{opacity:0}86%{opacity:1}99%,100%{opacity:0;transform:translate(-280px,114px)}}
+@keyframes qs-reflection{to{transform:translateX(16px);opacity:.47}}
+@media(prefers-reduced-motion:reduce){.qs-art *{animation:none!important;transition:none!important}}
+
+.module:has(.qs-modes) .tile-settings-panel{min-width:min(286px,90vw)}
+.module .qs-time-setting:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;font:600 13px Inter,system-ui,sans-serif}
+.qs-time-setting input{width:68px;padding:6px;border-radius:9px;border:1px solid var(--border);background:var(--surface-solid);font:inherit;color:inherit}
+.module .qs-replaced,.module .qs-timer[hidden],.module .qs-time-setting[hidden],.module .qs-settings [hidden]{display:none!important}
+.module .qs-timer:not([hidden]){display:flex;flex:1;min-width:0;align-items:center;gap:8px;font:700 14px Inter,system-ui,sans-serif}
+.module .qs-timer .tile-action{display:grid;place-items:center;white-space:nowrap;font:700 12px Inter,system-ui,sans-serif;background:var(--surface-solid,#fff);color:var(--text,#202634);height:30px;min-width:30px;border:1px solid var(--border,#ddd);border-radius:9px;box-shadow:0 1px 4px #21375a15;padding:0 8px;cursor:pointer}
+.module .qs-timer .qs-reset{padding:0;width:30px}
+.qs-reset svg{width:16px;height:16px}
+.qs-settings .qs-modes button{transition:box-shadow .16s,background .16s,color .16s}
+.qs-settings .qs-modes button:hover{color:#4082e6}
+.sleepymonster-module .tile-settings-panel .tile-setting.tile-check{display:flex;gap:10px;align-items:center}
+.sleepymonster-module .tile-settings-panel .tile-check input{width:auto}
+.module .qs-settings .qs-modes{flex-shrink:0}
+.module .qs-settings,.module .qs-time-setting{flex-shrink:0}
+
+.qs-ear{animation:qs-ear 3.7s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom}
+.qs-ready .qs-unbroken{animation:qs-rattle 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom}
+.qs-windmill{animation:qs-roll 9s linear infinite}
+.sound-scene:not(.qs-running) :is(.qs-unbroken,.qs-windmill){animation-play-state:paused}
+@keyframes qs-ear{0%,30%,44%,100%{transform:none}36%{transform:rotate(13deg)}41%{transform:rotate(-4deg)}}
+@keyframes qs-rattle{0%,34%,52%,100%{transform:none}39%,47%{transform:rotate(-3deg)}43%{transform:rotate(4deg)}}
+
+.qs-art .qs-stars [data-step].qs-visible{animation:none}
+.qs-stars .qs-visible>path{stroke-dasharray:1;animation:qs-connect .72s ease-in-out both}
+.qs-stars .qs-visible>g{animation:qs-light .48s ease-out both}
+.qs-stars .qs-visible>path+g{animation-delay:.5s}
+@keyframes qs-connect{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes qs-light{from{opacity:0}to{opacity:1}}
+
+.qs-front,.qs-facing .qs-side{display:none}
+.qs-facing .qs-front{display:inline}
+.qs-running .qs-flap{animation:qs-flap 3.1s ease-in-out infinite;transform-box:fill-box;transform-origin:left}
+@keyframes qs-flap{0%,52%,66%,78%,100%{transform:none}60%,72%{transform:rotate(-29deg)}}
+.module.board-tool.sound-scene.bouncingballs-module{width:min(810px,92vw);height:min(552px,85vh)}
 
 .module.math-lab {
   width:510px; height:435px; min-width:414px; min-height:310px;
@@ -3400,47 +3475,47 @@ body:not(.is-board-idle) .soundboxes-module:is(:hover,:has(:focus-visible)) .sou
 .worldmap-module .worldmap-legend button.is-active{background:color-mix(in srgb,var(--module-bg,#fff) 82%,#79abe6);border-color:#a6c5e8}
 .worldmap-module .worldmap-zoom-controls{gap:6px}
 .worldmap-module .worldmap-zoom-controls button{width:32px;height:32px;padding:0;font-size:19px}
-.usstates-module .worldmap-legend select{height:36px;width:230px;max-width:100%;padding:6px 30px 6px 11px;border:1px solid var(--tile-line);border-radius:10px;background:var(--module-bg,#fff);color:inherit;font:500 12px var(--module-font,Inter,sans-serif)}
+.usstates-module .worldmap-legend select{height:36px;width:230px;max-width:100%;padding:6px 30px 6px 11px;border:1px solid color-mix(in srgb,#3586c3 28%,transparent);border-radius:10px;background:color-mix(in srgb,var(--module-bg,#fff) 87%,var(--geo-sea-top));color:var(--module-text);font:600 13px var(--module-font,Inter,sans-serif)}
 @container(max-width:680px){.worldmap-module .worldmap-layout{grid-template-columns:minmax(0,1fr) 155px}.worldmap-module .worldmap-info{padding:12px}.worldmap-module .worldmap-info>p{font-size:11px}.worldmap-module .worldmap-info>small{font-size:11px}}
 @media(hover:none){.worldmap-module .worldmap-legend{height:38px;margin-top:0;opacity:1;visibility:visible;pointer-events:auto}}
 
 .worldmap-module .worldmap-header .worldmap-title{font-weight:700;font-size:clamp(19px,3.8cqw,25px);line-height:1.2;letter-spacing:-.025em}
 
-/* Use the same Natural Earth feature order as Globe. Keep the 50 States palette separate. */
-.worldmap-module[data-type="worldmap"] .worldmap-stage {
+/* Shared ocean, land and selection colors for World Map, 50 States and Globe. */
+.module.worldmap-module .worldmap-stage {
   background:radial-gradient(ellipse at 37% 30%,#ffffff25,transparent 64%),
     linear-gradient(var(--geo-sea-top),var(--geo-sea-middle) 60%,var(--geo-sea-bottom));
   border-color:#2b81bd45;
   box-shadow:inset 0 0 32px #14488226,inset 0 1px 3px #ffffff66;
 }
-.worldmap-module[data-type="worldmap"] .worldmap-grid {stroke:#14507e47;stroke-width:1;stroke-dasharray:4 6}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path {
+.module.worldmap-module .worldmap-grid {stroke:#14507e47;stroke-width:1;stroke-dasharray:4 6}
+.module.worldmap-module .worldmap-countries path {
   fill:var(--country-color);stroke:var(--geo-coast);stroke-width:.75;stroke-linejoin:round;
 }
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:nth-child(7n+1) {--country-color:var(--geo-land-0)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:nth-child(7n+2) {--country-color:var(--geo-land-1)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:nth-child(7n+3) {--country-color:var(--geo-land-2)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:nth-child(7n+4) {--country-color:var(--geo-land-3)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:nth-child(7n+5) {--country-color:var(--geo-land-4)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:nth-child(7n+6) {--country-color:var(--geo-land-5)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:nth-child(7n+7) {--country-color:var(--geo-land-6)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path[data-country-name="Antarctica"] {fill:var(--geo-polar)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:is(:hover,:focus-visible) {
+.module.worldmap-module .worldmap-countries path:nth-child(7n+1) {--country-color:var(--geo-land-0)}
+.module.worldmap-module .worldmap-countries path:nth-child(7n+2) {--country-color:var(--geo-land-1)}
+.module.worldmap-module .worldmap-countries path:nth-child(7n+3) {--country-color:var(--geo-land-2)}
+.module.worldmap-module .worldmap-countries path:nth-child(7n+4) {--country-color:var(--geo-land-3)}
+.module.worldmap-module .worldmap-countries path:nth-child(7n+5) {--country-color:var(--geo-land-4)}
+.module.worldmap-module .worldmap-countries path:nth-child(7n+6) {--country-color:var(--geo-land-5)}
+.module.worldmap-module .worldmap-countries path:nth-child(7n+7) {--country-color:var(--geo-land-6)}
+.module.worldmap-module .worldmap-countries path[data-country-name="Antarctica"] {fill:var(--geo-polar)}
+.module.worldmap-module .worldmap-countries path:is(:hover,:focus-visible) {
   fill:#ffe6ac;stroke:#195079;stroke-width:1.3;filter:none;
 }
-.worldmap-module[data-type="worldmap"] .worldmap-countries path.is-selected {
+.module.worldmap-module .worldmap-countries path.is-selected {
   fill:var(--geo-selected-land);stroke:#974520;stroke-width:1.4;filter:none;
 }
-.worldmap-module[data-type="worldmap"] .worldmap-info {
+.module.worldmap-module .worldmap-info {
   background:linear-gradient(165deg,color-mix(in srgb,var(--module-bg,#fff) 83%,var(--geo-sea-top)),var(--tile-soft) 64%);
   border:1px solid color-mix(in srgb,#3586c3 20%,transparent);
 }
-.worldmap-module[data-type="worldmap"] .worldmap-info .worldmap-kicker {
+.module.worldmap-module .worldmap-info .worldmap-kicker {
   font-weight:750;letter-spacing:.1em;font-size:clamp(9px,1.3cqw,14px);
   color:color-mix(in srgb,var(--module-text) 46%,#308aca);
 }
-.worldmap-module[data-type="worldmap"] .worldmap-info :is(small,p){font-size:clamp(12px,1.52cqw,20px)}
-.worldmap-module[data-type="worldmap"] .worldmap-legend button.is-active{color:#174f79;background:#d7f1ff;border-color:#78c3ed}
+.module.worldmap-module .worldmap-info :is(small,p){font-size:clamp(12px,1.52cqw,20px)}
+.module.worldmap-module .worldmap-legend button.is-active{color:#174f79;background:#d7f1ff;border-color:#78c3ed}
 
 .worldmap-module .worldmap-fact:empty {display:none}
 

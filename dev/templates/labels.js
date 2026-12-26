@@ -100,7 +100,7 @@ export const tileLabels={
   "volcano": "Volcano",
   "balloon": "Balloon",
   "wobblytower": "Wobbly Tower",
-  "constellations": "Constellations",
+  "constellations": "Starry Sky",
   "butterflygarden": "Butterfly Garden",
   "interactive": "Interactive timer",
   "clock": "Clock",

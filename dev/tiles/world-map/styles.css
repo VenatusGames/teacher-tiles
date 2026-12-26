@@ -13,46 +13,46 @@
 .worldmap-module .worldmap-legend button.is-active{background:color-mix(in srgb,var(--module-bg,#fff) 82%,#79abe6);border-color:#a6c5e8}
 .worldmap-module .worldmap-zoom-controls{gap:6px}
 .worldmap-module .worldmap-zoom-controls button{width:32px;height:32px;padding:0;font-size:19px}
-.usstates-module .worldmap-legend select{height:36px;width:230px;max-width:100%;padding:6px 30px 6px 11px;border:1px solid var(--tile-line);border-radius:10px;background:var(--module-bg,#fff);color:inherit;font:500 12px var(--module-font,Inter,sans-serif)}
+.usstates-module .worldmap-legend select{height:36px;width:230px;max-width:100%;padding:6px 30px 6px 11px;border:1px solid color-mix(in srgb,#3586c3 28%,transparent);border-radius:10px;background:color-mix(in srgb,var(--module-bg,#fff) 87%,var(--geo-sea-top));color:var(--module-text);font:600 13px var(--module-font,Inter,sans-serif)}
 @container(max-width:680px){.worldmap-module .worldmap-layout{grid-template-columns:minmax(0,1fr) 155px}.worldmap-module .worldmap-info{padding:12px}.worldmap-module .worldmap-info>p{font-size:11px}.worldmap-module .worldmap-info>small{font-size:11px}}
 @media(hover:none){.worldmap-module .worldmap-legend{height:38px;margin-top:0;opacity:1;visibility:visible;pointer-events:auto}}
 
 .worldmap-module .worldmap-header .worldmap-title{font-weight:700;font-size:clamp(19px,3.8cqw,25px);line-height:1.2;letter-spacing:-.025em}
 
-/* Use the same Natural Earth feature order as Globe. Keep the 50 States palette separate. */
-.worldmap-module[data-type="worldmap"] .worldmap-stage {
+/* Shared ocean, land and selection colors for World Map, 50 States and Globe. */
+.module.worldmap-module .worldmap-stage {
   background:radial-gradient(ellipse at 37% 30%,#ffffff25,transparent 64%),
     linear-gradient(var(--geo-sea-top),var(--geo-sea-middle) 60%,var(--geo-sea-bottom));
   border-color:#2b81bd45;
   box-shadow:inset 0 0 32px #14488226,inset 0 1px 3px #ffffff66;
 }
-.worldmap-module[data-type="worldmap"] .worldmap-grid {stroke:#14507e47;stroke-width:1;stroke-dasharray:4 6}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path {
+.module.worldmap-module .worldmap-grid {stroke:#14507e47;stroke-width:1;stroke-dasharray:4 6}
+.module.worldmap-module .worldmap-countries path {
   fill:var(--country-color);stroke:var(--geo-coast);stroke-width:.75;stroke-linejoin:round;
 }
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:nth-child(7n+1) {--country-color:var(--geo-land-0)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:nth-child(7n+2) {--country-color:var(--geo-land-1)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:nth-child(7n+3) {--country-color:var(--geo-land-2)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:nth-child(7n+4) {--country-color:var(--geo-land-3)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:nth-child(7n+5) {--country-color:var(--geo-land-4)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:nth-child(7n+6) {--country-color:var(--geo-land-5)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:nth-child(7n+7) {--country-color:var(--geo-land-6)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path[data-country-name="Antarctica"] {fill:var(--geo-polar)}
-.worldmap-module[data-type="worldmap"] .worldmap-countries path:is(:hover,:focus-visible) {
+.module.worldmap-module .worldmap-countries path:nth-child(7n+1) {--country-color:var(--geo-land-0)}
+.module.worldmap-module .worldmap-countries path:nth-child(7n+2) {--country-color:var(--geo-land-1)}
+.module.worldmap-module .worldmap-countries path:nth-child(7n+3) {--country-color:var(--geo-land-2)}
+.module.worldmap-module .worldmap-countries path:nth-child(7n+4) {--country-color:var(--geo-land-3)}
+.module.worldmap-module .worldmap-countries path:nth-child(7n+5) {--country-color:var(--geo-land-4)}
+.module.worldmap-module .worldmap-countries path:nth-child(7n+6) {--country-color:var(--geo-land-5)}
+.module.worldmap-module .worldmap-countries path:nth-child(7n+7) {--country-color:var(--geo-land-6)}
+.module.worldmap-module .worldmap-countries path[data-country-name="Antarctica"] {fill:var(--geo-polar)}
+.module.worldmap-module .worldmap-countries path:is(:hover,:focus-visible) {
   fill:#ffe6ac;stroke:#195079;stroke-width:1.3;filter:none;
 }
-.worldmap-module[data-type="worldmap"] .worldmap-countries path.is-selected {
+.module.worldmap-module .worldmap-countries path.is-selected {
   fill:var(--geo-selected-land);stroke:#974520;stroke-width:1.4;filter:none;
 }
-.worldmap-module[data-type="worldmap"] .worldmap-info {
+.module.worldmap-module .worldmap-info {
   background:linear-gradient(165deg,color-mix(in srgb,var(--module-bg,#fff) 83%,var(--geo-sea-top)),var(--tile-soft) 64%);
   border:1px solid color-mix(in srgb,#3586c3 20%,transparent);
 }
-.worldmap-module[data-type="worldmap"] .worldmap-info .worldmap-kicker {
+.module.worldmap-module .worldmap-info .worldmap-kicker {
   font-weight:750;letter-spacing:.1em;font-size:clamp(9px,1.3cqw,14px);
   color:color-mix(in srgb,var(--module-text) 46%,#308aca);
 }
-.worldmap-module[data-type="worldmap"] .worldmap-info :is(small,p){font-size:clamp(12px,1.52cqw,20px)}
-.worldmap-module[data-type="worldmap"] .worldmap-legend button.is-active{color:#174f79;background:#d7f1ff;border-color:#78c3ed}
+.module.worldmap-module .worldmap-info :is(small,p){font-size:clamp(12px,1.52cqw,20px)}
+.module.worldmap-module .worldmap-legend button.is-active{color:#174f79;background:#d7f1ff;border-color:#78c3ed}
 
 .worldmap-module .worldmap-fact:empty {display:none}
