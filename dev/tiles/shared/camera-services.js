@@ -32,7 +32,7 @@ function releaseAllCameraStreams(){
 }
 
 function deactivateOtherCameraTiles(owner){
-  document.querySelectorAll('.photobooth-module,.mirror-module').forEach(tile=>{
+  document.querySelectorAll('.photobooth-module,.mirror-module,.documentcamera-module').forEach(tile=>{
     if(tile!==owner)tile._deactivate?.();
   });
   for(const [stream,streamOwner] of [...activeCameraStreams]){

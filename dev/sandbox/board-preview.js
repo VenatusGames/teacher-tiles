@@ -1,4 +1,4 @@
-import {createBoardPreview,setPreviewTemplates} from '../boards/preview.js?v=scale-bears-1';
+import {createBoardPreview,setPreviewTemplates} from '../boards/preview.js?v=accessibility-2';
 let assets;
 function loadAssets(){
   return assets ||= fetch(new URL('../board.html',import.meta.url)).then(async response=>{

@@ -4,6 +4,7 @@ const menu=window.TeacherTilesTileMenu;
 if(menu){
   const catalog=readTileCatalog(document,menu.items),known=new Set(catalog.categories.map(c=>c.id));
   const defaults=new Map(menu.items.map(item=>[item,item.dataset.category]));let revision=-1;
+  const defaultGrades=new Map(menu.items.map(item=>[item,item.dataset.gradeLevels||'']));
   const defaultDescriptions=new Map(menu.items.map(item=>[item,item.querySelector('small')?.textContent||'']));
   const defaultBadges=new Map(menu.items.map(item=>[item,readTileBadges(item)]));
   const badgeSelector=badgeOptions.map(badge=>`.${badge.className}`).join(',');
@@ -36,7 +37,7 @@ if(menu){
         // Badges are display labels; entitlement and PBIS tracking attributes stay intact.
         changed=true;
       }
-      const grades=Array.isArray(metadata?.grades)?metadata.grades.join(' '):'';if(item.dataset.gradeLevels!==grades){item.dataset.gradeLevels=grades;changed=true;}
+      const grades=Array.isArray(metadata?.grades)?metadata.grades.join(' '):defaultGrades.get(item);if(item.dataset.gradeLevels!==grades){item.dataset.gradeLevels=grades;changed=true;}
     }
     revision=data.revision;
     if(changed){

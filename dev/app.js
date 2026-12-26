@@ -1273,6 +1273,11 @@ function setupModuleByType(m,type){
   if(type==='classroomjobs')window.TeacherTilesClassroomJobs.setup(m);
   if(type==='countdown')window.TeacherTilesCountdown.setup(m);
   if(type==='manipulativeclock')window.TeacherTilesPracticeClock.setup(m);
+  if(m.classList.contains('math-lab'))window.TeacherTilesMath.setup(m,type);
+  if(m.classList.contains('literacy-lab'))window.TeacherTilesLiteracy.setup(m,type);
+  if(m.classList.contains('science-lab'))window.TeacherTilesScience.setup(m,type);
+  if(m.classList.contains('geography-lab'))window.TeacherTilesGeography.setup(m,type);
+  if(m.classList.contains('classroom-widgets'))window.TeacherTilesClassroom.setup(m,type);
   if(type==='pieslicer')window.TeacherTilesPieSlicer.setup(m);
   if(type==='scale')window.TeacherTilesScale.setup(m);
   if(type==='scoreboard')window.TeacherTilesScoreboard.setup(m);
@@ -1450,6 +1455,12 @@ const EDITABLE_TILE_HEADINGS={
   noise:'.nm-heading',
   squishy:'.squishy-heading',
   countdown:'.countdown-heading',
+  fractionbars:'.board-tool-title',geoboard:'.board-tool-title',numberbonds:'.board-tool-title',rekenrek:'.board-tool-title',placevalue:'.board-tool-title',arrays:'.board-tool-title',protractor:'.board-tool-title',measuringcups:'.board-tool-title',solids:'.board-tool-title',longdivision:'.board-tool-title',probabilitybag:'.board-tool-title',
+  magneticletters:'.board-tool-title',sentencebuilder:'.board-tool-title',phonicsboard:'.board-tool-title',syllablesplitter:'.board-tool-title',wordfamilies:'.board-tool-title',handwritingmodel:'.board-tool-title',
+  solarsystem:'.board-tool-title',moonphases:'.board-tool-title',circuitbuilder:'.board-tool-title',microscope:'.board-tool-title',humanbody:'.board-tool-title',magnetlab:'.board-tool-title',
+  timeline:'.board-tool-title',globe:'.board-tool-title',communitybuilder:'.board-tool-title',
+  stationrotation:'.board-tool-title',firstthen:'.board-tool-title',materialsneeded:'.board-tool-title',mustdomaydo:'.board-tool-title',documentcamera:'.board-tool-title',
+  choiceboard:'.board-tool-title',communicationboard:'.board-tool-title',popits:'.board-tool-title',texttospeech:'.board-tool-title',
   manipulativeclock:'.board-tool-title',pieslicer:'.board-tool-title',scale:'.board-tool-title',
   scoreboard:'.board-tool-title',qrcode:'.board-tool-title',pdf:'.board-tool-title',embed:'.board-tool-title',
   soundboxes:'.soundboxes-title',tenssticks:'.tens-heading',counters:'.counter-title',

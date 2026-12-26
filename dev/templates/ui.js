@@ -1,8 +1,8 @@
 import {presentationReview} from './presentation-review.js?v=20261017-shared-presentations';
 import '../boards/cosmetics-policy.js?v=20261016-template-preview';
 import {tagEditor,discoveryShelves,icon} from './discovery.js?v=gallery-2';
-import './contract.js?v=scale-bears-1';
-import {tileLabels} from './labels.js?v=scale-bears-1';
+import './contract.js?v=accessibility-2';
+import {tileLabels} from './labels.js?v=accessibility-2';
 const contract=globalThis.TeacherTilesTemplateContract;
 const make=(tag,className,value)=>{const e=document.createElement(tag);if(className)e.className=className;if(value!==undefined)e.textContent=value;return e;};
 const button=(label,fn,cls='')=>{const b=make('button',cls,label);b.type='button';b.onclick=fn;return b;};
