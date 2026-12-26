@@ -38,6 +38,8 @@ async function check(page,id){
     // Check where the motion lands. A busy particle layer alone could otherwise
     // hide an empty fireplace, a misplaced window or a missing tree.
     const regions={
+      'frosted-window':[[0,10,1600,330,175],[0,415,1600,400,175]],
+      'outdoor-christmas-tree':[[0,10,540,860,175],[1080,10,520,860,175]],
       'christmas-tree':[[724,274,145,177,100],[68,390,204,203,500],[905,54,323,598,400]],
       'campfire':[[672,489,254,267,500]],
       'feast':[[613,297,159,208,100],[781,295,249,210,100]],
@@ -66,6 +68,35 @@ async function check(page,id){
     }
   }
   assert(fs.existsSync(output),id+' is missing its still preview');
+}
+
+// Render only the moving layers so a single flake or ember on the
+// foreground can be detected even if the underlying photo is already bright.
+async function checkCabinLayers(page){
+  const leaks=await page.evaluate(async()=>{
+    const canvas=document.createElement('canvas'),scene=TeacherTilesLivingScenes;
+    canvas.width=1600;canvas.height=900;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    await scene.prepare('christmas-tree');
+    const protectedAreas=[
+      ['window sash',741,277,3,144],['overhanging bough',807,355,31,12],
+      ['hanging ornament',759,404,10,6],['window blind',761,261,88,8],
+      ['firebox frame',262,483,9,122],['upper bar',142,436,27,3],
+      ['middle bar',131,519,99,3],['lower bar',125,602,108,3],
+      ['wrapped gift',158,636,69,28]
+    ];
+    const leaks=new Set();
+    for(let i=0;i<16;i++){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      scene.draw(ctx,1600,900,'christmas-tree',i*.47);
+      for(const [name,x,y,w,h] of protectedAreas){
+        const pixels=ctx.getImageData(x,y,w,h).data;
+        for(let k=3;k<pixels.length;k+=4)if(pixels[k]>3)leaks.add(name);
+      }
+    }
+    return [...leaks];
+  });
+  assert.deepEqual(leaks,[],'snow and fire must stay behind foreground objects');
 }
 
 async function checkShore(page){
@@ -121,6 +152,7 @@ async function checkShore(page){
     await page.goto('http://tiles.test/');
     for(const file of scripts)await page.addScriptTag({url:'/tiles/shared/'+file+'.js'});
     for(const id of ids)await check(page,id);
+    await checkCabinLayers(page);
     await checkShore(page);
     assert.deepEqual(errors,[]);
     console.log('PASS: '+ids.length+' scenes and previews, with animated and static frames verified.');
