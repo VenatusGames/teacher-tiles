@@ -121,6 +121,8 @@ for(const type of names){
   for(let i=0;i<9;i++)await hit('more')
   assert((await tile.boundingBox()).height>xy.height+200)
   await tile.locator('.activity-picker').first().click()
+  const charcoal=tile.getByRole('button',{name:'Charcoal',exact:true})
+  assert(await charcoal.evaluate(b=>b.scrollWidth<=b.clientWidth&&b.querySelector('span').getClientRects().length===1))
   await tile.getByRole('button',{name:'Purple',exact:true}).click()
   await tile.locator('.activity-picker').last().click()
   await tile.getByRole('button',{name:'Blue',exact:true}).click()

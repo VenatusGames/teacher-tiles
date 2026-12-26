@@ -97,12 +97,44 @@
       }
     });
     const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(root.querySelector('svg').getScreenCTM().inverse());
+
+    // Lift only the grabbed piece into the top layer. The circuit wires stay
+    // in the work area, and the original artwork supplies the exact scale.
+    function liftPiece(d){
+      const i=d.index??Number(d.key.slice(1));
+      if(i<0)return;
+      const part=(s.parts||s.pieces)[i];
+      const board=root.querySelector('.sci-art');
+      const keys=s.parts?['p'+i,'t'+(2*i),'t'+(2*i+1)]:['p'+i];
+      const nodes=keys.map(key=>board.querySelector('[data-key="'+key+'"]'));
+      if(!d.lift){
+        const lift=d.lift=document.createElement('div');
+        lift.className='sci-lift';
+        lift.setAttribute('aria-hidden','true');
+        lift.inert=true;
+        lift.popover='manual';
+        const svg=document.createElementNS(board.namespaceURI,'svg');
+        svg.setAttribute('viewBox',[part.x-64,part.y-64,128,128].join(' '));
+        for(const node of nodes){
+          const copy=node.cloneNode(true);
+          for(const attr of ['data-key','data-drag','tabindex','role'])copy.removeAttribute(attr);
+          svg.append(copy);
+        }
+        lift.append(svg);
+        root.append(lift);
+        lift.showPopover?.();
+      }
+      // Circuit Builder redraws the terminals as their wires move.
+      for(const node of nodes)node.style.visibility='hidden';
+      const {a,b,c,d:scaleY,e,f}=board.getScreenCTM().translate(part.x-64,part.y-64);
+      d.lift.style.transform='matrix('+[a,b,c,scaleY,e,f].join(',')+')';
+    }
     root.addEventListener('pointerdown',e=>{
       const b=e.target.closest('[data-drag]');
       if(!b||e.button||!e.isPrimary||drag)return;
       e.preventDefault();e.stopPropagation();bringToFront(m);
       drag={key:b.dataset.key,start:point(e),pointer:e.pointerId,state:structuredClone(s)};
-      if(bin&&/^[pw]/.test(drag.key))m.classList.add('sci-dragging');
+      if(bin&&/^(p|w|new)/.test(drag.key))m.classList.add('sci-dragging');
       root.setPointerCapture(e.pointerId);
     });
     root.addEventListener('pointermove',e=>{
@@ -110,11 +142,13 @@
       const p=point(e);
       if(!drag.moved&&Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<3)return;
       drag.moved=true;tool.move(drag,p);
+      if(bin&&/^(p|new)/.test(drag.key))liftPiece(drag);
       bin?.classList.toggle('is-armed',overBin(e));
     });
     function finish(e){
       if(drag?.pointer!==e.pointerId)return;
       const d=drag;drag=null;
+      d.lift?.remove();
       if(e.type!=='pointerup'){Object.assign(s,d.state);paint();return}
       if(!d.moved){change(d.key);return}
       const p=point(e);
@@ -132,7 +166,7 @@
       visible=entry.isIntersecting;tool.visible(visible);
     }):null;
     observer?.observe(root);
-    m._boardGetState=()=>structuredClone(tool.snapshot?.()??s);
+    m._boardGetState=()=>structuredClone(bin&&drag?drag.state:tool.snapshot?.()??s);
     m._boardSetState=v=>{drag=null;Object.assign(s,normalize(v));tool.clear?.();paint()};
     const cleanup=m._cleanup;
     m._cleanup=()=>{observer?.disconnect();tool.visible?.(false);tool.destroy?.();cleanup?.()};
@@ -438,7 +472,6 @@
           const part=s.parts[d.index??i];
           part.x=p.x+(d.state.parts[i]?.x-d.start.x||0);
           part.y=p.y+(d.state.parts[i]?.y-d.start.y||0);
-          clampPart(part);
         }
         d.power??=solve();
         root.querySelector('.sci-work').innerHTML=content(d.power);
@@ -454,6 +487,8 @@
         }else if(d.remove){
           if(d.key[0]==='w')s.wires.splice(i,1);
           else if((d.index??i)>=0)remove(d.index??i);
+        }else if(d.key[0]!=='w'&&s.parts[d.index??i]){
+          clampPart(s.parts[d.index??i]);
         }
       },
       nudge(k,key){
@@ -733,7 +768,7 @@
         const i=selected=d.index??+d.key.slice(1);
         const target=s.pieces[i];
         target.x=p.x+(d.index===undefined?d.state.pieces[i].x-d.start.x:0);
-        target.y=p.y+(d.index===undefined?d.state.pieces[i].y-d.start.y:0);constrain(target);
+        target.y=p.y+(d.index===undefined?d.state.pieces[i].y-d.start.y:0);
         const el=root.querySelector('[data-key="p'+i+'"]');
         el.getAnimations().forEach(a=>a.cancel());el.setAttribute('transform',at(target.x,target.y));
 
@@ -741,7 +776,10 @@
       release(d,p){
         if(d.index===-1)return;
         if(d.remove)remove(selected);
-        else if(s.auto)settle();
+        else{
+          constrain(s.pieces[selected]);
+          if(s.auto)settle();
+        }
       },
       nudge(k,key){
         if(k[0]==='p'){selected=+k.slice(1);shift(s.pieces[selected],key)}

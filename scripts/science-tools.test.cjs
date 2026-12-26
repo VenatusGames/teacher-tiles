@@ -57,12 +57,20 @@ const drag=async(a,b)=>{
 }
 const discard=async k=>{
  await key(k).hover();await page.mouse.down()
+ const box=await tile.boundingBox()
+ const before=await get()
+ const x=box.x+box.width+60,y=box.y+box.height/2
+ await page.mouse.move(x,y,{steps:8})
+ const lift=await tile.locator('.sci-lift').boundingBox()
+ assert(lift&&Math.abs(lift.x+lift.width/2-x)<14&&Math.abs(lift.y+lift.height/2-y)<14)
+ assert.deepEqual(await get(),before)
  const bin=tile.locator('.money-piece-delete-zone')
  await page.waitForTimeout(180)
  const r=await bin.boundingBox()
  await page.mouse.move(r.x+r.width/2,r.y+r.height/2,{steps:10})
  assert(await bin.evaluate(b=>b.classList.contains('is-armed')))
  await page.mouse.up()
+ assert.equal(await tile.locator('.sci-lift').count(),0)
 }
 const placeFromTray=async(k,x,y)=>{
  const xy=await tile.locator('.sci-art').first().evaluate((el,[x,y])=>{
