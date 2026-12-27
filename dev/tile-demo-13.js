@@ -1115,7 +1115,8 @@
       ink.width=still.width=w;ink.height=still.height=h;
       view.hidden=false;note.hidden=true;note.replaceChildren();render();
     }
-    async function start(){
+    if(live)m._mirrorStream=next=>next?start(next):stop();
+    async function start(existing){
       stop();
       const token=generation;
       if(!navigator.mediaDevices?.getUserMedia){render('Camera access needs a supported browser on a secure page.');return}
@@ -1123,7 +1124,7 @@
       try{
         deactivateOtherCameraTiles(m);
         const videoInput={width:{ideal:1600},height:{ideal:1200},...(source?{deviceId:{exact:source}}:{facingMode:{ideal:'environment'}})};
-        const next=await navigator.mediaDevices.getUserMedia({video:videoInput,audio:false});
+        const next=existing||await navigator.mediaDevices.getUserMedia({video:videoInput,audio:false});
         if(generation!==token||!m.isConnected){releaseCameraStream(next);return}
         stream=next;activeCameraStreams.set(stream,m);
         const track=stream.getVideoTracks()[0];

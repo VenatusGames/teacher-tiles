@@ -359,11 +359,284 @@
 })();
 
 ;
+// A live frame cannot be copied into another document without navigation.
+// Keep media in its original browsing context. Only the board's own, validated
+// media tiles may use the live layer underneath the inert projection.
+(() => {
+  'use strict';
+  const web=new Set(['youtube','ambiencevideo','embed']);
+  const supported=new Set([...web,'boombox','christmascarols','windowshare','photobooth','mirror','documentcamera']);
+  const frameTile=tile=>web.has(tile.dataset.type)&&tile.parentElement?.id==='workspace';
+  const mediaTiles=board=>[...board.children].filter(el=>el.classList.contains('module')&&supported.has(el.dataset.type));
+  const streamOf=m=>m.querySelector('video')?.srcObject;
+  const playing=stream=>stream?.getVideoTracks().some(track=>track.readyState==='live');
+
+  // Use the IFrame Player API on the existing player. The muted teacher
+  // preview follows the display initially and supplies play/pause/seek input
+  // after that. No re-navigation or second audible soundtrack.
+  function youtubePlayer(frame){
+    const host=frame.ownerDocument.defaultView;
+    if(frame._ttPlayer)return frame._ttPlayer;
+    if(!host.YT?.Player&&!host.__ttYoutubeReady){
+      host.__ttYoutubeReady=new Promise((resolve,reject)=>{
+        const previous=host.onYouTubeIframeAPIReady;
+        host.onYouTubeIframeAPIReady=()=>{resolve();previous?.()};
+        const script=host.document.createElement('script');
+        script.src='https://www.youtube.com/iframe_api';
+        script.onerror=()=>{delete host.__ttYoutubeReady;reject(Error('YouTube API unavailable'))};
+        host.document.head.append(script);
+      });
+    }
+    frame._ttPlayer=Promise.resolve(host.YT?.Player||host.__ttYoutubeReady).then(()=>new Promise((resolve,reject)=>{
+      if(!frame.isConnected){reject(Error('Disconnected player'));return}
+      new host.YT.Player(frame,{events:{onReady:e=>resolve(e.target),onError:()=>reject(Error('Player unavailable'))}});
+    })).catch(error=>{delete frame._ttPlayer;throw error});
+    return frame._ttPlayer;
+  }
+  function syncYoutube(screen,preview,held){
+    let stopped=false,timer,teacher,player;
+    Promise.all([youtubePlayer(screen),youtubePlayer(preview)]).then(([live,control])=>{
+      if(stopped)return;
+      teacher=control;player=live;
+      control.mute();
+      const time=live.getCurrentTime()||0,state=live.getPlayerState();
+      if(time>0)control.seekTo(time,true);
+      if(state===1||state===3)control.playVideo();
+      else if(state===2)control.pauseVideo();
+      let last=state,previous=time,rate=live.getPlaybackRate(),volume=control.getVolume(),changed=false;
+      let aligning=time>0;
+      if(rate!==1)control.setPlaybackRate(rate);
+      timer=setInterval(()=>{
+        if(stopped||!preview.isConnected||!screen.isConnected)return;
+        const requested=control.getPlayerState();
+        if(held()){changed=true;return}
+        if(requested!==1&&requested!==2)return;
+        const position=control.getCurrentTime();
+        // seekTo is asynchronous. A buffering preview can still report zero
+        // for several polls. Never use that as an instruction to rewind.
+        if(aligning){
+          if(Math.abs(position-time)>1.5&&Math.abs(position-live.getCurrentTime())>1.5)return;
+          aligning=false;previous=position;
+        }
+        const jump=Math.abs(position-previous)>1.5||requested===2&&Math.abs(position-previous)>.3;
+        if((jump||changed)&&Math.abs(position-live.getCurrentTime())>.35)live.seekTo(position,true);
+        if(requested!==last||changed){
+          if(requested===1&&live.getPlayerState()!==1)live.playVideo();
+          if(requested===2&&live.getPlayerState()!==2)live.pauseVideo();
+        }
+        if(control.getPlaybackRate()!==rate){rate=control.getPlaybackRate();live.setPlaybackRate(rate)}
+        if(!control.isMuted()){control.mute();live.unMute()}
+        if(control.getVolume()!==volume){volume=control.getVolume();live.setVolume(volume)}
+        previous=position;last=requested;changed=false;
+      },250);
+    }).catch(()=>{}); // The original frame still renders when the API is blocked.
+    return leaving=>{
+      stopped=true;clearInterval(timer);
+      if(leaving&&teacher&&player){
+        teacher.setVolume(player.getVolume());
+        if(!player.isMuted())teacher.unMute();
+      }
+    };
+  }
+
+  // Voice memo rows are editable and rebuilt with their list. Pass only
+  // playback information between the two copies, never save it to the board.
+  function takeMemos(board){
+    const positions=new Map();
+    for(const tile of board.querySelectorAll(':scope > .voicememo-module')){
+      const tracks=[];
+      tile.querySelectorAll('audio').forEach((audio,index)=>{
+        if(audio.ended||(!audio.currentTime&&audio.paused))return;
+        tracks.push({index,time:audio.currentTime,playing:!audio.paused,
+          muted:audio.muted,volume:audio.volume,rate:audio.playbackRate});
+        audio.pause();
+      });
+      if(tracks.length)positions.set(tile.dataset.boardObjectId,tracks);
+    }
+    return target=>{
+      if(!positions.size)return;
+      for(const tile of target.querySelectorAll(':scope > .voicememo-module')){
+        const tracks=positions.get(tile.dataset.boardObjectId);
+        if(!tracks)continue;
+        const players=tile.querySelectorAll('audio');
+        for(const state of tracks){
+          const audio=players[state.index];
+          if(!audio)continue;
+          audio.muted=state.muted;audio.volume=state.volume;audio.playbackRate=state.rate;
+          audio.currentTime=state.time;
+          if(state.playing)audio.play().catch(()=>{});
+        }
+      }
+    };
+  }
+
+  function connect(editor){
+    const remote=editor.document.getElementById('workspace');
+    const retained=new Map(),pairs=new Map();
+    let paused=false,closed=false,scale=1,offsetX=0,offsetY=0;
+    for(const m of mediaTiles(workspace))retained.set(ensureBoardObjectId(m),m);
+
+    function pairTile(tile){
+      const id=editor.ensureBoardObjectId(tile);
+      let live=retained.get(id);
+      if(live&&live.dataset.type!==tile.dataset.type){
+        release(id);
+        live=null;
+      }
+      if(!live){
+        const object=structuredClone(editor.serializeBoardModule(tile));
+        live=withBoardChangesSuspended(()=>restoreTeacherTilesBoardObject(object));
+        if(!live)return;
+        retained.set(id,live);
+      }
+      const pair={id,tile,live};
+      pairs.set(id,pair);
+      if(tile._bindMirrorAudio)tile._bindMirrorAudio(live.querySelector('.boombox-audio'));
+      const original=streamOf(live);
+      if(tile._mirrorStream&&playing(original)){
+        pair.preview=original.clone();
+        tile._mirrorStream(pair.preview);
+      }
+      if(frameTile(tile)){
+        live.classList.add('tt-live-frame');
+        refreshFrame(pair);
+      }
+    }
+
+    function release(id,leaving=false){
+      const p=pairs.get(id);
+      if(p){
+        p.stopPlayer?.(leaving);
+        p.tile._unbindMirrorAudio?.(leaving);
+        if(leaving&&p.tile.dataset.type==='windowshare')p.tile.querySelector('video').muted=false;
+        pairs.delete(id);
+      }
+      if(!closed){
+        const m=retained.get(id);
+        m?._cleanup?.();m?.remove();
+        retained.delete(id);
+      }
+    }
+
+    function refreshFrame(p){
+      const {tile,live}=p;
+      // Only replay a committed URL change through the real tile's parser.
+      // Never copy srcdoc, sandbox permissions, or arbitrary frame attributes.
+      if(tile.dataset.type==='ambiencevideo')live._setAmbienceChannel(tile.dataset.ambienceChannel);
+      else{
+        const state=tile._boardGetState();
+        const current=live._boardGetState();
+        if(tile.dataset.type==='embed'?state.url!==current.url:state.videoId!==current.videoId){
+          live._boardSetState(state);
+        }
+      }
+      const player=tile.querySelector('.youtube-frame,.ambience-video-frame');
+      if(player?.getAttribute('src')&&player.src!==p.src){
+        p.stopPlayer?.();p.src=player.src;
+        p.stopPlayer=syncYoutube(live.querySelector('iframe'),player,()=>paused);
+      }
+      live.style.cssText=tile.style.cssText;
+      for(const attr of ['data-bg','data-font','data-text','data-tile-skin']){
+        if(tile.hasAttribute(attr))live.setAttribute(attr,tile.getAttribute(attr));
+        else live.removeAttribute(attr);
+      }
+    }
+
+    function syncStreams({tile,live,preview}){
+      const stream=streamOf(tile);
+      if(playing(preview)&&preview===stream){
+        // Muting shared audio from the controller acts on the one audible tab.
+        const tracks=streamOf(live)?.getAudioTracks();
+        stream.getAudioTracks().forEach((t,i)=>{if(tracks?.[i])tracks[i].enabled=t.enabled});
+      }else if(stream!==preview&&playing(streamOf(live)))live._mirrorStream(null);
+    }
+    function reconcile(){
+      if(closed)return;
+      const current=new Map(mediaTiles(remote).map(m=>[editor.ensureBoardObjectId(m),m]));
+      for(const [id,p] of pairs){
+        if(p.tile!==current.get(id)&&!(paused&&web.has(p.live.dataset.type)))release(id);
+      }
+      for(const [id,tile] of current){
+        if(paused&&frameTile(tile))continue;
+        if(!pairs.has(id))pairTile(tile);
+      }
+      if(!paused)layout();
+    }
+    function layout(){
+      if(paused||closed)return;
+      const hasFrames=[...pairs.values()].some(p=>frameTile(p.tile));
+      document.body.classList.toggle('tt-mirror-media',hasFrames);
+      const theme=editor.document.body.dataset.theme||'light';
+      if(document.body.dataset.theme!==theme)applyTeacherTheme(theme,{persist:false,restoring:true});
+      workspace.style.cssText=remote.style.cssText;
+      workspace.style.transform='translate('+offsetX+'px,'+offsetY+'px) scale('+scale+') '+remote.style.transform;
+      for(const p of pairs.values())if(frameTile(p.tile))refreshFrame(p);
+    }
+    const changes=new MutationObserver(records=>{
+      if(closed)return;
+      let rows=false,position=false;
+      for(const r of records){
+        if(r.target===remote){
+          if(r.type==='childList')rows=true;else position=true;
+        }else if(!paused){
+          const tile=r.target.closest?.('.module');
+          const p=pairs.get(tile?.dataset.boardObjectId);
+          if(p&&frameTile(tile))refreshFrame(p);
+        }
+      }
+      if(rows)reconcile();
+      else if(position)layout();
+    });
+    changes.observe(remote,{childList:true,subtree:true,attributes:true,
+      attributeFilter:['src','style','data-tile-skin','data-font','data-bg','data-text','data-ambience-channel']});
+    reconcile();
+    const startMemos=takeMemos(workspace);
+    startMemos(remote);
+    return {
+      retained,
+      size(w,h){
+        scale=Math.min(innerWidth/w,innerHeight/h);
+        offsetX=(innerWidth-scale*w)/2;offsetY=(innerHeight-scale*h)/2;
+        if(!paused)layout();
+      },
+      theme(){layout()},
+      pause(hold){paused=hold;if(!hold)reconcile()},
+      check(){for(const p of pairs.values())if(p.preview)syncStreams(p)},
+      close(leaving){
+        changes.disconnect();
+        let returnMemos;
+        if(!leaving&&!editor.closed){
+          paused=false;
+          reconcile();
+          returnMemos=takeMemos(remote);
+        }
+        closed=true;
+        for(const [id,p] of pairs){
+          const {tile,live}=p;
+          live.classList.remove('tt-live-frame');
+          try{
+            if(!leaving&&tile._mirrorStream){
+              syncStreams(p);
+              const stream=streamOf(tile);
+              if(playing(stream)&&p.preview!==stream)live._mirrorStream(stream.clone());
+            }
+            release(id,leaving);
+          }catch(error){console.warn('Could not hand off live media',error)}
+        }
+        document.body.classList.remove('tt-mirror-media');
+        return returnMemos;
+      }
+    };
+  }
+  window.TeacherTilesMirrorMedia={connect,frameTile};
+})();
+
+;
 // A read-only projection, not another board runtime. Keep the teacher's menus,
 // class picker, and private PBIS console out of the display DOM entirely.
 (() => {
   'use strict';
-  const surfaces='#workspace,#gadgets-stage,.animated-board-backdrop,.tile-effect-stage';
+  const surfaces='#workspace,#gadgets-stage,.tile-effect-stage';
   const omit=[
     'script','template','audio','object','embed','link','base','meta','dialog','[role="dialog"]',
     '#gadgets-toolbar','.pbisconsole-module','[data-type="pbisconsole"]','.class-roster-picker',
@@ -378,7 +651,7 @@
   const editorClasses=['is-selected','is-pointer-over','has-keyboard-focus','is-tile-options-hotzone',
     'is-delete-hotzone','is-tab-options-hotzone','is-appearance-open','has-tile-settings-open',
     'is-dragging','is-over-trash','is-resizing','module-text-edit-active'];
-  function project(source,screen){
+  function project(source,screen,players){
     const from=source.document,frame=document.createElement('iframe');
     frame.title='Class display';
     frame.inert=true;
@@ -390,14 +663,22 @@
     }
     const style=doc.createElement('style');
     style.textContent='html,body{width:100%;height:100%;overflow:hidden}body,body *{pointer-events:none!important;caret-color:transparent!important;cursor:none!important}'+
-      '.tt-display-embed{display:grid;place-items:center;width:100%;height:100%;color:var(--muted);font:600 16px Inter,system-ui}';
+      'html,body,#workspace{background:transparent!important}body::before,body::after{display:none!important}'+
+      'html.tt-mirror-initial{background:#101722!important}html.tt-mirror-initial body{opacity:0!important}'+
+      'html.tt-mirror-initial #gadgets-stage *{transition:none!important;animation:none!important}'+
+      // Establish privacy immediately, including when a background tab delays
+      // the first animation frame until the student window returns to view.
+      '#gadgets-stage[data-active=curtain] .ttg-effect:not(.ttg-reveal){background:#450817}'+
+      '#gadgets-stage[data-active=shade] .ttg-shade{animation:none!important}';
     doc.head.append(style);
-    let copies,media,observer,animation=0,lastPaint=0;
+    let copies,media,observer,animation=0,lastPaint=0,holding=false;
+    const watch={subtree:true,childList:true,characterData:true,attributes:true};
     const listeners=new AbortController(),options={signal:listeners.signal,capture:true};
     function size(){
-      const w=observer?source.innerWidth:Number(frame.width);
-      const h=observer?source.innerHeight:Number(frame.height);
+      const w=holding?Number(frame.width):source.innerWidth;
+      const h=holding?Number(frame.height):source.innerHeight;
       if(!w||!h)return;
+      players.size(w,h);
       if(frame.width!==String(w))frame.width=w;
       if(frame.height!==String(h))frame.height=h;
       frame.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/w,innerHeight/h)+')';
@@ -428,13 +709,9 @@
         const text=doc.createTextNode(node.data);copies.set(node,text);return text;
       }
       if(node.nodeType!==1||node.matches(omit))return null;
-      if(node.localName==='iframe'){
-        // An embedded site is not readable from our origin. Never start a
-        // second interactive player, or replay its audio on the display.
-        const blank=doc.createElement('div');
-        blank.className='tt-display-embed';blank.textContent='Embedded content';
-        copies.set(node,blank);return blank;
-      }
+      // Live frame tiles stay underneath this transparent layer. Never import
+      // arbitrary frame markup or relax this projection's sandbox.
+      if(node.localName==='iframe'||TeacherTilesMirrorMedia.frameTile(node))return null;
       const copy=node.localName==='video'?doc.createElement('canvas'):doc.importNode(node,false);
       copies.set(node,copy);
       for(const key of copy.getAttributeNames()){
@@ -472,8 +749,12 @@
           held.delete(node);
         }
       }
-      for(const old of change.removedNodes)if(copies.has(old))drop(old);
+      for(const old of change.removedNodes){
+        if(holding&&root&&old.id!=='gadgets-stage')continue;
+        if(copies.has(old))drop(old);
+      }
       for(const child of change.addedNodes){
+        if(holding&&root&&child.id!=='gadgets-stage')continue;
         if(child.parentNode!==node||copies.has(child)||(root&&!child.matches?.(surfaces)))continue;
         const copy=copyNode(child);
         if(!copy)continue;
@@ -483,6 +764,7 @@
       }
     }
     function theme(){
+      players.theme();
       doc.documentElement.style.cssText=from.documentElement.style.cssText;
       doc.body.className=[...from.body.classList].filter(c=>c==='dark'||c.startsWith('theme-')||c==='ttg-active').join(' ');
       doc.body.style.cssText=from.body.style.cssText;
@@ -510,6 +792,7 @@
     }
     function observe(){
       copies=new WeakMap();media=new Map();
+      doc.documentElement.classList.add('tt-mirror-initial');
       theme();doc.body.replaceChildren();
       // Observe only public roots. A change in an editor dialog should never
       // trigger another copy of the board or end up in a student window.
@@ -519,7 +802,7 @@
           if(change.type==='childList'){
             changeChildren(change);
             if(node===from.body)for(const n of change.addedNodes){
-              if(copies.has(n))observer.observe(n,watch);
+              if(copies.has(n)&&(!holding||n.id==='gadgets-stage'))observer.observe(n,watch);
             }
           }else if(node===from.body||node===from.documentElement)theme();
           else{
@@ -532,7 +815,6 @@
         }
         if(!animation&&media.size)animation=requestAnimationFrame(draw);
       });
-      const watch={subtree:true,childList:true,characterData:true,attributes:true};
       size();
       observer.observe(from.body,{attributes:true,childList:true});
       observer.observe(from.documentElement,{attributes:true,attributeFilter:['style']});
@@ -541,6 +823,16 @@
         const copy=copyNode(root);
         if(copy){doc.body.append(copy);observer.observe(root,watch)}
       }
+      // A cover restored during pairing or Resume must never animate from
+      // an uncovered frame and briefly expose material behind it.
+      function revealProjection(){
+        void doc.body.offsetHeight;
+        doc.documentElement.classList.remove('tt-mirror-initial');
+      }
+      const sheet=doc.head.querySelector('link[href*="boards/gadgets.css"]');
+      if(sheet&&!sheet.sheet){
+        sheet.addEventListener('load',revealProjection,{once:true,signal:listeners.signal});
+      }else revealProjection();
       for(const el of from.querySelectorAll('#workspace *')){
         if(el.scrollTop||el.scrollLeft)scroll(el);
       }
@@ -555,18 +847,28 @@
       cancelAnimationFrame(animation);animation=0;
     }
     for(const event of ['input','change'])from.addEventListener(event,e=>{
-      if(observer&&e.target.nodeType===1)updateValue(e.target);
+      if(!holding&&e.target.nodeType===1)updateValue(e.target);
     },options);
-    from.addEventListener('scroll',e=>{if(observer)scroll(e.target)},options);
-    source.addEventListener('resize',()=>{if(observer)size()},options);
+    from.addEventListener('scroll',e=>{if(!holding)scroll(e.target)},options);
+    source.addEventListener('resize',()=>{if(!holding)size()},options);
     window.addEventListener('resize',size,options);
     observe();
     return {
       pause(hold){
+        holding=hold;
+        players.pause(hold);
         if(hold){
+          // Pause edits, but always let the teacher cover the class display.
+          observer.disconnect();
+          observer.observe(from.body,{childList:true});
+          const stage=from.getElementById('gadgets-stage');
+          if(stage)observer.observe(stage,watch);
+          for(const node of media.keys())if(!stage?.contains(node))media.delete(node);
+          for(const a of doc.getAnimations())if(!a.effect?.target?.closest?.('#gadgets-stage'))a.pause();
+        }else{
           disconnect();
-          for(const a of doc.getAnimations())a.pause();
-        }else observe();
+          observe();
+        }
       },
       close(){disconnect();listeners.abort();frame.remove()}
     };
@@ -617,7 +919,8 @@
       },{capture:true,passive:false,signal:state.input.signal});
     }
     document.body.classList.add('tt-mirror-connecting');
-    window.TeacherTilesGadgets.close();
+    state.cover=window.TeacherTilesGadgets.cover();
+    if(!state.cover)window.TeacherTilesGadgets.close();
     state.monitor=setInterval(()=>{
       if(pair!==state)return;
       try{
@@ -630,6 +933,7 @@
           if(!state.paired||!teacher.TeacherTilesMirror?.ready(state.uid))return;
           begin(state);
         }else if(!teacher.TeacherTilesMirror?.editing)end(state);
+        else state.media?.check();
       }catch(error){
         console.warn('TeacherTiles could not connect the screen display',error);
         end(state,'Screen Mirroring ended. Please reopen it from Gadgets.');
@@ -639,16 +943,16 @@
   function begin(state){
     const board=api(),teacher=state.teacher;
     const initial=board.capture();
-    teacher.TeacherTilesMirror.install(initial,state.id);
+    teacher.TeacherTilesMirror.install(initial,state.id,state.cover);
     const screen=state.screen=document.createElement('dialog');
     screen.id='mirror-display';screen.setAttribute('aria-label','Student display');
     screen.addEventListener('cancel',e=>e.preventDefault());
     document.body.append(screen);screen.showModal();
-    state.view=TeacherTilesMirrorDisplay.project(teacher,screen);
+    state.media=TeacherTilesMirrorMedia.connect(teacher);
+    state.view=TeacherTilesMirrorDisplay.project(teacher,screen,state.media);
     state.last=initial;
-    // Release the original tile runtimes to avoid duplicate sound, microphone,
-    // timer, and class activity while the editor has control.
-    board.clear();
+    // Keep live players attached and let only the teacher run other tiles.
+    withBoardChangesSuspended(()=>clearTeacherTilesBoard(state.media.retained));
     document.title='Class Display · TeacherTiles';
     document.body.classList.replace('tt-mirror-connecting','tt-mirror-displaying');
   }
@@ -668,17 +972,31 @@
       if(final)state.last=structuredClone(final);
       else capture(state);
     }
+    // Closing the teacher tab during preparation must not uncover the board.
+    let cover=null;
+    if(state.view&&!leaving){
+      try{cover=state.teacher.TeacherTilesGadgets.cover()}catch{}
+    }
     pair=null;
     document.body.classList.remove('tt-mirror-displaying','tt-mirror-connecting');
     document.title=state.title;
     state.view?.close();
+    let returnMemos;
+    try{returnMemos=state.media?.close(leaving)}catch(error){
+      document.body.classList.remove('tt-mirror-media');
+      console.warn('Could not finish the media handoff',error);
+    }
     if(state.screen){state.screen.close();state.screen.remove()}
     if(state.view&&uid()===state.uid&&api().activeBoardId===state.id){
       // A normal close returns the latest edit, even if its debounced change
       // event hasn't run yet. On pagehide preserve it for the usual backup.
-      if(leaving)departing={uid:state.uid,id:state.id,last:state.last};
+      if(leaving)departing={uid:state.uid,id:state.id,last:state.last,liveMedia:state.media?.retained};
       else{
-        api().load(state.last);
+        api().load(state.last,{liveMedia:state.media?.retained});
+        returnMemos?.(workspace);
+        if((cover?.active==='curtain'&&!cover.revealed)||(cover?.active==='shade'&&cover.shade>0)){
+          window.TeacherTilesGadgets.restoreCover(cover);
+        }
         api().markChanged('mirror-end');
       }
     }
@@ -695,7 +1013,7 @@
     if(uid()!==owner||!premium()||window.ClassConnectPolicy)throw Error('Board access differs in teacher tab');
     return !document.documentElement.classList.contains('sandbox-access-locked');
   }
-  function install(snapshot,id){
+  function install(snapshot,id,cover){
     if(!display||tools||!premium())throw Error('Teacher tab not available');
     document.body.classList.remove('boards-screen-open','tt-mirror-waiting');
     document.getElementById('mirror-notice')?.remove();
@@ -712,6 +1030,9 @@
     tools.innerHTML='<strong>Live</strong><button type="button" aria-pressed="false">Pause Display</button><button type="button">Stop Mirroring</button>';
     document.body.append(tools);
     const [pause,stop]=tools.querySelectorAll('button');
+    const audience=document.createElement('button');
+    audience.type='button';audience.className='ttg-audience';audience.hidden=true;
+    pause.before(audience);
     pause.onclick=()=>{
       const hold=!tools.classList.contains('is-paused');
       display.TeacherTilesMirror.pause(window,hold);
@@ -722,6 +1043,7 @@
     };
     stop.onclick=stopEditing;
     document.getElementById('gadgets-toggle').click();
+    window.TeacherTilesGadgets.restoreCover(cover);
   }
   function currentBoard(){
     return tools&&uid()===editorOwner&&api().activeBoardId===editorBoard?api().capture():null;
@@ -795,7 +1117,7 @@
   window.addEventListener('pageshow',()=>{
     // A tab restored from the back/forward cache must be a standalone board.
     const state=departing;departing=null;
-    if(state&&uid()===state.uid&&api().activeBoardId===state.id)api().load(state.last);
+    if(state&&uid()===state.uid&&api().activeBoardId===state.id)api().load(state.last,{liveMedia:state.liveMedia});
   });
   window.addEventListener('pagehide',()=>{
     if(pair)end(pair,'',true);
@@ -860,7 +1182,26 @@
   const defaultShadeEdge=edges.indexOf('Top');
   let hue=0,pen='pen',width=5,radius=19,edge=defaultShadeEdge,shade=.5;
   let ink,lines,redo=[],stroke;
+  const coverActive=()=>['curtain','shade','spot','focus'].includes(active);
+  const displayOnly=()=>window.TeacherTilesMirror?.editing&&coverActive();
+  function syncCover(){
+    const status=document.querySelector('#mirror-controls .ttg-audience');
+    if(!status)return;
+    status.hidden=!displayOnly();
+    if(status.hidden)return;
+    if(active==='curtain'){
+      const open=stage.lastChild.classList.contains('ttg-reveal');
+      status.textContent=open?'Close Curtain':'Open Curtain';
+    }else if(active==='shade')status.textContent=shade?'Reveal ('+Math.round(shade*100)+'% Shaded)':'Cover Screen';
+    else status.textContent=active==='spot'?'End Spotlight':'End Focus';
+    status.onclick=()=>{
+      if(active==='curtain')action('reveal');
+      else if(active==='shade'){shade=shade?0:1;controls()}
+      else choose('');
+    };
+  }
   const rootObserver=new MutationObserver(()=>{
+    if(displayOnly())return;
     if(document.querySelector(':is(#boards-view,#profile-modal,#shop-modal,#settings-modal):not([hidden])'))close();
   });
   function sync(){
@@ -896,7 +1237,7 @@
     document.body.classList.remove('ttg-open','ttg-active');
     launcher.setAttribute('aria-expanded','false');
     panel=stage=mode=session=grab=position=stroke=ink=lines=selected=null;
-    active='';redo=[];
+    active='';redo=[];syncCover();
   }
   function place(){
     if(!position)return;
@@ -911,7 +1252,11 @@
     place();
   }
   function open(event){
-    if(panel){close();return}
+    if(panel){
+      if(displayOnly())expanded(panel.classList.contains('ttg-small'));
+      else close();
+      return;
+    }
     if(window.ClassConnectPolicy)return;
     if(document.querySelector('#asset-shelf.is-open'))document.getElementById('asset-shelf-close')?.click();
     if(typeof closeMenu==='function')closeMenu();
@@ -954,7 +1299,7 @@
     header.onlostpointercapture=()=>{grab=null};
     window.addEventListener('resize',place,options);
     window.addEventListener('pagehide',close,options);
-    document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement?.classList.contains('module'))close()},options);
+    document.addEventListener('fullscreenchange',()=>{if(!displayOnly()&&document.fullscreenElement?.classList.contains('module'))close()},options);
     document.addEventListener('pointerdown',e=>{
       if(e.target.closest('.shop-support-dialog,#mirror-controls'))return;
       if(!active&&!lines?.childElementCount&&!panel.contains(e.target)&&!launcher.contains(e.target))close();
@@ -986,7 +1331,7 @@
     effect.className='ttg-effect';effect.replaceChildren();effect.removeAttribute('style');
     delete stage.dataset.edge;delete stage.dataset.pen;
     stage.dataset.active=id;stage.style.pointerEvents=id?'auto':'none';
-    document.body.classList.toggle('ttg-active',!!id);
+    document.body.classList.toggle('ttg-active',!!id&&!displayOnly());
     for(const b of panel.querySelectorAll('[data-gadget]'))b.setAttribute('aria-pressed',b.dataset.gadget===id);
     head.textContent=tools.find(t=>t[0]===id)?.[1]||'Gadgets';
     panel.dataset.active=id;
@@ -1068,6 +1413,7 @@
     }
     function move(e){x=e.clientX/innerWidth;y=e.clientY/innerHeight;paint()}
     paint();dragOn(el,move);listen(window,'resize',paint);
+    if(displayOnly())listen(board,'pointerdown',e=>{if(!e.button)move(e)},{capture:true});
     listen(el,'gadgetreset',()=>{x=.55;y=.5;paint()});
     listen(el,'gadgetarrow',e=>{x=limit(x+e.detail.x*.035,0,1);y=limit(y+e.detail.y*.035,0,1);paint()});
   }
@@ -1121,11 +1467,16 @@
     function tiles(){
       return [...board.querySelectorAll('.module')].filter(tile=>{
         const r=tile.getBoundingClientRect();
+        if(displayOnly()&&tile.matches('.pbisconsole-module'))return false;
         return r.width&&r.height&&r.left<innerWidth&&r.top<innerHeight&&r.bottom>0&&r.right>0;
       });
     }
     const available=tiles();
     select(available.find(t=>t.classList.contains('is-selected'))||available.sort((a,b)=>Number(b.style.zIndex)-Number(a.style.zIndex))[0]||null);
+    if(displayOnly())listen(board,'pointerdown',e=>{
+      const tile=e.target.closest('.module');
+      if(!e.button&&tile&&!tile.matches('.pbisconsole-module'))select(tile);
+    },{capture:true});
     listen(tint,'pointerdown',e=>{
       e.preventDefault();
       const tile=document.elementsFromPoint(e.clientX,e.clientY).map(n=>n.closest('.module')).find(t=>t&&board.contains(t));
@@ -1177,8 +1528,9 @@
     if(active==='laser')html=swatches;
     if(active==='shade'){
       updateShade();html=control('edge','Change Shade Edge',edges[edge])+adjust;
+      if(displayOnly())html+='<input type="range" aria-label="Screen Shade Coverage" min="0" max="100" value="'+Math.round(shade*100)+'">';
     }
-    if(active==='spot')html='<span>Drag to move</span>'+adjust;
+    if(active==='spot')html='<span>'+(displayOnly()?'Click to move':'Drag to move')+'</span>'+adjust;
     if(active==='focus')html=selected?'<span>Click a tile to focus</span>'+control('cycle','Next Tile','Next Tile'):'<span>Add a tile to use Focus Mode</span>';
     if(active==='curtain'){
       const label=stage.lastChild.classList.contains('ttg-reveal')?'Close Curtain':'Open Curtain';
@@ -1192,7 +1544,11 @@
       <div><input aria-label="Line Width" type="range" min="2" max="18" value="${width}">${control('undo','Undo')}${control('redo','Redo')}${control('clear','Clear Ink')}</div>
       <div>${swatches}<span>Temporary ink</span></div>`;
     }
-    settings.innerHTML=html;
+    settings.innerHTML=(displayOnly()?'<span class="ttg-students">Student Display</span>':'')+html;
+    syncCover();
+    if(displayOnly()&&active==='shade')settings.querySelector('input').oninput=e=>{
+      shade=Number(e.target.value)/100;updateShade();syncCover();
+    };
     if(active==='annotate'){
       settings.querySelector('input').oninput=e=>width=Number(e.target.value);
       syncAnnotation();
@@ -1238,6 +1594,9 @@
   }
   function keydown(e){
     if(!panel||e.defaultPrevented||document.querySelector('dialog[open]'))return;
+    // Never reveal the class display when a teacher dismisses an editor or
+    // uses normal board shortcuts. Covers change via explicit controls.
+    if(displayOnly())return;
     if(e.key==='Escape'){
       e.preventDefault();e.stopImmediatePropagation();
       if(active){const was=active;choose('');expanded(true);panel.querySelector('[data-gadget="'+was+'"]').focus({preventScroll:true})}
@@ -1267,7 +1626,27 @@
   window.addEventListener('keydown',keydown,true);
   launcher.addEventListener('click',open);
   for(const event of ['teachertiles:accountchange','teachertiles:shopownershipchange','teachertiles:planchoices'])window.addEventListener(event,sync);
-  window.TeacherTilesGadgets={close,premium};
+  function cover(){
+    if(!stage||!coverActive())return null;
+    return {active,edge,shade,radius,revealed:stage.lastChild.classList.contains('ttg-reveal')};
+  }
+  function restoreCover(saved){
+    if(!saved||!premium())return;
+    if(!panel)open({detail:1});
+    if(!panel)return;
+    choose(saved.active);
+    edge=saved.edge;shade=saved.shade;radius=saved.radius;
+    if(saved.active==='curtain'&&saved.revealed)action('reveal');
+    controls();
+    if(!displayOnly()){
+      // Returning from a mirror must not animate a closed cover from open.
+      stage.classList.add('ttg-restoring');
+      void stage.offsetHeight;
+      stage.classList.remove('ttg-restoring');
+      expanded(false);
+    }
+  }
+  window.TeacherTilesGadgets={close,premium,cover,restoreCover};
 })();
 
 ;

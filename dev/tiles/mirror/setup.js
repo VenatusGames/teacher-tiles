@@ -13,7 +13,8 @@ function setupMirror(m){
     cameraAttempt++;cameraAbort?.abort();cameraAbort=null;releaseCameraStream(stream);stream=null;video.pause();video.srcObject=null;
     m.classList.remove('has-camera');toggle.textContent='Start mirror';toggle.disabled=false;state.textContent='OFF';message.textContent='Camera is off.';
   };
-  const start=async()=>{
+  m._mirrorStream=next=>next?start(next):stop();
+  const start=async(existing)=>{
     if(stream?.getVideoTracks().some(track=>track.readyState==='live')){stop();return}
     if(stream)stop();
     const attempt=++cameraAttempt;
@@ -22,7 +23,8 @@ function setupMirror(m){
     toggle.disabled=true;message.textContent='Starting your mirror…';
     let next=null;
     try{
-      next=await requestFrontCamera(m);
+      if(existing?.getVideoTracks){next=existing;activeCameraStreams.set(next,m)}
+      else next=await requestFrontCamera(m);
       if(disposed||!m.isConnected||attempt!==cameraAttempt||controller.signal.aborted){releaseCameraStream(next);return}
       stream=next;await attachCameraPreview(video,stream,controller.signal);
       if(disposed||!m.isConnected||attempt!==cameraAttempt||controller.signal.aborted){releaseCameraStream(next);return}

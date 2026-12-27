@@ -57,8 +57,9 @@
     return {sync,close};
   }
 
-  function setup(m,{tracks=TRACKS,lazy=false,onTrackChange}={}){
-    const audio=m.querySelector('.boombox-audio');
+  function setup(m,{tracks=TRACKS,lazy=false,onTrackChange,onTransport}={}){
+    const localAudio=m.querySelector('.boombox-audio');
+    let audio=localAudio;
     if(!audio)return;
     const titles=[...m.querySelectorAll('.boombox-title')];
     const plays=[...m.querySelectorAll('.boombox-play')];
@@ -186,16 +187,22 @@
     each(skips,button=>button.addEventListener('click',()=>{if(Number.isFinite(audio.duration))audio.currentTime=Math.min(audio.duration,audio.currentTime+15)}));
     each(volumes,input=>input.addEventListener('input',()=>setVolume(input.value)));
     window.addEventListener('teachertiles:audiopreferenceschange',onAudioPreferences);
-    audio.addEventListener('play',renderPlay);
-    audio.addEventListener('pause',renderPlay);
-    audio.addEventListener('loadedmetadata',()=>{
+    function metadata(){
       if(pendingSeek){
         try{audio.currentTime=Math.min(pendingSeek,audio.duration||pendingSeek)}catch{}
         pendingSeek=0;
       }
       syncProgress();
-    });
-    audio.addEventListener('timeupdate',syncProgress);
+    }
+    function listen(add){
+      const method=add?'addEventListener':'removeEventListener';
+      audio[method]('play',renderPlay);
+      audio[method]('pause',renderPlay);
+      audio[method]('loadedmetadata',metadata);
+      audio[method]('timeupdate',syncProgress);
+      onTransport?.(audio,add);
+    }
+    listen(true);
 
     const resizeObserver=new ResizeObserver(()=>{
       if(style==='vinyl')m.querySelectorAll('.vinyl-label .boombox-title').forEach(fitVinylTitle);
@@ -237,6 +244,37 @@
       syncProgress();
     };
 
+    // Both control panels drive the same element in the display tab. Never
+    // reload a playing track when the board changes ownership.
+    m._resumeMirrorState=state=>{
+      if(!state)return;
+      index=Math.max(0,Math.min(tracks.length-1,Number(state.track)||0));
+      pendingSeek=audio.readyState?0:Number(state.currentTime)||0;
+      setVolume(state.volume??55);syncTrack();onTrackChange?.(tracks[index],index);
+      syncProgress();renderPlay();
+    };
+    m._bindMirrorAudio=source=>{
+      if(source===audio)return;
+      listen(false);
+      audio=source;
+      listen(true);
+      m._resumeMirrorState({track:index,volume:userVolume,currentTime:pendingSeek});
+      if(audio.readyState)metadata();
+    };
+    m._unbindMirrorAudio=takeOver=>{
+      if(audio===localAudio)return;
+      const playing=!audio.paused,state=m._boardGetState();
+      listen(false);
+      audio=localAudio;
+      if(!takeOver)return;
+      listen(true);
+      m._boardSetState(state);
+      if(playing){
+        if(!audio.getAttribute('src'))audio.src=tracks[index].src;
+        audio.play().catch(()=>{});
+      }
+    };
+
     const priorDeactivate=m._deactivate;
     m._deactivate=()=>{selector?.close();seekCleanups.forEach(clean=>clean());audio.pause();priorDeactivate?.()};
     const priorCleanup=m._cleanup;
@@ -245,9 +283,10 @@
       seekCleanups.forEach(clean=>clean());
       resizeObserver.disconnect();
       window.removeEventListener('teachertiles:audiopreferenceschange',onAudioPreferences);
-      audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
+      listen(false);
+      localAudio.pause();
+      localAudio.removeAttribute('src');
+      localAudio.load();
       priorCleanup?.();
     };
     return Object.freeze({

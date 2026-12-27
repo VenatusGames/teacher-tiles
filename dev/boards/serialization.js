@@ -106,7 +106,7 @@ function applyBoardPreSetupState(m,state){
   restoreBoardEditables(m,state.editables,{dispatch:false});
 }
 
-function applyBoardPostSetupState(m,state){
+function applyBoardPostSetupState(m,state,{live=false}={}){
   if(!m||!state)return;
   // Setup routines may establish their own default data attributes while they
   // wire controls. Reapply the saved customization after setup so colors,
@@ -116,7 +116,9 @@ function applyBoardPostSetupState(m,state){
   restoreBoardFields(m,state.fields,{dispatch:true});
   restoreBoardEditables(m,state.editables,{dispatch:true});
 
-  if(state.special&&typeof m._boardSetState==='function'){
+  if(live&&m._resumeMirrorState){
+    m._resumeMirrorState(state.special);
+  }else if(state.special&&typeof m._boardSetState==='function'){
     try{m._boardSetState(state.special)}catch(error){console.warn('TeacherTiles could not restore module state',state.type,error)}
   }
   if(state.timer&&typeof m._boardTimerSetState==='function'){
@@ -141,9 +143,6 @@ function applyBoardPostSetupState(m,state){
     }
   }
 
-  if(m.dataset.type==='youtube'&&state.special?.loaded&&m.querySelector('.youtube-load')){
-    requestAnimationFrame(()=>{if(m.isConnected)m.querySelector('.youtube-load')?.click()});
-  }
   disableModuleSpellcheck(m);
   syncTilePinControl(m);
   syncTileLockControl(m);
@@ -295,13 +294,14 @@ function captureTeacherTilesBoard(){
   };
 }
 
-function clearTeacherTilesBoard(){
+function clearTeacherTilesBoard(retained){
   window.TeacherTilesGadgets?.close();
   clearSelection();
   unrestoredBoardObjects=[];
   boardFrames=[];
   renderBoardFrames();
   for(const m of [...workspace.querySelectorAll('.module')]){
+    if(retained?.get(m.dataset.boardObjectId)===m)continue;
     try{m._cleanup?.()}catch{}
     m.remove();
   }
@@ -340,14 +340,18 @@ function restoreTeacherTilesBoardObject(state){
   return createModule(state.type,x,y,{record:false,boardState:state});
 }
 
-function loadTeacherTilesBoard(snapshot){
+function loadTeacherTilesBoard(snapshot,{liveMedia}={}){
   const checked=window.TeacherTilesBoardAccessCheck?.(snapshot);
   if(checked===false)return {locked:true};
   if(checked&&typeof checked==='object')snapshot=checked;
   const data=snapshot&&typeof snapshot==='object'?snapshot:{};
   const removedObjectIds=[];
   withBoardChangesSuspended(()=>{
-    clearTeacherTilesBoard();
+    if(liveMedia){
+      const ids=new Map(data.objects?.map(o=>[o.id,o.type])||[]);
+      for(const [id,m] of liveMedia)if(!m.isConnected||ids.get(id)!==m.dataset.type)liveMedia.delete(id);
+    }
+    clearTeacherTilesBoard(liveMedia);
     if(data.preferences&&typeof data.preferences==='object')applyAppPreferences(data.preferences,{persist:true,notify:false,applyView:false});
     applyTeacherTheme(TEACHERTILES_THEMES.has(data.theme)?data.theme:'light',{persist:false,restoring:true});
     if(Array.isArray(data.calendarEvents)){
@@ -369,6 +373,11 @@ function loadTeacherTilesBoard(snapshot){
         continue;
       }
       try{
+        const live=liveMedia?.get(object.id);
+        if(live){
+          applyBoardPostSetupState(live,object,{live:true});
+          continue;
+        }
         const restored=restoreTeacherTilesBoardObject(object);
         if(!restored&&object?.id){removedObjectIds.push(object.id);unrestoredBoardObjects.push(object)}
       }catch(error){

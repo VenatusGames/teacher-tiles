@@ -4078,10 +4078,33 @@ function setupYoutube(m){
     try{const u=new URL(raw);const host=u.hostname.replace(/^www\./,'').toLowerCase();if(host==='youtu.be')return u.pathname.split('/').filter(Boolean)[0]||null;if(host.endsWith('youtube.com')){const v=u.searchParams.get('v');if(v)return v;const parts=u.pathname.split('/').filter(Boolean);if(['embed','shorts','live'].includes(parts[0])&&parts[1])return parts[1]}}catch{}
     return null
   };
-  const loadVideo=()=>{const id=getId(input.value);if(!id){error.textContent='Enter a valid YouTube link.';return}if(location.protocol==='file:'){error.textContent='YouTube embeds require localhost or HTTPS. Run the included site through a local server.';frame.hidden=true;m.classList.remove('has-video');return}error.textContent='';const origin=(location.protocol==='http:'||location.protocol==='https:')?`&origin=${encodeURIComponent(location.origin)}`:'';frame.src=`https://www.youtube.com/embed/${encodeURIComponent(id)}?rel=0${origin}`;frame.hidden=false;m.classList.add('has-video')};
+  let current='';
+  const loadVideo=()=>{
+    const id=getId(input.value);
+    if(!id){error.textContent='Enter a valid YouTube link.';return}
+    if(location.protocol==='file:'){
+      error.textContent='YouTube embeds require localhost or HTTPS. Run the included site through a local server.';
+      frame.hidden=true;m.classList.remove('has-video');return;
+    }
+    error.textContent='';
+    if(current!==id){
+      current=id;
+      const params=new URLSearchParams({rel:'0',enablejsapi:'1',playsinline:'1'});
+      if(location.protocol==='http:'||location.protocol==='https:')params.set('origin',location.origin);
+      if(window.TeacherTilesMirror?.editing)params.set('mute','1');
+      frame.src='https://www.youtube.com/embed/'+encodeURIComponent(id)+'?'+params;
+    }
+    frame.hidden=false;m.classList.add('has-video');
+  };
   load.addEventListener('click',loadVideo);input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadVideo()}});
-  m._boardGetState=()=>({url:input.value,loaded:m.classList.contains('has-video')});
-  m._boardSetState=state=>{if(!state)return;input.value=state.url||'';if(state.loaded&&input.value)loadVideo()};
+  m._boardGetState=()=>({url:input.value,loaded:m.classList.contains('has-video'),videoId:current});
+  m._boardSetState=state=>{
+    if(!state)return;
+    const draft=state.url||'';
+    input.value=state.videoId||draft;
+    if(state.loaded&&input.value)loadVideo();
+    input.value=draft;
+  };
   const prior=m._cleanup;m._cleanup=()=>{prior?.();frame.src=''}
 }
 
@@ -4135,7 +4158,9 @@ function setupAmbienceVideo(m){
       params.set('origin',location.origin);
     }
 
-    frame.src=`https://www.youtube.com/embed/${encodeURIComponent(config.id)}?${params.toString()}`;
+    params.set('enablejsapi','1');
+    const src=`https://www.youtube.com/embed/${encodeURIComponent(config.id)}?${params.toString()}`;
+    if(frame.src!==src)frame.src=src;
   };
 
   channelButtons.forEach(button=>{
@@ -4148,6 +4173,7 @@ function setupAmbienceVideo(m){
     cycleData(m,'font',FONT_OPTIONS);
   });
 
+  m._setAmbienceChannel=loadChannel;
   loadChannel(m.dataset.ambienceChannel||'campfire');
 
   const prior=m._cleanup;
@@ -4220,7 +4246,8 @@ function setupWindowShare(m){
     if(ended)showMessage('Sharing ended.',1800);
   }
 
-  async function beginShare(){
+  m._mirrorStream=next=>next?beginShare(next):resetShare();
+  async function beginShare(existing){
     if(!navigator.mediaDevices?.getDisplayMedia){
       showMessage('Window sharing is not supported here. Open TeacherTiles through HTTPS or localhost.',4200);
       return;
@@ -4232,7 +4259,7 @@ function setupWindowShare(m){
     }
 
     try{
-      const nextStream=await navigator.mediaDevices.getDisplayMedia({
+      const nextStream=existing?.getVideoTracks?existing:await navigator.mediaDevices.getDisplayMedia({
         video:{
           frameRate:{ideal:30,max:60},
           cursor:'always'
@@ -4260,7 +4287,7 @@ function setupWindowShare(m){
       });
 
       video.srcObject=stream;
-      video.muted=false;
+      video.muted=Boolean(existing?.getVideoTracks&&window.TeacherTilesMirror?.editing);
       try{await video.play()}catch{}
 
       m.classList.add('is-sharing');
@@ -5573,7 +5600,8 @@ function setupPhotobooth(m){
     shutter.disabled=true;
     state.textContent='OFF';
   };
-  const startCamera=async()=>{
+  m._mirrorStream=next=>next?startCamera(next):stopCamera();
+  const startCamera=async(existing)=>{
     if(stream?.getVideoTracks().some(track=>track.readyState==='live')){stopCamera();message.textContent='Camera is off.';return}
     if(stream)stopCamera();
     const attempt=++cameraAttempt;
@@ -5583,7 +5611,8 @@ function setupPhotobooth(m){
     message.textContent='Starting the camera…';
     let next=null;
     try{
-      next=await requestFrontCamera(m);
+      if(existing?.getVideoTracks){next=existing;activeCameraStreams.set(next,m)}
+      else next=await requestFrontCamera(m);
       if(disposed||!m.isConnected||attempt!==cameraAttempt||controller.signal.aborted){releaseCameraStream(next);return}
       stream=next;
       await attachCameraPreview(video,stream,controller.signal);
@@ -5712,7 +5741,8 @@ function setupMirror(m){
     cameraAttempt++;cameraAbort?.abort();cameraAbort=null;releaseCameraStream(stream);stream=null;video.pause();video.srcObject=null;
     m.classList.remove('has-camera');toggle.textContent='Start mirror';toggle.disabled=false;state.textContent='OFF';message.textContent='Camera is off.';
   };
-  const start=async()=>{
+  m._mirrorStream=next=>next?start(next):stop();
+  const start=async(existing)=>{
     if(stream?.getVideoTracks().some(track=>track.readyState==='live')){stop();return}
     if(stream)stop();
     const attempt=++cameraAttempt;
@@ -5721,7 +5751,8 @@ function setupMirror(m){
     toggle.disabled=true;message.textContent='Starting your mirror…';
     let next=null;
     try{
-      next=await requestFrontCamera(m);
+      if(existing?.getVideoTracks){next=existing;activeCameraStreams.set(next,m)}
+      else next=await requestFrontCamera(m);
       if(disposed||!m.isConnected||attempt!==cameraAttempt||controller.signal.aborted){releaseCameraStream(next);return}
       stream=next;await attachCameraPreview(video,stream,controller.signal);
       if(disposed||!m.isConnected||attempt!==cameraAttempt||controller.signal.aborted){releaseCameraStream(next);return}
@@ -16395,7 +16426,8 @@ function menuCategoryLabel(category){
 }
 
 function normalizeMenuSearch(value=''){
-  return value.toLowerCase().replace(/^\s*noise[\s-]+meters\s*$/,'noise meter').replace(/[-‐‑–—]/g,' ').trim().replace(/\s+/g,' ');
+  return value.toLowerCase().replace(/[-‐‑–—]/g,' ').trim().replace(/\s+/g,' ')
+    .replace(/^(noise meter|timer|visual timer)s$/,'$1');
 }
 
 function menuItemPassesFilters(item){return item.dataset.tileDisabled!=='true'&&(window.TeacherTilesTileFilters?.matches(item)??true);}
@@ -16608,6 +16640,8 @@ function saveTileMenuSize(){try{const rect=menu.getBoundingClientRect();localSto
 
 function menuSearchRank(item,query){
   if(!query)return 0;
+  // Many noise meters also list "timer" as a search alias.
+  if(query==='timer'&&item.dataset.module==='timer')return -1;
   const name=normalizeMenuSearch(item.querySelector('strong')?.textContent||'');
   const aliases=normalizeMenuSearch(item.dataset.searchAliases||'').split(/\s+/).filter(Boolean);
   if(name===query||aliases.includes(query))return 0;
@@ -16623,16 +16657,18 @@ function menuSearchRank(item,query){
 function orderMenuTiles(matches,query){
   const names=new Map(matches.map(item=>[item,item.querySelector('strong')?.textContent||'']));
   const filters=window.TeacherTilesTileFilters;
-  const sort=filters?.sort||'alpha';
+  const sort=filters?.sort||'default';
   const collator=new Intl.Collator(undefined,{sensitivity:'base',numeric:true});
   const rank=item=>{
     if(sort==='recent'||sort==='most')return -filters.usage(item.dataset.module,sort);
     if(sort==='favorites')return menuFavorites.has(menuItemKey(item))?0:1;
-    return query?menuSearchRank(item,query):0;
+    if(sort==='alpha'||sort==='reverse')return 0;
+    return menuSearchRank(item,query);
   };
   const ranks=new Map(matches.map(item=>[item,rank(item)]));
-  // Group by current access (including featured promotions), then keep normal search ranking.
-  const freeFirst=sort==='free'&&!menuHasSubscription();
+  // Search prioritizes Basic and currently featured tiles on every plan.
+  // Category browsing stays alphabetical unless Free First is selected.
+  const freeFirst=(sort==='default'&&!!query)||(sort==='free'&&!menuHasSubscription());
   const tier=item=>item.dataset.comingSoon==='true'?2:Number(item.dataset.subscriberOnly==='true');
   matches.sort((a,b)=>(freeFirst?tier(a)-tier(b):0)||ranks.get(a)-ranks.get(b)||(sort==='reverse'?-1:1)*collator.compare(names.get(a),names.get(b)));
   return names;
@@ -19792,7 +19828,7 @@ function applyBoardPreSetupState(m,state){
   restoreBoardEditables(m,state.editables,{dispatch:false});
 }
 
-function applyBoardPostSetupState(m,state){
+function applyBoardPostSetupState(m,state,{live=false}={}){
   if(!m||!state)return;
   // Setup routines may establish their own default data attributes while they
   // wire controls. Reapply the saved customization after setup so colors,
@@ -19802,7 +19838,9 @@ function applyBoardPostSetupState(m,state){
   restoreBoardFields(m,state.fields,{dispatch:true});
   restoreBoardEditables(m,state.editables,{dispatch:true});
 
-  if(state.special&&typeof m._boardSetState==='function'){
+  if(live&&m._resumeMirrorState){
+    m._resumeMirrorState(state.special);
+  }else if(state.special&&typeof m._boardSetState==='function'){
     try{m._boardSetState(state.special)}catch(error){console.warn('TeacherTiles could not restore module state',state.type,error)}
   }
   if(state.timer&&typeof m._boardTimerSetState==='function'){
@@ -19827,9 +19865,6 @@ function applyBoardPostSetupState(m,state){
     }
   }
 
-  if(m.dataset.type==='youtube'&&state.special?.loaded&&m.querySelector('.youtube-load')){
-    requestAnimationFrame(()=>{if(m.isConnected)m.querySelector('.youtube-load')?.click()});
-  }
   disableModuleSpellcheck(m);
   syncTilePinControl(m);
   syncTileLockControl(m);
@@ -19981,13 +20016,14 @@ function captureTeacherTilesBoard(){
   };
 }
 
-function clearTeacherTilesBoard(){
+function clearTeacherTilesBoard(retained){
   window.TeacherTilesGadgets?.close();
   clearSelection();
   unrestoredBoardObjects=[];
   boardFrames=[];
   renderBoardFrames();
   for(const m of [...workspace.querySelectorAll('.module')]){
+    if(retained?.get(m.dataset.boardObjectId)===m)continue;
     try{m._cleanup?.()}catch{}
     m.remove();
   }
@@ -20026,14 +20062,18 @@ function restoreTeacherTilesBoardObject(state){
   return createModule(state.type,x,y,{record:false,boardState:state});
 }
 
-function loadTeacherTilesBoard(snapshot){
+function loadTeacherTilesBoard(snapshot,{liveMedia}={}){
   const checked=window.TeacherTilesBoardAccessCheck?.(snapshot);
   if(checked===false)return {locked:true};
   if(checked&&typeof checked==='object')snapshot=checked;
   const data=snapshot&&typeof snapshot==='object'?snapshot:{};
   const removedObjectIds=[];
   withBoardChangesSuspended(()=>{
-    clearTeacherTilesBoard();
+    if(liveMedia){
+      const ids=new Map(data.objects?.map(o=>[o.id,o.type])||[]);
+      for(const [id,m] of liveMedia)if(!m.isConnected||ids.get(id)!==m.dataset.type)liveMedia.delete(id);
+    }
+    clearTeacherTilesBoard(liveMedia);
     if(data.preferences&&typeof data.preferences==='object')applyAppPreferences(data.preferences,{persist:true,notify:false,applyView:false});
     applyTeacherTheme(TEACHERTILES_THEMES.has(data.theme)?data.theme:'light',{persist:false,restoring:true});
     if(Array.isArray(data.calendarEvents)){
@@ -20055,6 +20095,11 @@ function loadTeacherTilesBoard(snapshot){
         continue;
       }
       try{
+        const live=liveMedia?.get(object.id);
+        if(live){
+          applyBoardPostSetupState(live,object,{live:true});
+          continue;
+        }
         const restored=restoreTeacherTilesBoardObject(object);
         if(!restored&&object?.id){removedObjectIds.push(object.id);unrestoredBoardObjects.push(object)}
       }catch(error){

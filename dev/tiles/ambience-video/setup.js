@@ -47,7 +47,9 @@ function setupAmbienceVideo(m){
       params.set('origin',location.origin);
     }
 
-    frame.src=`https://www.youtube.com/embed/${encodeURIComponent(config.id)}?${params.toString()}`;
+    params.set('enablejsapi','1');
+    const src=`https://www.youtube.com/embed/${encodeURIComponent(config.id)}?${params.toString()}`;
+    if(frame.src!==src)frame.src=src;
   };
 
   channelButtons.forEach(button=>{
@@ -60,6 +62,7 @@ function setupAmbienceVideo(m){
     cycleData(m,'font',FONT_OPTIONS);
   });
 
+  m._setAmbienceChannel=loadChannel;
   loadChannel(m.dataset.ambienceChannel||'campfire');
 
   const prior=m._cleanup;

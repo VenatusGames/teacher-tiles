@@ -60,7 +60,8 @@ function setupWindowShare(m){
     if(ended)showMessage('Sharing ended.',1800);
   }
 
-  async function beginShare(){
+  m._mirrorStream=next=>next?beginShare(next):resetShare();
+  async function beginShare(existing){
     if(!navigator.mediaDevices?.getDisplayMedia){
       showMessage('Window sharing is not supported here. Open TeacherTiles through HTTPS or localhost.',4200);
       return;
@@ -72,7 +73,7 @@ function setupWindowShare(m){
     }
 
     try{
-      const nextStream=await navigator.mediaDevices.getDisplayMedia({
+      const nextStream=existing?.getVideoTracks?existing:await navigator.mediaDevices.getDisplayMedia({
         video:{
           frameRate:{ideal:30,max:60},
           cursor:'always'
@@ -100,7 +101,7 @@ function setupWindowShare(m){
       });
 
       video.srcObject=stream;
-      video.muted=false;
+      video.muted=Boolean(existing?.getVideoTracks&&window.TeacherTilesMirror?.editing);
       try{await video.play()}catch{}
 
       m.classList.add('is-sharing');

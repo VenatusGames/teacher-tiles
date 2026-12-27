@@ -71,8 +71,8 @@ if(menu){
    </section>`;
  menu.element.append(panel);
  const grades=new Set(),cases=new Set(),availability=new Set();
- const sorts=[['alpha','Alphabetical'],['reverse','Z to A'],['recent','Recently Used'],['most','Most Used'],['favorites','Favorites First'],['free','Free First']];
- let sort='alpha';
+ const sorts=[['default','Default'],['alpha','Alphabetical'],['reverse','Z to A'],['recent','Recently Used'],['most','Most Used'],['favorites','Favorites First'],['free','Free First']];
+ let sort='default';
  const tabs=[];
  function selectTab(index){
    tabs.forEach((tab,i)=>{
@@ -122,7 +122,7 @@ if(menu){
  function syncFreeFirst(){
    freeFirst.hidden=menu.hasSubscription();
    if(freeFirst.hidden&&sort==='free'){
-     sort='alpha';
+     sort='default';
      update();
    }
  }
@@ -163,7 +163,7 @@ if(menu){
  });
  function position(){const r=trigger.getBoundingClientRect();panel.style.left=Math.max(8,Math.min(r.right-panel.offsetWidth,innerWidth-panel.offsetWidth-8))+'px';panel.style.top=Math.max(8,Math.min(r.bottom+8,innerHeight-panel.offsetHeight-8))+'px';}
  function update(){
-  const active=window.TeacherTilesTileFilters.active||sort!=='alpha';
+  const active=window.TeacherTilesTileFilters.active||sort!=='default';
   trigger.classList.toggle('is-active',active);
   trigger.title=active?'Edit tile filters':'Filter tiles';
   panel.querySelector('[data-clear]').disabled=!active;
@@ -183,7 +183,7 @@ if(menu){
  panel.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();close();trigger.focus();}});
  panel.querySelector('[data-close]').onclick=()=>{close();trigger.focus();};
  panel.querySelector('[data-clear]').onclick=()=>{
-   grades.clear();cases.clear();availability.clear();sort='alpha';update();
+   grades.clear();cases.clear();availability.clear();sort='default';update();
    tabs.find(tab=>tab.tabIndex===0).focus();
  };
  window.addEventListener('resize',()=>{if(panel.matches(':popover-open'))position();});

@@ -40,7 +40,8 @@
       },{capture:true,passive:false,signal:state.input.signal});
     }
     document.body.classList.add('tt-mirror-connecting');
-    window.TeacherTilesGadgets.close();
+    state.cover=window.TeacherTilesGadgets.cover();
+    if(!state.cover)window.TeacherTilesGadgets.close();
     state.monitor=setInterval(()=>{
       if(pair!==state)return;
       try{
@@ -53,6 +54,7 @@
           if(!state.paired||!teacher.TeacherTilesMirror?.ready(state.uid))return;
           begin(state);
         }else if(!teacher.TeacherTilesMirror?.editing)end(state);
+        else state.media?.check();
       }catch(error){
         console.warn('TeacherTiles could not connect the screen display',error);
         end(state,'Screen Mirroring ended. Please reopen it from Gadgets.');
@@ -62,16 +64,16 @@
   function begin(state){
     const board=api(),teacher=state.teacher;
     const initial=board.capture();
-    teacher.TeacherTilesMirror.install(initial,state.id);
+    teacher.TeacherTilesMirror.install(initial,state.id,state.cover);
     const screen=state.screen=document.createElement('dialog');
     screen.id='mirror-display';screen.setAttribute('aria-label','Student display');
     screen.addEventListener('cancel',e=>e.preventDefault());
     document.body.append(screen);screen.showModal();
-    state.view=TeacherTilesMirrorDisplay.project(teacher,screen);
+    state.media=TeacherTilesMirrorMedia.connect(teacher);
+    state.view=TeacherTilesMirrorDisplay.project(teacher,screen,state.media);
     state.last=initial;
-    // Release the original tile runtimes to avoid duplicate sound, microphone,
-    // timer, and class activity while the editor has control.
-    board.clear();
+    // Keep live players attached and let only the teacher run other tiles.
+    withBoardChangesSuspended(()=>clearTeacherTilesBoard(state.media.retained));
     document.title='Class Display · TeacherTiles';
     document.body.classList.replace('tt-mirror-connecting','tt-mirror-displaying');
   }
@@ -91,17 +93,31 @@
       if(final)state.last=structuredClone(final);
       else capture(state);
     }
+    // Closing the teacher tab during preparation must not uncover the board.
+    let cover=null;
+    if(state.view&&!leaving){
+      try{cover=state.teacher.TeacherTilesGadgets.cover()}catch{}
+    }
     pair=null;
     document.body.classList.remove('tt-mirror-displaying','tt-mirror-connecting');
     document.title=state.title;
     state.view?.close();
+    let returnMemos;
+    try{returnMemos=state.media?.close(leaving)}catch(error){
+      document.body.classList.remove('tt-mirror-media');
+      console.warn('Could not finish the media handoff',error);
+    }
     if(state.screen){state.screen.close();state.screen.remove()}
     if(state.view&&uid()===state.uid&&api().activeBoardId===state.id){
       // A normal close returns the latest edit, even if its debounced change
       // event hasn't run yet. On pagehide preserve it for the usual backup.
-      if(leaving)departing={uid:state.uid,id:state.id,last:state.last};
+      if(leaving)departing={uid:state.uid,id:state.id,last:state.last,liveMedia:state.media?.retained};
       else{
-        api().load(state.last);
+        api().load(state.last,{liveMedia:state.media?.retained});
+        returnMemos?.(workspace);
+        if((cover?.active==='curtain'&&!cover.revealed)||(cover?.active==='shade'&&cover.shade>0)){
+          window.TeacherTilesGadgets.restoreCover(cover);
+        }
         api().markChanged('mirror-end');
       }
     }
@@ -118,7 +134,7 @@
     if(uid()!==owner||!premium()||window.ClassConnectPolicy)throw Error('Board access differs in teacher tab');
     return !document.documentElement.classList.contains('sandbox-access-locked');
   }
-  function install(snapshot,id){
+  function install(snapshot,id,cover){
     if(!display||tools||!premium())throw Error('Teacher tab not available');
     document.body.classList.remove('boards-screen-open','tt-mirror-waiting');
     document.getElementById('mirror-notice')?.remove();
@@ -135,6 +151,9 @@
     tools.innerHTML='<strong>Live</strong><button type="button" aria-pressed="false">Pause Display</button><button type="button">Stop Mirroring</button>';
     document.body.append(tools);
     const [pause,stop]=tools.querySelectorAll('button');
+    const audience=document.createElement('button');
+    audience.type='button';audience.className='ttg-audience';audience.hidden=true;
+    pause.before(audience);
     pause.onclick=()=>{
       const hold=!tools.classList.contains('is-paused');
       display.TeacherTilesMirror.pause(window,hold);
@@ -145,6 +164,7 @@
     };
     stop.onclick=stopEditing;
     document.getElementById('gadgets-toggle').click();
+    window.TeacherTilesGadgets.restoreCover(cover);
   }
   function currentBoard(){
     return tools&&uid()===editorOwner&&api().activeBoardId===editorBoard?api().capture():null;
@@ -218,7 +238,7 @@
   window.addEventListener('pageshow',()=>{
     // A tab restored from the back/forward cache must be a standalone board.
     const state=departing;departing=null;
-    if(state&&uid()===state.uid&&api().activeBoardId===state.id)api().load(state.last);
+    if(state&&uid()===state.uid&&api().activeBoardId===state.id)api().load(state.last,{liveMedia:state.liveMedia});
   });
   window.addEventListener('pagehide',()=>{
     if(pair)end(pair,'',true);
