@@ -2,12 +2,20 @@
   'use strict';
   const forms=window.TeacherTilesDocumentForms;
   const templates=forms.templates;
+  const formOutput=window.TeacherTilesFormOutput;
   const $=(selector,host=document)=>host.querySelector(selector);
   const user=()=>window.TeacherTilesAuth?.user?.uid||'';
   const membership=()=>window.TeacherTilesPlanAccess.premium();
   const labels={document:'Document',form:'Form',sheet:'Spreadsheet'};
   const paths={
-    back:'M15 6l-6 6 6 6',
+    back:'M15 6l-6 6 6 6',next:'M9 6l6 6-6 6',
+    download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+    walkthrough:'M3 6l2 2 4-5M3 16l2 2 4-5M12 6h9M12 16h9',
+    snapshot:'M4 4h16v16H4zM8 9h8M8 14l2 2 5-5',
+    week:'M3 5h18v16H3z M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4',
+    review:'M5 4h14v17H5zM9 2h6v4H9zM8 13l3 3 5-6',
+    iep:'M4 4h16v16H4z M9 9h7M9 14h5M9 17h3',
+    plan504:'M3 3h18v18H3z M7 9h10M7 13h10M7 17h6',
     folder:'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18',
     document:'M5 3h9l5 5v13H5z M14 3v5h5M8 12h8M8 16h6',
     sheet:'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11M15 9v11',
@@ -143,26 +151,18 @@
   }
   function info(){
     modal('Privacy & Guidance',d=>{
-      const note=(heading,text)=>d.append(el('h3','',heading),el('p','',text));
-      note('Student Privacy','Check district approval before entering student information. Use student codes and only the details you need. Keep sensitive notes off shared boards. Review your district’s retention and deletion rules.');
-      note('Observation & FBA','These U.S. planning aids are editable. Follow your district’s evaluation, notice and consent procedures. IDEA evaluation or reevaluation consent rules apply when an FBA serves that role. Work with your team to document any required plan or review.');
-      note('BOSS-Style Sampling','Use this informal engagement log with your school’s protocol. Record engagement at the start of each 15-second interval and any off-task behaviors during it. On every fifth interval observe a comparison peer. A full run is 60 intervals. Skips are excluded. This tool does not provide standardized scores.');
-      for(const [text,url] of [
-        ['IDEA · Observation for Specific Learning Disabilities','https://sites.ed.gov/idea/regs/b/d/300.310'],
-        ['U.S. Department of Education · FBA Guidance','https://sites.ed.gov/idea/idea-files/using-functional-behavioral-assessments-to-create-supportive-learning-environments/'],
-        ['IDEA · Disciplinary Procedures','https://www.law.cornell.edu/cfr/text/34/300.530'],
-        ['U.S. Department of Education · FERPA & Apps','https://studentprivacy.ed.gov/faq/i-want-use-online-tool-or-application-part-my-course-however-i-am-worried-it-violation-ferpa'],
-        ['Systematic Direct Observation · Sampling Methods','https://gato-docs.its.txst.edu/jcr%3Aa137bf9a-b01a-4535-bf34-5c9eefd49986/Best%20Practices%20in%20the%20Systematic%20Direct%20Observation%20of%20Student%20Behavior%202002.pdf#page=10']
-      ]){
-        const a=el('a','',text+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';d.append(a);
+      for(const p of document.querySelectorAll('#terms-forms-documents p')){
+        d.append(el('p','',p.textContent));
       }
     });
   }
+  const betaBadge=()=>el('span','profile-tool-beta','BETA');
   function heading(back,action){
     const bar=el('header','docs-header');
     bar.append(button(back,'back',action,'profile-tool-back'));
     notice=el('div','docs-notice');
     notice.setAttribute('role','status');notice.hidden=true;
+    sizeWatcher?.disconnect();
     root.replaceChildren(bar,notice);
     return bar;
   }
@@ -175,10 +175,96 @@
     scene.append(paper);
     return scene;
   }
+  let sizeWatcher,presetStart=0,presetFilter='All';
+  const presetGroups={
+    All:Object.keys(templates).sort((a,b)=>Number(templates[a][3]==='soon')-Number(templates[b][3]==='soon')),
+    'Blank Templates':['document','sheet','custom'],
+    Observations:['observation','walkthrough','abc','snapshot','boss'],
+    Services:['fba','intervention','review','week','iep','plan504'],
+    Checklists:['walkthrough','snapshot','week','review']
+  };
+  function presetShelf(){
+    const nav=el('div','docs-preset-nav docs-between');
+    const filters=el('div','docs-tabs');
+    filters.setAttribute('role','group');filters.setAttribute('aria-label','Preset category');
+    const shelf=el('div','docs-preset-shelf');
+    const cards=el('div','docs-templates');
+    const pager=el('div','docs-vertical-pager');
+    const index=el('span');
+    index.setAttribute('aria-live','polite');
+    let columns=0,rows=0;
+    function top(row){
+      const target=cards.children[row*columns];
+      return target?Math.min(target.offsetTop-cards.firstElementChild.offsetTop,cards.scrollHeight-cards.clientHeight):0;
+    }
+    function reflect(){
+      if(!rows)return;
+      let row=0;
+      while(row<rows-1&&cards.scrollTop>=(top(row)+top(row+1))/2)row++;
+      presetStart=row*columns;
+      const text=(row+1)+' / '+rows;
+      if(index.textContent!==text)index.textContent=text;
+      prev.disabled=row===0;next.disabled=row===rows-1;
+      cards.classList.toggle('docs-more-above',!prev.disabled);
+      cards.classList.toggle('docs-more-below',!next.disabled);
+    }
+    function move(delta){
+      const row=Math.max(0,Math.min(rows-1,Math.floor(presetStart/columns)+delta));
+      cards.scrollTo({top:top(row),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    }
+    const prev=button('Previous presets','back',()=>move(-1),'docs-arrow',true);
+    const next=button('Next presets','next',()=>move(1),'docs-arrow',true);
+    function resize(){
+      columns=Number(getComputedStyle(cards).getPropertyValue('--preset-count'))||8;
+      rows=Math.ceil(cards.childElementCount/columns);
+      pager.hidden=rows<=1;
+      cards.scrollTop=top(Math.min(rows-1,Math.floor(presetStart/columns)));
+      reflect();
+    }
+    function show(){
+      for(const tab of filters.children)tab.setAttribute('aria-pressed',String(tab.textContent===presetFilter));
+      cards.replaceChildren();
+      for(const key of presetGroups[presetFilter]){
+        const [label,description,,group]=templates[key];
+        const card=button(label,'',()=>create(key),'docs-template',true);
+        const soon=group==='soon';
+        card.title=description;card.disabled=soon||!ready;
+        const art=thumbnail(key);
+        if(soon){
+          card.classList.add('docs-soon');
+          card.setAttribute('aria-label',label+' · Coming Soon');
+          art.append(el('span','docs-soon-label','Coming Soon'));
+        }
+        card.append(art,el('b','',label));
+        cards.append(card);
+      }
+      resize();
+    }
+    for(const label of Object.keys(presetGroups)){
+      filters.append(button(label,'',()=>{
+        if(presetFilter===label)return;
+        presetFilter=label;presetStart=0;show();
+      }));
+    }
+    pager.append(prev,index,next);
+    nav.append(el('h2','','Start New'),filters);
+    shelf.append(cards,pager);library.append(nav,shelf);
+    cards.addEventListener('scroll',reflect,{passive:true});
+    cards.addEventListener('keydown',e=>{
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+        const sibling=cards.children[[...cards.children].indexOf(e.target)+(e.key==='ArrowDown'?columns:-columns)];
+        if(sibling&&!sibling.disabled){e.preventDefault();sibling.focus();}
+      }
+    });
+    show();
+    sizeWatcher=new ResizeObserver(resize);
+    sizeWatcher.observe(cards);
+  }
   function buildLibrary(){
     const bar=heading(picker?'Board':'Profile',leave);
     const brand=el('strong','docs-brand');
     brand.innerHTML=symbol('folder')+'Forms &amp; Documents';
+    brand.append(betaBadge());
     bar.append(brand,button('Privacy & Guidance','privacy',info,'docs-guidance'));
     bar.firstElementChild.focus({preventScroll:true});
     library=el('main','docs-library');
@@ -189,16 +275,7 @@
     library.append(intro);
     if(picker){
       library.append(el('p','docs-warning','Opening a file replaces this tile’s content with a copy. Anyone who sees the board can see that copy.'));
-    }else{
-      const cards=el('div','docs-templates');
-      for(const [key,[label,description]] of Object.entries(templates)){
-        const card=button(label,'',()=>create(key),'docs-template',true);
-        card.title=description;card.disabled=true;
-        card.append(thumbnail(key),el('b','',label));
-        cards.append(card);
-      }
-      library.append(cards);
-    }
+    }else presetShelf();
     const shelf=el('div','docs-between docs-shelf');
     const tabs=el('div','docs-tabs');
     if(!picker){
@@ -220,9 +297,19 @@
   function paintLibrary(){
     if(editor||root.hidden||!library)return;
     const premium=membership(),policy=access();
-    limit.replaceChildren(el('strong','',items.length+(cursor?'+':'')+' / '+(premium?'∞':'5')+' files'),el('span','',premium?'Premium':'Basic'));
+    const max=TeacherTilesPlanAccess.limits.documents;
+    const count=el('strong','',items.length+(cursor?'+':'')+' / '+(premium?'∞':max)+' files');
+    const plan=el('span','docs-plan',premium?'Premium':'Basic');
+    const crown='<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg>';
+    limit.replaceChildren(count,plan);
+    if(premium)plan.insertAdjacentHTML('afterbegin',crown);
+    else{
+      const perk=el('span','docs-perk','Unlimited with Premium');
+      perk.insertAdjacentHTML('afterbegin',crown);
+      limit.append(perk,button('Upgrade','',upgrade,'docs-primary'));
+    }
     for(const button of library.querySelectorAll('[data-filter]'))button.setAttribute('aria-pressed',String(filter===button.dataset.filter));
-    for(const card of library.querySelectorAll('.docs-template'))card.disabled=!ready;
+    for(const card of library.querySelectorAll('.docs-template:not(.docs-soon)'))card.disabled=!ready;
     grid.replaceChildren();
     if(!owner){grid.textContent='Sign in to create and save files.';return;}
     const kind=picker?.kind||filter;
@@ -278,10 +365,10 @@
     });
   }
   function create(key){
-    if(working||!canCreate())return;
+    if(working||templates[key]?.[3]==='soon'||!canCreate())return;
     const kind=['document','sheet'].includes(key)?key:'form';
     const body=kind==='form'?forms.blank(key):kind==='sheet'?{rows:32,cols:14}:{html:''};
-    edit({id:crypto.randomUUID(),revision:0,title:kind==='form'?templates[key][0]:'Untitled '+labels[kind],kind,body});
+    edit({id:crypto.randomUUID(),revision:0,title:kind==='form'?templates[key][0]:'Untitled '+labels[kind],kind,body},key==='custom');
   }
   function openItem(item,mode){
     if(mode&&!canCreate())return;
@@ -307,14 +394,16 @@
     });
   }
 
-  function edit(file){
+  function edit(file,designNew=false){
     const state={file,token:epoch,dirty:false,version:0,cleanup:null,save:null};
     editor=state;
     const bar=heading('Documents',backToLibrary);
     const title=el('input','docs-title');
     title.value=file.title;title.maxLength=100;title.placeholder='Untitled '+labels[file.kind];
     title.setAttribute('aria-label','File name');
-    const status=el('span','docs-status',file.revision?'Saved':'New file');
+    const status=el('span','',file.revision?'Saved':'New file');
+    const fileStatus=el('div','docs-status');
+    fileStatus.append(betaBadge(),status);
     status.setAttribute('role','status');
     state.status=status;
     function changed(){
@@ -328,35 +417,70 @@
     title.oninput=()=>{file.title=title.value;changed();};
     title.onblur=()=>{title.value=file.title.trim()||'Untitled '+labels[file.kind];};
     const save=button('Save','save',saveFromEditor,'docs-primary');
-    bar.append(title,status,button('Print','print',printFile,'docs-icon',true),save);
+    bar.append(title,fileStatus,button('Print','print',printFile,'docs-icon',true),save);
     if(file.kind==='form'){
       const tools=el('div','docs-form-tools docs-between');
       const tabs=el('div','docs-tabs');
       const stage=el('div','docs-scroll');
       const page=el('section','docs-form');
+      const preview=el('div','docs-preview');
       const fields=el('div','docs-fields');
       const heading=el('h2','',title.value);
-      title.addEventListener('input',()=>{heading.textContent=title.value.trim()||'Untitled Form';});
-      function render(design){
-        state.cleanup?.();
-        state.cleanup=null;
+      const key=file.body.template;
+      const preset=templates[key]||templates.custom;
+      const mast=el('div','docs-mast docs-art-'+preset[2]);
+      const mark=el('span','docs-mark');
+      mark.innerHTML=symbol(templates[key]?key:'custom');
+      const labels=el('div');
+      const kind=preset[3]==='quick'?'Quick Checklist':key==='boss'?'Engagement Record':key==='custom'?'Custom Form':'Classroom Record';
+      labels.append(el('small','',kind),heading);
+      mast.append(mark,labels);
+      page.append(mast,fields);
+      const views={};
+      let mode,visibleEditor,lastScroll=0;
+      function show(view){
+        if(view===mode)return;
+        if(view==='preview')lastScroll=stage.scrollTop;
+        mode=view;
+        for(const [id,b] of Object.entries(views))b.setAttribute('aria-pressed',String(id===view));
+        page.hidden=view==='preview';
+        preview.hidden=!page.hidden;
+        stage.scrollTop=0;
+        if(view==='preview'){
+          state.cleanup?.pause?.();
+          formOutput.render(formOutput.layout(file),preview);
+          return;
+        }
+        preview.replaceChildren();
+        if(view===visibleEditor){stage.scrollTop=lastScroll;return;}
+        visibleEditor=view;
+        state.cleanup?.();state.cleanup=null;
         fields.replaceChildren();
-        page.classList.toggle('is-designing',design);
-        fill.setAttribute('aria-pressed',String(!design));
-        customize.setAttribute('aria-pressed',String(design));
-        if(design)forms.design(fields,file.body,changed);
+        page.classList.toggle('is-designing',view==='design');
+        if(view==='design')forms.design(fields,file.body,changed);
         else state.cleanup=forms.fill(fields,file.body,changed);
       }
-      const fill=button('Fill In','',()=>render(false)),customize=button('Edit Fields','',()=>render(true));
-      tabs.append(fill,customize);
-      tools.append(tabs,button('Privacy & Guidance','privacy',info,'docs-quiet'));
-      page.append(heading,el('p','docs-note','Use a student code. Check district approval and consent requirements before recording student data.'));
-      if(file.body.template==='boss')page.append(el('p','docs-note','Informal sampling · 15 seconds per interval. Record engagement at the start and off-task behavior during the interval. Observe a peer every fifth interval.'));
-      if(file.body.template==='fba')page.append(el('p','docs-note','Working notes for the team. Complete any required evaluation, notices and consent records through your school.'));
-      page.append(fields);
-      stage.append(page);root.append(tools,stage);
+      title.addEventListener('input',()=>{heading.textContent=title.value.trim()||'Untitled Form';});
+      title.addEventListener('change',()=>{if(mode==='preview')formOutput.render(formOutput.layout(file),preview);});
+      for(const [id,text] of Object.entries({fill:'Fill In',design:'Edit Fields',preview:'Preview'})){
+        views[id]=button(text,'',()=>show(id));
+        tabs.append(views[id]);
+      }
+      const pdf=button('Save PDF','download',async()=>{
+        if(pdf.disabled)return;
+        pdf.disabled=true;
+        state.cleanup?.pause?.();
+        try{await formOutput.download(file,()=>editor===state&&active(state.token));}
+        catch(error){if(editor===state)say(error.message||'Could not create PDF. Try Print instead.',true);}
+        finally{pdf.disabled=false;}
+      },'docs-pdf');
+      const actions=el('div','docs-inline');
+      actions.append(button('Privacy & Guidance','privacy',info,'docs-quiet docs-guidance'),pdf);
+      tools.append(tabs,actions);
+      stage.append(page,preview);
+      root.append(tools,stage);
       state.read=()=>file.body;
-      render(file.body.template==='custom'&&!file.revision);
+      show(designNew?'design':'fill');
     }else{
       // Reuse the exact board formatting, image handling and spreadsheet formula
       // engine without registering the editor as a board tile or writing board state.
@@ -448,9 +572,12 @@
     const {file}=editor;
     const workspace=$('.docs-workspace',root);
     const output=el('article','docs-print');
-    output.append(el('h1','',file.title));
-    if(file.kind==='form')forms.printFields(file.body,output);
-    else if(file.kind==='sheet'){
+    if(file.kind==='form'){
+      editor.cleanup?.pause?.();
+      output.classList.add('docs-print-form');
+      formOutput.render(formOutput.layout(file),output);
+    }else output.append(el('h1','',file.title));
+    if(file.kind==='sheet'){
       const grid=$('.sheet-grid table',workspace).cloneNode(true);
       grid.querySelectorAll('button').forEach(n=>n.remove());
       const inputs=[...workspace.querySelectorAll('.sheet-grid textarea')];
@@ -461,7 +588,7 @@
         cell.replaceWith(value);
       });
       output.append(grid);
-    }else{
+    }else if(file.kind==='document'){
       const page=el('div','richtext-editor');page.innerHTML=editor.read().html;
       output.append(page);
     }
@@ -476,7 +603,7 @@
   }
   function clear(){
     ++epoch;
-    dialog?.close();disposeEditor();
+    dialog?.close();sizeWatcher?.disconnect();disposeEditor();
     root.hidden=true;root.replaceChildren();root.removeAttribute('aria-busy');
     document.body.classList.remove('documents-open');
     working=ready=false;items=[];owner='';cursor=library=picker=grid=limit=notice=null;
@@ -484,7 +611,7 @@
   function open(target=null){
     if(!root.hidden)return;
     owner=user();++epoch;
-    picker=target;filter='all';query='';ready=false;
+    picker=target;filter='all';query='';ready=false;presetStart=0;presetFilter='All';
     const profile=$('#profile-modal');
     if(profile){profile.hidden=true;profile.setAttribute('aria-hidden','true');}
     root.hidden=false;document.body.classList.add('documents-open');
@@ -543,6 +670,7 @@
       e.preventDefault();
       if(editor)backToLibrary();else leave();
     }
+    if(editor&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='p'){e.preventDefault();printFile();}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveFromEditor();}
   });
   root.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
