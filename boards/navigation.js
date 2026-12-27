@@ -693,7 +693,8 @@ function menuCategoryLabel(category){
 }
 
 function normalizeMenuSearch(value=''){
-  return value.toLowerCase().replace(/^\s*noise[\s-]+meters\s*$/,'noise meter').replace(/[-‐‑–—]/g,' ').trim().replace(/\s+/g,' ');
+  return value.toLowerCase().replace(/[-‐‑–—]/g,' ').trim().replace(/\s+/g,' ')
+    .replace(/^(noise meter|timer|visual timer)s$/,'$1');
 }
 
 function menuItemPassesFilters(item){return item.dataset.tileDisabled!=='true'&&(window.TeacherTilesTileFilters?.matches(item)??true);}
@@ -906,6 +907,8 @@ function saveTileMenuSize(){try{const rect=menu.getBoundingClientRect();localSto
 
 function menuSearchRank(item,query){
   if(!query)return 0;
+  // Many noise meters also list "timer" as a search alias.
+  if(query==='timer'&&item.dataset.module==='timer')return -1;
   const name=normalizeMenuSearch(item.querySelector('strong')?.textContent||'');
   const aliases=normalizeMenuSearch(item.dataset.searchAliases||'').split(/\s+/).filter(Boolean);
   if(name===query||aliases.includes(query))return 0;
@@ -921,16 +924,18 @@ function menuSearchRank(item,query){
 function orderMenuTiles(matches,query){
   const names=new Map(matches.map(item=>[item,item.querySelector('strong')?.textContent||'']));
   const filters=window.TeacherTilesTileFilters;
-  const sort=filters?.sort||'alpha';
+  const sort=filters?.sort||'default';
   const collator=new Intl.Collator(undefined,{sensitivity:'base',numeric:true});
   const rank=item=>{
     if(sort==='recent'||sort==='most')return -filters.usage(item.dataset.module,sort);
     if(sort==='favorites')return menuFavorites.has(menuItemKey(item))?0:1;
-    return query?menuSearchRank(item,query):0;
+    if(sort==='alpha'||sort==='reverse')return 0;
+    return menuSearchRank(item,query);
   };
   const ranks=new Map(matches.map(item=>[item,rank(item)]));
-  // Group by current access (including featured promotions), then keep normal search ranking.
-  const freeFirst=sort==='free'&&!menuHasSubscription();
+  // Search prioritizes Basic and currently featured tiles on every plan.
+  // Category browsing stays alphabetical unless Free First is selected.
+  const freeFirst=(sort==='default'&&!!query)||(sort==='free'&&!menuHasSubscription());
   const tier=item=>item.dataset.comingSoon==='true'?2:Number(item.dataset.subscriberOnly==='true');
   matches.sort((a,b)=>(freeFirst?tier(a)-tier(b):0)||ranks.get(a)-ranks.get(b)||(sort==='reverse'?-1:1)*collator.compare(names.get(a),names.get(b)));
   return names;

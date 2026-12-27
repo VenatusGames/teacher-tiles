@@ -2,7 +2,7 @@
 // class picker, and private PBIS console out of the display DOM entirely.
 (() => {
   'use strict';
-  const surfaces='#workspace,#gadgets-stage,.animated-board-backdrop,.tile-effect-stage';
+  const surfaces='#workspace,#gadgets-stage,.tile-effect-stage';
   const omit=[
     'script','template','audio','object','embed','link','base','meta','dialog','[role="dialog"]',
     '#gadgets-toolbar','.pbisconsole-module','[data-type="pbisconsole"]','.class-roster-picker',
@@ -17,7 +17,7 @@
   const editorClasses=['is-selected','is-pointer-over','has-keyboard-focus','is-tile-options-hotzone',
     'is-delete-hotzone','is-tab-options-hotzone','is-appearance-open','has-tile-settings-open',
     'is-dragging','is-over-trash','is-resizing','module-text-edit-active'];
-  function project(source,screen){
+  function project(source,screen,players){
     const from=source.document,frame=document.createElement('iframe');
     frame.title='Class display';
     frame.inert=true;
@@ -29,14 +29,22 @@
     }
     const style=doc.createElement('style');
     style.textContent='html,body{width:100%;height:100%;overflow:hidden}body,body *{pointer-events:none!important;caret-color:transparent!important;cursor:none!important}'+
-      '.tt-display-embed{display:grid;place-items:center;width:100%;height:100%;color:var(--muted);font:600 16px Inter,system-ui}';
+      'html,body,#workspace{background:transparent!important}body::before,body::after{display:none!important}'+
+      'html.tt-mirror-initial{background:#101722!important}html.tt-mirror-initial body{opacity:0!important}'+
+      'html.tt-mirror-initial #gadgets-stage *{transition:none!important;animation:none!important}'+
+      // Establish privacy immediately, including when a background tab delays
+      // the first animation frame until the student window returns to view.
+      '#gadgets-stage[data-active=curtain] .ttg-effect:not(.ttg-reveal){background:#450817}'+
+      '#gadgets-stage[data-active=shade] .ttg-shade{animation:none!important}';
     doc.head.append(style);
-    let copies,media,observer,animation=0,lastPaint=0;
+    let copies,media,observer,animation=0,lastPaint=0,holding=false;
+    const watch={subtree:true,childList:true,characterData:true,attributes:true};
     const listeners=new AbortController(),options={signal:listeners.signal,capture:true};
     function size(){
-      const w=observer?source.innerWidth:Number(frame.width);
-      const h=observer?source.innerHeight:Number(frame.height);
+      const w=holding?Number(frame.width):source.innerWidth;
+      const h=holding?Number(frame.height):source.innerHeight;
       if(!w||!h)return;
+      players.size(w,h);
       if(frame.width!==String(w))frame.width=w;
       if(frame.height!==String(h))frame.height=h;
       frame.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/w,innerHeight/h)+')';
@@ -67,13 +75,9 @@
         const text=doc.createTextNode(node.data);copies.set(node,text);return text;
       }
       if(node.nodeType!==1||node.matches(omit))return null;
-      if(node.localName==='iframe'){
-        // An embedded site is not readable from our origin. Never start a
-        // second interactive player, or replay its audio on the display.
-        const blank=doc.createElement('div');
-        blank.className='tt-display-embed';blank.textContent='Embedded content';
-        copies.set(node,blank);return blank;
-      }
+      // Live frame tiles stay underneath this transparent layer. Never import
+      // arbitrary frame markup or relax this projection's sandbox.
+      if(node.localName==='iframe'||TeacherTilesMirrorMedia.frameTile(node))return null;
       const copy=node.localName==='video'?doc.createElement('canvas'):doc.importNode(node,false);
       copies.set(node,copy);
       for(const key of copy.getAttributeNames()){
@@ -111,8 +115,12 @@
           held.delete(node);
         }
       }
-      for(const old of change.removedNodes)if(copies.has(old))drop(old);
+      for(const old of change.removedNodes){
+        if(holding&&root&&old.id!=='gadgets-stage')continue;
+        if(copies.has(old))drop(old);
+      }
       for(const child of change.addedNodes){
+        if(holding&&root&&child.id!=='gadgets-stage')continue;
         if(child.parentNode!==node||copies.has(child)||(root&&!child.matches?.(surfaces)))continue;
         const copy=copyNode(child);
         if(!copy)continue;
@@ -122,6 +130,7 @@
       }
     }
     function theme(){
+      players.theme();
       doc.documentElement.style.cssText=from.documentElement.style.cssText;
       doc.body.className=[...from.body.classList].filter(c=>c==='dark'||c.startsWith('theme-')||c==='ttg-active').join(' ');
       doc.body.style.cssText=from.body.style.cssText;
@@ -149,6 +158,7 @@
     }
     function observe(){
       copies=new WeakMap();media=new Map();
+      doc.documentElement.classList.add('tt-mirror-initial');
       theme();doc.body.replaceChildren();
       // Observe only public roots. A change in an editor dialog should never
       // trigger another copy of the board or end up in a student window.
@@ -158,7 +168,7 @@
           if(change.type==='childList'){
             changeChildren(change);
             if(node===from.body)for(const n of change.addedNodes){
-              if(copies.has(n))observer.observe(n,watch);
+              if(copies.has(n)&&(!holding||n.id==='gadgets-stage'))observer.observe(n,watch);
             }
           }else if(node===from.body||node===from.documentElement)theme();
           else{
@@ -171,7 +181,6 @@
         }
         if(!animation&&media.size)animation=requestAnimationFrame(draw);
       });
-      const watch={subtree:true,childList:true,characterData:true,attributes:true};
       size();
       observer.observe(from.body,{attributes:true,childList:true});
       observer.observe(from.documentElement,{attributes:true,attributeFilter:['style']});
@@ -180,6 +189,16 @@
         const copy=copyNode(root);
         if(copy){doc.body.append(copy);observer.observe(root,watch)}
       }
+      // A cover restored during pairing or Resume must never animate from
+      // an uncovered frame and briefly expose material behind it.
+      function revealProjection(){
+        void doc.body.offsetHeight;
+        doc.documentElement.classList.remove('tt-mirror-initial');
+      }
+      const sheet=doc.head.querySelector('link[href*="boards/gadgets.css"]');
+      if(sheet&&!sheet.sheet){
+        sheet.addEventListener('load',revealProjection,{once:true,signal:listeners.signal});
+      }else revealProjection();
       for(const el of from.querySelectorAll('#workspace *')){
         if(el.scrollTop||el.scrollLeft)scroll(el);
       }
@@ -194,18 +213,28 @@
       cancelAnimationFrame(animation);animation=0;
     }
     for(const event of ['input','change'])from.addEventListener(event,e=>{
-      if(observer&&e.target.nodeType===1)updateValue(e.target);
+      if(!holding&&e.target.nodeType===1)updateValue(e.target);
     },options);
-    from.addEventListener('scroll',e=>{if(observer)scroll(e.target)},options);
-    source.addEventListener('resize',()=>{if(observer)size()},options);
+    from.addEventListener('scroll',e=>{if(!holding)scroll(e.target)},options);
+    source.addEventListener('resize',()=>{if(!holding)size()},options);
     window.addEventListener('resize',size,options);
     observe();
     return {
       pause(hold){
+        holding=hold;
+        players.pause(hold);
         if(hold){
+          // Pause edits, but always let the teacher cover the class display.
+          observer.disconnect();
+          observer.observe(from.body,{childList:true});
+          const stage=from.getElementById('gadgets-stage');
+          if(stage)observer.observe(stage,watch);
+          for(const node of media.keys())if(!stage?.contains(node))media.delete(node);
+          for(const a of doc.getAnimations())if(!a.effect?.target?.closest?.('#gadgets-stage'))a.pause();
+        }else{
           disconnect();
-          for(const a of doc.getAnimations())a.pause();
-        }else observe();
+          observe();
+        }
       },
       close(){disconnect();listeners.abort();frame.remove()}
     };

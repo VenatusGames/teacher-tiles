@@ -51,7 +51,26 @@
   const defaultShadeEdge=edges.indexOf('Top');
   let hue=0,pen='pen',width=5,radius=19,edge=defaultShadeEdge,shade=.5;
   let ink,lines,redo=[],stroke;
+  const coverActive=()=>['curtain','shade','spot','focus'].includes(active);
+  const displayOnly=()=>window.TeacherTilesMirror?.editing&&coverActive();
+  function syncCover(){
+    const status=document.querySelector('#mirror-controls .ttg-audience');
+    if(!status)return;
+    status.hidden=!displayOnly();
+    if(status.hidden)return;
+    if(active==='curtain'){
+      const open=stage.lastChild.classList.contains('ttg-reveal');
+      status.textContent=open?'Close Curtain':'Open Curtain';
+    }else if(active==='shade')status.textContent=shade?'Reveal ('+Math.round(shade*100)+'% Shaded)':'Cover Screen';
+    else status.textContent=active==='spot'?'End Spotlight':'End Focus';
+    status.onclick=()=>{
+      if(active==='curtain')action('reveal');
+      else if(active==='shade'){shade=shade?0:1;controls()}
+      else choose('');
+    };
+  }
   const rootObserver=new MutationObserver(()=>{
+    if(displayOnly())return;
     if(document.querySelector(':is(#boards-view,#profile-modal,#shop-modal,#settings-modal):not([hidden])'))close();
   });
   function sync(){
@@ -87,7 +106,7 @@
     document.body.classList.remove('ttg-open','ttg-active');
     launcher.setAttribute('aria-expanded','false');
     panel=stage=mode=session=grab=position=stroke=ink=lines=selected=null;
-    active='';redo=[];
+    active='';redo=[];syncCover();
   }
   function place(){
     if(!position)return;
@@ -102,7 +121,11 @@
     place();
   }
   function open(event){
-    if(panel){close();return}
+    if(panel){
+      if(displayOnly())expanded(panel.classList.contains('ttg-small'));
+      else close();
+      return;
+    }
     if(window.ClassConnectPolicy)return;
     if(document.querySelector('#asset-shelf.is-open'))document.getElementById('asset-shelf-close')?.click();
     if(typeof closeMenu==='function')closeMenu();
@@ -145,7 +168,7 @@
     header.onlostpointercapture=()=>{grab=null};
     window.addEventListener('resize',place,options);
     window.addEventListener('pagehide',close,options);
-    document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement?.classList.contains('module'))close()},options);
+    document.addEventListener('fullscreenchange',()=>{if(!displayOnly()&&document.fullscreenElement?.classList.contains('module'))close()},options);
     document.addEventListener('pointerdown',e=>{
       if(e.target.closest('.shop-support-dialog,#mirror-controls'))return;
       if(!active&&!lines?.childElementCount&&!panel.contains(e.target)&&!launcher.contains(e.target))close();
@@ -177,7 +200,7 @@
     effect.className='ttg-effect';effect.replaceChildren();effect.removeAttribute('style');
     delete stage.dataset.edge;delete stage.dataset.pen;
     stage.dataset.active=id;stage.style.pointerEvents=id?'auto':'none';
-    document.body.classList.toggle('ttg-active',!!id);
+    document.body.classList.toggle('ttg-active',!!id&&!displayOnly());
     for(const b of panel.querySelectorAll('[data-gadget]'))b.setAttribute('aria-pressed',b.dataset.gadget===id);
     head.textContent=tools.find(t=>t[0]===id)?.[1]||'Gadgets';
     panel.dataset.active=id;
@@ -259,6 +282,7 @@
     }
     function move(e){x=e.clientX/innerWidth;y=e.clientY/innerHeight;paint()}
     paint();dragOn(el,move);listen(window,'resize',paint);
+    if(displayOnly())listen(board,'pointerdown',e=>{if(!e.button)move(e)},{capture:true});
     listen(el,'gadgetreset',()=>{x=.55;y=.5;paint()});
     listen(el,'gadgetarrow',e=>{x=limit(x+e.detail.x*.035,0,1);y=limit(y+e.detail.y*.035,0,1);paint()});
   }
@@ -312,11 +336,16 @@
     function tiles(){
       return [...board.querySelectorAll('.module')].filter(tile=>{
         const r=tile.getBoundingClientRect();
+        if(displayOnly()&&tile.matches('.pbisconsole-module'))return false;
         return r.width&&r.height&&r.left<innerWidth&&r.top<innerHeight&&r.bottom>0&&r.right>0;
       });
     }
     const available=tiles();
     select(available.find(t=>t.classList.contains('is-selected'))||available.sort((a,b)=>Number(b.style.zIndex)-Number(a.style.zIndex))[0]||null);
+    if(displayOnly())listen(board,'pointerdown',e=>{
+      const tile=e.target.closest('.module');
+      if(!e.button&&tile&&!tile.matches('.pbisconsole-module'))select(tile);
+    },{capture:true});
     listen(tint,'pointerdown',e=>{
       e.preventDefault();
       const tile=document.elementsFromPoint(e.clientX,e.clientY).map(n=>n.closest('.module')).find(t=>t&&board.contains(t));
@@ -368,8 +397,9 @@
     if(active==='laser')html=swatches;
     if(active==='shade'){
       updateShade();html=control('edge','Change Shade Edge',edges[edge])+adjust;
+      if(displayOnly())html+='<input type="range" aria-label="Screen Shade Coverage" min="0" max="100" value="'+Math.round(shade*100)+'">';
     }
-    if(active==='spot')html='<span>Drag to move</span>'+adjust;
+    if(active==='spot')html='<span>'+(displayOnly()?'Click to move':'Drag to move')+'</span>'+adjust;
     if(active==='focus')html=selected?'<span>Click a tile to focus</span>'+control('cycle','Next Tile','Next Tile'):'<span>Add a tile to use Focus Mode</span>';
     if(active==='curtain'){
       const label=stage.lastChild.classList.contains('ttg-reveal')?'Close Curtain':'Open Curtain';
@@ -383,7 +413,11 @@
       <div><input aria-label="Line Width" type="range" min="2" max="18" value="${width}">${control('undo','Undo')}${control('redo','Redo')}${control('clear','Clear Ink')}</div>
       <div>${swatches}<span>Temporary ink</span></div>`;
     }
-    settings.innerHTML=html;
+    settings.innerHTML=(displayOnly()?'<span class="ttg-students">Student Display</span>':'')+html;
+    syncCover();
+    if(displayOnly()&&active==='shade')settings.querySelector('input').oninput=e=>{
+      shade=Number(e.target.value)/100;updateShade();syncCover();
+    };
     if(active==='annotate'){
       settings.querySelector('input').oninput=e=>width=Number(e.target.value);
       syncAnnotation();
@@ -429,6 +463,9 @@
   }
   function keydown(e){
     if(!panel||e.defaultPrevented||document.querySelector('dialog[open]'))return;
+    // Never reveal the class display when a teacher dismisses an editor or
+    // uses normal board shortcuts. Covers change via explicit controls.
+    if(displayOnly())return;
     if(e.key==='Escape'){
       e.preventDefault();e.stopImmediatePropagation();
       if(active){const was=active;choose('');expanded(true);panel.querySelector('[data-gadget="'+was+'"]').focus({preventScroll:true})}
@@ -458,5 +495,25 @@
   window.addEventListener('keydown',keydown,true);
   launcher.addEventListener('click',open);
   for(const event of ['teachertiles:accountchange','teachertiles:shopownershipchange','teachertiles:planchoices'])window.addEventListener(event,sync);
-  window.TeacherTilesGadgets={close,premium};
+  function cover(){
+    if(!stage||!coverActive())return null;
+    return {active,edge,shade,radius,revealed:stage.lastChild.classList.contains('ttg-reveal')};
+  }
+  function restoreCover(saved){
+    if(!saved||!premium())return;
+    if(!panel)open({detail:1});
+    if(!panel)return;
+    choose(saved.active);
+    edge=saved.edge;shade=saved.shade;radius=saved.radius;
+    if(saved.active==='curtain'&&saved.revealed)action('reveal');
+    controls();
+    if(!displayOnly()){
+      // Returning from a mirror must not animate a closed cover from open.
+      stage.classList.add('ttg-restoring');
+      void stage.offsetHeight;
+      stage.classList.remove('ttg-restoring');
+      expanded(false);
+    }
+  }
+  window.TeacherTilesGadgets={close,premium,cover,restoreCover};
 })();

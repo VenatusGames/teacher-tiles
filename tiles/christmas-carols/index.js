@@ -3,7 +3,7 @@
   const tracks=window.TeacherTilesCarolTracks;
 
   function setup(tile){
-    const audio=tile.querySelector('.boombox-audio');
+    const play=tile.querySelector('.boombox-play');
     const info=tile.querySelector('.carol-info');
     const credits=tile.querySelector('.carol-credits:not(.carol-library)');
     const creditContent=credits.querySelector('.carol-credit-content');
@@ -35,15 +35,21 @@
       selector?.sync(index);
     }
 
-    const player=TeacherTilesSoundscapes.setup(tile,{tracks,lazy:true,onTrackChange:syncTrack});
+    const showError=()=>{error.hidden=false};
+    const clearError=()=>{error.hidden=true};
+    const labelPlayback=e=>play.setAttribute('aria-label',e.target.paused?'Play Carol':'Pause Carol');
+    function onTransport(audio,add){
+      const method=add?'addEventListener':'removeEventListener';
+      audio[method]('error',showError);
+      audio[method]('playing',clearError);
+      audio[method]('play',labelPlayback);
+      audio[method]('pause',labelPlayback);
+      if(add)labelPlayback({target:audio});
+    }
+    const player=TeacherTilesSoundscapes.setup(tile,{tracks,lazy:true,onTrackChange:syncTrack,onTransport});
     selector=TeacherTilesSoundscapes.attachSelector({tile,tracks,triggers:[choose],dialog:library,selectTrack:player.selectTrack,getTrackIndex:player.getTrackIndex});
     tile.querySelectorAll('.boombox-prev,.boombox-next').forEach(button=>button.addEventListener('click',changed));
-    audio.addEventListener('error',()=>{error.hidden=false;});
-    audio.addEventListener('playing',()=>{error.hidden=true;});
     tile.querySelector('.boombox-volume').addEventListener('change',changed);
-    const play=tile.querySelector('.boombox-play');
-    function labelPlayback(){play.setAttribute('aria-label',audio.paused?'Play Carol':'Pause Carol');}
-    audio.addEventListener('play',labelPlayback);audio.addEventListener('pause',labelPlayback);labelPlayback();
     const deactivate=tile._deactivate,cleanup=tile._cleanup;
     tile._deactivate=()=>{closeCredits();closeLibrary();deactivate?.();};
     tile._cleanup=()=>{closeCredits();closeLibrary();cleanup?.();};

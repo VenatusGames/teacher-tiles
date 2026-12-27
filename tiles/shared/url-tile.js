@@ -96,6 +96,8 @@
     cancel.addEventListener('click',()=>{revision++;edit(false);});
     m._boardGetState=()=>({url});
     m._boardSetState=state=>{
+      // Preserve the browsing context and its own navigation on a handoff.
+      if(embed&&url&&parse(state?.url,true)===url&&display.querySelector('iframe'))return;
       revision++;
       url='';
       display.replaceChildren();

@@ -61,9 +61,10 @@ const root=path.resolve(__dirname,'../..');
     await page.evaluate(async()=>{const {createBoardPreview}=await import('/boards/preview.js');window.preview=createBoardPreview({inlineObjects:[serializeBoardModule(carol)]});document.body.append(preview)});
     assert.equal(await page.locator('.board-card__preview .christmas-carols-module .boombox-title').textContent(),'We Wish You a Merry Christmas');await page.evaluate(()=>preview.remove());
     await tile.locator('.boombox-play').click();await page.waitForFunction(()=>!carol.querySelector('audio').paused);await page.evaluate(()=>carol._deactivate());assert(await audio.evaluate(el=>el.paused));
-    await page.evaluate(()=>{window.TeacherTilesAccount={state:{subscriptionActive:false}};window.dispatchEvent(new Event('teachertiles:accountchange'))});
+    await page.evaluate(()=>{window.TeacherTilesAccount={state:{subscriptionActive:false}};window.dispatchEvent(new CustomEvent('teachertiles:accountchange',{detail:TeacherTilesAccount.state}))});
     assert.equal(await tile.locator('.halloween-locked').isVisible(),true);assert(await audio.evaluate(el=>el.paused));
-    await page.evaluate(()=>{carol._cleanup();carol.remove();window.scape=createModule('boombox',500,100)});
+    // Soundscapes needs Premium too. Restore the test plan after the lock check.
+    await page.evaluate(()=>{carol._cleanup();carol.remove();window.TeacherTilesAccount.state.subscriptionActive=true;window.scape=createModule('boombox',500,100)});
     assert.equal(await page.locator('.soundscapes-module .boombox-view--compact .boombox-title').textContent(),'Relaxing Rain');await page.locator('.boombox-view--compact .boombox-next').click();assert.equal(await page.locator('.boombox-view--compact .boombox-title').textContent(),'Thunderstorm');
     await page.evaluate(()=>{scape._cleanup();scape.remove();window.TeacherTilesAccount={state:{subscriptionActive:true}};carol=createModule('christmascarols',600,160);carol.style.left='350px';carol.style.top='200px'});
     await tile.locator('.carol-choose').click();

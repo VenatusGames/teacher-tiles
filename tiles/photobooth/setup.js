@@ -32,7 +32,8 @@ function setupPhotobooth(m){
     shutter.disabled=true;
     state.textContent='OFF';
   };
-  const startCamera=async()=>{
+  m._mirrorStream=next=>next?startCamera(next):stopCamera();
+  const startCamera=async(existing)=>{
     if(stream?.getVideoTracks().some(track=>track.readyState==='live')){stopCamera();message.textContent='Camera is off.';return}
     if(stream)stopCamera();
     const attempt=++cameraAttempt;
@@ -42,7 +43,8 @@ function setupPhotobooth(m){
     message.textContent='Starting the camera…';
     let next=null;
     try{
-      next=await requestFrontCamera(m);
+      if(existing?.getVideoTracks){next=existing;activeCameraStreams.set(next,m)}
+      else next=await requestFrontCamera(m);
       if(disposed||!m.isConnected||attempt!==cameraAttempt||controller.signal.aborted){releaseCameraStream(next);return}
       stream=next;
       await attachCameraPreview(video,stream,controller.signal);

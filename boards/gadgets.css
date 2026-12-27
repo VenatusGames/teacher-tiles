@@ -244,8 +244,9 @@ body.ttg-active #gadgets-toolbar{bottom:16px;max-height:calc(100dvh - 32px)}
 }
 #mirror-controls button:last-child{background:#fff1f3;color:#a3273e;border-color:#f4d5d9}
 #mirror-controls button:hover{filter:brightness(.96)}
-#mirror-controls.is-paused button:first-of-type{background:#316bd9;color:white}
+#mirror-controls.is-paused button[aria-pressed=true]{background:#316bd9;color:white}
 #mirror-controls button:focus-visible{outline:3px solid #5992fa}
+body.tt-mirror-connecting #gadgets-toolbar,
 body.tt-mirror-waiting :is(#workspace,.workspace-control,.workspace-controls,.workspace-upcoming-controls),
 body.tt-mirror-editing #boards-toggle,body.tt-mirror-connecting :is(.pbisconsole-module,.workspace-control,.workspace-controls,.workspace-upcoming-controls){display:none!important}
 @media(max-width:590px){
@@ -253,3 +254,33 @@ body.tt-mirror-editing #boards-toggle,body.tt-mirror-connecting :is(.pbisconsole
   #mirror-controls strong{padding:0 5px}
   #mirror-controls button{padding:0 6px}
 }
+
+#gadgets-stage.ttg-restoring *{animation:none!important;transition:none!important}
+
+/* Only the student projection paints the cover. The teacher's copy of the
+   stage still drives the effect, without intercepting input to the board. */
+body.tt-mirror-editing #gadgets-stage:is([data-active=curtain],[data-active=shade],[data-active=focus],[data-active=spot]){
+  pointer-events:none!important;
+}
+body.tt-mirror-editing #gadgets-stage:is([data-active=curtain],[data-active=shade],[data-active=focus],[data-active=spot]) .ttg-effect{
+  display:none!important;
+}
+#gadgets-toolbar .ttg-students{background:#e8f1ff;color:#245da4;padding:6px 9px;border-radius:20px;font-weight:700}
+#mirror-controls .ttg-audience:not([hidden]){background:#2666d2;color:#fff;border-color:#1e59bc}
+#mirror-controls .ttg-audience[hidden]{display:none}
+@media(max-width:700px){#mirror-controls{flex-wrap:wrap;max-width:calc(100vw - 20px);width:max-content;justify-content:center}}
+
+/* The modal isolates input. Its transparent public layer leaves the original
+   background and only the authorized live frame tiles visible underneath. */
+body.tt-mirror-displaying #mirror-display,
+body.tt-mirror-displaying #mirror-display::backdrop{background:transparent!important}
+body.tt-mirror-displaying #mirror-display>iframe{background:transparent;box-shadow:0 0 0 200vmax #101722}
+body.tt-mirror-displaying>:not(#workspace,#mirror-display,.animated-board-backdrop,script,style,link,template),
+body.tt-mirror-displaying #workspace>:not(.tt-live-frame),
+body.tt-mirror-displaying .tt-live-frame :is(.youtube-controls,.board-tool-actions,.url-actions,.customization-bar,.module-delete,.module-pin,.module-fullscreen,.module-drag-handle,.tile-settings-wrap,.resize-handle,.module-position-drawer,.tile-appearance-toggle,.tile-skins-toggle,.appearance-panel,form){
+  visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+}
+body.tt-mirror-displaying #workspace{pointer-events:none!important}
+body.tt-mirror-displaying .tt-live-frame{pointer-events:none!important}
+body.tt-mirror-displaying .tt-live-frame.youtube-module:not(.has-video),
+body.tt-mirror-displaying .tt-live-frame.embed-module:not(:has(.url-display iframe)){visibility:hidden!important;opacity:0!important}
