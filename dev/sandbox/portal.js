@@ -10,7 +10,7 @@ import {createTileManagementPanel} from './tile-management.js?v=science-grades';
 import {adminBoardPreview} from './board-preview.js?v=accessibility-2';
 import {createBugReports} from './bug-reports.js?v=20260930-title-case';
 import {createTemplateLibrary} from '../templates/ui.js?v=accessibility-2';
-import {createInsights} from './insights.js?v=20261221-blueprints';
+import {createInsights} from './insights.js?v=documents-1';
 import {firebaseConfig} from '../firebase-config.js';
 import {verifyAccess,accessError} from './access-client.js';
 import {createUsersPanel} from './users.js?v=20261122-patch-names';

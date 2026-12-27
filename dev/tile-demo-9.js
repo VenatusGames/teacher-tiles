@@ -1170,6 +1170,911 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
 })();
 
 ;
+(() => {
+  'use strict';
+  // Teacher-facing working templates. Each saved form owns its own field definitions.
+  const templates = {
+    document: ['Blank Document','Start with a blank page','blue'],
+    sheet: ['Spreadsheet','Cells, tables and formulas','green'],
+    custom: ['Custom Form','Build your own fields','violet'],
+    observation: ['Observation','Classroom evidence and next steps','blue'],
+    abc: ['ABC Log','Record events before and after a behavior','amber'],
+    fba: ['FBA Worksheet','Prepare a team review of behavior','rose'],
+    boss: ['BOSS-Style','Track engagement in 15-second intervals','teal'],
+    intervention: ['Intervention Log','Monitor a support plan over time','violet']
+  };
+  const types = {short:'Short answer',notes:'Paragraph',date:'Date',time:'Time',number:'Number',
+    choice:'Dropdown',check:'Checkbox',table:'Repeating log',section:'Section heading'};
+  const el=(tag,cls='',text='')=>{
+    const node=document.createElement(tag);
+    node.className=cls;
+    node.textContent=text;
+    return node;
+  };
+  function button(text,onClick,cls=''){
+    const b=el('button',cls,text);
+    b.type='button';
+    b.addEventListener('click',onClick);
+    return b;
+  }
+  function field(label,type='short',options=[]){
+    return {id:crypto.randomUUID(),label,type,options};
+  }
+  function blank(template){
+    const fields=[];
+    const add=(...args)=>fields.push(field(...args));
+    const section=title=>add(title,'section');
+    const notes=(...labels)=>labels.forEach(label=>add(label,'notes'));
+    const log=()=>add('Observed Events','table',['Time / setting','Before (antecedent)','Observed behavior','After (consequence)','Duration / count']);
+    if(template==='custom'){
+      add('Name');add('Date','date');add('Notes','notes');
+    }else{
+      add('Student reference');add('Observer');
+      add('Date','date');add('Setting / activity');
+      if(template!=='intervention'){
+        add('Start','time');add('End','time');
+      }
+    }
+    if(template==='observation'){
+      section('Observation Focus');
+      add('Purpose','choice',['Routine classroom observation','Intervention follow-up','Evaluation team observation','Other']);
+      add('Grade / subject');
+      notes('Specific skill or area of difficulty','Task, instruction and available supports');
+      add('Observation Record','table',['Time','What happened','Student response','Academic performance']);
+      notes('How behavior related to learning','Strengths and effective supports','Follow-up and team review');
+    }
+    if(template==='abc'||template==='fba'){
+      section('Behavior & Context');
+      notes('Observable description and examples','When and where the behavior occurs or is absent');
+      if(template==='fba'){
+        add('Reason for assessment');add('Team / roles');
+        add('Evaluation and consent review','choice',['Check with the team','Consent documented separately','Team confirmed consent is not required for this use']);
+        add('Review date','date');
+        notes('Student and family perspectives','Staff interviews, records and other evidence','Baseline frequency, duration or intensity');
+      }
+      log();
+      notes('Patterns across settings and times');
+      if(template==='fba'){
+        section('Hypothesis & Support');
+        notes('Possible function and supporting evidence','Alternative explanations and missing data',
+          'Adjustments to prevent difficulties','Replacement skill, teaching and reinforcement',
+          'Response plan and implementation checks','How progress will be measured');
+        add('Responsible team member');add('Next review','date');
+      }
+    }
+    if(template==='boss'){
+      add('Instructional format');add('Comparison group');
+      add('Engagement Sampling','intervals');
+      notes('Context, limitations and follow-up');
+    }
+    if(template==='intervention'){
+      notes('Goal and baseline','Support strategy and frequency');
+      add('Intervention Sessions','table',['Date','Support provided','Minutes','Response / progress','Fidelity notes']);
+      notes('Team decision and next steps');
+      add('Responsible staff');add('Review date','date');
+    }
+    return {template,fields,answers:{}};
+  }
+
+  const phases=['Active','Passive','Neither'];
+  const observations=['Motor','Verbal','Passive'];
+  // Engagement is a momentary sample. Multiple off-task events can occur later
+  // in the same interval. Skips never enter a percentage denominator.
+  function summarize(rows,peer){
+    const recorded=rows.filter((r,i)=>(i%5===4)===peer&&phases.includes(r.engagement));
+    const count=recorded.length;
+    const percentage=f=>count?Math.round(100*recorded.filter(f).length/count)+'%':'—';
+    return {count,engaged:percentage(r=>r.engagement!=='Neither'),
+      active:percentage(r=>r.engagement==='Active'),passive:percentage(r=>r.engagement==='Passive'),
+      off:percentage(r=>r.events.length>0),details:observations.map(name=>percentage(r=>r.events.includes(name)))};
+  }
+  function sampleSummary(rows){
+    const panel=el('div','docs-summaries');
+    for(const peer of [false,true]){
+      const data=summarize(rows,peer);
+      const s=el('section');
+      s.append(el('b','',(peer?'Peer':'Student')+' · '+data.count+' recorded'),
+        el('strong','',data.engaged+' engaged'),
+        el('small','','Active '+data.active+' · Passive '+data.passive),
+        el('small','','Off task '+data.off+' · Motor / verbal / passive '+data.details.join(' / ')));
+      panel.append(s);
+    }
+    const fifth=rows.filter((r,i)=>i%5===4&&r.engagement);
+    const instruction=fifth.length?Math.round(100*fifth.filter(r=>r.instruction).length/fifth.length)+'%':'—';
+    panel.append(el('small','','Direct instruction on peer checks · '+instruction+'   /   Skipped · '+rows.filter(r=>!r.engagement).length));
+    return panel;
+  }
+  function tracker(host,rows,changed){
+    let timer=0,end=0,seconds=15;
+    let selection={engagement:'',events:[],instruction:false};
+    function stop(){clearInterval(timer);timer=0;}
+    function paint(){
+      const peer=rows.length%5===4;
+      const info=el('div','docs-between'),clock=el('strong','docs-clock',seconds+'s');
+      const n=rows.length+1;
+      host.replaceChildren();
+      info.append(el('strong','',n>60?'Session complete':(peer?'Peer':'Student')+' · Interval '+n+' of 60'));
+      if(n<=60){
+        const controls=el('div','docs-inline');
+        const start=button(timer?'Pause':'Start Timer',()=>{
+          if(timer){stop();paint();return;}
+          if(!seconds)seconds=15;
+          end=performance.now()+seconds*1000;
+          timer=setInterval(()=>{
+            seconds=Math.max(0,Math.ceil((end-performance.now())/1000));
+            liveClock.textContent=seconds+'s';
+            if(!seconds){
+              if(selection.engagement)record(false);
+              else{stop();paint();}
+            }
+          },150);
+          paint();
+        });
+        controls.append(clock,start);
+        info.append(controls);
+      }
+      host.append(info);
+      if(n<=60){
+        const recordButton=button('Record & Next',()=>record(false),'docs-primary');
+        recordButton.disabled=!selection.engagement;
+        const group=(label,options,pressed,select)=>{
+          const choices=el('div','docs-inline');
+          for(const option of options){
+            const b=button(option,()=>{select(option);paint();});
+            b.setAttribute('aria-pressed',String(pressed(option)));
+            choices.append(b);
+          }
+          host.append(el('span','docs-label',label),choices);
+        };
+        group('Engagement at the start',phases,v=>selection.engagement===v,v=>{selection.engagement=v;});
+        group('Off task during the interval · Select all observed',observations,v=>selection.events.includes(v),v=>{
+          if(selection.events.includes(v))selection.events=selection.events.filter(x=>x!==v);
+          else selection.events.push(v);
+        });
+        if(peer)group('Teacher activity',['Direct instruction'],()=>selection.instruction,()=>{selection.instruction=!selection.instruction;});
+        if(!seconds)host.append(el('small','','Time elapsed. Record what you observed or skip this interval.'));
+        const actions=el('div','docs-inline');
+        actions.append(recordButton,button('Skip',()=>record(true)));
+        host.append(actions);
+      }
+      if(rows.length)host.append(button('Undo Last Interval',()=>{
+        stop();seconds=15;selection=rows.pop();changed();paint();
+      },'docs-quiet'));
+      host.append(sampleSummary(rows));
+      if(rows.length){
+        const history=el('details','docs-history');
+        history.append(el('summary','','Interval record'));
+        rows.forEach((r,i)=>history.append(el('p','',sampleLine(r,i))));
+        host.append(history);
+      }
+      // Button selection redraws the panel. Keep the live clock reference current.
+      liveClock=clock;
+    }
+    function record(skip){
+      rows.push(skip?{engagement:'',events:[],instruction:false}:selection);
+      selection={engagement:'',events:[],instruction:false};
+      seconds=15;end=performance.now()+15000;
+      if(rows.length>=60)stop();
+      changed();paint();
+    }
+    let liveClock;
+    paint();
+    return stop;
+  }
+  function sampleLine(r,i){
+    const tags=[(i+1)+'. '+(i%5===4?'Peer':'Student'),r.engagement||'Skipped'];
+    if(r.events.length)tags.push('Off task · '+r.events.join(', '));
+    if(r.instruction)tags.push('Direct instruction');
+    return tags.join(' — ');
+  }
+
+  function input(type,value,label,update){
+    const tag=type==='notes'?'textarea':type==='choice'?'select':'input';
+    const control=el(tag);
+    if(tag==='input')control.type=type==='check'?'checkbox':type==='short'?'text':type;
+    if(tag==='textarea')control.rows=2;
+    if(type==='check')control.checked=Boolean(value);
+    else control.value=value??'';
+    control.setAttribute('aria-label',label);
+    control.addEventListener('input',()=>update(type==='check'?control.checked:control.value));
+    return control;
+  }
+  function fill(parent,data,changed){
+    const cleanups=[];
+    for(const f of data.fields){
+      const {type,id,label}=f;
+      if(type==='section'){parent.append(el('h3','docs-section',label));continue;}
+      const group=el('div','docs-field docs-field-'+type);
+      parent.append(group);
+      if(type==='intervals'||type==='table'){
+        group.append(el('h3','docs-section',label));
+        const rows=data.answers[id]??=[];
+        if(type==='intervals'){
+          const host=el('div','docs-tracker');
+          group.append(host);
+          cleanups.push(tracker(host,rows,changed));
+        }else{
+          const table=el('div','docs-log');
+          group.append(table);
+          function render(){
+            table.replaceChildren();
+            rows.forEach((row,i)=>{
+              const entry=el('div','docs-entry');
+              entry.append(el('b','','#'+(i+1)));
+              f.options.forEach((label,j)=>{
+                const cell=el('label','',label);
+                cell.append(input('notes',row[j],label,v=>{row[j]=v;changed();}));
+                entry.append(cell);
+              });
+              const remove=button('×',()=>{
+                if(row.some(Boolean)&&!confirm('Remove this entry?'))return;
+                rows.splice(i,1);changed();render();
+              },'docs-quiet');
+              remove.setAttribute('aria-label','Remove entry '+(i+1));
+              entry.append(remove);
+              table.append(entry);
+            });
+          }
+          if(!rows.length)rows.push([]);
+          render();
+          group.append(button('+ Add Entry',()=>{rows.push([]);changed();render();table.lastChild.querySelector('textarea')?.focus();}));
+        }
+      }else{
+        const text=el('label','',label);
+        const field=input(type,data.answers[id],label,value=>{data.answers[id]=value;changed();});
+        if(type==='choice'){
+          field.add(new Option('Choose…',''));
+          for(const option of f.options)field.add(new Option(option,option));
+          field.value=data.answers[id]||'';
+        }
+        text.append(field);group.append(text);
+      }
+    }
+    return ()=>cleanups.forEach(stop=>stop());
+  }
+  function design(parent,data,changed){
+    const bar=el('div','docs-inline docs-add-fields');
+    const fields=el('div','docs-fields');
+    parent.append(bar,fields);
+    for(const [type,name] of Object.entries(types)){
+      bar.append(button('+ '+name,()=>{
+        const options=type==='choice'?['Yes','No']:type==='table'?['Date','Activity','Notes']:[];
+        data.fields.push(field(name,type,options));
+        changed();render();
+        fields.lastChild.querySelector('input').select();
+      }));
+    }
+    function render(){
+      fields.replaceChildren();
+      data.fields.forEach((f,i)=>{
+        const line=el('div','docs-field-design');
+        const controls=el('div','docs-inline');
+        const move=step=>{
+          data.fields.splice(i,1);
+          data.fields.splice(i+step,0,f);
+          changed();render();
+        };
+        const up=button('↑',()=>move(-1)),down=button('↓',()=>move(1));
+        up.disabled=i===0;down.disabled=i===data.fields.length-1;
+        up.setAttribute('aria-label','Move field up');down.setAttribute('aria-label','Move field down');
+        controls.append(up,down,button('Remove',()=>{
+          if(data.answers[f.id]&&!confirm('Remove this field and its responses?'))return;
+          data.fields.splice(i,1);delete data.answers[f.id];changed();render();
+        },'docs-quiet'));
+        const title=input('short',f.label,'Field label',v=>{f.label=v;changed();});
+        title.maxLength=130;
+        line.append(el('span','',types[f.type]||'Timed intervals'),title,controls);
+        if(f.type==='table'||f.type==='choice'){
+          const options=el('label','',f.type==='choice'?'Choices, separated by commas':'Column names, separated by commas');
+          const config=input('short',f.options.join(', '),'Field options',v=>{
+            const entries=v.split(',').map(x=>x.trim()).filter(Boolean).slice(0,10);
+            f.options=entries.length?entries:(f.type==='table'?['Notes']:['Yes','No']);
+            changed();
+          });
+          config.onblur=()=>{config.value=f.options.join(', ');};
+          if(f.type==='table'?data.answers[f.id]?.some(row=>row.some(Boolean)):data.answers[f.id]){
+            config.disabled=true;
+            options.textContent='To change these options, make a blank copy first.';
+          }
+          options.append(config);
+          line.append(options);
+        }
+        fields.append(line);
+      });
+    }
+    render();
+  }
+  function printFields(data,host){
+    for(const f of data.fields){
+      host.append(el('h3','',f.label));
+      const answer=data.answers[f.id];
+      if(f.type==='intervals'){
+        host.append(sampleSummary(answer||[]));
+        (answer||[]).forEach((row,i)=>host.append(el('p','',sampleLine(row,i))));
+      }else if(f.type==='table'){
+        for(const row of answer||[[]]){
+          const block=el('div','docs-print-row');
+          f.options.forEach((col,i)=>block.append(el('p','',col+' — '+(row[i]||'________________'))));
+          host.append(block);
+        }
+      }else if(f.type!=='section'){
+        host.append(el('p','',f.type==='check'?(answer?'☑':'☐'):(answer||'___________________________________________')));
+      }
+    }
+  }
+  window.TeacherTilesDocumentForms={templates,blank,design,fill,printFields};
+})();
+
+;
+(() => {
+  'use strict';
+  const forms=window.TeacherTilesDocumentForms;
+  const templates=forms.templates;
+  const $=(selector,host=document)=>host.querySelector(selector);
+  const user=()=>window.TeacherTilesAuth?.user?.uid||'';
+  const membership=()=>window.TeacherTilesPlanAccess.premium();
+  const labels={document:'Document',form:'Form',sheet:'Spreadsheet'};
+  const paths={
+    back:'M15 6l-6 6 6 6',
+    folder:'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18',
+    document:'M5 3h9l5 5v13H5z M14 3v5h5M8 12h8M8 16h6',
+    sheet:'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11M15 9v11',
+    custom:'M5 4h14v16H5z M9 9h6M9 13h6M9 17h3',
+    observation:'M2 12Q12-3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+    abc:'M5 6h14M15 2l4 4-4 4M19 18H5M9 14l-4 4 4 4',
+    fba:'M4 4h12v5M4 4v16h7M8 8h4M8 12h2M19 15a4 4 0 1 1-8 0 4 4 0 1 1 8 0M18 18l4 4',
+    boss:'M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0M12 14V9M9 2h6M12 2v4M18 8l2-2',
+    intervention:'M4 3v17h17M7 15l4-5 3 2 6-8M15 4h5v5',
+    copy:'M8 8h12v13H8z M4 16V3h11',trash:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
+    search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+    print:'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z',
+    privacy:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+    plus:'M12 5v14M5 12h14',close:'M6 6l12 12M18 6 6 18',save:'M4 3h13l3 3v15H4z M8 3v6h8V3M8 21v-7h8v7'
+  };
+  const symbol=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="'+paths[k]+'"/></svg>';
+  function el(tag,cls,text){
+    const node=document.createElement(tag);
+    node.className=cls||'';
+    if(text!=null)node.textContent=text;
+    return node;
+  }
+  function button(label,icon,handler,cls='',compact=false){
+    const b=el('button',cls);
+    b.type='button';b.title=label;b.setAttribute('aria-label',label);
+    if(icon)b.innerHTML=symbol(icon);
+    if(!compact)b.append(document.createTextNode(label));
+    b.addEventListener('click',handler);
+    return b;
+  }
+  const root=el('section');
+  root.id='documents-tool';
+  root.hidden=true;
+  root.setAttribute('role','dialog');root.setAttribute('aria-label','Forms & Documents');
+  root.setAttribute('aria-modal','true');
+  document.body.append(root);
+
+  // Titles are decrypted only for this account's library. Never cache student
+  // work in browser storage, board metadata, telemetry or developer reports.
+  let owner='',epoch=0,items=[],cursor=null,ready=false,working=false,editor=null,picker=null;
+  let filter='all',query='',notice,library,grid,limit,dialog;
+  const access=()=>TeacherTilesPlanAccess.get('documents',items,Boolean(cursor));
+  function active(token){return token===epoch&&owner&&user()===owner;}
+  function check(token){
+    if(!active(token))throw Error('Your account changed. Reopen Forms & Documents.');
+  }
+  async function request(data,token){
+    check(token);
+    const {data:result}=await TeacherTilesAuth.call('documents',data);
+    check(token);
+    return result;
+  }
+  async function cipher(token){
+    check(token);
+    const box=await TeacherTilesAuth.documentCipher(owner);
+    check(token);
+    return box;
+  }
+  async function decode(item,box,body=false){
+    const {id,kind}=item;
+    const file={...item,title:await box.open(id,kind,'title',item.title)};
+    if(body)file.body=await box.open(id,kind,'body',item.body);
+    return file;
+  }
+  function say(text='',error=false){
+    notice.textContent=text;
+    notice.hidden=!text;
+    notice.classList.toggle('docs-error',error);
+  }
+  function displayError(e){
+    if(e.details?.documentLimit)upgrade();
+    say(e.message||'Could not save changes. Try again.',true);
+  }
+  function upgrade(){
+    window.TeacherTilesShop?.requestMembership({title:'Save More Documents',message:'Basic includes five documents, forms and spreadsheets in total. Subscribe for unlimited files.'});
+  }
+  function canCreate(){
+    if(!ready)return false;
+    if(!membership()&&items.length>=TeacherTilesPlanAccess.limits.documents){upgrade();return false;}
+    return true;
+  }
+  async function busy(fn){
+    if(working)return;
+    const token=epoch;
+    working=true;root.setAttribute('aria-busy','true');
+    try{await fn(token);}
+    catch(e){if(active(token))displayError(e);}
+    finally{if(token===epoch){working=false;root.removeAttribute('aria-busy');}}
+  }
+  function updateItem(info){
+    items=[info,...items.filter(item=>item.id!==info.id)];
+  }
+  async function write(file,body,token){
+    const {kind,id,revision}=file;
+    const title=file.title.trim()||'Untitled '+labels[kind];
+    const box=await cipher(token);
+    const data={action:revision?'save':'create',id,kind,expectedRevision:revision,
+      title:await box.seal(id,kind,'title',title),body:await box.seal(id,kind,'body',body)};
+    let saved;
+    try{
+      saved=await request(data,token);
+    }catch(error){
+      // A timeout may arrive after the write committed. Confirm this exact
+      // encrypted revision before asking the teacher to save a second copy.
+      if(!active(token)||!['functions/unavailable','functions/deadline-exceeded'].includes(error.code))throw error;
+      const record=await request({action:'load',id},token).catch(()=>null);
+      if(record?.title!==data.title||record.body!==data.body)throw error;
+      saved={id,kind,revision:record.revision,updatedAt:record.updatedAt};
+    }
+    updateItem({...saved,title});
+    return saved;
+  }
+  async function load(item,token){
+    if(!access().allowed(item.id))throw Error('Choose your unlocked files before opening this item.');
+    const record=await request({action:'load',id:item.id},token);
+    const file=await decode(record,await cipher(token),true);
+    check(token);
+    if(!access().allowed(item.id))throw Error('This file is locked.');
+    return file;
+  }
+  function modal(title,build){
+    const d=el('dialog','docs-dialog');
+    d.setAttribute('aria-label',title);
+    const close=()=>d.close();
+    const head=el('div','docs-between');
+    head.append(el('h2','',title),button('Close','close',close,'docs-quiet',true));
+    d.append(head);
+    build(d,close);
+    d.onclose=()=>{d.remove();if(dialog===d)dialog=null;};
+    d.onkeydown=e=>e.stopPropagation();
+    (document.fullscreenElement||document.body).append(d);
+    dialog=d;d.showModal();
+  }
+  function info(){
+    modal('Privacy & Guidance',d=>{
+      const note=(heading,text)=>d.append(el('h3','',heading),el('p','',text));
+      note('Student Privacy','Check district approval before entering student information. Use student codes and only the details you need. Keep sensitive notes off shared boards. Review your district’s retention and deletion rules.');
+      note('Observation & FBA','These U.S. planning aids are editable. Follow your district’s evaluation, notice and consent procedures. IDEA evaluation or reevaluation consent rules apply when an FBA serves that role. Work with your team to document any required plan or review.');
+      note('BOSS-Style Sampling','Use this informal engagement log with your school’s protocol. Record engagement at the start of each 15-second interval and any off-task behaviors during it. On every fifth interval observe a comparison peer. A full run is 60 intervals. Skips are excluded. This tool does not provide standardized scores.');
+      for(const [text,url] of [
+        ['IDEA · Observation for Specific Learning Disabilities','https://sites.ed.gov/idea/regs/b/d/300.310'],
+        ['U.S. Department of Education · FBA Guidance','https://sites.ed.gov/idea/idea-files/using-functional-behavioral-assessments-to-create-supportive-learning-environments/'],
+        ['IDEA · Disciplinary Procedures','https://www.law.cornell.edu/cfr/text/34/300.530'],
+        ['U.S. Department of Education · FERPA & Apps','https://studentprivacy.ed.gov/faq/i-want-use-online-tool-or-application-part-my-course-however-i-am-worried-it-violation-ferpa'],
+        ['Systematic Direct Observation · Sampling Methods','https://gato-docs.its.txst.edu/jcr%3Aa137bf9a-b01a-4535-bf34-5c9eefd49986/Best%20Practices%20in%20the%20Systematic%20Direct%20Observation%20of%20Student%20Behavior%202002.pdf#page=10']
+      ]){
+        const a=el('a','',text+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';d.append(a);
+      }
+    });
+  }
+  function heading(back,action){
+    const bar=el('header','docs-header');
+    bar.append(button(back,'back',action,'profile-tool-back'));
+    notice=el('div','docs-notice');
+    notice.setAttribute('role','status');notice.hidden=true;
+    root.replaceChildren(bar,notice);
+    return bar;
+  }
+  function thumbnail(key){
+    const [,,color]=templates[key];
+    const scene=el('div','docs-art docs-art-'+color);
+    scene.dataset.art=key;
+    const paper=el('span','docs-paper');
+    paper.innerHTML=symbol(key)+'<i></i><i></i><i></i><i></i>';
+    scene.append(paper);
+    return scene;
+  }
+  function buildLibrary(){
+    const bar=heading(picker?'Board':'Profile',leave);
+    const brand=el('strong','docs-brand');
+    brand.innerHTML=symbol('folder')+'Forms &amp; Documents';
+    bar.append(brand,button('Privacy & Guidance','privacy',info,'docs-guidance'));
+    bar.firstElementChild.focus({preventScroll:true});
+    library=el('main','docs-library');
+    root.append(library);
+    const intro=el('div','docs-between docs-intro');
+    limit=el('div','docs-limit');
+    intro.append(el('h1','',picker?'Open in '+(picker.kind==='sheet'?'Spreadsheet':'Rich Text'):'Your Documents'),limit);
+    library.append(intro);
+    if(picker){
+      library.append(el('p','docs-warning','Opening a file replaces this tile’s content with a copy. Anyone who sees the board can see that copy.'));
+    }else{
+      const cards=el('div','docs-templates');
+      for(const [key,[label,description]] of Object.entries(templates)){
+        const card=button(label,'',()=>create(key),'docs-template',true);
+        card.title=description;card.disabled=true;
+        card.append(thumbnail(key),el('b','',label));
+        cards.append(card);
+      }
+      library.append(cards);
+    }
+    const shelf=el('div','docs-between docs-shelf');
+    const tabs=el('div','docs-tabs');
+    if(!picker){
+      for(const [key,label] of Object.entries({all:'All Files',document:'Documents',form:'Forms',sheet:'Spreadsheets'})){
+        const tab=button(label,'',()=>{filter=key;paintLibrary();});
+        tab.dataset.filter=key;
+        tabs.append(tab);
+      }
+    }
+    const search=el('label','docs-search');
+    search.innerHTML=symbol('search')+'<input type="search" aria-label="Search files" placeholder="Search files…">';
+    $('input',search).value=query;
+    $('input',search).oninput=e=>{query=e.target.value;paintLibrary();};
+    shelf.append(tabs,search);
+    grid=el('div','docs-grid');
+    library.append(shelf,grid);
+    paintLibrary();
+  }
+  function paintLibrary(){
+    if(editor||root.hidden||!library)return;
+    const premium=membership(),policy=access();
+    limit.replaceChildren(el('strong','',items.length+(cursor?'+':'')+' / '+(premium?'∞':'5')+' files'),el('span','',premium?'Premium':'Basic'));
+    for(const button of library.querySelectorAll('[data-filter]'))button.setAttribute('aria-pressed',String(filter===button.dataset.filter));
+    for(const card of library.querySelectorAll('.docs-template'))card.disabled=!ready;
+    grid.replaceChildren();
+    if(!owner){grid.textContent='Sign in to create and save files.';return;}
+    const kind=picker?.kind||filter;
+    const visible=items.filter(i=>(kind==='all'||i.kind===kind)&&i.title.toLocaleLowerCase().includes(query.toLocaleLowerCase().trim()));
+    for(const item of visible.sort((a,b)=>b.updatedAt-a.updatedAt)){
+      const card=el('article','docs-card');
+      const open=button(item.title,'',()=>openItem(item),'docs-card-open',true);
+      const preview=thumbnail(item.kind==='form'?'custom':item.kind);
+      open.append(preview,el('strong','',item.title),el('small','',labels[item.kind]+' · '+new Date(item.updatedAt).toLocaleDateString()));
+      card.append(open);
+      if(!picker){
+        const tools=el('div','docs-card-tools');
+        if(item.kind==='form')tools.append(button('Use as Template','plus',()=>openItem(item,'blank'),'docs-quiet'));
+        tools.append(button('Duplicate','copy',()=>openItem(item,'copy'),'docs-quiet',true),
+          button('Delete','trash',()=>remove(item),'docs-quiet',true));
+        card.append(tools);
+      }
+      policy.decorate(card,item);
+      grid.append(card);
+    }
+    if(!visible.length)grid.append(el('p','docs-empty',!ready?'Loading your library…':items.length?'No matching files.':'Your saved files will appear here.'));
+    if(cursor)grid.append(button('Load More','',()=>fetchPage(true)));
+    if(ready)policy.offer(grid);
+  }
+  async function fetchPage(more=false){
+    const opened=epoch;
+    await busy(async token=>{
+      say();
+      const page=await request({action:'list',cursor:more?cursor:null},token);
+      const box=page.items.length?await cipher(token):null;
+      const pageItems=await Promise.all(page.items.map(i=>decode(i,box)));
+      check(token);
+      if(!more)items=[];
+      for(const item of pageItems)updateItem(item);
+      ready=true;cursor=page.cursor;
+      paintLibrary();
+    });
+    if(active(opened)&&!ready&&!working){
+      grid.replaceChildren(button('Retry Loading Files','folder',()=>fetchPage()));
+    }
+  }
+  function remove(item){
+    modal('Delete File?',(d,close)=>{
+      d.append(el('p','','“'+item.title+'” will be permanently deleted.'),
+        button('Delete File','trash',()=>{
+          close();
+          busy(async token=>{
+            await request({action:'delete',id:item.id,expectedRevision:item.revision},token);
+            items=items.filter(row=>row.id!==item.id);
+            paintLibrary();say('File deleted.');
+          });
+        },'docs-danger'));
+    });
+  }
+  function create(key){
+    if(working||!canCreate())return;
+    const kind=['document','sheet'].includes(key)?key:'form';
+    const body=kind==='form'?forms.blank(key):kind==='sheet'?{rows:32,cols:14}:{html:''};
+    edit({id:crypto.randomUUID(),revision:0,title:kind==='form'?templates[key][0]:'Untitled '+labels[kind],kind,body});
+  }
+  function openItem(item,mode){
+    if(mode&&!canCreate())return;
+    busy(async token=>{
+      const file=await load(item,token);
+      if(picker){
+        const {tile,kind}=picker;
+        if(tile.isConnected&&kind===file.kind){
+          if(kind==='sheet')tile._boardSetState(file.body);
+          else tile._loadDocumentText(file.body);
+          notifyBoardChanged('document-open');
+        }
+        leave();
+        return;
+      }
+      if(mode){
+        file.id=crypto.randomUUID();file.revision=0;
+        if(mode==='blank')file.body.answers={};
+        else file.title=('Copy of '+file.title).slice(0,100);
+      }
+      edit(file);
+      if(mode==='copy')await saveFromEditor();
+    });
+  }
+
+  function edit(file){
+    const state={file,token:epoch,dirty:false,version:0,cleanup:null,save:null};
+    editor=state;
+    const bar=heading('Documents',backToLibrary);
+    const title=el('input','docs-title');
+    title.value=file.title;title.maxLength=100;title.placeholder='Untitled '+labels[file.kind];
+    title.setAttribute('aria-label','File name');
+    const status=el('span','docs-status',file.revision?'Saved':'New file');
+    status.setAttribute('role','status');
+    state.status=status;
+    function changed(){
+      if(state!==editor)return;
+      state.dirty=true;
+      state.version++;
+      clearTimeout(state.timer);
+      status.textContent='Unsaved';
+      state.timer=setTimeout(saveFromEditor,1800);
+    }
+    title.oninput=()=>{file.title=title.value;changed();};
+    title.onblur=()=>{title.value=file.title.trim()||'Untitled '+labels[file.kind];};
+    const save=button('Save','save',saveFromEditor,'docs-primary');
+    bar.append(title,status,button('Print','print',printFile,'docs-icon',true),save);
+    if(file.kind==='form'){
+      const tools=el('div','docs-form-tools docs-between');
+      const tabs=el('div','docs-tabs');
+      const stage=el('div','docs-scroll');
+      const page=el('section','docs-form');
+      const fields=el('div','docs-fields');
+      const heading=el('h2','',title.value);
+      title.addEventListener('input',()=>{heading.textContent=title.value.trim()||'Untitled Form';});
+      function render(design){
+        state.cleanup?.();
+        state.cleanup=null;
+        fields.replaceChildren();
+        page.classList.toggle('is-designing',design);
+        fill.setAttribute('aria-pressed',String(!design));
+        customize.setAttribute('aria-pressed',String(design));
+        if(design)forms.design(fields,file.body,changed);
+        else state.cleanup=forms.fill(fields,file.body,changed);
+      }
+      const fill=button('Fill In','',()=>render(false)),customize=button('Edit Fields','',()=>render(true));
+      tabs.append(fill,customize);
+      tools.append(tabs,button('Privacy & Guidance','privacy',info,'docs-quiet'));
+      page.append(heading,el('p','docs-note','Use a student code. Check district approval and consent requirements before recording student data.'));
+      if(file.body.template==='boss')page.append(el('p','docs-note','Informal sampling · 15 seconds per interval. Record engagement at the start and off-task behavior during the interval. Observe a peer every fifth interval.'));
+      if(file.body.template==='fba')page.append(el('p','docs-note','Working notes for the team. Complete any required evaluation, notices and consent records through your school.'));
+      page.append(fields);
+      stage.append(page);root.append(tools,stage);
+      state.read=()=>file.body;
+      render(file.body.template==='custom'&&!file.revision);
+    }else{
+      // Reuse the exact board formatting, image handling and spreadsheet formula
+      // engine without registering the editor as a board tile or writing board state.
+      const sheet=file.kind==='sheet';
+      const workspace=$('#'+(sheet?'spreadsheet':'richtext')+'-template').content.firstElementChild.cloneNode(true);
+      workspace.classList.remove('module','classroom-widget');
+      workspace.classList.add('docs-workspace');
+      workspace.removeAttribute('data-type');
+      workspace.querySelectorAll('.resize-handle,.module-delete,.module-drag-handle,.customization-bar,.sheet-heading').forEach(n=>n.remove());
+      root.append(workspace);
+      state.cleanup=()=>workspace._cleanup?.();
+      if(sheet){
+        TeacherTilesSpreadsheet.setup(workspace,changed);
+        workspace._boardSetState(file.body);
+        state.read=()=>workspace._boardGetState();
+      }else{
+        const area=$('.richtext-editor',workspace);
+        area.removeAttribute('data-text-edit-mode');
+        area.classList.add('module-text-edit-active');
+        area.dataset.placeholder='Start writing…';
+        $('.richtext-toolbar',workspace).hidden=false;
+        TeacherTilesRichText.setup(workspace,changed);
+        workspace._loadDocumentText(file.body);
+        state.read=()=>workspace._documentText();
+        area.focus();
+      }
+    }
+    if(!file.revision){title.select();title.focus();}
+    else if(file.kind==='form')bar.firstElementChild.focus({preventScroll:true});
+  }
+  async function flush(){
+    const state=editor;
+    if(!state)return;
+    clearTimeout(state.timer);
+    while(state.save)await state.save;
+    if(state!==editor||!state.dirty)return;
+    check(state.token);
+    const file=state.file;
+    const version=state.version;
+    const body=structuredClone(state.read());
+    const info={id:file.id,kind:file.kind,revision:file.revision,title:file.title};
+    state.status.textContent='Saving…';
+    state.save=write(info,body,state.token).then(saved=>{
+      if(editor!==state)return;
+      file.revision=saved.revision;
+      state.dirty=version!==state.version;
+      state.status.textContent=state.dirty?'Unsaved':'Saved';
+      say();
+    }).catch(e=>{
+      if(editor===state)state.status.textContent='Unsaved';
+      throw e;
+    }).finally(()=>{state.save=null;});
+    await state.save;
+  }
+  async function saveFromEditor(){
+    if(!editor)return;
+    const state=editor;
+    if(!state.file.revision)state.dirty=true;
+    try{await flush();}
+    catch(e){saveFailed(state,e);}
+  }
+  function saveFailed(state,e){
+    if(editor!==state)return;
+    displayError(e);
+    notice.append(button('Save a Copy','copy',()=>{
+      if(state.save||!canCreate())return;
+      state.file.id=crypto.randomUUID();state.file.revision=0;
+      saveFromEditor();
+    }),button('Discard Changes','',()=>{
+      if(!state.save&&confirm('Discard your unsaved changes?')){disposeEditor();buildLibrary();fetchPage();}
+    }));
+  }
+  async function backToLibrary(){
+    if(!editor||working)return;
+    const state=editor;
+    try{
+      await flush();
+      if(state!==editor||state.dirty)return;
+      disposeEditor();buildLibrary();
+    }catch(e){saveFailed(state,e);}
+  }
+  function disposeEditor(){
+    clearTimeout(editor?.timer);
+    editor?.cleanup?.();
+    editor=null;
+  }
+  function printFile(){
+    if(!editor)return;
+    const {file}=editor;
+    const workspace=$('.docs-workspace',root);
+    const output=el('article','docs-print');
+    output.append(el('h1','',file.title));
+    if(file.kind==='form')forms.printFields(file.body,output);
+    else if(file.kind==='sheet'){
+      const grid=$('.sheet-grid table',workspace).cloneNode(true);
+      grid.querySelectorAll('button').forEach(n=>n.remove());
+      const inputs=[...workspace.querySelectorAll('.sheet-grid textarea')];
+      grid.querySelectorAll('textarea').forEach((cell,i)=>{
+        const value=el('div','',inputs[i].value);
+        value.style.cssText=inputs[i].style.cssText;
+        value.style.height='auto';
+        cell.replaceWith(value);
+      });
+      output.append(grid);
+    }else{
+      const page=el('div','richtext-editor');page.innerHTML=editor.read().html;
+      output.append(page);
+    }
+    document.body.append(output);document.body.classList.add('docs-printing');
+    try{window.print();}
+    finally{output.remove();document.body.classList.remove('docs-printing');}
+  }
+  function leave(){
+    const toProfile=!picker;
+    clear();
+    if(toProfile)TeacherTilesAuth.openProfile();
+  }
+  function clear(){
+    ++epoch;
+    dialog?.close();disposeEditor();
+    root.hidden=true;root.replaceChildren();root.removeAttribute('aria-busy');
+    document.body.classList.remove('documents-open');
+    working=ready=false;items=[];owner='';cursor=library=picker=grid=limit=notice=null;
+  }
+  function open(target=null){
+    if(!root.hidden)return;
+    owner=user();++epoch;
+    picker=target;filter='all';query='';ready=false;
+    const profile=$('#profile-modal');
+    if(profile){profile.hidden=true;profile.setAttribute('aria-hidden','true');}
+    root.hidden=false;document.body.classList.add('documents-open');
+    buildLibrary();
+    if(!owner)return;
+    fetchPage();
+  }
+  function tileMenu(tile,kind){
+    if(!root.hidden||dialog?.open)return;
+    const account=user();
+    modal('Forms & Documents',(d,close)=>{
+      if(!account){d.append(el('p','','Sign in to save and open files.'));return;}
+      const label=el('label','','Save a private copy');
+      const name=el('input');name.maxLength=100;name.placeholder='File name';
+      name.value=kind==='sheet'?'Untitled Spreadsheet':($('.richtext-editor',tile).innerText.trim().split('\n')[0].slice(0,70)||'Untitled Document');
+      label.append(name);
+      const status=el('p');status.setAttribute('role','status');
+      const save=button('Save to Documents','save',async()=>{
+        if(user()!==account||!tile.isConnected)return;
+        save.disabled=load.disabled=true;
+        status.textContent='Saving…';
+        const token=++epoch;
+        owner=account;
+        try{
+          const body=kind==='sheet'?tile._boardGetState():tile._documentText();
+          await write({kind,id:crypto.randomUUID(),title:name.value,revision:0},body,token);
+          status.textContent='Saved to your private library.';
+          save.textContent='Saved';
+        }catch(e){
+          if(active(token)){
+            status.textContent=e.message||'Could not save the file.';
+            save.disabled=false;
+            if(e.details?.documentLimit){close();upgrade();}
+          }
+        }finally{
+          if(token===epoch){items=[];owner='';load.disabled=false;}
+        }
+      },'docs-primary');
+      const load=button('Open from Documents','folder',async()=>{
+        close();
+        if(document.fullscreenElement===tile)await document.exitFullscreen();
+        if(user()===account&&tile.isConnected)open({kind,tile});
+      });
+      d.append(label,save,status,load);
+    });
+  }
+  function attach(tile,kind,toolbar){
+    const b=button('Forms & Documents','folder',()=>tileMenu(tile,kind),'tt-format-button docs-tile-button',true);
+    b.dataset.skipBoardSave='true';
+    toolbar.prepend(b);
+  }
+  $('#profile-forms-documents-button').addEventListener('click',()=>open());
+  root.addEventListener('keydown',e=>{
+    e.stopPropagation();
+    if(e.key==='Escape'&&!dialog?.open){
+      e.preventDefault();
+      if(editor)backToLibrary();else leave();
+    }
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveFromEditor();}
+  });
+  root.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
+  window.addEventListener('teachertiles:authchange',()=>{
+    if(owner&&user()!==owner)clear();
+    else if(!owner&&!root.hidden&&user()){
+      owner=user();
+      fetchPage();
+    }else if(!owner&&dialog?.open)dialog.close();
+  });
+  for(const event of ['teachertiles:accountchange','teachertiles:planchoices']){
+    window.addEventListener(event,paintLibrary);
+  }
+  window.addEventListener('beforeunload',e=>{
+    if(!editor?.dirty)return;
+    e.preventDefault();e.returnValue='';
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&editor?.dirty)saveFromEditor();
+  });
+  window.TeacherTilesDocuments={open,attach,flush};
+})();
+
+;
 (()=>{
   'use strict';
 
@@ -1347,7 +2252,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     setTimeout(()=>URL.revokeObjectURL(url),2500);
   }
 
-  function setup(m){
+  function setup(m,notifyChange=reason=>notifyBoardChanged(reason)){
     const editor=m.querySelector('.richtext-editor');
     const toolbar=m.querySelector('.richtext-toolbar');
     window.TeacherTilesFormattingToolbar.enhance(toolbar);
@@ -1524,7 +2429,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       savedRange=selection.getRangeAt(0).cloneRange();
     };
     const focusEditor=()=>{
-      if(typeof enterModuleTextEdit==='function')enterModuleTextEdit(editor);
+      if(!m.classList.contains('docs-workspace')&&typeof enterModuleTextEdit==='function')enterModuleTextEdit(editor);
       else editor.focus({preventScroll:true});
     };
     const restoreSelection=()=>{
@@ -1538,8 +2443,10 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       }
     };
     const markChanged=()=>{
+      // The private editor tracks dirty state immediately, even if the tab is hidden.
+      if(m.classList.contains('docs-workspace'))return notifyChange('rich-text');
       cancelAnimationFrame(changeFrame);
-      changeFrame=requestAnimationFrame(()=>{changeFrame=0;notifyBoardChanged('rich-text')});
+      changeFrame=requestAnimationFrame(()=>{changeFrame=0;notifyChange('rich-text')});
     };
     const syncSpellcheck=()=>{
       spellcheckEnabled=Boolean(spellcheckEnabled);
@@ -1903,6 +2810,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     exportMenu.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();closeExportMenu();exportButton.focus({preventScroll:true})}});
 
     const richTextHistoryHotkey=event=>{
+      if(m.classList.contains('docs-workspace')&&!m.contains(event.target))return;
       if(!editor.classList.contains('module-text-edit-active'))return;
       if(!(event.ctrlKey||event.metaKey)||event.altKey)return;
       const key=String(event.key||'').toLowerCase();
@@ -1974,6 +2882,20 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       richSelectControls.forEach(control=>control.menu.remove());exportMenu.remove();colorPicker.remove();imageOverlay.remove();priorCleanup?.();
     };
 
+    m._documentText=()=>{
+      const html=editor.innerHTML;
+      if(html.length>MAX_SANITIZED_HTML)throw Error('This document is too large. Use smaller images to save it.');
+      return {html:sanitizeHTML(html),spellcheck:spellcheckEnabled};
+    };
+    m._loadDocumentText=state=>{
+      clearImageSelection();
+      savedRange=null;
+      editor.innerHTML=sanitizeHTML(state.html);
+      spellcheckEnabled=state.spellcheck!==false;
+      syncSpellcheck();
+      syncToolbar();
+    };
+    if(!m.classList.contains('docs-workspace'))window.TeacherTilesDocuments?.attach(m,'document',toolbar);
     editor.querySelectorAll('img').forEach(applyImagePresentation);
     syncSpellcheck();
     colorSwatch.style.background=textColor;colorSwatch.classList.remove('is-clear');

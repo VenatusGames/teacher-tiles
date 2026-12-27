@@ -45,7 +45,7 @@
       const result=expression();if(at!==tokens.length||!Number.isFinite(result))throw Error('#FORMULA!');cache.set(ref,result);return result;
     }finally{visiting.delete(ref)}
   }
-  function setup(m){
+  function setup(m,notifyChange=reason=>notifyBoardChanged(reason)){
     let rows=12,cols=6,cells={},selected='',rangeAnchor='',extending=false,columnWidths=[],rowHeights=[],formats={},pictures={},spellcheck=false;
     const formatUndo=[],formatRedo=[];let lastEditKey='',lastEditAt=0;const fonts=['Inter','Lexend','Poppins','Nunito','Quicksand','Oswald','Lora','Merriweather','Playfair Display','Caveat','Pacifico','DM Sans','Space Grotesk','Roboto Mono','Calibri'];
     const grid=m.querySelector('.sheet-grid'),formula=m.querySelector('.sheet-formula'),label=m.querySelector('.sheet-cell-name'),status=m.querySelector('.sheet-status');
@@ -58,7 +58,7 @@
     const formatBar=document.createElement('div');formatBar.className='sheet-format-toolbar';formatBar.setAttribute('role','toolbar');formatBar.setAttribute('aria-label','Spreadsheet formatting');m.querySelector('.sheet-toolbar').after(formatBar);
     const fields={};
     function remember(){if(typeof boardChangeSuspended!=='undefined'&&boardChangeSuspended)return;lastEditKey='';formatUndo.push(m._boardGetState());if(formatUndo.length>30)formatUndo.shift();formatRedo.length=0}
-    function changed(){refresh();notifyBoardChanged('spreadsheet-format')}
+    function changed(){refresh();notifyChange('spreadsheet-format')}
     function apply(key,value){if(!selected)return;remember();for(const ref of selection()){formats[ref]=cleanFormat({...formats[ref],[key]:value});const row=coords(ref)[0],size=formats[ref].size||({h1:28,h2:22,h3:18}[formats[ref].block])||12;rowHeights[row]=Math.max(rowHeights[row]||29,size+16)}render();changed()}
     function selectField(key,label,options){const input=document.createElement('select');input.setAttribute('aria-label',label);input.title=label;for(const [value,name] of options){const option=document.createElement('option');option.value=value;option.textContent=name;input.append(option)}input.onchange=()=>apply(key,key==='size'?Number(input.value):input.value);fields[key]=input;formatBar.append(input)}
     selectField('block','Cell text style',[['p','Body'],['h1','Heading'],['h2','Subheading'],['h3','Section'],['blockquote','Quote']]);selectField('font','Cell font',fonts.map(f=>[f,f]));selectField('size','Cell font size',[10,12,14,16,18,22,28,36,48,64].map(n=>[n,String(n)]));
@@ -89,7 +89,7 @@
     const display=(key,cache=new Map())=>{try{const v=calculate(cells,key,new Set(),cache);return typeof v==='number'?String(Number(v.toPrecision(12))):v}catch(e){return e.message}};
     function fitRows(){for(const row of grid.querySelectorAll('tbody tr')){const fields=[...row.querySelectorAll('textarea')],r=Number(row.querySelector('th').dataset.row);fields.forEach(input=>input.style.height=(rowHeights[r]||29)+'px');const height=Math.min(600,Math.max(rowHeights[r]||29,...fields.map(input=>input.scrollHeight+2)));row.style.height=height+'px';fields.forEach(input=>input.style.height=height+'px')}}
     function refresh(){const cache=new Map(),selectedCells=new Set(selection());grid.querySelectorAll('textarea').forEach(input=>{if(input!==document.activeElement)input.value=display(input.dataset.cell,cache);input.classList.toggle('has-error',String(input.value).startsWith('#'));input.classList.toggle('is-selected',selectedCells.has(input.dataset.cell));paintFormat(input)});fitRows();label.textContent=rangeAnchor&&rangeAnchor!==selected?rangeAnchor+':'+selected:selected;syncFormatToolbar();status.textContent=`${rows} rows × ${cols} columns`}
-    function update(key,value){if(!key)return;if(lastEditKey!==key||Date.now()-lastEditAt>700){remember();lastEditKey=key}lastEditAt=Date.now();if(value)cells[key]=String(value).slice(0,2000);else delete cells[key];refresh();notifyBoardChanged('spreadsheet-edit')}
+    function update(key,value){if(!key)return;if(lastEditKey!==key||Date.now()-lastEditAt>700){remember();lastEditKey=key}lastEditAt=Date.now();if(value)cells[key]=String(value).slice(0,2000);else delete cells[key];refresh();notifyChange('spreadsheet-edit')}
     function render(){
       const table=document.createElement('table');table.setAttribute('aria-label','Spreadsheet cells');const colgroup=document.createElement('colgroup');for(let c=-1;c<cols;c++){const col=document.createElement('col');col.style.width=(c<0?34:columnWidths[c]||96)+'px';colgroup.append(col)}table.append(colgroup);table.style.width=(34+Array.from({length:cols},(_,c)=>columnWidths[c]||96).reduce((a,b)=>a+b,0))+'px';const head=document.createElement('thead'),tr=document.createElement('tr');tr.append(document.createElement('th'));
       for(let c=0;c<cols;c++){const th=document.createElement('th');th.scope='col';th.textContent=String.fromCharCode(65+c);th.dataset.column=c;addResizer(th,'column',c);tr.append(th)}head.append(tr);table.append(head);
@@ -100,7 +100,7 @@
       const handle=document.createElement('button');handle.type='button';handle.className='sheet-resizer sheet-resizer--'+axis;handle.setAttribute('aria-label','Resize '+axis+' '+(axis==='column'?String.fromCharCode(65+index):index+1));
       handle.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();handle.setPointerCapture(e.pointerId);remember();const start=axis==='column'?e.clientX:e.clientY,scale=m.getBoundingClientRect().width/m.offsetWidth,values=axis==='column'?columnWidths:rowHeights,initial=values[index]||(axis==='column'?96:29);
         const move=event=>{values[index]=Math.round(Math.max(axis==='column'?48:24,Math.min(axis==='column'?600:240,initial+((axis==='column'?event.clientX:event.clientY)-start)/scale)));const table=grid.querySelector('table');if(axis==='column'){table.querySelectorAll('col')[index+1].style.width=values[index]+'px';table.style.width=(34+Array.from({length:cols},(_,c)=>columnWidths[c]||96).reduce((a,b)=>a+b,0))+'px'}else{const row=table.tBodies[0].rows[index];row.style.height=values[index]+'px';row.querySelectorAll('textarea').forEach(input=>input.style.height=values[index]+'px')}};
-        const end=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('lostpointercapture',end);fitRows();notifyBoardChanged('spreadsheet-cell-resize')};handle.addEventListener('pointermove',move);handle.addEventListener('lostpointercapture',end);
+        const end=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('lostpointercapture',end);fitRows();notifyChange('spreadsheet-cell-resize')};handle.addEventListener('pointermove',move);handle.addEventListener('lostpointercapture',end);
       });header.append(handle);
     }
     function restructure(axis,index,remove){
@@ -109,7 +109,7 @@
       const movedFormats={},movedPictures={};for(const [key,format] of Object.entries(formats)){const pos=shift(coords(key));if(pos)movedFormats[name(...pos)]=format}for(const [key,picture] of Object.entries(pictures)){const pos=shift(coords(key));if(pos)movedPictures[name(...pos)]=picture}formats=movedFormats;pictures=movedPictures;
       const next={};for(const [key,value] of Object.entries(cells)){const pos=shift(coords(key));if(!pos)continue;next[name(...pos)]=value.startsWith('=')?value.replace(/\b([A-Z][1-9]\d?)\b/gi,ref=>{const moved=shift(coords(ref.toUpperCase()));return moved&&moved[0]<99&&moved[1]<26?name(...moved):'#REF!'}):value}
       cells=next;const sizes=axis==='row'?rowHeights:columnWidths;sizes.length=count;sizes.splice(index,remove?1:0,...(remove?[]:[axis==='row'?29:96]));if(axis==='row')rows+=remove?-1:1;else cols+=remove?-1:1;
-      const pos=coords(selected||'A1');selected=name(Math.min(pos[0],rows-1),Math.min(pos[1],cols-1));rangeAnchor=selected;formula.value=cells[selected]||'';render();notifyBoardChanged('spreadsheet-structure');
+      const pos=coords(selected||'A1');selected=name(Math.min(pos[0],rows-1),Math.min(pos[1],cols-1));rangeAnchor=selected;formula.value=cells[selected]||'';render();notifyChange('spreadsheet-structure');
     }
     const menu=document.createElement('div');menu.className='sheet-context-menu';menu.setAttribute('popover','manual');menu.setAttribute('role','menu');document.body.append(menu);
     const closeMenu=()=>{menu.hidePopover();menu.replaceChildren()};
@@ -129,7 +129,7 @@
       const text=e.clipboardData?.getData('text/plain');if(!e.target.dataset.cell||!text||!/[\t\n]/.test(text))return;e.preventDefault();remember();
       const [r,c]=coords(e.target.dataset.cell),data=text.replace(/\r/g,'').replace(/\n$/,'').split('\n').map(line=>line.split('\t'));
       rows=Math.min(99,Math.max(rows,r+data.length));cols=Math.min(26,Math.max(cols,c+Math.max(...data.map(line=>line.length))));
-      data.slice(0,99-r).forEach((line,ri)=>line.slice(0,26-c).forEach((v,ci)=>{if(v)cells[name(r+ri,c+ci)]=v.slice(0,2000);else delete cells[name(r+ri,c+ci)]}));render();formula.value=cells[selected]||'';notifyBoardChanged('spreadsheet-paste');
+      data.slice(0,99-r).forEach((line,ri)=>line.slice(0,26-c).forEach((v,ci)=>{if(v)cells[name(r+ri,c+ci)]=v.slice(0,2000);else delete cells[name(r+ri,c+ci)]}));render();formula.value=cells[selected]||'';notifyChange('spreadsheet-paste');
       if(data.length+r>99||data.some(line=>line.length+c>26))status.textContent='Pasted up to the limit: 99 rows × 26 columns.';
     });
     formula.addEventListener('input',()=>update(selected,formula.value));formula.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();grid.querySelector(`[data-cell="${selected}"]`)?.focus()}});
@@ -142,6 +142,7 @@
     grid.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
     m._boardGetState=()=>({version:3,rows,cols,cells:{...cells},formats:structuredClone(formats),pictures:{...pictures},spellcheck,columnWidths:Array.from({length:cols},(_,c)=>columnWidths[c]||96),rowHeights:Array.from({length:rows},(_,r)=>rowHeights[r]||29)});
     m._boardSetState=(state,keepHistory=false)=>{lastEditKey='';if(!keepHistory){formatUndo.length=formatRedo.length=0;lastEditKey=''}rows=Math.max(1,Math.min(99,Math.floor(Number(state?.rows)||12)));cols=Math.max(1,Math.min(26,Math.floor(Number(state?.cols)||6)));cells={};for(const [k,v] of Object.entries(state?.cells||{})){const pos=coords(k);if(pos&&pos[0]<rows&&pos[1]<cols)cells[k]=String(v).slice(0,2000)}columnWidths=Array.from({length:cols},(_,i)=>Math.max(48,Math.min(600,Number(state?.columnWidths?.[i])||96)));rowHeights=Array.from({length:rows},(_,i)=>Math.max(24,Math.min(240,Number(state?.rowHeights?.[i])||29)));formats={};for(const [key,value] of Object.entries(state?.formats||{}))if(coords(key)&&coords(key)[0]<rows&&coords(key)[1]<cols)formats[key]=cleanFormat(value);pictures={};for(const [key,value] of Object.entries(state?.pictures||{}))if(coords(key)&&coords(key)[0]<rows&&coords(key)[1]<cols&&typeof value==='string'&&value.length<800000&&/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(value))pictures[key]=value;spellcheck=!!state?.spellcheck;selected=rangeAnchor='';formula.value='';render()};
+    if(!m.classList.contains('docs-workspace'))window.TeacherTilesDocuments?.attach(m,'sheet',formatBar);
     render();
   }
   window.TeacherTilesSpreadsheet=Object.freeze({setup,calculate});

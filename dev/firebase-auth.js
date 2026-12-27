@@ -526,6 +526,38 @@ async function requestAutomaticClassKey({ force = false, encryptedValue = null }
   }
 }
 
+// Documents share the account's existing private key vault. Bind each field
+// to its file and owner so that swapping encrypted titles or bodies fails.
+async function documentCipher(uid) {
+  if (!uid || currentUser?.uid !== uid) throw new Error("Sign in to open your files.");
+  await requestAutomaticClassKey();
+  const key = await getClassEncryptionKey(uid);
+  if (!key || currentUser?.uid !== uid) throw new Error("Your private file key is unavailable.");
+  const utf8 = new TextEncoder();
+  function params(iv, id, kind, field) {
+    if (currentUser?.uid !== uid) throw new Error("Your account changed.");
+    return {name:"AES-GCM", iv, additionalData:utf8.encode(JSON.stringify(["documents-v1", uid, id, kind, field]))};
+  }
+  return {
+    async seal(id, kind, field, value) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const encrypted = await crypto.subtle.encrypt(params(iv,id,kind,field),key,utf8.encode(JSON.stringify(value)));
+      const bytes = new Uint8Array(12 + encrypted.byteLength);
+      if (bytes.length > 6 * 768 * 1024) throw new Error("This file is over 4.5 MB. Use smaller images to save it.");
+      bytes.set(iv);
+      bytes.set(new Uint8Array(encrypted),12);
+      let binary = "";
+      for(let i=0;i<bytes.length;i+=16384) binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
+      return btoa(binary);
+    },
+    async open(id, kind, field, value) {
+      const bytes = base64ToBytes(value);
+      const result = await crypto.subtle.decrypt(params(bytes.subarray(0,12),id,kind,field),key,bytes.subarray(12));
+      return JSON.parse(new TextDecoder().decode(result));
+    }
+  };
+}
+
 async function decryptClassesValue(value, key) {
   const plaintext = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: base64ToBytes(value.iv) },
@@ -4154,6 +4186,7 @@ async function handleSignOut() {
   try {
     await window.TeacherTilesLessonPlanner?.flushCloud?.();
     await window.TeacherTilesPresentations?.flush?.();
+    await window.TeacherTilesDocuments?.flush?.();
     await saveCurrentBoard({ immediate: true });
     await authSdk.signOut(auth);
     setStatus("Signed out.");
@@ -4226,7 +4259,7 @@ async function initializeFirebaseAuth() {
 
     window.TeacherTilesAuth=Object.freeze({
       get user(){return auth.currentUser},
-      signIn:handleSignIn,signOut:handleSignOut,openProfile,
+      signIn:handleSignIn,signOut:handleSignOut,openProfile,documentCipher,
       refresh:()=>handleAccountAuthChange(auth.currentUser),
       call:(name,data={})=>functionsSdk.httpsCallable(cloudFunctions,name,{timeout:15000})(data)
     });

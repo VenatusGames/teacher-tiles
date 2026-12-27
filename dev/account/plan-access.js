@@ -1,8 +1,8 @@
 // One private document of IDs, opened only for accounts with an over-limit library.
 // Never store roster names, lesson content or presentation files here.
 (()=>{
-  const limits={classes:1,boards:2,planners:2,presentations:5};
-  const titles={classes:'Class',boards:'Boards',planners:'Planners',presentations:'Presentations'};
+  const limits={classes:1,boards:2,planners:2,presentations:5,documents:5};
+  const titles={classes:'Class',boards:'Boards',planners:'Planners',presentations:'Presentations',documents:'Documents & Forms'};
   const premium=()=>{
     const s=window.TeacherTilesAccount?.state;
     return Boolean(s?.subscriptionActive||s?.subscriptionOverride||s?.districtPremium);
@@ -104,7 +104,7 @@
         b.disabled=kept.has(id)||(!selected.has(id)&&selected.size>=count&&count>1);
       }
       save.disabled=selected.size!==count;
-      status.textContent=selected.size+' of '+count+' selected'+(more?' · Choose Later and load more to see older presentations.':'');
+      status.textContent=selected.size+' of '+count+' selected'+(more?' · Choose Later and load more to see other '+kind+'.':'');
     }
     rows.forEach((row,i)=>{
       const b=document.createElement('button');b.type='button';
