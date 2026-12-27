@@ -31,14 +31,15 @@
     return chunks;
   }
   function layout({title,body}){
-    const {template,fields,answers}=body;
+    const {fields,answers}=body;
+    const template=forms.templateKey(body.template);
     const [, ,theme]=forms.templates[template]||forms.templates.custom;
     const accent=accents[theme]||accents.blue;
     const dense=['observation','fba','boss'].includes(template);
     const pages=[];
     let ops,y;
     const rect=(x,y,w,h,fill,stroke)=>ops.push({op:'rect',x,y,w,h,fill,stroke});
-    const rule=(x,y,x2,y2,color=line,weight=.65)=>ops.push({op:'rule',x,y,x2,y2,color,weight});
+    const rule=(x,y,x2,y2,color=line,weight=.65,dash,round=false)=>ops.push({op:'rule',x,y,x2,y2,color,weight,dash,round});
     const text=(value,x,y,size=10,bold=false,color=ink,center=false)=>{
       if(value!==''&&value!=null)ops.push({op:'text',value:String(value),x,y,size,bold,color,center});
     };
@@ -56,20 +57,35 @@
       ops=[];pages.push(ops);
       const first=pages.length===1;
       const label=wrap(title.trim()||'Untitled Form',span,first?21:13,true);
-      rect(left,31,25,3,accent);
-      y=first?60:53;
+      y=first?53:46;
       lines(label,left,y,first?21:13,true,ink,first?24:16);
-      y+=(label.length-1)*(first?24:16)+13;
-      rule(left,y,right,y,accent,1.05);
-      y+=14;
+      y+=(label.length-1)*(first?24:16)+19;
     }
-    function ensure(h){if(y+h>bottom)begin();}
+    // Defer the line until we know whether the next block fits on this page.
+    let pendingSeparator;
+    function ensure(h){
+      if(y+h+(pendingSeparator?18:0)>bottom)begin();
+      if(pendingSeparator){
+        separator(pendingSeparator);
+        pendingSeparator=null;
+      }
+    }
+    function separator(f){
+      const {style,color}=forms.separatorStyle(f);
+      const mid=y+7;
+      if(style==='double'){
+        rule(left,mid-1.5,right,mid-1.5,color,1);
+        rule(left,mid+1.5,right,mid+1.5,color,1);
+      }else if(style==='dotted')rule(left+1,mid,right-1,mid,color,2,[.1,4.5],true);
+      else if(style==='dashed')rule(left,mid,right,mid,color,1.4,[5,4]);
+      else rule(left,mid,right,mid,color,style==='thick'?3:1);
+      y+=18;
+    }
     function section(label,after=33){
-      const titleLines=wrap(label,span-12,12,true);
+      const titleLines=wrap(label,span,12,true);
       const h=titleLines.length*15+(dense?8:12);
       ensure(h+after);
-      rect(left,y+2,2.6,titleLines.length*15,accent);
-      lines(titleLines,left+10,y+13,12,true,accent,15);
+      lines(titleLines,left,y+13,12,true,ink,15);
       y+=h;
     }
     function pair(items){
@@ -112,11 +128,19 @@
         y+=dense?4:9;
       }
     }
-    function checks(labels,marks){
+    function checks(labels,marks,heading){
       const w=(span-16)/2;
+      const rows=[];
       for(let i=0;i<labels.length;i+=2){
         const group=labels.slice(i,i+2).map(s=>wrap(s,w-19,10));
         const h=Math.max(...group.map(row=>row.length))*13+(dense?6:9);
+        rows.push({group,h,i});
+      }
+      // Keep short groups together. For long lists reserve the first four rows.
+      const reserved=rows.slice(0,4).reduce((sum,row)=>sum+row.h,0);
+      if(heading!==undefined)section(heading,reserved);
+      else ensure(reserved);
+      for(const {group,h,i} of rows){
         ensure(h);
         group.forEach((row,j)=>{
           const x=left+j*(w+16);
@@ -127,21 +151,63 @@
       }
       y+=dense?3:6;
     }
+    function cellValue(field,value){
+      if(field.type==='check')return Boolean(value);
+      if(field.type==='checks')return field.options.map((label,i)=>({label,on:Boolean(value?.[i])}));
+      return value??'';
+    }
+    function cellLines(value,w,size,bold){
+      if(typeof value==='boolean')return value;
+      if(!Array.isArray(value))return wrap(value,w-12,size,bold);
+      return value.flatMap(({label,on})=>wrap(label,w-26,size).map((part,i)=>({part,on:i===0?on:null})));
+    }
+    function listLine(item,x,base,size){
+      if(item.on!==null)box(x,base-8,item.on);
+      text(item.part,x+14,base,size);
+    }
+    function entryDetails(extras,index,name){
+      for(const field of extras||[]){
+        const value=cellLines(cellValue(field,field.value),span-8,10);
+        const isCheck=typeof value==='boolean';
+        const label=wrap((name||'Entry '+(index+1))+'  /  '+field.label,span-(isCheck?32:16),9,true);
+        ensure(label.length*12+(isCheck?12:25));
+        if(isCheck)box(left+8,y+3,value);
+        lines(label,left+(isCheck?24:8),y+12,9,true,muted,12);
+        y+=label.length*12+4;
+        if(!isCheck)for(const part of value){
+          ensure(15);
+          if(typeof part==='string')text(part,left+8,y+10);
+          else listLine(part,left+8,y+10,10);
+          y+=15;
+        }
+        rule(left,y+1,right,y+1);y+=6;
+      }
+    }
     // Rows taller than the remaining space continue on another page with a
     // repeated header. No canvas clipping or hidden editor scrollbars in print.
-    function grid(headers,rows,widths,{matrix=false,compact=false}={}){
+    function grid(headers,rows,widths,{matrix=false,compact=false,flags=[],extras=[],heading}={}){
       const size=compact?8.5:9.5;
       const heads=headers.map((v,i)=>wrap(v,widths[i]-12,9,true));
       const hh=Math.max(...heads.map(h=>h.length))*11+13;
       if(hh>160){
         // A legacy log can contain arbitrarily long column names. Stack it
         // instead of repeatedly breaking pages to fit a header taller than a page.
-        for(const row of rows)headers.forEach((name,i)=>{
-          ensure(55);
-          const labels=wrap(name,span,9,true);
-          for(const label of labels){ensure(14);text(label,left,y+9,9,true,muted);y+=13;}
-          for(const label of wrap(row[i],span,10)){ensure(18);text(label,left,y+11);y+=17;}
-          y+=4;
+        if(heading!==undefined)section(heading,55);
+        rows.forEach((row,index)=>{
+          headers.forEach((name,i)=>{
+            ensure(55);
+            for(const label of wrap(name,span,9,true)){ensure(14);text(label,left,y+9,9,true,muted);y+=13;}
+            const cell=cellLines(row[i],span,10);
+            if(typeof cell==='boolean'){ensure(17);box(left,y+2,cell);y+=17;}
+            else for(const part of cell){
+              ensure(18);
+              if(typeof part==='string')text(part,left,y+11);
+              else listLine(part,left,y+11,10);
+              y+=17;
+            }
+            y+=4;
+          });
+          entryDetails(extras[index],index,matrix&&row[0]);
         });
         return;
       }
@@ -154,8 +220,10 @@
             if(showMarks)box(x+(w-10)/2,y+(h-10)/2,cell);
           }else{
             const step=header?11:12;
-            const center=matrix&&i>0;
-            lines(cell,x+(center?w/2:6),y+(h-cell.length*step)/2+9,header?9:size,header||matrix,header?muted:ink,step,center);
+            const center=header&&flags[i];
+            const base=y+(h-cell.length*step)/2+9;
+            if(typeof cell[0]==='object')cell.forEach((item,k)=>listLine(item,x+6,base+k*step,size));
+            else lines(cell,x+(center?w/2:6),base,header?9:size,header||(matrix&&i===0),header?muted:ink,step,center);
           }
           x+=w;
         });
@@ -165,20 +233,45 @@
       const padding=compact?5:10;
       let needHeader=true;
       rows.forEach((row,i)=>{
-        const cells=widths.map((w,j)=>typeof row[j]==='boolean'?row[j]:wrap(row[j],w-12,size,matrix));
+        const cells=widths.map((w,j)=>cellLines(row[j],w,size,matrix&&j===0));
         const count=Math.max(1,...cells.map(c=>c.length||0));
         let offset=0;
         while(offset<count){
           const rowHeight=Math.max(minHeight,12*(count-offset)+padding);
-          const desired=rowHeight+hh>bottom-115?minHeight:rowHeight;
+          const desired=rowHeight+hh>bottom-150?minHeight:rowHeight;
+          if(i===0&&offset===0&&heading!==undefined)section(heading,hh+desired);
           if(y+desired+(needHeader?hh:0)>bottom){begin();needHeader=true;}
           if(needHeader){draw(heads,hh,true);needHeader=false;}
           const length=Math.min(count-offset,Math.floor((bottom-y-padding)/12));
           draw(cells.map(c=>typeof c==='boolean'?c:c.slice(offset,offset+length)),Math.max(minHeight,12*length+padding),false,i%2,offset===0);
           offset+=length;
         }
+        if(extras[i]?.length){
+          const page=pages.length;
+          entryDetails(extras[i],i,matrix&&row[0]);
+          if(pages.length!==page)needHeader=true;
+        }
       });
       y+=dense?8:13;
+    }
+    function entries(f){
+      const {columns,rows}=forms.entryData(f,answers);
+      const named=f.type==='matrix';
+      // Keep wide custom tables legible on paper. Repeat row names or numbers
+      // in each group of columns so responses can still be matched.
+      for(let start=0;start<columns.length;start+=7){
+        const part=columns.slice(start,start+7);
+        const weights=forms.entryWidths(named,part);
+        const total=weights.reduce((sum,w)=>sum+w,0);
+        const widths=weights.map((weight,i)=>!i&&!named?25:weight*(named?span:span-25)/(named?total:total-weights[0]));
+        const values=rows.map((row,i)=>[f.rows?.[i]??row.name??String(i+1),
+          ...part.map((col,j)=>cellValue(col,row.cells[start+j]))]);
+        grid([named?'Item':'#',...part.map(col=>col.label)],values,widths,{
+          heading:f.label+(start?' (continued)':''),
+          matrix:named,flags:[false,...part.map(col=>col.type==='check')],
+          extras:start+part.length===columns.length?rows.map(row=>row.extras):[]
+        });
+      }
     }
     function intervals(rows){
       const summary=[false,true].map(peer=>{
@@ -201,29 +294,26 @@
     for(let i=0;i<fields.length;i++){
       const f=fields[i],value=answers[f.id];
       if(short(f)){pair(short(fields[i+1])?[f,fields[++i]]:[f]);continue;}
-      if(f.type==='section')section(f.label,60);
+      if(f.type==='separator'){
+        if(pendingSeparator)ensure(0);
+        pendingSeparator=f;
+      }
+      else if(f.type==='section')section(f.label,60);
       else if(f.type==='notes')notes(f);
       else if(f.type==='check'){
         const items=[f];
         while(fields[i+1]?.type==='check')items.push(fields[++i]);
         checks(items.map(item=>item.label),items.map(item=>answers[item.id]));
       }else if(f.type==='checks'||f.type==='choice'){
-        section(f.label);
-        checks(f.options,f.type==='choice'?f.options.map(s=>s===value):value||[]);
-      }else if(f.type==='matrix'&&f.options.length){
-        const labelWidth=f.options.length>5?164:202;
-        const widths=[labelWidth,...f.options.map(()=>(span-labelWidth)/f.options.length)];
-        section(f.label,68);
-        grid(['',...f.options],f.rows.map((row,r)=>[row,...f.options.map((_,c)=>!!value?.[r]?.[c])]),widths,{matrix:true});
-      }else if(f.type==='table'&&f.options.length){
-        section(f.label,90);
-        const rows=value?.length?value:[[]];
-        grid(f.options,rows,f.options.map(()=>span/f.options.length));
+        checks(f.options,f.type==='choice'?f.options.map(s=>s===value):value||[],f.label);
+      }else if(f.type==='matrix'||f.type==='table'){
+        entries(f);
       }else if(f.type==='intervals'){
         section(f.label,90);
         intervals(value||[]);
       }
     }
+    if(pendingSeparator)ensure(0);
     pages.forEach((page,i)=>{
       ops=page;rule(left,752,right,752);
       text(templatesLabel(template),left,767,8.5,true,muted);
@@ -247,7 +337,12 @@
       for(const item of ops){
         const {x,y,w,h,fill,stroke,op,color,weight,x2,y2,size,bold,center,value}=item;
         if(op==='rect')page.append(svgNode('rect',{x,y,width:w,height:h,fill,stroke:stroke||'none','stroke-width':.65}));
-        if(op==='rule')page.append(svgNode('line',{x1:x,y1:y,x2,y2,stroke:color,'stroke-width':weight}));
+        if(op==='rule'){
+          const line=svgNode('line',{x1:x,y1:y,x2,y2,stroke:color,'stroke-width':weight});
+          if(item.dash)line.setAttribute('stroke-dasharray',item.dash.join(' '));
+          if(item.round)line.setAttribute('stroke-linecap','round');
+          page.append(line);
+        }
         if(op==='text'){
           const label=svgNode('text',{x,y,fill:color,'font-size':size,'font-weight':bold?'bold':'normal','text-anchor':center?'middle':'start','font-family':'Arial, sans-serif'});
           label.textContent=value;
@@ -301,7 +396,14 @@
           if(stroke){pdf.setLineWidth(.65);pdf.setDrawColor(stroke);}
           pdf.rect(x,y,w,h,stroke?'FD':'F');
         }
-        if(op==='rule'){pdf.setLineWidth(weight);pdf.setDrawColor(color);pdf.line(x,y,x2,y2);}
+        if(op==='rule'){
+          pdf.setLineWidth(weight);pdf.setDrawColor(color);
+          if(item.dash)pdf.setLineDashPattern(item.dash,0);
+          if(item.round)pdf.setLineCap('round');
+          pdf.line(x,y,x2,y2);
+          if(item.round)pdf.setLineCap('butt');
+          if(item.dash)pdf.setLineDashPattern([],0);
+        }
         if(op==='text')drawLabel(pdf,item);
       }
     });

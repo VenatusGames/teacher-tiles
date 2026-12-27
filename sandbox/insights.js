@@ -25,7 +25,7 @@ const subscriptions = {
   trial: ['Trials', 'trialSubscribers', 'Active personal billing trials'],
   org: ['Organization Seats', 'orgSubscribers', 'Members receiving premium through their organization']
 };
-const contentTypes={boards:['Boards','totalBoards'],planners:['Planners','totalPlanners'],presentations:['Presentations','totalPresentations'],documents:['Documents','totalDocuments','Documents, spreadsheets and forms · Updated at most hourly']};
+const contentTypes={boards:['Boards','totalBoards'],planners:['Planners','totalPlanners'],presentations:['Presentations','totalPresentations'],documents:['Documents','totalDocuments','Documents, spreadsheets, forms and presets · Updated at most hourly']};
 const styles = [['line','Line'], ['bar','Bars']];
 const defaults={mode:'online',activityStyle:'line',subscriptionStyle:'line',contentStyle:'line',type:'paid',contentType:'boards'};
 

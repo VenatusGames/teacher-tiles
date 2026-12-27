@@ -5,8 +5,7 @@
 
   const library = document.getElementById('lesson-planner-library');
   const libraryGrid = document.getElementById('lesson-planner-library-grid');
-  const libraryLimit = document.getElementById('lesson-planner-library-limit');
-  const libraryPlan = document.getElementById('lesson-planner-library-plan');
+  const libraryCapacity = document.getElementById('lesson-planner-library-limit');
   const createPlannerButton = document.getElementById('lesson-planner-create');
   const librarySchedulingButton = document.getElementById('lesson-planner-library-scheduling');
   const libraryTemplatesButton = document.getElementById('lesson-planner-library-templates');
@@ -80,8 +79,8 @@
   const PLANNER_LEGACY_OWNER_KEY = 'teachertiles-lesson-planner-legacy-owner-v1';
   const PLANNER_CLOUD_META_KEY = 'teachertiles-lesson-planner-cloud-meta-v1';
   const MAX_SAVED_SCHEDULES = 4;
-  const FREE_PLANNER_LIMIT = 2;
-  const PAID_PLANNER_LIMIT = 10;
+  const FREE_PLANNER_LIMIT = TeacherTilesPlanAccess.limits.planners;
+  const PAID_PLANNER_LIMIT = TeacherTilesPlanAccess.premiumLimits.planners;
   const PLANNER_CLOUD_RECHECK_TTL = 10 * 60 * 1000;
   const VIEWS = ['day', 'week', 'month', 'year'];
   const DAY_START = 6 * 60;
@@ -948,12 +947,7 @@
     if (!libraryGrid) return;
     window.TeacherTilesPlannerSkins.close();
     const limit = plannerLimit();
-    const paid = hasPlannerSubscription();
-    libraryLimit.textContent = `${planners.length} / ${limit} Planners`;
-    libraryLimit.title = `${planners.length} of ${limit} planners used`;
-    libraryPlan.innerHTML = paid ? '<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg> Premium' : 'Basic';
-    const upgrade=document.getElementById('lesson-planner-library-upgrade');upgrade.hidden=paid;upgrade.innerHTML=paid?'':'<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg> Up to 10 planners with Premium';
-    libraryPlan.classList.toggle('is-subscriber', paid);
+    TeacherTilesPlanAccess.renderLimit(libraryCapacity, 'planners', planners.length);
     createPlannerButton.disabled = planners.length >= limit;
     createPlannerButton.setAttribute('aria-disabled', String(createPlannerButton.disabled));
     createPlannerButton.title = createPlannerButton.disabled ? `Planner limit reached (${limit})` : 'Create planner';

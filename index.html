@@ -87,12 +87,12 @@
   <link rel="stylesheet" href="templates/style.css?v=gallery-2">
 <link rel="stylesheet" href="support/ticket-thread.css?v=20261211-inbox" data-ticket-thread-style>
   <link rel="stylesheet" href="profile/subscription.css?v=20261211-plan">
-  <link rel="stylesheet" href="tiles/lesson-planner/styles.css?v=20261211-library">
+  <link rel="stylesheet" href="tiles/lesson-planner/styles.css?v=presets-1">
   <link rel="stylesheet" href="profile/tools.css?v=20261023-tool-navigation">
 <link rel="stylesheet" href="profile/organizations.css?v=20261028-tool-logo">
 <link rel="stylesheet" href="profile/district-badge.css?v=20261025">
-<link rel="stylesheet" href="account/plan-access.css?v=plan-renewal">
-<link rel="stylesheet" href="profile/classes-students.css?v=class-limits">
+<link rel="stylesheet" href="account/plan-access.css?v=presets-1">
+<link rel="stylesheet" href="profile/classes-students.css?v=presets-1">
 <link rel="stylesheet" href="class-connect/styles.css?v=20261110-presentation-lifecycle">
 <link rel="stylesheet" href="tiles/classroom-jobs/styles.css?v=20261002-ice-cube">
 <link rel="stylesheet" href="account/site-appearance.css?v=20261002-sidebar-restore">
@@ -157,7 +157,7 @@
 <link rel="stylesheet" href="tiles/shared/math-controls.css?v=math-trays-2">
 <link rel="stylesheet" href="tiles/shared/collection-controls.css?v=20261212-shelves">
 <link rel="stylesheet" href="presentations/transitions.css?v=20261017-shop-effects-polish">
-<link rel="stylesheet" href="documents/styles.css?v=worksheets-1">
+<link rel="stylesheet" href="documents/styles.css?v=entries-3">
 <link rel="stylesheet" href="presentations/styles.css?v=20261119-voting">
 <link rel="stylesheet" href="tiles/presentations/styles.css?v=20261119-voting">
 <link rel="stylesheet" href="tiles/shared/tile-menu-filters.css?v=profile-help">
@@ -321,7 +321,7 @@
         </nav>
       </div>
       <div class="boards-view__actions">
-        <span id="boards-capacity" class="boards-capacity" aria-live="polite"></span>
+        <span id="boards-capacity"></span>
         <span id="boards-save-status" class="boards-save-status" aria-live="polite"></span>
         <button id="boards-back" class="boards-back-button" type="button" data-i18n="boards.back">Back to Board</button>
       </div>
@@ -563,7 +563,7 @@
                   </div>
                 </div>
                 <div class="cs-top-actions">
-                  <div class="pres-limit planner-library-entitlement"><strong id="lesson-planner-library-limit" aria-live="polite"></strong><span id="lesson-planner-library-plan" class="pres-plan"></span><span id="lesson-planner-library-upgrade" class="pres-upgrade"></span></div>
+                  <div id="lesson-planner-library-limit" class="planner-library-entitlement"></div>
                   <button id="lesson-planner-library-close" class="profile-tool-exit" type="button">Back to Board</button>
                 </div>
               </header>
@@ -1795,7 +1795,7 @@
                 <li>All tiles, ClassConnect &amp; Gadgets</li>
                 <li>20 boards &amp; 10 planners</li>
                 <li>Unlimited presentations</li>
-                <li>Unlimited documents &amp; forms (5 on Basic)</li>
+                <li>Unlimited documents, forms &amp; presets (5 on Basic)</li>
                 <li>Profile patch &amp; gold username</li>
               </ul>
               <div class="shop-monthly-reward"><img src="assets/shop/coin.png" alt=""><span><strong>500 coins</strong> every month</span></div>
@@ -5891,9 +5891,9 @@
 <script src="tiles/piano/index.js?v=20260912-tile-refinements-2"></script>
 <script src="tiles/music-score/index.js?v=20261005-clef"></script>
 <script src="tiles/shared/formatting-toolbar.js?v=20261020-controls-followup"></script>
-<script src="documents/forms.js?v=worksheets-1"></script>
-<script src="documents/output.js?v=worksheets-1"></script>
-<script src="documents/index.js?v=worksheets-1"></script>
+<script src="documents/forms.js?v=entries-3"></script>
+<script src="documents/output.js?v=entries-3"></script>
+<script src="documents/index.js?v=entries-3"></script>
 <script src="tiles/rich-text/index.js?v=documents-1"></script>
 <script src="tiles/fly-swat/index.js?v=20261211-game-replay"></script>
 <script src="shop/preview-images.js?v=20261028-scroll"></script>
@@ -5964,7 +5964,7 @@
 <script src="tiles/sticky/setup.js?v=20260930-tile-refactor"></script>
 <script src="tiles/thanksgiving/shared.js?v=20261103-news-captions"></script>
 <script src="class-connect/access.js"></script>
-<script src="account/plan-access.js?v=documents-1"></script>
+<script src="account/plan-access.js?v=presets-1"></script>
 <script src="tiles/halloween/shared.js?v=plan-renewal"></script>
 <script src="tiles/halloween/carving.js?v=20261211-tile-plans"></script>
 <script src="tiles/halloween/trick-or-treat.js?v=20261211-tile-plans"></script>
@@ -6048,7 +6048,7 @@
 <script src="profile/class-grades.js"></script>
 <script src="profile/classroom-services.js?v=plan-access"></script>
 <script src="profile/class-connect.js?v=20261119-voting"></script>
-<script src="profile/classes-students.js?v=plan-access"></script>
+<script src="profile/classes-students.js?v=presets-1"></script>
 <script src="account/interface-services.js?v=20261211-menu"></script>
 <script src="boards/navigation.js?v=menu-stickers-3"></script>
 <script src="shop/cosmetic-services.js?v=plan-recovery"></script>
@@ -6092,9 +6092,9 @@
 <script src="tiles/lesson-planner/calendar-core.js?v=20261103-school-year"></script>
 <script src="tiles/lesson-planner/print.js?v=20261103-school-year"></script>
 <script src="tiles/lesson-planner/tools.js?v=20261103-display-settings"></script>
-<script src="tiles/lesson-planner.js?v=plan-access"></script>
+<script src="tiles/lesson-planner.js?v=presets-1"></script>
   <script src="tiles/shared/firestore-read-metrics.js?v=20260926-1"></script>
-<script type="module" src="firebase-auth.js?v=documents-1"></script>
+<script type="module" src="firebase-auth.js?v=presets-1"></script>
 <script type="module" src="profile/patches.js?v=20261212-artist"></script>
 
 
@@ -7459,7 +7459,7 @@
 <script src="presentations/objects.js?v=board-performance-2"></script>
 <script src="presentations/snapping.js?v=20261020"></script>
 <script src="presentations/readonly.js?v=20261112-controlled-inputs"></script>
-<script src="presentations/index.js?v=plan-access"></script>
+<script src="presentations/index.js?v=presets-1"></script>
 <script src="tiles/respond/ui.js?v=20261126-winter"></script>
 <script src="tiles/word-cloud/index.js?v=20261119-split"></script>
 <script src="tiles/presentations/index.js?v=plan-access"></script>

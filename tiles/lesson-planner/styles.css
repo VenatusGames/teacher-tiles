@@ -204,10 +204,6 @@
 #lesson-planner-library .cs-topbar { flex-wrap:wrap; row-gap:12px }
 #lesson-planner-library .cs-top-actions { margin-left:auto; flex-wrap:wrap; gap:14px }
 #lesson-planner-library .cs-brand { white-space:nowrap }
-#lesson-planner-library .pres-limit { align-items:center; gap:5px 10px }
-#lesson-planner-library .pres-limit>strong { font:inherit; font-size:13px; color:var(--muted) }
-#lesson-planner-library .pres-plan { font:inherit; font-weight:700; font-size:12px; letter-spacing:0 }
-#lesson-planner-library .pres-plan:not(.is-subscriber) { background:var(--surface-soft); border-color:var(--border); color:var(--text) }
 #lesson-planner-library .cs-list-heading { flex-wrap:wrap; gap:14px }
 #lesson-planner-library .cs-list-heading h1 { margin:0; outline:none }
 .planner-library-tools { display:flex; align-items:center; flex-wrap:wrap; gap:10px }
@@ -253,10 +249,12 @@
 }
 #lesson-planner-create svg { width:35px; height:35px }
 #lesson-planner-create:disabled { opacity:.5; cursor:default }
-@media (max-width:840px) {
+#lesson-planner-library .planner-library-entitlement { max-width:none }
+@media (max-width:1020px) {
   #lesson-planner-library .cs-top-actions { display:contents }
-  #lesson-planner-library .planner-library-entitlement { order:1; max-width:none; width:100%; justify-content:flex-start }
-  #lesson-planner-library .pres-upgrade { width:auto }
+  #lesson-planner-library .planner-library-entitlement { order:1; width:100%; justify-content:flex-start }
+}
+@media (max-width:840px) {
   #lesson-planner-library .planner-book-copy strong { font-size:17px }
 }
 @media (max-width:620px) {

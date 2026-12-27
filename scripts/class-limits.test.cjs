@@ -20,6 +20,11 @@ await page.goto('https://tiles.test/dev/board.html');await page.waitForFunction(
   await plan({subscriptionActive:false});
   await page.evaluate(()=>document.querySelector('#profile-classes-button').click());
   assert.equal(await used.textContent(),'0 / 1 Class');
+  const upgrade=page.locator('.cs-capacity .library-upgrade');
+  assert.match(await page.locator('.cs-capacity').innerText(),/15 classes with Premium/);
+  await upgrade.click();
+  await page.locator('.shop-support-dialog[open] .plan-options').waitFor();
+  await page.keyboard.press('Escape');
   await add('First');
   assert.equal(await used.textContent(),'1 / 1 Class');
   await page.getByPlaceholder('Search classes').fill('non-matching');
@@ -30,6 +35,7 @@ await page.goto('https://tiles.test/dev/board.html');await page.waitForFunction(
   await page.getByPlaceholder('Search classes').fill('');
   await plan({subscriptionActive:true});
   assert.equal(await used.textContent(),'1 / 15 Classes');
+  assert.equal(await upgrade.count(),0);
   await page.evaluate(()=>{
     const classes=readClassRosters();
     for(let i=2;i<=14;i++)classes.push({id:'class'+i,name:'Class '+i,students:['Sam']});

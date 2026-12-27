@@ -52,7 +52,17 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     await dialog.locator('.basic-confirm').click();
     await dialog.waitFor({state:'detached'});
   }
+  async function checkUpgrade(selector,used,perk){
+    const capacity=page.locator(selector);
+    assert.equal(await capacity.locator('strong').innerText(),used);
+    assert.equal(await capacity.locator('.library-plan').innerText(),'Basic');
+    assert.equal(await capacity.locator('.library-perk').innerText(),perk);
+    await capacity.getByRole('button',{name:'Upgrade',exact:true}).click();
+    await page.locator('.shop-support-dialog[open] .plan-options').waitFor();
+    await page.keyboard.press('Escape');
+  }
   await choose([1,3]);
+  await checkUpgrade('#lesson-planner-library-limit','4 / 2 Planners','Up to 10 planners with Premium');
   assert.deepEqual(await page.evaluate(()=>TeacherTilesLessonPlanner.getPlanners().map(p=>p.id)),['book1','book3']);
   assert.equal(await page.locator('.planner-book-card.plan-locked-card').count(),2);
   await page.evaluate(()=>{
@@ -65,6 +75,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     return TeacherTilesPresentations.open();
   });
   await choose([0,2,3,4,6]);
+  await checkUpgrade('#presentations-tool .pres-limit','7 / 5 Presentations','Unlimited with Premium');
   assert.equal(await page.locator('.pres-library-card.plan-locked-card').count(),2);
   assert.match(await page.evaluate(()=>TeacherTilesPresentations.viewerLoad('deck1').catch(e=>e.message)),/locked/);
   const src=fs.readFileSync('firebase-auth.js','utf8');
@@ -72,16 +83,23 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await page.addScriptTag({content:`(()=>{
     const boardList=[{id:'A',name:'Blue'},{id:'B',name:'Red'},{id:'C',name:'Green'}];
     const activeBoardId='A',boardsGrid=document.querySelector('#boards-grid'),boardsLoading=document.querySelector('#boards-loading');
-    const boardUiText=(_,v)=>v,boardHasConflict=()=>false,sortBoards=a=>a,updateBoardCapacity=()=>{};
+    const boardUiText=(_,v)=>v,boardHasConflict=()=>false,sortBoards=a=>a,shopAccountState={};
+    ${extract('function membershipBoardLimit()', '\n')}
+    ${extract('function updateBoardCapacity()', 'window.addEventListener(')}
     const createBoardPreview=()=>document.createElement('div'),createNewBoardCard=()=>document.createElement('button');
     ${extract('function boardPlan()', 'function enforceBoardPlan()')}
     ${extract('function createBoardCard(board)', 'function createNewBoardCard()')}
     ${extract('function renderBoards()', 'async function openBoardsView()')}
     document.querySelector('#boards-view').hidden=false;
+    document.querySelector('#boards-view').removeAttribute('aria-hidden');
+    document.querySelector('#presentations-tool').hidden=true;
+    window.addEventListener('teachertiles:accountchange',updateBoardCapacity);
     window.addEventListener('teachertiles:planchoices',renderBoards);
     renderBoards();
   })();`});
   await choose([1,2]);
+  await checkUpgrade('#boards-capacity','3 / 2 Boards','Up to 20 boards with Premium');
+  await page.evaluate(()=>{document.querySelector('#presentations-tool').hidden=false;});
   assert.equal(await page.locator('.board-card.plan-locked-card').count(),1);
   assert.deepEqual(await page.evaluate(()=>store.one.boards),['B','C']);
   assert.equal(await page.evaluate(()=>reads),1);
@@ -96,6 +114,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     window.dispatchEvent(new Event('teachertiles:accountchange'));
   });
   assert.equal(await page.evaluate(()=>store.one),undefined);
+  assert.equal(await page.locator('#boards-capacity strong').textContent(),'3 / 20 Boards');
+  assert.equal(await page.locator('#presentations-tool .pres-limit strong').textContent(),'7 / ∞ Presentations');
+  assert.equal(await page.locator('#boards-capacity .library-upgrade,#presentations-tool .library-upgrade').count(),0);
   assert.equal(await page.locator('.board-card.plan-locked-card,.pres-library-card.plan-locked-card').count(),0);
   assert.deepEqual(errors,[]);
   console.log('PASS: Basic selections for planners, presentations and boards, private sync, reordering, renewal.');

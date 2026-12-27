@@ -3525,7 +3525,7 @@ function showBoardLimitPopup() {
   popup.querySelector(".board-limit-popup__close")?.focus({ preventScroll: true });
 }
 
-function membershipBoardLimit(){return shopAccountState.subscriptionActive||shopAccountState.subscriptionOverride||TeacherTilesPlanAccess.premium()?20:TeacherTilesPlanAccess.limits.boards}
+function membershipBoardLimit(){return shopAccountState.subscriptionActive||shopAccountState.subscriptionOverride||TeacherTilesPlanAccess.premium()?TeacherTilesPlanAccess.premiumLimits.boards:TeacherTilesPlanAccess.limits.boards}
 
 async function createBlankBoard({ skipSave = false, closeView = true } = {}) {
   if (!currentUser || !firestoreSdk || !db) return;
@@ -3876,7 +3876,12 @@ function createNewBoardCard() {
   return button;
 }
 
-function updateBoardCapacity(){const badge=document.getElementById("boards-capacity");if(!badge)return;const limit=membershipBoardLimit();badge.textContent=`${boardList.length} / ${limit} Boards`;badge.setAttribute("aria-label",`${boardList.length} of ${limit} boards used`);badge.classList.toggle("is-full",boardList.length>=limit);}
+function updateBoardCapacity() {
+  const capacity = document.getElementById("boards-capacity");
+  if (!capacity) return;
+  const paid = membershipBoardLimit() === TeacherTilesPlanAccess.premiumLimits.boards;
+  TeacherTilesPlanAccess.renderLimit(capacity, "boards", boardList.length, {paid});
+}
 window.addEventListener("teachertiles:accountchange",()=>{updateBoardCapacity();enforceBoardPlan();});
 function renderBoards() {
   updateBoardCapacity();
