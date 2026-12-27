@@ -267,31 +267,85 @@
     listen(el,'pointerleave',()=>dot.style.opacity='0');
     mode.signal.addEventListener('abort',()=>cancelAnimationFrame(frame));
   }
+  // Only the guide accepts input on the teacher board. Everything inside
+  // the circle or behind the shade remains available for normal tile edits.
+  function mirrorGuide(effect,label,icon){
+    const guide=document.createElement('button');
+    guide.type='button';
+    guide.className='ttg-mirror-guide';
+    guide.title=label;
+    guide.setAttribute('aria-label',label);
+    guide.innerHTML='<span class="ttg-guide-grip">'+svg('<path d="'+icon+'"/>')+'</span>';
+    effect.before(guide);
+    mode.signal.addEventListener('abort',()=>guide.remove(),{once:true});
+    listen(guide,'keydown',e=>{
+      const x=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft');
+      const y=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp');
+      if(!x&&!y)return;
+      e.preventDefault();e.stopPropagation();
+      if(active==='spot')effect.dispatchEvent(new CustomEvent('gadgetarrow',{detail:{x,y}}));
+      if(active==='shade'){
+        const delta=[-y,x,y,-x][edge];
+        if(delta)action(delta>0?'plus':'minus');
+      }
+    });
+    return guide;
+  }
   function spotlight(el){
     const lamp=document.createElement('div');lamp.className='ttg-light';
     const dust=Array.from({length:19},()=>`<i style="left:${18+Math.random()*64}%;top:${14+Math.random()*79}%;--duration:${4+Math.random()*5}s;animation-delay:-${Math.random()*8}s;--size:${1+Math.random()*2.1}px"></i>`).join('');
     lamp.innerHTML=`<div class="ttg-rays"><div>${dust}</div></div><div class="ttg-lens"></div>`;
     el.append(lamp);
-    let x=.55,y=.5;
+    let x=.55,y=.5,guide,dragging=false;
+    if(displayOnly()){
+      guide=mirrorGuide(el,'Move Spotlight','M2 12h20M12 2v20M5 9l-3 3 3 3M19 9l3 3-3 3M9 5l3-3 3 3M9 19l3 3 3-3');
+      // The wide transparent stroke makes the thin rim easy to grab on touchscreens.
+      guide.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="none" stroke="transparent" stroke-width="24" vector-effect="non-scaling-stroke"/></svg>');
+      let dx,dy;
+      dragOn(guide,(e,start)=>{
+        if(start){dragging=true;dx=e.clientX-x*innerWidth;dy=e.clientY-y*innerHeight}
+        move(e.clientX-dx,e.clientY-dy);
+      },()=>{dragging=false;paint()});
+      listen(board,'click',e=>{
+        if(e.target===board&&!e.shiftKey)move(e.clientX,e.clientY);
+      });
+    }
     function paint(){
       const px=x*innerWidth,py=y*innerHeight;
       const angle=Math.atan2(innerWidth*.27-px,py+90);
       lamp.style.transform=`translate3d(${px}px,${py}px,0)`;
+      if(guide){
+        guide.style.transform=lamp.style.transform;
+        // Do not switch the grip to the opposite rim during a drag.
+        if(!dragging)guide.classList.toggle('ttg-grip-left',px+radius*Math.min(innerWidth,innerHeight)/100>innerWidth-24);
+      }
       lamp.style.setProperty('--angle',angle+'rad');
       lamp.style.setProperty('--length',Math.hypot(innerWidth*.27-px,py+90)+'px');
     }
-    function move(e){x=e.clientX/innerWidth;y=e.clientY/innerHeight;paint()}
-    paint();dragOn(el,move);listen(window,'resize',paint);
-    if(displayOnly())listen(board,'pointerdown',e=>{if(!e.button)move(e)},{capture:true});
+    function move(px,py){x=limit(px/innerWidth,0,1);y=limit(py/innerHeight,0,1);paint()}
+    listen(el,'gadgetsize',paint);
+    paint();listen(window,'resize',paint);
+    if(!guide)dragOn(el,e=>move(e.clientX,e.clientY));
     listen(el,'gadgetreset',()=>{x=.55;y=.5;paint()});
     listen(el,'gadgetarrow',e=>{x=limit(x+e.detail.x*.035,0,1);y=limit(y+e.detail.y*.035,0,1);paint()});
   }
   function screenShade(el){
     el.innerHTML='<div class="ttg-shade"><i></i></div>';
-    dragOn(el,e=>{
+    const guide=displayOnly()?mirrorGuide(el,'Move Screen Shade','M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5'):null;
+    let offset=0;
+    dragOn(guide||el,(e,start)=>{
       const x=e.clientX/innerWidth,y=e.clientY/innerHeight;
-      shade=limit([1-y,x,y,1-x][edge],0,1);
+      const fraction=[1-y,x,y,1-x][edge];
+      if(guide&&start){offset=fraction-shade;return}
+      // A grip is inset at either limit. Let a drag still reach 0 and 100%
+      // without the pointer having to leave the viewport.
+      const margin=guide?8/(edge%2?innerWidth:innerHeight):0;
+      shade=fraction<=margin?0:fraction>=1-margin?1:limit(fraction-offset,0,1);
       updateShade();
+      if(guide){
+        const slider=settings.querySelector('input'),percent=Math.round(shade*100);
+        if(slider.valueAsNumber!==percent){slider.value=percent;syncCover()}
+      }
     });
   }
   function updateShade(){
@@ -399,7 +453,10 @@
       updateShade();html=control('edge','Change Shade Edge',edges[edge])+adjust;
       if(displayOnly())html+='<input type="range" aria-label="Screen Shade Coverage" min="0" max="100" value="'+Math.round(shade*100)+'">';
     }
-    if(active==='spot')html='<span>'+(displayOnly()?'Click to move':'Drag to move')+'</span>'+adjust;
+    if(active==='spot'){
+      stage.lastChild.dispatchEvent(new Event('gadgetsize'));
+      html='<span>'+(displayOnly()?'Drag the ring':'Drag to move')+'</span>'+adjust;
+    }
     if(active==='focus')html=selected?'<span>Click a tile to focus</span>'+control('cycle','Next Tile','Next Tile'):'<span>Add a tile to use Focus Mode</span>';
     if(active==='curtain'){
       const label=stage.lastChild.classList.contains('ttg-reveal')?'Close Curtain':'Open Curtain';
