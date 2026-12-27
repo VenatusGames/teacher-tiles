@@ -175,7 +175,7 @@
     setTimeout(()=>URL.revokeObjectURL(url),2500);
   }
 
-  function setup(m){
+  function setup(m,notifyChange=reason=>notifyBoardChanged(reason)){
     const editor=m.querySelector('.richtext-editor');
     const toolbar=m.querySelector('.richtext-toolbar');
     window.TeacherTilesFormattingToolbar.enhance(toolbar);
@@ -352,7 +352,7 @@
       savedRange=selection.getRangeAt(0).cloneRange();
     };
     const focusEditor=()=>{
-      if(typeof enterModuleTextEdit==='function')enterModuleTextEdit(editor);
+      if(!m.classList.contains('docs-workspace')&&typeof enterModuleTextEdit==='function')enterModuleTextEdit(editor);
       else editor.focus({preventScroll:true});
     };
     const restoreSelection=()=>{
@@ -366,8 +366,10 @@
       }
     };
     const markChanged=()=>{
+      // The private editor tracks dirty state immediately, even if the tab is hidden.
+      if(m.classList.contains('docs-workspace'))return notifyChange('rich-text');
       cancelAnimationFrame(changeFrame);
-      changeFrame=requestAnimationFrame(()=>{changeFrame=0;notifyBoardChanged('rich-text')});
+      changeFrame=requestAnimationFrame(()=>{changeFrame=0;notifyChange('rich-text')});
     };
     const syncSpellcheck=()=>{
       spellcheckEnabled=Boolean(spellcheckEnabled);
@@ -731,6 +733,7 @@
     exportMenu.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();closeExportMenu();exportButton.focus({preventScroll:true})}});
 
     const richTextHistoryHotkey=event=>{
+      if(m.classList.contains('docs-workspace')&&!m.contains(event.target))return;
       if(!editor.classList.contains('module-text-edit-active'))return;
       if(!(event.ctrlKey||event.metaKey)||event.altKey)return;
       const key=String(event.key||'').toLowerCase();
@@ -802,6 +805,20 @@
       richSelectControls.forEach(control=>control.menu.remove());exportMenu.remove();colorPicker.remove();imageOverlay.remove();priorCleanup?.();
     };
 
+    m._documentText=()=>{
+      const html=editor.innerHTML;
+      if(html.length>MAX_SANITIZED_HTML)throw Error('This document is too large. Use smaller images to save it.');
+      return {html:sanitizeHTML(html),spellcheck:spellcheckEnabled};
+    };
+    m._loadDocumentText=state=>{
+      clearImageSelection();
+      savedRange=null;
+      editor.innerHTML=sanitizeHTML(state.html);
+      spellcheckEnabled=state.spellcheck!==false;
+      syncSpellcheck();
+      syncToolbar();
+    };
+    if(!m.classList.contains('docs-workspace'))window.TeacherTilesDocuments?.attach(m,'document',toolbar);
     editor.querySelectorAll('img').forEach(applyImagePresentation);
     syncSpellcheck();
     colorSwatch.style.background=textColor;colorSwatch.classList.remove('is-clear');

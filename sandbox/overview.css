@@ -39,7 +39,9 @@
 .overview-refresh { border: 1px solid var(--line); background: var(--soft); padding: 8px 12px; border-radius: 9px; font-weight: 600 }
 .overview-refresh svg { width: 16px; height: 16px }
 .overview-refresh:disabled { opacity: .65; cursor: wait }
-.overview-types { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px }
+.overview-types { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px }
+.overview-content{container-type:inline-size}
+@container (max-width: 505px){.overview-content .overview-types{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .overview-dashboard { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: 24px }
 .overview-left, .overview-metrics { display: grid; gap: 12px; min-width: 0 }
 .overview-left { gap: 20px }
