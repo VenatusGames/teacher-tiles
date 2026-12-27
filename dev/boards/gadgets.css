@@ -265,6 +265,54 @@ body.tt-mirror-editing #gadgets-stage:is([data-active=curtain],[data-active=shad
 body.tt-mirror-editing #gadgets-stage:is([data-active=curtain],[data-active=shade],[data-active=focus],[data-active=spot]) .ttg-effect{
   display:none!important;
 }
+/* A transparent guide in the teacher tab. Only the rim, seam and grips
+   are hit targets. The board under the guide stays fully interactive. */
+.ttg-mirror-guide{
+  position:absolute;inset:0;appearance:none;display:block;margin:0;padding:0;border:none;
+  width:100%;height:100%;background:none;pointer-events:none;touch-action:none;outline:none;
+}
+.ttg-guide-grip{
+  position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);
+  border:2px solid white;border-radius:999px;background:#316bd9;color:white;
+  box-shadow:0 2px 8px #0a265745,0 0 0 1px #123a6f30;pointer-events:auto;
+  touch-action:none;transition:background .15s,box-shadow .15s;
+}
+.ttg-guide-grip svg{width:21px;height:21px;stroke-width:2;pointer-events:none}
+.ttg-mirror-guide:is(:hover,:focus-visible,:active) .ttg-guide-grip{
+  background:#1751bb;box-shadow:0 0 0 4px #569eff45,0 3px 10px #10274f66;
+}
+.ttg-mirror-guide:focus-visible .ttg-guide-grip{outline:2px solid #11458f;outline-offset:2px}
+[data-active=spot] .ttg-mirror-guide{
+  inset:calc(-1 * var(--radius)) auto auto calc(-1 * var(--radius));
+  width:calc(2 * var(--radius));height:calc(2 * var(--radius));
+  border-radius:50%;box-shadow:0 0 0 1px white,0 0 0 3px #316bd9,0 0 0 4px #ffffffdb,0 1px 8px #0a26572b;
+  cursor:grab;
+}
+[data-active=spot] .ttg-mirror-guide>svg{display:block;width:100%;height:100%;overflow:visible}
+[data-active=spot] .ttg-mirror-guide circle{pointer-events:stroke}
+[data-active=spot] .ttg-guide-grip{left:100%;top:50%;width:40px;height:40px}
+[data-active=spot] .ttg-grip-left .ttg-guide-grip{left:0}
+[data-active=spot] .ttg-mirror-guide:active{cursor:grabbing}
+
+[data-active=shade] .ttg-mirror-guide{--seam:var(--covered);cursor:ns-resize}
+:is([data-edge=Bottom],[data-edge=Right]) .ttg-mirror-guide{--seam:calc(100% - var(--covered))}
+[data-active=shade] .ttg-mirror-guide::before{
+  content:"";position:absolute;left:0;top:var(--seam);width:100%;height:18px;
+  transform:translateY(-50%);pointer-events:auto;
+  background:linear-gradient(white,#316bd9 1px,#316bd9 3px,white 4px) center/100% 4px no-repeat;
+}
+[data-active=shade] .ttg-guide-grip{
+  width:74px;height:32px;left:76%;top:clamp(18px,var(--seam),calc(100% - 18px));
+}
+:is([data-edge=Left],[data-edge=Right]) .ttg-mirror-guide{cursor:ew-resize}
+:is([data-edge=Left],[data-edge=Right]) .ttg-mirror-guide::before{
+  top:0;left:var(--seam);width:18px;height:100%;transform:translateX(-50%);
+  background:linear-gradient(90deg,white,#316bd9 1px,#316bd9 3px,white 4px) center/4px 100% no-repeat;
+}
+:is([data-edge=Left],[data-edge=Right]) .ttg-guide-grip{
+  width:32px;height:74px;top:37%;left:clamp(18px,var(--seam),calc(100% - 18px));
+}
+:is([data-edge=Left],[data-edge=Right]) .ttg-guide-grip svg{transform:rotate(90deg)}
 #gadgets-toolbar .ttg-students{background:#e8f1ff;color:#245da4;padding:6px 9px;border-radius:20px;font-weight:700}
 #mirror-controls .ttg-audience:not([hidden]){background:#2666d2;color:#fff;border-color:#1e59bc}
 #mirror-controls .ttg-audience[hidden]{display:none}

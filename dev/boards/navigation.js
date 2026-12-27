@@ -693,8 +693,20 @@ function menuCategoryLabel(category){
 }
 
 function normalizeMenuSearch(value=''){
-  return value.toLowerCase().replace(/[-‐‑–—]/g,' ').trim().replace(/\s+/g,' ')
-    .replace(/^(noise meter|timer|visual timer)s$/,'$1');
+  return value.toLowerCase().replace(/[-‐‑–—]/g,' ').trim().replace(/\s+/g,' ');
+}
+
+function menuSearchQuery(value){
+  const query=normalizeMenuSearch(value);
+  if(query.length<4||!query.endsWith('s'))return query;
+  // Expand regular plurals only for known tile names or words, leaving e.g. PBIS intact.
+  const singular=query.slice(0,-1);
+  const matches=menuItems.some(item=>{
+    if(!item.dataset.basicOrder&&item.dataset.premium!=='false')return false;
+    const title=normalizeMenuSearch(item.querySelector('strong')?.textContent||'');
+    return (' '+title+' ').includes(' '+singular+' ');
+  });
+  return matches?singular:query;
 }
 
 function menuItemPassesFilters(item){return item.dataset.tileDisabled!=='true'&&(window.TeacherTilesTileFilters?.matches(item)??true);}
@@ -905,11 +917,14 @@ function sizeTileMenu(width,height){
 
 function saveTileMenuSize(){try{const rect=menu.getBoundingClientRect();localStorage.setItem('teacherTiles.menuSize.v1',JSON.stringify({width:rect.width,height:rect.height}))}catch{}}
 
-function menuSearchRank(item,query){
-  if(!query)return 0;
-  // Many noise meters also list "timer" as a search alias.
-  if(query==='timer'&&item.dataset.module==='timer')return -1;
-  const name=normalizeMenuSearch(item.querySelector('strong')?.textContent||'');
+function menuSearchRank(item,query,name,basicPlan){
+  // A Basic tile's own name takes priority over tiles that mention it as a feature.
+  // A temporary promotion does not change a tile's underlying plan.
+  if(item.dataset.premium==='false'&&item.dataset.comingSoon!=='true'){
+    if(name===query||item.dataset.module===query)return -2;
+    if(name.startsWith(query)||name.includes(' '+query))return -1;
+  }
+  if(!basicPlan)return 0;
   const aliases=normalizeMenuSearch(item.dataset.searchAliases||'').split(/\s+/).filter(Boolean);
   if(name===query||aliases.includes(query))return 0;
   if(name.startsWith(query)||aliases.some(alias=>alias.startsWith(query)))return 1;
@@ -925,19 +940,22 @@ function orderMenuTiles(matches,query){
   const names=new Map(matches.map(item=>[item,item.querySelector('strong')?.textContent||'']));
   const filters=window.TeacherTilesTileFilters;
   const sort=filters?.sort||'default';
+  const basicPlan=!menuHasSubscription();
   const collator=new Intl.Collator(undefined,{sensitivity:'base',numeric:true});
   const rank=item=>{
     if(sort==='recent'||sort==='most')return -filters.usage(item.dataset.module,sort);
     if(sort==='favorites')return menuFavorites.has(menuItemKey(item))?0:1;
-    if(sort==='alpha'||sort==='reverse')return 0;
-    return menuSearchRank(item,query);
+    if(sort!=='default'||!query)return 0;
+    return menuSearchRank(item,query,normalizeMenuSearch(names.get(item)),basicPlan);
   };
   const ranks=new Map(matches.map(item=>[item,rank(item)]));
-  // Search prioritizes Basic and currently featured tiles on every plan.
-  // Category browsing stays alphabetical unless Free First is selected.
-  const freeFirst=(sort==='default'&&!!query)||(sort==='free'&&!menuHasSubscription());
+  // Basic accounts see all currently free tiles together, including temporary offers.
   const tier=item=>item.dataset.comingSoon==='true'?2:Number(item.dataset.subscriberOnly==='true');
-  matches.sort((a,b)=>(freeFirst?tier(a)-tier(b):0)||ranks.get(a)-ranks.get(b)||(sort==='reverse'?-1:1)*collator.compare(names.get(a),names.get(b)));
+  matches.sort((a,b)=>
+    (sort==='default'&&basicPlan?tier(a)-tier(b):0)||
+    ranks.get(a)-ranks.get(b)||
+    (sort==='reverse'?-1:1)*collator.compare(names.get(a),names.get(b))
+  );
   return names;
 }
 
@@ -945,7 +963,7 @@ function applyMenuView(){
   menuDice.disabled=!randomTileChoices().length;
   menuDice.title=menuDice.disabled?'No available tiles match these filters':'Add a random tile';
   if(window.ClassConnectPolicy?.student){
-    const query=normalizeMenuSearch(menuSearch?.value),grid=document.createElement('div');grid.className='context-menu__tile-grid';
+    const query=menuSearchQuery(menuSearch?.value),grid=document.createElement('div');grid.className='context-menu__tile-grid';
     menu.classList.toggle('is-searching',Boolean(query));menuSearchClear?.classList.toggle('is-visible',Boolean(query));
     const matches=menuItems.filter(item=>ClassConnectPolicy.allowed.includes(item.dataset.module)&&item.dataset.comingSoon!=='true'&&!item.disabled&&menuItemPassesFilters(item)&&normalizeMenuSearch([item.textContent,item.dataset.searchAliases].join(' ')).includes(query));
     orderMenuTiles(matches,query);
@@ -954,7 +972,7 @@ function applyMenuView(){
     menu.querySelector('.context-menu__list').replaceChildren(grid,menuNoResults);return;
   }
 
-  const query=normalizeMenuSearch(menuSearch.value);
+  const query=menuSearchQuery(menuSearch.value);
   const searching=!!query;
   const list=menu.querySelector('.context-menu__list');
   const items=menuItems.filter(menuItemPassesFilters);

@@ -5,7 +5,7 @@
   const surfaces='#workspace,#gadgets-stage,.tile-effect-stage';
   const omit=[
     'script','template','audio','object','embed','link','base','meta','dialog','[role="dialog"]',
-    '#gadgets-toolbar','.pbisconsole-module','[data-type="pbisconsole"]','.class-roster-picker',
+    '#gadgets-toolbar','.ttg-mirror-guide','.pbisconsole-module','[data-type="pbisconsole"]','.class-roster-picker',
     '.tile-class-loader','.pbis-footer-actions','.pbis-change-class','.module-pbis-badge',
     '.customization-bar','.module-delete','.module-fullscreen','.module-pin','.module-drag-handle',
     '.module-position-drawer','.tile-settings-wrap','.tile-appearance-toggle','.tile-skins-toggle',
@@ -32,9 +32,6 @@
       'html,body,#workspace{background:transparent!important}body::before,body::after{display:none!important}'+
       'html.tt-mirror-initial{background:#101722!important}html.tt-mirror-initial body{opacity:0!important}'+
       'html.tt-mirror-initial #gadgets-stage *{transition:none!important;animation:none!important}'+
-      // Establish privacy immediately, including when a background tab delays
-      // the first animation frame until the student window returns to view.
-      '#gadgets-stage[data-active=curtain] .ttg-effect:not(.ttg-reveal){background:#450817}'+
       '#gadgets-stage[data-active=shade] .ttg-shade{animation:none!important}';
     doc.head.append(style);
     let copies,media,observer,animation=0,lastPaint=0,holding=false;
@@ -218,6 +215,13 @@
     from.addEventListener('scroll',e=>{if(!holding)scroll(e.target)},options);
     source.addEventListener('resize',()=>{if(!holding)size()},options);
     window.addEventListener('resize',size,options);
+    // A tab returning to view may have deferred the entire closing transition.
+    // Settle the drapes before its first paint. A visible display closes normally.
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden)return;
+      const closed=doc.querySelector('#gadgets-stage[data-active=curtain] .ttg-effect:not(.ttg-reveal)');
+      for(const animation of closed?.getAnimations({subtree:true})||[])animation.finish();
+    },options);
     observe();
     return {
       pause(hold){
