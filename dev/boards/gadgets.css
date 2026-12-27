@@ -1,5 +1,4 @@
 /* Board Gadgets share the current board's surface and ink colors. */
-#gadgets-toggle .subscriber-crown--launch{left:-7px;right:auto;transform:rotate(-7deg)}
 body.ttg-open:not(.ttg-active) .workspace-upcoming-controls{opacity:1!important;filter:none!important}
 body.ttg-active .workspace-upcoming-controls{opacity:0!important;pointer-events:none!important}
 #gadgets-toolbar{
@@ -31,11 +30,15 @@ body.ttg-active .workspace-upcoming-controls{opacity:0!important;pointer-events:
   display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:12px 0 2px;
 }
 #gadgets-toolbar .ttg-tools button{
-  flex-direction:column;align-self:start;aspect-ratio:1;width:100%;height:auto;min-width:0;
+  position:relative;flex-direction:column;align-self:start;aspect-ratio:1;width:100%;height:auto;min-width:0;
   gap:5px;padding:0;letter-spacing:-.025em;font-size:12px;font-weight:750;text-wrap:balance;
   border-radius:17px;box-shadow:0 3px 0 var(--border),0 5px 10px #0000000b;
   animation:ttg-open .24s calc(24ms * var(--i)) backwards;
 }
+#gadgets-toolbar .ttg-tools .subscriber-crown{
+  position:absolute;top:-4px;left:-3px;width:21px;height:21px;box-sizing:border-box;border-radius:7px;transform:rotate(-7deg);
+}
+#gadgets-toolbar .subscriber-crown svg{width:15px;height:15px}
 #gadgets-toolbar .ttg-sticker{
   display:grid;place-items:center;width:49%;aspect-ratio:1;border-radius:30%;
   background:color-mix(in srgb,var(--text) 5%,var(--surface-solid));box-shadow:inset 0 2px 3px #0000000d;
@@ -45,8 +48,8 @@ body.ttg-active .workspace-upcoming-controls{opacity:0!important;pointer-events:
   filter:drop-shadow(1px 2px 0 #24283a38) drop-shadow(0 0 .7px #24283a26);
   transition:transform .24s cubic-bezier(.22,1.45,.48,1);
 }
-#gadgets-toolbar .ttg-tools button:nth-child(even) svg{transform:rotate(4deg)}
-#gadgets-toolbar .ttg-tools button:is(:hover,:focus-visible) svg{transform:translateY(-1px) rotate(0) scale(1.12)}
+#gadgets-toolbar .ttg-tools button:nth-child(even) .ttg-sticker svg{transform:rotate(4deg)}
+#gadgets-toolbar .ttg-tools button:is(:hover,:focus-visible) .ttg-sticker svg{transform:translateY(-1px) rotate(0) scale(1.12)}
 #gadgets-toolbar .ttg-tools button span:last-child{display:grid;place-items:center;height:2.24em;max-width:94%}
 #gadgets-toolbar button:enabled:hover{transform:translateY(-2px);background:var(--surface-soft)}
 #gadgets-toolbar .ttg-tools button:enabled:hover{box-shadow:0 5px 0 var(--border),0 7px 12px #0000000d}
@@ -205,4 +208,48 @@ body.ttg-active #gadgets-toolbar{bottom:16px;max-height:calc(100dvh - 32px)}
 @starting-style{.ttg-drape{transform:translateX(var(--off)) scaleX(.65)}}
 @media(prefers-reduced-motion:reduce){
   #gadgets-stage *,#gadgets-stage *::before,#gadgets-toolbar,#gadgets-toolbar *{animation:none!important;transition:none!important}
+}
+
+/* Screen Mirroring is a session control, separate from the six tools. */
+#gadgets-toolbar [data-do=mirror]{position:relative;gap:6px;padding:0 10px}
+#gadgets-toolbar [data-do=mirror][aria-pressed=true]{background:#edf5ff;border-color:#a4c5f9;color:#224f9f}
+#gadgets-toolbar [data-do=mirror] .subscriber-crown{position:absolute;left:-8px;top:-7px;width:17px;height:17px;border-radius:6px}
+#gadgets-toolbar [data-do=mirror] .subscriber-crown svg{width:12px;height:12px}
+#gadgets-toolbar.ttg-small .ttg-mirror-label{display:none}
+#gadgets-toolbar.ttg-small [data-do=mirror]{padding:0 6px}
+@media(max-width:390px){
+  #gadgets-toolbar .ttg-mirror-label{display:none}
+  #gadgets-toolbar [data-do=mirror]{padding:0 6px}
+}
+#mirror-display{
+  display:block;position:fixed;inset:0;border:none;margin:0;max-width:none;max-height:none;width:100%;height:100%;
+  background:#101722;overflow:hidden;padding:0;cursor:none;overscroll-behavior:none;
+}
+#mirror-display::backdrop{background:#101722}
+#mirror-display iframe{position:absolute;left:50%;top:50%;transform-origin:center;border:0;pointer-events:none}
+#mirror-controls,#mirror-notice{
+  position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:30003;
+  display:flex;align-items:center;gap:5px;padding:5px;
+  background:var(--surface-solid);color:var(--text);border:1px solid var(--border);border-radius:16px;
+  box-shadow:0 3px 5px #151c2d10,0 7px 22px #151c2d17;
+  font:600 12px/1.2 Inter,system-ui;white-space:nowrap;
+}
+#mirror-notice{max-width:calc(100vw - 32px);padding:13px 18px;white-space:normal;text-align:center}
+#mirror-controls strong{display:flex;align-items:center;gap:7px;padding:0 10px}
+#mirror-controls strong::before{content:'';width:8px;height:8px;border-radius:50%;background:#18ac77;box-shadow:0 0 0 3px #18ac771c}
+#mirror-controls.is-paused strong::before{background:#e18b15;box-shadow:0 0 0 3px #e18b1521}
+#mirror-controls button{
+  appearance:none;font:inherit;color:inherit;cursor:pointer;
+  background:var(--surface-soft);border:1px solid var(--border);border-radius:11px;height:32px;padding:0 10px;
+}
+#mirror-controls button:last-child{background:#fff1f3;color:#a3273e;border-color:#f4d5d9}
+#mirror-controls button:hover{filter:brightness(.96)}
+#mirror-controls.is-paused button:first-of-type{background:#316bd9;color:white}
+#mirror-controls button:focus-visible{outline:3px solid #5992fa}
+body.tt-mirror-waiting :is(#workspace,.workspace-control,.workspace-controls,.workspace-upcoming-controls),
+body.tt-mirror-editing #boards-toggle,body.tt-mirror-connecting :is(.pbisconsole-module,.workspace-control,.workspace-controls,.workspace-upcoming-controls){display:none!important}
+@media(max-width:590px){
+  #mirror-controls{top:65px;font-size:11px}
+  #mirror-controls strong{padding:0 5px}
+  #mirror-controls button{padding:0 6px}
 }

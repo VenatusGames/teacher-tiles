@@ -1180,7 +1180,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     observation: ['Observation','Classroom evidence and next steps','blue'],
     abc: ['ABC Log','Record events before and after a behavior','amber'],
     fba: ['FBA','Prepare a team review of behavior','rose'],
-    boss: ['BOSS-Style','Track engagement in 15-second intervals','teal'],
+    boss: ['BOSS-Style','Record student and peer engagement with a timer','teal'],
     intervention: ['Intervention Log','Monitor a support plan over time','violet'],
     week: ['Weekly Tracker','Track classroom routines by day','teal'],
     iep: ['IEP Builder','Coming Soon','violet','soon'],
@@ -1338,114 +1338,251 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
   // Engagement is a momentary sample. Multiple off-task events can occur later
   // in the same interval. Skips never enter a percentage denominator.
   function summarize(rows,peer){
-    const recorded=rows.filter((r,i)=>(i%5===4)===peer&&phases.includes(r.engagement));
+    const recorded=rows.filter((r,i)=>isPeer(i)===peer&&phases.includes(r.engagement));
     const count=recorded.length;
     const percentage=f=>count?Math.round(100*recorded.filter(f).length/count)+'%':'—';
     return {count,engaged:percentage(r=>r.engagement!=='Neither'),
       active:percentage(r=>r.engagement==='Active'),passive:percentage(r=>r.engagement==='Passive'),
       off:percentage(r=>r.events.length>0),details:observations.map(name=>percentage(r=>r.events.includes(name)))};
   }
-  function sampleSummary(rows){
-    const panel=el('div','docs-summaries');
-    for(const peer of [false,true]){
-      const data=summarize(rows,peer);
-      const s=el('section');
-      s.append(el('b','',(peer?'Peer':'Student')+' · '+data.count+' recorded'),
-        el('strong','',data.engaged+' engaged'),
-        el('small','','Active '+data.active+' · Passive '+data.passive),
-        el('small','','Off task '+data.off+' · Motor / verbal / passive '+data.details.join(' / ')));
-      panel.append(s);
-    }
-    const fifth=rows.filter((r,i)=>i%5===4&&r.engagement);
-    const instruction=fifth.length?Math.round(100*fifth.filter(r=>r.instruction).length/fifth.length)+'%':'—';
-    panel.append(el('small','','Direct instruction on peer checks · '+instruction+'   /   Skipped · '+rows.filter(r=>!r.engagement).length));
-    return panel;
+  const totalSamples=60;
+  const isPeer=index=>index%5===4;
+  const sampleTarget=index=>isPeer(index)?'Peer':'Student';
+  const sampleSeconds=item=>Number.isInteger(item?.seconds)&&item.seconds>0?item.seconds:15;
+  function intervalLength(field,changed){
+    const label=el('label','docs-sample-length','Length');
+    const input=el('input');
+    input.type='number';input.min=1;input.step=1;input.inputMode='numeric';
+    input.setAttribute('aria-label','Interval length in seconds');
+    input.value=sampleSeconds(field);
+    input.onfocus=()=>input.select();
+    input.oninput=()=>{
+      const value=input.valueAsNumber;
+      if(Number.isSafeInteger(value)&&value>0&&value!==sampleSeconds(field)){
+        field.seconds=value;changed();
+      }
+    };
+    input.onblur=()=>{input.value=sampleSeconds(field);};
+    input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();input.blur();}};
+    label.append(input,el('span','','sec'));
+    return label;
   }
-  function tracker(host,rows,changed){
-    let timer=0,end=0,seconds=15;
-    let selection={engagement:'',events:[],instruction:false};
-    function stop(){clearInterval(timer);timer=0;}
-    function paint(){
-      const peer=rows.length%5===4;
-      const info=el('div','docs-between'),clock=el('strong','docs-clock',seconds+'s');
-      const n=rows.length+1;
-      host.replaceChildren();
-      info.append(el('strong','',n>60?'Session complete':(peer?'Peer':'Student')+' · Interval '+n+' of 60'));
-      if(n<=60){
-        const controls=el('div','docs-inline');
-        const start=button(timer?'Pause':'Start Timer',()=>{
-          if(timer){stop();paint();return;}
-          if(!seconds)seconds=15;
-          end=performance.now()+seconds*1000;
-          timer=setInterval(()=>{
-            seconds=Math.max(0,Math.ceil((end-performance.now())/1000));
-            liveClock.textContent=seconds+'s';
-            if(!seconds){
-              if(selection.engagement)record(false);
-              else{stop();paint();}
-            }
-          },150);
-          paint();
-        });
-        controls.append(clock,start);
-        info.append(controls);
-      }
-      host.append(info);
-      if(n<=60){
-        const recordButton=button('Record & Next',()=>record(false),'docs-primary');
-        recordButton.disabled=!selection.engagement;
-        const group=(label,options,pressed,select)=>{
-          const choices=el('div','docs-inline');
-          for(const option of options){
-            const b=button(option,()=>{select(option);paint();});
-            b.setAttribute('aria-pressed',String(pressed(option)));
-            choices.append(b);
-          }
-          host.append(el('span','docs-label',label),choices);
-        };
-        group('Engagement at the start',phases,v=>selection.engagement===v,v=>{selection.engagement=v;});
-        group('Off task during the interval · Select all observed',observations,v=>selection.events.includes(v),v=>{
-          if(selection.events.includes(v))selection.events=selection.events.filter(x=>x!==v);
-          else selection.events.push(v);
-        });
-        if(peer)group('Teacher activity',['Direct instruction'],()=>selection.instruction,()=>{selection.instruction=!selection.instruction;});
-        if(!seconds)host.append(el('small','','Time elapsed. Record what you observed or skip this interval.'));
-        const actions=el('div','docs-inline');
-        actions.append(recordButton,button('Skip',()=>record(true)));
-        host.append(actions);
-      }
-      if(rows.length)host.append(button('Undo Last Interval',()=>{
-        stop();seconds=15;selection=rows.pop();changed();paint();
-      },'docs-quiet'));
-      host.append(sampleSummary(rows));
-      if(rows.length){
-        const history=el('details','docs-history');
-        history.append(el('summary','','Interval record'));
-        rows.forEach((r,i)=>history.append(el('p','',sampleLine(r,i))));
-        host.append(history);
-      }
-      // Button selection redraws the panel. Keep the live clock reference current.
-      liveClock=clock;
+  function sampleSummary(rows,summary){
+    const student=summarize(rows,false),peer=summarize(rows,true);
+    const skipped=rows.length-student.count-peer.count;
+    const direct=rows.filter((r,i)=>isPeer(i)&&r.engagement&&r.instruction).length;
+    const headline=el('summary');
+    for(const [target,data] of [['Student',student],['Peer',peer]]){
+      const group=el('span','',target+' ');
+      group.append(el('b','',data.engaged+' engaged'));
+      headline.append(group);
     }
-    function record(skip){
-      rows.push(skip?{engagement:'',events:[],instruction:false}:selection);
-      selection={engagement:'',events:[],instruction:false};
-      seconds=15;end=performance.now()+15000;
-      if(rows.length>=60)stop();
-      changed();paint();
+    headline.append(el('span','','Skipped · '+skipped),el('b','docs-sample-more','Details'));
+    const table=el('table','docs-sample-stats');
+    for(const [name,a,b] of [
+      ['Recorded',student.count,peer.count],['Active',student.active,peer.active],
+      ['Passive',student.passive,peer.passive],['Off task',student.off,peer.off],
+      ...observations.map((kind,i)=>['Off task · '+kind,student.details[i],peer.details[i]]),
+      ['Direct instruction','—',peer.count?Math.round(100*direct/peer.count)+'%':'—']
+    ]){
+      const row=table.insertRow();
+      row.append(el('th','',name),el('td','',a),el('td','',b));
     }
-    let liveClock;
-    paint();
-    stop.pause=()=>{if(timer){stop();paint();}};
-    return stop;
+    table.createTHead().insertRow().append(el('th','','Measure'),el('th','','Student'),el('th','','Peer'));
+    summary.replaceChildren(headline,table);
   }
   function sampleLine(r,i){
-    const tags=[(i+1)+'. '+(i%5===4?'Peer':'Student'),r.engagement||'Skipped'];
+    const tags=[(i+1)+'. '+sampleTarget(i),r.engagement||'Skipped'];
     if(r.events.length)tags.push('Off task · '+r.events.join(', '));
     if(r.instruction)tags.push('Direct instruction');
     return tags.join(' — ');
   }
+  function tracker(host,field,rows,changed){
+    const blank=()=>({engagement:'',events:[],instruction:false});
+    let selection=blank(),draft,editing=-1;
+    let timer=0,end=0,remaining=sampleSeconds(field)*1000;
+    const header=el('div','docs-sample-head');
+    const target=el('strong','docs-sample-target');
+    const index=el('b','docs-sample-index');
+    index.setAttribute('aria-live','polite');
+    const progress=el('progress');
+    progress.max=totalSamples;progress.setAttribute('aria-label','Intervals completed');
+    const counter=el('div','docs-sample-counter');
+    counter.append(index,progress);
+    const timerBar=el('div','docs-sample-timer');
+    const clock=el('strong','docs-clock');
+    clock.setAttribute('role','timer');
+    const length=intervalLength(field,()=>{
+      remaining=sampleSeconds(field)*1000;changed();sync();
+    });
+    const start=button('Start Timer',toggleTimer,'docs-timer-toggle');
+    timerBar.append(length,clock,start);
+    header.append(target,counter,timerBar);
+    const controls=el('div','docs-sample-controls');
+    const status=el('div','docs-sample-status');
+    status.setAttribute('role','status');
+    const engagement=choices('Engagement','At the start · choose one',phases,value=>{selection.engagement=value;});
+    const offTask=choices('Off task','During the interval · select any',observations,value=>{
+      const events=selection.events;
+      if(events.includes(value))events.splice(events.indexOf(value),1);
+      else events.push(value);
+    });
+    const direct=button('Direct instruction',()=>{selection.instruction=!selection.instruction;sync();},'docs-direct');
+    const next=button('Record & Next',()=>record(false),'docs-primary');
+    const skip=button('Skip',()=>record(true),'docs-quiet');
+    const cancel=button('Cancel',()=>{endEdit();sync();},'docs-quiet');
+    const actions=el('div','docs-sample-actions');
+    actions.append(status,direct,cancel,skip,next);
+    controls.append(actions);
+    const complete=el('div','docs-sample-done');
+    const totals=el('span');
+    complete.append(el('strong','','Session complete'),totals);
+    const log=el('div','docs-sample-log');
+    const logHead=el('div','docs-between');
+    const undo=button('Undo',undoLast,'docs-quiet');
+    undo.setAttribute('aria-label','Undo Last Interval');undo.title='Undo last interval';
+    const count=el('span');
+    const title=el('strong','','Samples');
+    title.append(count);logHead.append(title,undo);
+    const list=el('div','docs-sample-list');
+    list.setAttribute('role','group');list.setAttribute('aria-label','Recorded samples, newest first');
+    log.append(logHead,list);
+    const summary=el('details','docs-sample-summary');
+    host.append(header,controls,complete,log,summary);
 
+    function choices(label,hint,values,select){
+      const caption=el('div','docs-sample-caption');
+      caption.append(el('b','',label),el('span','',hint));
+      const buttons=el('div','docs-sample-options');
+      if(values===phases)buttons.classList.add('is-engagement');
+      buttons.setAttribute('role','group');buttons.setAttribute('aria-label',label);
+      const group=el('div','docs-sample-group');
+      group.append(caption,buttons);
+      controls.append(group);
+      return values.map(value=>{
+        const b=button(value,()=>{select(value);sync();});
+        buttons.append(b);return b;
+      });
+    }
+    function paintClock(){
+      const value=Math.ceil(remaining/1000)+'s';
+      if(clock.textContent!==value)clock.textContent=value;
+    }
+    function stop(){
+      if(!timer)return;
+      remaining=Math.max(0,end-performance.now());
+      clearInterval(timer);timer=0;
+    }
+    function toggleTimer(){
+      if(timer)stop();
+      else{
+        if(!remaining)remaining=sampleSeconds(field)*1000;
+        end=performance.now()+remaining;
+        timer=setInterval(()=>{
+          remaining=Math.max(0,end-performance.now());
+          paintClock();
+          if(remaining)return;
+          if(selection.engagement)record(false,true);
+          else{stop();sync();}
+        },125);
+        showWorkArea();
+      }
+      sync();
+    }
+    function showWorkArea(){
+      const frame=host.closest('.docs-scroll');
+      if(!frame)return;
+      const area=frame.getBoundingClientRect(),top=host.getBoundingClientRect().top;
+      // Reserve just enough room to see the first sample as soon as it arrives.
+      const bottom=(log.hidden?controls.getBoundingClientRect().bottom:log.getBoundingClientRect().top)+104;
+      if(top<area.top||bottom>area.bottom)frame.scrollTop+=top-area.top-8;
+    }
+    function sync(){
+      const edit=editing>=0,i=edit?editing:rows.length;
+      const done=i>=totalSamples;
+      target.textContent=done?'Done':sampleTarget(i);
+      target.dataset.peer=String(isPeer(i));
+      const caption=edit?'Editing interval '+(i+1):'Interval '+Math.min(i+1,totalSamples)+' of '+totalSamples;
+      if(index.textContent!==caption)index.textContent=caption;
+      progress.value=rows.length;
+      timerBar.hidden=edit||done;
+      length.querySelector('input').disabled=!!timer;
+      start.textContent=timer?'Pause':'Start Timer';
+      start.classList.toggle('is-running',!!timer);
+      paintClock();
+      complete.hidden=!done;controls.hidden=done;
+      if(done){
+        const skipped=rows.filter(r=>!r.engagement).length;
+        totals.textContent=(rows.length-skipped)+' recorded · '+skipped+' skipped';
+      }
+      engagement.forEach((b,j)=>b.setAttribute('aria-pressed',selection.engagement===phases[j]));
+      offTask.forEach((b,j)=>b.setAttribute('aria-pressed',selection.events.includes(observations[j])));
+      direct.hidden=!isPeer(i);
+      direct.setAttribute('aria-pressed',selection.instruction);
+      next.textContent=edit?'Save Changes':'Record & Next';
+      next.disabled=!selection.engagement;
+      cancel.hidden=!edit;
+      undo.disabled=edit||!rows.length;
+      for(const b of list.children)b.disabled=edit;
+      status.textContent=edit?'Editing a saved sample. The timer is paused.':
+        !remaining?'Time is up. Record your observation or skip.':
+        timer?(selection.engagement?'Records automatically at zero.':'Choose engagement to auto-record at zero.'):
+        isPeer(i)?'Peer check · mark direct instruction if observed.':'';
+      count.textContent=rows.length;
+      log.hidden=summary.hidden=!rows.length;
+    }
+    function sampleRow(r,i){
+      const b=button('',()=>{
+        stop();draft=selection;selection=structuredClone(r);
+        editing=i;b.classList.add('is-editing');sync();showWorkArea();
+        engagement[0].focus({preventScroll:true});
+      },'docs-sample-row');
+      b.setAttribute('aria-label','Edit interval '+(i+1));
+      b.setAttribute('aria-description',sampleLine(r,i));
+      const label=el('span','docs-sample-person',sampleTarget(i));
+      label.dataset.peer=String(isPeer(i));
+      const value=el('span','docs-sample-value');
+      value.append(el('b','',r.engagement||'Skipped'));
+      const tags=r.events.length?['Off task · '+r.events.join(', ')]:[];
+      if(r.instruction)tags.push('Direct instruction');
+      if(tags.length)value.append(el('small','',tags.join(' · ')));
+      b.append(el('span','docs-sample-number',String(i+1).padStart(2,'0')),label,value,el('span','docs-sample-duration',sampleSeconds(r)+'s'));
+      b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l4 4M4 16l13-13a1.5 1.5 0 0 1 2 0l2 2a1.5 1.5 0 0 1 0 2L8 20l-5 1Z"/></svg>');
+      return b;
+    }
+    function endEdit(){
+      list.querySelector('.is-editing')?.classList.remove('is-editing');
+      selection=draft;draft=null;editing=-1;
+    }
+    function record(skipped,automatic=false){
+      const r=skipped?blank():selection;
+      if(editing>=0){
+        r.seconds=sampleSeconds(rows[editing]);
+        rows[editing]=r;
+        list.querySelector('.is-editing').replaceWith(sampleRow(r,editing));
+        endEdit();
+      }else{
+        r.seconds=sampleSeconds(field);
+        list.prepend(sampleRow(r,rows.length));rows.push(r);
+        selection=blank();
+        if(rows.length===totalSamples)stop();
+        remaining=r.seconds*1000;end=performance.now()+remaining;
+        list.scrollTop=0;
+      }
+      changed();sampleSummary(rows,summary);sync();
+      // Timer ticks must not pull the teacher away while writing other notes.
+      if(!automatic)showWorkArea();
+    }
+    function undoLast(){
+      stop();selection=rows.pop();list.firstChild.remove();
+      remaining=sampleSeconds(field)*1000;
+      changed();sampleSummary(rows,summary);sync();
+    }
+    rows.forEach((r,i)=>list.prepend(sampleRow(r,i)));
+    sampleSummary(rows,summary);sync();
+    stop.pause=()=>{if(timer){stop();sync();}};
+    return stop;
+  }
   function input(type,value,label,update){
     const tag=type==='notes'?'textarea':type==='choice'?'select':'input';
     const control=el(tag);
@@ -1468,22 +1605,43 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     wrap.append(table);
     return {wrap,body:table.createTBody()};
   }
+  function removeMark(marks,i){
+    if(marks[i]&&!confirm('Remove this item and its check mark?'))return false;
+    marks.splice(i,1);
+    return true;
+  }
   function checkGroup(host,f,answers,changed){
     const box=el('div','docs-checks');
     const values=answers[f.id]??=[];
-    f.options.forEach((name,i)=>{
-      const label=el('label');
-      label.append(input('check',values[i],name,on=>{values[i]=on;changed();}),el('span','',name));
-      box.append(label);
-    });
-    host.append(box);
+    function render(){
+      host.hidden=!f.options.length;
+      box.replaceChildren();
+      f.options.forEach((name,i)=>{
+        const item=el('div','docs-check-item');
+        const label=el('label');
+        label.append(input('check',values[i],name,on=>{values[i]=on;changed();}),el('span','',name));
+        const remove=button('×',()=>{
+          if(!removeMark(values,i))return;
+          f.options.splice(i,1);
+          changed();render();
+          box.children[Math.min(i,box.childElementCount-1)]?.querySelector('input').focus({preventScroll:true});
+        },'docs-quiet');
+        remove.title='Remove item';
+        remove.setAttribute('aria-label','Remove item '+(i+1));
+        remove.setAttribute('aria-description',name);
+        item.append(label,remove);box.append(item);
+      });
+    }
+    host.append(box);render();
   }
   // Older grids stored a list of headings and arrays of marks or notes.
   // Read them alongside mixed columns without rewriting the saved form.
   function entryData(f,answers){
     const columns=f.columns??f.options.map(label=>column(label,f.type==='matrix'?'check':'notes'));
     const saved=answers[f.id]||[];
-    const rows=Array.from({length:Math.max(f.rows?.length||1,saved.length)},(_,i)=>{
+    // A new log starts with one row. An explicitly emptied grid stays empty.
+    const minimum=f.rows?.length??(answers[f.id]?0:1);
+    const rows=Array.from({length:Math.max(minimum,saved.length)},(_,i)=>{
       const item=saved[i];
       return Array.isArray(item)?{cells:item}:item||{cells:[]};
     });
@@ -1503,6 +1661,11 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
   }
   function hasEntry(row){
     return Boolean(row.name||hasValue(row.cells)||row.extras?.some(extra=>hasValue(extra.value)));
+  }
+  function removeEntry(rows,i){
+    if(hasEntry(rows[i])&&!confirm('Remove this entry and its responses?'))return false;
+    rows.splice(i,1);
+    return true;
   }
   function selector(options,value,label,change){
     const select=input('choice',null,label,change);
@@ -1567,6 +1730,12 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     const {columns,rows}=entryData(f,answers);
     answers[f.id]=rows;
     const tools=el('div','docs-between docs-entry-tools');
+    const count=el('span','docs-entry-count');
+    count.setAttribute('role','status');
+    if(!named)host.firstElementChild.append(count);
+    function showCount(){
+      count.textContent=rows.length+(rows.length===1?' row':' rows');
+    }
     let body,wrap,composer;
     function insertDetail(tr){
       const line=body.insertRow(tr.sectionRowIndex+1);
@@ -1596,6 +1765,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
         changed();render();
         const index=row?rows.indexOf(row):0;
         const target=body.querySelectorAll('.docs-entry-row')[index];
+        if(!target){addColumn.focus({preventScroll:true});return;}
         const cell=all?target.cells[columns.length]:target.nextElementSibling.querySelector('.docs-entry-extra:last-child');
         cell.querySelector('input,textarea,select')?.focus();
       },close);
@@ -1660,18 +1830,19 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       add.title='Add a note or field';
       add.setAttribute('aria-label','Add field to entry '+(i+1));
       add.setAttribute('aria-expanded','false');
-      actions.append(add);
-      if(!fixed){
-        const remove=button('×',()=>{
-          if(hasEntry(row)&&!confirm('Remove this entry?'))return;
-          rows.splice(i,1);
-          if(!rows.length)rows.push({cells:[]});
-          changed();render();
-        },'docs-quiet');
-        remove.title='Remove entry';
-        remove.setAttribute('aria-label','Remove entry '+(i+1));
-        actions.append(remove);
-      }
+      const remove=button('×',()=>{
+        if(!removeEntry(rows,i))return;
+        // Preset labels and their responses share the same row index.
+        if(fixed)f.rows.splice(i,1);
+        changed();render();
+        const next=body.querySelectorAll('.docs-entry-row');
+        const focus=next[Math.min(i,next.length-1)]?.querySelector('.docs-entry-actions button')||tools.firstElementChild;
+        focus.focus({preventScroll:true});
+      },'docs-quiet');
+      remove.title='Remove entry';
+      remove.setAttribute('aria-label','Remove entry '+(i+1));
+      if(fixed)remove.setAttribute('aria-description',f.rows[i]);
+      actions.append(add,remove);
       tr.insertCell().append(actions);
       drawExtras(tr,row);
     }
@@ -1685,20 +1856,31 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       wrap.classList.add(compact?'docs-compact-grid':'docs-stacked');
       const header=body.parentElement.tHead.rows[0];
       const weights=entryWidths(named,columns);
-      weights.push(named&&rows.length===f.rows.length?38:62);
+      weights.push(62);
       const space=weights.reduce((a,b)=>a+b,0);
+      // Keep standard grids in the page scroll so their headings follow long logs.
+      // Wider custom grids retain their horizontal scrollbar.
+      if(space<=780)wrap.classList.add('docs-page-grid');
       body.parentElement.style.minWidth=space+'px';
       weights.forEach((width,j)=>{header.cells[j].style.width=width/space*100+'%';});
       columns.forEach((col,j)=>{header.cells[j+1].dataset.type=col.type;});
       rows.forEach(drawRow);
+      showCount();
       host.replaceChildren(host.firstElementChild,wrap,tools);
       wrap.scrollLeft=scroll;
     }
     const addColumn=button('+ Add Column',()=>customize(addColumn),'docs-quiet');
     addColumn.setAttribute('aria-expanded','false');
     tools.append(button('+ Add Entry',()=>{
-      rows.push({cells:[]});changed();render();
-      body.lastElementChild.querySelector('input,textarea,select')?.focus();
+      composer?.close();
+      const row={cells:[]};
+      rows.push(row);
+      drawRow(row,rows.length-1);showCount();
+      changed();
+      const added=body.lastElementChild;
+      added.querySelector('input,textarea,select')?.focus({preventScroll:true});
+      const tall=added.clientHeight>host.closest('.docs-scroll')?.clientHeight;
+      added.scrollIntoView({block:tall?'start':'nearest',inline:'start'});
     },'docs-quiet'),addColumn);
     render();
   }
@@ -1716,7 +1898,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
         if(type==='intervals'){
           const host=el('div','docs-tracker');
           group.append(host);
-          cleanups.push(tracker(host,answers[id]??=[],changed));
+          cleanups.push(tracker(host,f,answers[id]??=[],changed));
         }else if(type==='checks')checkGroup(group,f,answers,changed);
         else entryGrid(group,f,answers,changed);
       }else{
@@ -1758,7 +1940,6 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
           changed();render();
         },'docs-quiet');
         drop.setAttribute('aria-label','Remove '+title.toLowerCase()+' '+(i+1));
-        drop.disabled=values.length<=1;
         line.append(label,drop);side.append(line);
       });
       side.append(button('+ Add '+title,()=>{
@@ -1773,11 +1954,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
   function editChecks(host,f,answers,changed){
     const marks=answers[f.id]??=[];
     const settings=el('div','docs-check-design');
-    settings.append(editLabels(f.options,'Item',i=>{
-      if(marks[i]&&!confirm('Remove this item and its check mark?'))return false;
-      marks.splice(i,1);
-      return true;
-    },()=>{},changed));
+    settings.append(editLabels(f.options,'Item',i=>removeMark(marks,i),()=>{},changed));
     host.append(settings);
   }
   function editColumns(host,f,answers,changed){
@@ -1788,11 +1965,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     if(f.rows){
       // Keep the answers paired with their prompts, including any rows added
       // while filling in the form after the predefined prompts.
-      settings.append(editLabels(f.rows,'Row',i=>{
-        if(hasEntry(rows[i])&&!confirm('Remove this row and its responses?'))return false;
-        rows.splice(i,1);
-        return true;
-      },i=>rows.splice(i,0,{cells:[]}),changed));
+      settings.append(editLabels(f.rows,'Row',i=>removeEntry(rows,i),i=>rows.splice(i,0,{cells:[]}),changed));
     }
     const side=el('div','docs-column-list');
     function render(){
@@ -1943,6 +2116,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
           });
         }
         line.append(kind,title,controls);
+        if(f.type==='intervals')line.append(intervalLength(f,changed));
         if(f.type==='checks')editChecks(line,f,data.answers,changed);
         if(f.type==='table'||f.type==='matrix')editColumns(line,f,data.answers,changed);
         if(f.type==='choice'){
@@ -1964,7 +2138,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     }
     render();
   }
-  window.TeacherTilesDocumentForms={templates,templateKey,blank,design,fill,entryData,entryWidths,separatorStyle,summarize,sampleLine};
+  window.TeacherTilesDocumentForms={templates,templateKey,blank,design,fill,entryData,entryWidths,separatorStyle,summarize,sampleLine,sampleSeconds,sampleTarget,isPeer,totalSamples};
 })();
 
 ;
@@ -2099,6 +2273,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       }
     }
     function checks(labels,marks,heading){
+      if(!labels.length)return;
       const w=(span-16)/2;
       const rows=[];
       for(let i=0;i<labels.length;i+=2){
@@ -2226,6 +2401,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     }
     function entries(f){
       const {columns,rows}=forms.entryData(f,answers);
+      if(!rows.length)return;
       const named=f.type==='matrix';
       // Keep wide custom tables legible on paper. Repeat row names or numbers
       // in each group of columns so responses can still be matched.
@@ -2243,21 +2419,24 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
         });
       }
     }
-    function intervals(rows){
+    function intervals(field,rows){
       const summary=[false,true].map(peer=>{
         const d=forms.summarize(rows,peer);
         return [peer?'Peer':'Student',d.count,d.engaged,d.active,d.passive,d.off,...d.details];
       });
       if(rows.length){
         grid(['Group','Count','Engaged','Active','Passive','Off task','Motor','Verbal','Passive off task'],summary,[75,49,63,54,56,57,57,57,66],{compact:true});
-        const peers=rows.filter((r,i)=>i%5===4&&r.engagement);
+        const peers=rows.filter((r,i)=>forms.isPeer(i)&&r.engagement);
         const direct=peers.filter(r=>r.instruction).length;
         ensure(21);
         text('Direct instruction on peer checks: '+direct+' of '+peers.length+'     /     Skipped: '+rows.filter(r=>!r.engagement).length,left,y+7,9,true,muted);y+=22;
       }
-      const samples=rows.length?rows:Array(60).fill(null);
-      const entries=samples.map((r,i)=>[i+1,i%5===4?'Peer':'Student',r?(r.engagement||'Skipped'):'',r?.events.join(', ')||'',i%5===4&&r?.engagement?(r.instruction?'Yes':'No'):'']);
-      grid(['#','Observe','Engagement','Off-task behavior','Direct instruction'],entries,[34,74,115,199,112],{compact:true});
+      const samples=rows.length?rows:Array(forms.totalSamples).fill(null);
+      const entries=samples.map((r,i)=>[
+        i+1,forms.sampleTarget(i),forms.sampleSeconds(r||field)+'s',r?(r.engagement||'Skipped'):'',
+        r?.events.join(', ')||'',forms.isPeer(i)&&r?.engagement?(r.instruction?'Yes':'No'):''
+      ]);
+      grid(['#','Observe','Length','Engagement','Off-task behavior','Direct instruction'],entries,[32,65,55,102,176,104],{compact:true});
     }
     begin();
     const short=f=>['short','time','date','number'].includes(f?.type);
@@ -2280,7 +2459,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
         entries(f);
       }else if(f.type==='intervals'){
         section(f.label,90);
-        intervals(value||[]);
+        intervals(f,value||[]);
       }
     }
     if(pendingSeparator)ensure(0);
@@ -2292,7 +2471,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     return pages;
   }
   function templatesLabel(key){
-    return key==='boss'?'BOSS-style observation  /  15-second intervals':(forms.templates[key]?.[0]||'Form');
+    return key==='boss'?'BOSS-style observation':(forms.templates[key]?.[0]||'Form');
   }
   const SVG='http://www.w3.org/2000/svg';
   function svgNode(name,attrs){

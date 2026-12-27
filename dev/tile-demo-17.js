@@ -359,6 +359,454 @@
 })();
 
 ;
+// A read-only projection, not another board runtime. Keep the teacher's menus,
+// class picker, and private PBIS console out of the display DOM entirely.
+(() => {
+  'use strict';
+  const surfaces='#workspace,#gadgets-stage,.animated-board-backdrop,.tile-effect-stage';
+  const omit=[
+    'script','template','audio','object','embed','link','base','meta','dialog','[role="dialog"]',
+    '#gadgets-toolbar','.pbisconsole-module','[data-type="pbisconsole"]','.class-roster-picker',
+    '.tile-class-loader','.pbis-footer-actions','.pbis-change-class','.module-pbis-badge',
+    '.customization-bar','.module-delete','.module-fullscreen','.module-pin','.module-drag-handle',
+    '.module-position-drawer','.tile-settings-wrap','.tile-appearance-toggle','.tile-skins-toggle',
+    '.module-tab-add','.resize-handle','.snap-guide','.selection-marquee','.tile-settings-panel',
+    '.board-tool-actions','.wid-editor','.class-roster-intro','.pbis-class-footer','.classmeter-hover-tools',
+    '.module-pin-action','.module-lock-action','.timer-controls','.timer-customization','[popover]',
+    '.tile-settings-floating','.appearance-panel','[role="menu"]','input[type="file"]','input[type="password"]'
+  ].join(',');
+  const editorClasses=['is-selected','is-pointer-over','has-keyboard-focus','is-tile-options-hotzone',
+    'is-delete-hotzone','is-tab-options-hotzone','is-appearance-open','has-tile-settings-open',
+    'is-dragging','is-over-trash','is-resizing','module-text-edit-active'];
+  function project(source,screen){
+    const from=source.document,frame=document.createElement('iframe');
+    frame.title='Class display';
+    frame.inert=true;
+    frame.setAttribute('sandbox','allow-same-origin');
+    screen.append(frame);
+    const doc=frame.contentDocument;
+    for(const link of from.querySelectorAll('head link[rel="stylesheet"],head style')){
+      doc.head.append(doc.importNode(link,true));
+    }
+    const style=doc.createElement('style');
+    style.textContent='html,body{width:100%;height:100%;overflow:hidden}body,body *{pointer-events:none!important;caret-color:transparent!important;cursor:none!important}'+
+      '.tt-display-embed{display:grid;place-items:center;width:100%;height:100%;color:var(--muted);font:600 16px Inter,system-ui}';
+    doc.head.append(style);
+    let copies,media,observer,animation=0,lastPaint=0;
+    const listeners=new AbortController(),options={signal:listeners.signal,capture:true};
+    function size(){
+      const w=observer?source.innerWidth:Number(frame.width);
+      const h=observer?source.innerHeight:Number(frame.height);
+      if(!w||!h)return;
+      if(frame.width!==String(w))frame.width=w;
+      if(frame.height!==String(h))frame.height=h;
+      frame.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/w,innerHeight/h)+')';
+    }
+    function updateValue(node){
+      const copy=copies.get(node);
+      if(!copy)return;
+      if(node.matches('input,textarea,select')){
+        copy.value=node.value;
+        if('checked' in node)copy.checked=node.checked;
+      }
+    }
+    function paintAttribute(node,copy,key){
+      if(/^on/i.test(key)||key==='autofocus'||key==='srcdoc'||key==='contenteditable')return;
+      if(node.localName==='iframe')return;
+      if(node.localName==='video'&&key!=='style'&&key!=='class'&&key!=='id')return;
+      if(node.hasAttribute(key))copy.setAttribute(key,node.getAttribute(key));
+      else copy.removeAttribute(key);
+      if(key==='hidden'&&node.matches('canvas,video')){
+        if(node.hidden)media.delete(node);else media.set(node,copy);
+      }
+      if(key==='class'&&node.matches('.module,.module-text-edit-active')){
+        copy.classList.remove(...editorClasses);
+      }
+    }
+    function copyNode(node){
+      if(node.nodeType===3){
+        const text=doc.createTextNode(node.data);copies.set(node,text);return text;
+      }
+      if(node.nodeType!==1||node.matches(omit))return null;
+      if(node.localName==='iframe'){
+        // An embedded site is not readable from our origin. Never start a
+        // second interactive player, or replay its audio on the display.
+        const blank=doc.createElement('div');
+        blank.className='tt-display-embed';blank.textContent='Embedded content';
+        copies.set(node,blank);return blank;
+      }
+      const copy=node.localName==='video'?doc.createElement('canvas'):doc.importNode(node,false);
+      copies.set(node,copy);
+      for(const key of copy.getAttributeNames()){
+        if(/^on/i.test(key)||key==='autofocus'||key==='contenteditable')copy.removeAttribute(key);
+      }
+      if(node.localName==='video')for(const key of ['class','style','id'])paintAttribute(node,copy,key);
+      if(node.matches('.module,.module-text-edit-active'))copy.classList.remove(...editorClasses);
+      if(node.matches('canvas,video')){if(!node.hidden)media.set(node,copy)}
+      else for(const child of node.childNodes){
+        const next=copyNode(child);if(next)copy.append(next);
+      }
+      updateValue(node);
+      return copy;
+    }
+    function drop(node){
+      copies.get(node)?.remove();
+      copies.delete(node);
+      media.delete(node);
+      if(node.nodeType===1)for(const child of node.childNodes)drop(child);
+    }
+    const held=new WeakMap();
+    function changeChildren(change){
+      const node=change.target,root=node===from.body;
+      const parent=root?doc.body:copies.get(node);
+      if(!parent||node.localName==='iframe')return;
+      // Some tiles replace the whole public surface while their editor is open.
+      // Hold its previous contents until the draft is committed or cancelled.
+      if(!root&&node.classList?.contains('wid-surface')){
+        if(node.querySelector('.wid-editor')){
+          if(!held.has(node))held.set(node,Array.from(change.removedNodes));
+          return;
+        }
+        if(held.has(node)){
+          for(const old of held.get(node))drop(old);
+          held.delete(node);
+        }
+      }
+      for(const old of change.removedNodes)if(copies.has(old))drop(old);
+      for(const child of change.addedNodes){
+        if(child.parentNode!==node||copies.has(child)||(root&&!child.matches?.(surfaces)))continue;
+        const copy=copyNode(child);
+        if(!copy)continue;
+        let after=child.nextSibling;
+        while(after&&copies.get(after)?.parentNode!==parent)after=after.nextSibling;
+        parent.insertBefore(copy,after?copies.get(after):null);
+      }
+    }
+    function theme(){
+      doc.documentElement.style.cssText=from.documentElement.style.cssText;
+      doc.body.className=[...from.body.classList].filter(c=>c==='dark'||c.startsWith('theme-')||c==='ttg-active').join(' ');
+      doc.body.style.cssText=from.body.style.cssText;
+      doc.body.dataset.theme=from.body.dataset.theme||'light';
+    }
+    function draw(t){
+      if(!observer)return;
+      animation=0;
+      if(!document.hidden&&t-lastPaint>32){
+        lastPaint=t;
+        for(const [node,canvas] of media){
+          if(!node.isConnected||!canvas.isConnected){media.delete(node);continue}
+          const bounds=node.getBoundingClientRect();
+          if(!bounds.width||!bounds.height||bounds.right<=0||bounds.bottom<=0||
+             bounds.left>=source.innerWidth||bounds.top>=source.innerHeight)continue;
+          const w=node.videoWidth??node.width,h=node.videoHeight??node.height;
+          if(!w||!h)continue;
+          if(canvas.width!==w)canvas.width=w;
+          if(canvas.height!==h)canvas.height=h;
+          const ctx=canvas.getContext('2d');
+          try{ctx.globalCompositeOperation='copy';ctx.drawImage(node,0,0,w,h)}catch{}
+        }
+      }
+      if(media.size)animation=requestAnimationFrame(draw);
+    }
+    function observe(){
+      copies=new WeakMap();media=new Map();
+      theme();doc.body.replaceChildren();
+      // Observe only public roots. A change in an editor dialog should never
+      // trigger another copy of the board or end up in a student window.
+      observer=new MutationObserver(changes=>{
+        for(const change of changes){
+          const node=change.target;
+          if(change.type==='childList'){
+            changeChildren(change);
+            if(node===from.body)for(const n of change.addedNodes){
+              if(copies.has(n))observer.observe(n,watch);
+            }
+          }else if(node===from.body||node===from.documentElement)theme();
+          else{
+            const copy=copies.get(node);
+            if(!copy)continue;
+            if(change.type==='characterData')copy.data=node.data;
+            else if(node.matches(omit))drop(node);
+            else paintAttribute(node,copy,change.attributeName);
+          }
+        }
+        if(!animation&&media.size)animation=requestAnimationFrame(draw);
+      });
+      const watch={subtree:true,childList:true,characterData:true,attributes:true};
+      size();
+      observer.observe(from.body,{attributes:true,childList:true});
+      observer.observe(from.documentElement,{attributes:true,attributeFilter:['style']});
+      for(const root of from.body.children){
+        if(!root.matches(surfaces))continue;
+        const copy=copyNode(root);
+        if(copy){doc.body.append(copy);observer.observe(root,watch)}
+      }
+      for(const el of from.querySelectorAll('#workspace *')){
+        if(el.scrollTop||el.scrollLeft)scroll(el);
+      }
+      if(media.size)animation=requestAnimationFrame(draw);
+    }
+    function scroll(node){
+      const copy=copies.get(node);
+      if(copy){copy.scrollTop=node.scrollTop;copy.scrollLeft=node.scrollLeft}
+    }
+    function disconnect(){
+      observer?.disconnect();observer=null;
+      cancelAnimationFrame(animation);animation=0;
+    }
+    for(const event of ['input','change'])from.addEventListener(event,e=>{
+      if(observer&&e.target.nodeType===1)updateValue(e.target);
+    },options);
+    from.addEventListener('scroll',e=>{if(observer)scroll(e.target)},options);
+    source.addEventListener('resize',()=>{if(observer)size()},options);
+    window.addEventListener('resize',size,options);
+    observe();
+    return {
+      pause(hold){
+        if(hold){
+          disconnect();
+          for(const a of doc.getAnimations())a.pause();
+        }else observe();
+      },
+      close(){disconnect();listeners.abort();frame.remove()}
+    };
+  }
+  window.TeacherTilesMirrorDisplay={project};
+})();
+
+;
+// A mirror is a pair of same-origin tabs, scoped to one board. Only the
+// original tab saves the board. No server channel or shared room identifier.
+(() => {
+  'use strict';
+  const marker='#tt-screen-mirror';
+  let pair=null,display=null,tools=null,monitor=0,priorTitle='',noticeTimer=0;
+  let editorOwner='',editorBoard='',departing=null;
+  const account=()=>window.TeacherTilesAccount?.state;
+  const uid=()=>account()?.userId||window.TeacherTilesAuth?.user?.uid||'';
+  const premium=()=>window.TeacherTilesGadgets?.premium()===true;
+  const api=()=>window.TeacherTilesBoard;
+  function notice(message,persist=false){
+    clearTimeout(noticeTimer);
+    let el=document.getElementById('mirror-notice');
+    if(!el){
+      el=document.createElement('div');el.id='mirror-notice';el.setAttribute('role','status');
+      document.body.append(el);
+    }
+    el.textContent=message;
+    if(!persist)noticeTimer=setTimeout(()=>el.remove(),5500);
+  }
+  function start(){
+    if(!premium()||!api()||window.ClassConnectPolicy)return;
+    if(pair){pair.teacher.focus();return}
+    const url=new URL(location.href);
+    url.hash=marker;
+    const teacher=window.open(url.href,'_blank');
+    if(!teacher){
+      notice('Allow pop-ups for TeacherTiles, then try Screen Mirroring again.');
+      return;
+    }
+    const state=pair={teacher,uid:uid(),id:api().activeBoardId,started:Date.now(),title:document.title};
+    // A modal makes the original board inert. Also stop app-wide shortcuts
+    // while retaining browser shortcuts such as closing the tab or F11.
+    state.input=new AbortController();
+    for(const type of ['keydown','keyup','pointerdown','pointerup','wheel','contextmenu','drop','click','dblclick']){
+      window.addEventListener(type,event=>{
+        event.stopImmediatePropagation();
+        if(!type.startsWith('key'))event.preventDefault();
+      },{capture:true,passive:false,signal:state.input.signal});
+    }
+    document.body.classList.add('tt-mirror-connecting');
+    window.TeacherTilesGadgets.close();
+    state.monitor=setInterval(()=>{
+      if(pair!==state)return;
+      try{
+        if(teacher.closed){end(state);return}
+        if(!premium()||uid()!==state.uid||api().activeBoardId!==state.id){
+          end(state,'Screen Mirroring ended because board access changed.');return;
+        }
+        if(!state.view){
+          if(Date.now()-state.started>45000){end(state,'The teacher tab did not finish opening. Please try again.');return}
+          if(!state.paired||!teacher.TeacherTilesMirror?.ready(state.uid))return;
+          begin(state);
+        }else if(!teacher.TeacherTilesMirror?.editing)end(state);
+      }catch(error){
+        console.warn('TeacherTiles could not connect the screen display',error);
+        end(state,'Screen Mirroring ended. Please reopen it from Gadgets.');
+      }
+    },250);
+  }
+  function begin(state){
+    const board=api(),teacher=state.teacher;
+    const initial=board.capture();
+    teacher.TeacherTilesMirror.install(initial,state.id);
+    const screen=state.screen=document.createElement('dialog');
+    screen.id='mirror-display';screen.setAttribute('aria-label','Student display');
+    screen.addEventListener('cancel',e=>e.preventDefault());
+    document.body.append(screen);screen.showModal();
+    state.view=TeacherTilesMirrorDisplay.project(teacher,screen);
+    state.last=initial;
+    // Release the original tile runtimes to avoid duplicate sound, microphone,
+    // timer, and class activity while the editor has control.
+    board.clear();
+    document.title='Class Display · TeacherTiles';
+    document.body.classList.replace('tt-mirror-connecting','tt-mirror-displaying');
+  }
+  function capture(state){
+    try{
+      if(state.teacher.TeacherTilesMirror?.editing&&state.teacher.TeacherTilesMirror.owner===state.uid&&
+         state.teacher.TeacherTilesBoard.activeBoardId===state.id){
+        state.last=structuredClone(state.teacher.TeacherTilesBoard.capture());
+      }
+    }catch{} // A closed tab may already have lost its JS context.
+    return state.last;
+  }
+  function end(state,message='',leaving=false,final){
+    if(!state||state!==pair)return;
+    clearInterval(state.monitor);state.input.abort();
+    if(state.view){
+      if(final)state.last=structuredClone(final);
+      else capture(state);
+    }
+    pair=null;
+    document.body.classList.remove('tt-mirror-displaying','tt-mirror-connecting');
+    document.title=state.title;
+    state.view?.close();
+    if(state.screen){state.screen.close();state.screen.remove()}
+    if(state.view&&uid()===state.uid&&api().activeBoardId===state.id){
+      // A normal close returns the latest edit, even if its debounced change
+      // event hasn't run yet. On pagehide preserve it for the usual backup.
+      if(leaving)departing={uid:state.uid,id:state.id,last:state.last};
+      else{
+        api().load(state.last);
+        api().markChanged('mirror-end');
+      }
+    }
+    try{
+      if(!state.teacher.closed){
+        if(leaving)state.teacher.TeacherTilesMirror?.detach();
+        else if(!final&&state.teacher.TeacherTilesMirror?.editing)state.teacher.close();
+      }
+    }catch{}
+    if(message)notice(message);
+  }
+  function ready(owner){
+    if(!display||document.readyState!=='complete'||!api()||!account()?.ready)return false;
+    if(uid()!==owner||!premium()||window.ClassConnectPolicy)throw Error('Board access differs in teacher tab');
+    return !document.documentElement.classList.contains('sandbox-access-locked');
+  }
+  function install(snapshot,id){
+    if(!display||tools||!premium())throw Error('Teacher tab not available');
+    document.body.classList.remove('boards-screen-open','tt-mirror-waiting');
+    document.getElementById('mirror-notice')?.remove();
+    document.getElementById('boards-view').hidden=true;
+    editorOwner=uid();editorBoard=id;
+    api().setActiveBoardId(id);
+    const result=api().load(structuredClone(snapshot));
+    if(result?.locked||result?.removedObjectIds?.length)throw Error('Board could not be restored in teacher tab');
+    priorTitle=document.title;
+    document.title='Teacher Controls · TeacherTiles';
+    document.body.classList.add('tt-mirror-editing');
+    tools=document.createElement('div');
+    tools.id='mirror-controls';tools.setAttribute('role','group');tools.setAttribute('aria-label','Screen Mirroring');
+    tools.innerHTML='<strong>Live</strong><button type="button" aria-pressed="false">Pause Display</button><button type="button">Stop Mirroring</button>';
+    document.body.append(tools);
+    const [pause,stop]=tools.querySelectorAll('button');
+    pause.onclick=()=>{
+      const hold=!tools.classList.contains('is-paused');
+      display.TeacherTilesMirror.pause(window,hold);
+      tools.classList.toggle('is-paused',hold);
+      tools.firstChild.textContent=hold?'Paused':'Live';
+      pause.textContent=hold?'Resume Display':'Pause Display';
+      pause.setAttribute('aria-pressed',String(hold));
+    };
+    stop.onclick=stopEditing;
+    document.getElementById('gadgets-toggle').click();
+  }
+  function currentBoard(){
+    return tools&&uid()===editorOwner&&api().activeBoardId===editorBoard?api().capture():null;
+  }
+  function stopEditing(){
+    if(!display)return;
+    try{display.TeacherTilesMirror.finish(window,currentBoard())}
+    finally{window.close()}
+  }
+  function detach(){
+    if(!display)return;
+    document.body.classList.remove('tt-mirror-waiting');
+    document.getElementById('mirror-notice')?.remove();
+    let boards;
+    try{
+      if(tools&&uid()===editorOwner&&display.TeacherTilesMirror?.owner===editorOwner){
+        boards=display.TeacherTilesCloudBoards?.boards;
+      }
+    }catch{} // The browser may have disposed of the display already.
+    display=null;clearInterval(monitor);
+    if(tools){
+      tools.remove();tools=null;
+      document.body.classList.remove('tt-mirror-editing');
+      document.title=priorTitle;
+      window.TeacherTilesGadgets.close();
+      notice('Screen Mirroring ended. You’re editing your board here.');
+    }
+    window.dispatchEvent(new CustomEvent('teachertiles:displayclosed',{detail:{boards}}));
+  }
+  window.TeacherTilesMirror={
+    get editing(){return !!display},
+    get owner(){return uid()},
+    get displaying(){return !!pair},
+    toggle(){if(display)stopEditing();else start()},
+    accept(teacher){
+      if(!pair||pair.paired||teacher!==pair.teacher||!premium())return false;
+      pair.paired=true;return true;
+    },
+    ready,install,detach,
+    pause(teacher,hold){if(pair?.teacher===teacher)pair.view?.pause(hold)},
+    finish(teacher,final){if(pair?.teacher===teacher)end(pair,'',false,final)},
+    snapshot(){return pair?.view?capture(pair):departing?.last||null},
+    changed(teacher,reason){
+      if(pair?.teacher!==teacher||!pair.view)return;
+      // The display's debounced autosave will pull a fresh editor snapshot.
+      api().markChanged(reason);
+    }
+  };
+  if(location.hash===marker&&window.opener){
+    try{
+      if(window.opener.TeacherTilesMirror?.accept(window))display=window.opener;
+    }catch{}
+    history.replaceState(history.state,'',location.pathname+location.search);
+  }
+  if(display){
+    // Skip a second splash and its sound while the normal account and plan
+    // checks finish. Do not let a blank startup board accept edits.
+    document.getElementById('teachertiles-intro')?.remove();
+    document.body.classList.add('tt-mirror-waiting');
+    notice('Connecting to your board…',true);
+    monitor=setInterval(()=>{
+      try{
+        if(!display||display.closed||!display.TeacherTilesMirror?.displaying){detach();return}
+        if(tools&&(!premium()||uid()!==editorOwner||api().activeBoardId!==editorBoard))stopEditing();
+      }catch{detach()}
+    },500);
+    window.addEventListener('teachertiles:boardchange',event=>{
+      if(tools&&display&&!display.closed)display.TeacherTilesMirror.changed(window,event.detail?.reason||'mirror');
+    });
+  }
+  window.addEventListener('pageshow',()=>{
+    // A tab restored from the back/forward cache must be a standalone board.
+    const state=departing;departing=null;
+    if(state&&uid()===state.uid&&api().activeBoardId===state.id)api().load(state.last);
+  });
+  window.addEventListener('pagehide',()=>{
+    if(pair)end(pair,'',true);
+    if(display){
+      if(!display.closed)try{display.TeacherTilesMirror.finish(window,currentBoard())}catch{}
+      clearInterval(monitor);display=null;
+    }
+  });
+})();
+
+;
 (() => {
   'use strict';
   const launcher=document.getElementById('gadgets-toggle');
@@ -398,6 +846,7 @@
   ];
   const svg=body=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
   const glyph={
+    mirror:'M4 17H2V4H22V17H20 M7 17H17V8H7Z M12 17V20 M8 20H16',
     close:'M6 6l12 12M18 6 6 18',collapse:'m6 9 6 6 6-6',expand:'m6 15 6-6 6 6',
     reset:'M4 4v6h6M4 10a8.3 8.3 0 1 1 .8 6',
     undo:'M8 5 3 10l5 5M4 10h10a6 6 0 0 1 0 12',redo:'m16 5 5 5-5 5m4-5H10a6 6 0 0 0 0 12',
@@ -412,17 +861,38 @@
   let hue=0,pen='pen',width=5,radius=19,edge=defaultShadeEdge,shade=.5;
   let ink,lines,redo=[],stroke;
   const rootObserver=new MutationObserver(()=>{
-    if(!premium()||document.querySelector(':is(#boards-view,#profile-modal,#shop-modal,#settings-modal):not([hidden])'))close();
+    if(document.querySelector(':is(#boards-view,#profile-modal,#shop-modal,#settings-modal):not([hidden])'))close();
   });
   function sync(){
-    const crown=launcher.querySelector('.subscriber-crown');
-    if(crown)crown.hidden=premium();
-    if(!premium())close();
+    if(!panel)return;
+    const locked=!premium();
+    // End any previously authorized effects and discard their ink on downgrade.
+    if(window.ClassConnectPolicy||(locked&&stage)){close();return}
+    const mirror=panel.querySelector('[data-do="mirror"]');
+    const editing=window.TeacherTilesMirror?.editing;
+    const title=editing?'Stop Mirroring':'Screen Mirroring';
+    mirror.title=title;mirror.setAttribute('aria-label',title);
+    mirror.querySelector('.ttg-mirror-label').textContent=title;
+    mirror.setAttribute('aria-pressed',String(!!editing));
+    for(const button of panel.querySelectorAll('[data-gadget],[data-do="mirror"]')){
+      const crown=button.querySelector('.subscriber-crown');
+      if(locked){
+        if(!crown)button.insertAdjacentHTML('afterbegin','<span class="subscriber-crown" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg></span>');
+        button.setAttribute('aria-haspopup','dialog');
+        button.setAttribute('aria-description','Requires TeacherTiles Premium');
+        button.removeAttribute('aria-pressed');
+      }else{
+        crown?.remove();
+        button.removeAttribute('aria-haspopup');
+        button.removeAttribute('aria-description');
+        if(button.dataset.gadget)button.setAttribute('aria-pressed',button.dataset.gadget===active);
+      }
+    }
   }
   function close(){
     if(!panel)return;
     mode?.abort();session.abort();rootObserver.disconnect();
-    panel.remove();stage.remove();
+    panel.remove();stage?.remove();
     document.body.classList.remove('ttg-open','ttg-active');
     launcher.setAttribute('aria-expanded','false');
     panel=stage=mode=session=grab=position=stroke=ink=lines=selected=null;
@@ -442,25 +912,19 @@
   }
   function open(event){
     if(panel){close();return}
-    if(!premium()){
-      window.TeacherTilesShop?.requestMembership({title:'Unlock Gadgets',message:'Get TeacherTiles Premium to use the laser pointer, curtain, board annotations, focus mode, screen shade and spotlight.',board:true});
-      return;
-    }
+    if(window.ClassConnectPolicy)return;
     if(document.querySelector('#asset-shelf.is-open'))document.getElementById('asset-shelf-close')?.click();
     if(typeof closeMenu==='function')closeMenu();
     session=new AbortController();
     const options={signal:session.signal};
-    stage=document.createElement('div');
-    stage.id='gadgets-stage';
-    stage.innerHTML='<svg class="ttg-ink" aria-hidden="true"><g></g></svg><div class="ttg-effect"></div>';
-    ink=stage.firstChild;lines=ink.firstChild;
     panel=document.createElement('section');
     panel.id='gadgets-toolbar';panel.setAttribute('aria-label','Gadgets');
-    panel.innerHTML=`<header><strong>Gadgets</strong><span class="ttg-grip" title="Drag to move"></span><div class="ttg-collapse"></div>${control('close','Close Gadgets')}</header>
+    panel.innerHTML=`<header><strong>Gadgets</strong><span class="ttg-grip" title="Drag to move"></span>${control('mirror','Screen Mirroring',svg('<path d="'+glyph.mirror+'"/>')+'<span class="ttg-mirror-label"></span>')}<div class="ttg-collapse"></div>${control('close','Close Gadgets')}</header>
       <div class="ttg-tools" role="group" aria-label="Board Gadgets">${tools.map(([id,title,art],i)=>`<button type="button" data-gadget="${id}" aria-label="${title}" style="--i:${i}" aria-pressed="false"><span class="ttg-sticker">${renderMenuSticker(art)}</span><span aria-hidden="true">${title}</span></button>`).join('')}</div>
       <div class="ttg-settings"></div>`;
     settings=panel.lastChild;head=panel.querySelector('strong');
-    document.body.append(stage,panel);
+    sync();
+    document.body.append(panel);
     launcher.setAttribute('aria-expanded','true');
     launcher.blur();
     document.body.classList.add('ttg-open');
@@ -468,12 +932,16 @@
     for(const el of document.querySelectorAll('#boards-view,#profile-modal,#shop-modal,#settings-modal'))rootObserver.observe(el,{attributes:true,attributeFilter:['hidden']});
     panel.onclick=e=>{
       const b=e.target.closest('button');if(!b)return;
-      if(!premium()){close();return}
       if(b.dataset.gadget){choose(active===b.dataset.gadget?'':b.dataset.gadget);return}
       const k=b.dataset.do;
+      if(k==='mirror'){
+        if(!premium())return requestPremium();
+        window.TeacherTilesMirror?.toggle();
+        return;
+      }
       if(k==='close'){close();launcher.focus({preventScroll:true});return}
       if(k==='collapse'||k==='expand'){expanded(k==='expand');panel.querySelector('.ttg-collapse button').focus({preventScroll:true});return}
-      action(k);
+      if(premium())action(k);
     };
     const header=panel.firstChild;
     header.onpointerdown=e=>{
@@ -488,15 +956,30 @@
     window.addEventListener('pagehide',close,options);
     document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement?.classList.contains('module'))close()},options);
     document.addEventListener('pointerdown',e=>{
-      if(!active&&!lines.childElementCount&&!panel.contains(e.target)&&!launcher.contains(e.target))close();
+      if(e.target.closest('.shop-support-dialog,#mirror-controls'))return;
+      if(!active&&!lines?.childElementCount&&!panel.contains(e.target)&&!launcher.contains(e.target))close();
     },{...options,capture:true});
+    if(event.detail===0)panel.querySelector('[data-gadget]').focus({preventScroll:true});
+  }
+  // Browsing gadgets needs no board overlay or camera observer.
+  function createStage(){
+    stage=document.createElement('div');
+    stage.id='gadgets-stage';
+    stage.innerHTML='<svg class="ttg-ink" aria-hidden="true"><g></g></svg><div class="ttg-effect"></div>';
+    ink=stage.firstChild;lines=ink.firstChild;
+    panel.before(stage);
     stage.oncontextmenu=e=>e.preventDefault();
     const camera=()=>lines.setAttribute('transform',board.style.transform.replaceAll('px',''));
     const observer=new MutationObserver(camera);observer.observe(board,{attributes:true,attributeFilter:['style']});
     session.signal.addEventListener('abort',()=>observer.disconnect());camera();
-    if(event.detail===0)panel.querySelector('[data-gadget]').focus({preventScroll:true});
+  }
+  function requestPremium(){
+    sync();
+    if(!window.ClassConnectPolicy)window.TeacherTilesShop?.requestMembership({title:'Unlock Gadgets',message:'Get TeacherTiles Premium to use Screen Mirroring, the laser pointer, curtain, board annotations, focus mode, screen shade and spotlight.',board:true});
   }
   function choose(id){
+    if(id&&!premium())return requestPremium();
+    if(!stage)createStage();
     mode?.abort();mode=new AbortController();stroke=null;selected=null;
     active=id;
     const effect=stage.lastChild;
@@ -784,8 +1267,7 @@
   window.addEventListener('keydown',keydown,true);
   launcher.addEventListener('click',open);
   for(const event of ['teachertiles:accountchange','teachertiles:shopownershipchange','teachertiles:planchoices'])window.addEventListener(event,sync);
-  window.TeacherTilesGadgets={close};
-  sync();
+  window.TeacherTilesGadgets={close,premium};
 })();
 
 ;
