@@ -18,10 +18,14 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     await page.waitForTimeout(1800);
     assert.equal(await page.evaluate(()=>testPlays.filter(src=>src.endsWith('/pop.mp3')).length),1,'one title-screen pop');
     const restored=await page.evaluate(()=>{
+      // Use an entitled test account so the subscription dialog cannot
+      // intercept slider input or prevent the tile from being created.
+      window.TeacherTilesAccount={state:{signedIn:true,ready:true,subscriptionActive:true}};
       const api=TeacherTilesBoard;
       api.load(api.blank());
       createModule('robothfw',400,200,{record:false});
       const saved=api.capture();
+      if(!saved.objects.some(item=>item.type==='robothfw'))throw Error('Expected the slider tile to be saved');
       testPlays.length=0;
       api.load(saved);api.load(api.blank());api.load(saved);
       return testPlays;

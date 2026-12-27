@@ -129,6 +129,7 @@
       }
     }
     function checks(labels,marks,heading){
+      if(!labels.length)return;
       const w=(span-16)/2;
       const rows=[];
       for(let i=0;i<labels.length;i+=2){
@@ -256,6 +257,7 @@
     }
     function entries(f){
       const {columns,rows}=forms.entryData(f,answers);
+      if(!rows.length)return;
       const named=f.type==='matrix';
       // Keep wide custom tables legible on paper. Repeat row names or numbers
       // in each group of columns so responses can still be matched.
@@ -273,21 +275,24 @@
         });
       }
     }
-    function intervals(rows){
+    function intervals(field,rows){
       const summary=[false,true].map(peer=>{
         const d=forms.summarize(rows,peer);
         return [peer?'Peer':'Student',d.count,d.engaged,d.active,d.passive,d.off,...d.details];
       });
       if(rows.length){
         grid(['Group','Count','Engaged','Active','Passive','Off task','Motor','Verbal','Passive off task'],summary,[75,49,63,54,56,57,57,57,66],{compact:true});
-        const peers=rows.filter((r,i)=>i%5===4&&r.engagement);
+        const peers=rows.filter((r,i)=>forms.isPeer(i)&&r.engagement);
         const direct=peers.filter(r=>r.instruction).length;
         ensure(21);
         text('Direct instruction on peer checks: '+direct+' of '+peers.length+'     /     Skipped: '+rows.filter(r=>!r.engagement).length,left,y+7,9,true,muted);y+=22;
       }
-      const samples=rows.length?rows:Array(60).fill(null);
-      const entries=samples.map((r,i)=>[i+1,i%5===4?'Peer':'Student',r?(r.engagement||'Skipped'):'',r?.events.join(', ')||'',i%5===4&&r?.engagement?(r.instruction?'Yes':'No'):'']);
-      grid(['#','Observe','Engagement','Off-task behavior','Direct instruction'],entries,[34,74,115,199,112],{compact:true});
+      const samples=rows.length?rows:Array(forms.totalSamples).fill(null);
+      const entries=samples.map((r,i)=>[
+        i+1,forms.sampleTarget(i),forms.sampleSeconds(r||field)+'s',r?(r.engagement||'Skipped'):'',
+        r?.events.join(', ')||'',forms.isPeer(i)&&r?.engagement?(r.instruction?'Yes':'No'):''
+      ]);
+      grid(['#','Observe','Length','Engagement','Off-task behavior','Direct instruction'],entries,[32,65,55,102,176,104],{compact:true});
     }
     begin();
     const short=f=>['short','time','date','number'].includes(f?.type);
@@ -310,7 +315,7 @@
         entries(f);
       }else if(f.type==='intervals'){
         section(f.label,90);
-        intervals(value||[]);
+        intervals(f,value||[]);
       }
     }
     if(pendingSeparator)ensure(0);
@@ -322,7 +327,7 @@
     return pages;
   }
   function templatesLabel(key){
-    return key==='boss'?'BOSS-style observation  /  15-second intervals':(forms.templates[key]?.[0]||'Form');
+    return key==='boss'?'BOSS-style observation':(forms.templates[key]?.[0]||'Form');
   }
   const SVG='http://www.w3.org/2000/svg';
   function svgNode(name,attrs){

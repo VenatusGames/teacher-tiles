@@ -3899,6 +3899,7 @@ function renderBoards() {
 }
 
 async function openBoardsView() {
+  if (window.TeacherTilesMirror?.editing || window.TeacherTilesMirror?.displaying) return;
   if (!currentUser) {
     openProfile();
     return;
@@ -3929,6 +3930,30 @@ async function openBoardsView() {
 
 async function initializeBoardsForUser(user) {
   if (!user || !db || !firestoreSdk || !boardApi()) return;
+
+  // Only the display owns the cloud save queue. The editor is still signed in
+  // normally for plan checks, class rosters, PBIS, and the sandbox gate.
+  if (window.TeacherTilesMirror?.editing) {
+    window.addEventListener('teachertiles:displayclosed', event => {
+      if (currentUser?.uid !== user.uid) return;
+      const id = boardApi().activeBoardId;
+      // Take the latest revision directly from the display, falling back to
+      // the local metadata cache if the browser already destroyed that tab.
+      const previous = event.detail?.boards;
+      const boards = previous?.length
+        ? structuredClone(previous.map(serializableBoardMetadata))
+        : restoreBoardListMetadata(user.uid)?.boards;
+      if (!id || !boards?.some(item => item.id === id)) {
+        void initializeBoardsForUser(user);
+        return;
+      }
+      boardList = sortBoards(boards);
+      activeBoardId = id;
+      try { localStorage.setItem(activeBoardStorageKey(user.uid), id); } catch {}
+      scheduleBoardSave('mirror-handoff');
+    }, {once:true});
+    return;
+  }
 
   boardLoading = true;
   setBoardStatus("Loading…");
@@ -4564,6 +4589,7 @@ async function restoreEmergencyBoardSnapshot(uid) {
 
 let boardRefreshPromise = null;
 function refreshActiveBoardFromCloud({ force = false } = {}) {
+  if (window.TeacherTilesMirror?.displaying) return;
   if (boardRefreshPromise || !currentUser || !activeBoardId || boardLoading) return boardRefreshPromise;
   const uid = currentUser.uid;
   const id = activeBoardId;
@@ -4581,7 +4607,7 @@ function refreshActiveBoardFromCloud({ force = false } = {}) {
     cacheBoardListMetadata();
     if (meta.cloudContentHash === local.contentHash) return;
     const cloud = await readCloudBoardSnapshot(meta);
-    if (currentUser?.uid !== uid || activeBoardId !== id || boardLoading ||
+    if (currentUser?.uid !== uid || activeBoardId !== id || boardLoading || window.TeacherTilesMirror?.displaying ||
         contentHashForSnapshot(boardApi().capture()) !== before ||
         localBoardMemory.get(localBoardKey(uid, id))?.dirty) return;
     boardLoading = true;

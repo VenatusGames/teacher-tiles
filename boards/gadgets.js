@@ -37,6 +37,7 @@
   ];
   const svg=body=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
   const glyph={
+    mirror:'M4 17H2V4H22V17H20 M7 17H17V8H7Z M12 17V20 M8 20H16',
     close:'M6 6l12 12M18 6 6 18',collapse:'m6 9 6 6 6-6',expand:'m6 15 6-6 6 6',
     reset:'M4 4v6h6M4 10a8.3 8.3 0 1 1 .8 6',
     undo:'M8 5 3 10l5 5M4 10h10a6 6 0 0 1 0 12',redo:'m16 5 5 5-5 5m4-5H10a6 6 0 0 0 0 12',
@@ -51,17 +52,38 @@
   let hue=0,pen='pen',width=5,radius=19,edge=defaultShadeEdge,shade=.5;
   let ink,lines,redo=[],stroke;
   const rootObserver=new MutationObserver(()=>{
-    if(!premium()||document.querySelector(':is(#boards-view,#profile-modal,#shop-modal,#settings-modal):not([hidden])'))close();
+    if(document.querySelector(':is(#boards-view,#profile-modal,#shop-modal,#settings-modal):not([hidden])'))close();
   });
   function sync(){
-    const crown=launcher.querySelector('.subscriber-crown');
-    if(crown)crown.hidden=premium();
-    if(!premium())close();
+    if(!panel)return;
+    const locked=!premium();
+    // End any previously authorized effects and discard their ink on downgrade.
+    if(window.ClassConnectPolicy||(locked&&stage)){close();return}
+    const mirror=panel.querySelector('[data-do="mirror"]');
+    const editing=window.TeacherTilesMirror?.editing;
+    const title=editing?'Stop Mirroring':'Screen Mirroring';
+    mirror.title=title;mirror.setAttribute('aria-label',title);
+    mirror.querySelector('.ttg-mirror-label').textContent=title;
+    mirror.setAttribute('aria-pressed',String(!!editing));
+    for(const button of panel.querySelectorAll('[data-gadget],[data-do="mirror"]')){
+      const crown=button.querySelector('.subscriber-crown');
+      if(locked){
+        if(!crown)button.insertAdjacentHTML('afterbegin','<span class="subscriber-crown" aria-hidden="true"><svg viewBox="0 0 48 48"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg></span>');
+        button.setAttribute('aria-haspopup','dialog');
+        button.setAttribute('aria-description','Requires TeacherTiles Premium');
+        button.removeAttribute('aria-pressed');
+      }else{
+        crown?.remove();
+        button.removeAttribute('aria-haspopup');
+        button.removeAttribute('aria-description');
+        if(button.dataset.gadget)button.setAttribute('aria-pressed',button.dataset.gadget===active);
+      }
+    }
   }
   function close(){
     if(!panel)return;
     mode?.abort();session.abort();rootObserver.disconnect();
-    panel.remove();stage.remove();
+    panel.remove();stage?.remove();
     document.body.classList.remove('ttg-open','ttg-active');
     launcher.setAttribute('aria-expanded','false');
     panel=stage=mode=session=grab=position=stroke=ink=lines=selected=null;
@@ -81,25 +103,19 @@
   }
   function open(event){
     if(panel){close();return}
-    if(!premium()){
-      window.TeacherTilesShop?.requestMembership({title:'Unlock Gadgets',message:'Get TeacherTiles Premium to use the laser pointer, curtain, board annotations, focus mode, screen shade and spotlight.',board:true});
-      return;
-    }
+    if(window.ClassConnectPolicy)return;
     if(document.querySelector('#asset-shelf.is-open'))document.getElementById('asset-shelf-close')?.click();
     if(typeof closeMenu==='function')closeMenu();
     session=new AbortController();
     const options={signal:session.signal};
-    stage=document.createElement('div');
-    stage.id='gadgets-stage';
-    stage.innerHTML='<svg class="ttg-ink" aria-hidden="true"><g></g></svg><div class="ttg-effect"></div>';
-    ink=stage.firstChild;lines=ink.firstChild;
     panel=document.createElement('section');
     panel.id='gadgets-toolbar';panel.setAttribute('aria-label','Gadgets');
-    panel.innerHTML=`<header><strong>Gadgets</strong><span class="ttg-grip" title="Drag to move"></span><div class="ttg-collapse"></div>${control('close','Close Gadgets')}</header>
+    panel.innerHTML=`<header><strong>Gadgets</strong><span class="ttg-grip" title="Drag to move"></span>${control('mirror','Screen Mirroring',svg('<path d="'+glyph.mirror+'"/>')+'<span class="ttg-mirror-label"></span>')}<div class="ttg-collapse"></div>${control('close','Close Gadgets')}</header>
       <div class="ttg-tools" role="group" aria-label="Board Gadgets">${tools.map(([id,title,art],i)=>`<button type="button" data-gadget="${id}" aria-label="${title}" style="--i:${i}" aria-pressed="false"><span class="ttg-sticker">${renderMenuSticker(art)}</span><span aria-hidden="true">${title}</span></button>`).join('')}</div>
       <div class="ttg-settings"></div>`;
     settings=panel.lastChild;head=panel.querySelector('strong');
-    document.body.append(stage,panel);
+    sync();
+    document.body.append(panel);
     launcher.setAttribute('aria-expanded','true');
     launcher.blur();
     document.body.classList.add('ttg-open');
@@ -107,12 +123,16 @@
     for(const el of document.querySelectorAll('#boards-view,#profile-modal,#shop-modal,#settings-modal'))rootObserver.observe(el,{attributes:true,attributeFilter:['hidden']});
     panel.onclick=e=>{
       const b=e.target.closest('button');if(!b)return;
-      if(!premium()){close();return}
       if(b.dataset.gadget){choose(active===b.dataset.gadget?'':b.dataset.gadget);return}
       const k=b.dataset.do;
+      if(k==='mirror'){
+        if(!premium())return requestPremium();
+        window.TeacherTilesMirror?.toggle();
+        return;
+      }
       if(k==='close'){close();launcher.focus({preventScroll:true});return}
       if(k==='collapse'||k==='expand'){expanded(k==='expand');panel.querySelector('.ttg-collapse button').focus({preventScroll:true});return}
-      action(k);
+      if(premium())action(k);
     };
     const header=panel.firstChild;
     header.onpointerdown=e=>{
@@ -127,15 +147,30 @@
     window.addEventListener('pagehide',close,options);
     document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement?.classList.contains('module'))close()},options);
     document.addEventListener('pointerdown',e=>{
-      if(!active&&!lines.childElementCount&&!panel.contains(e.target)&&!launcher.contains(e.target))close();
+      if(e.target.closest('.shop-support-dialog,#mirror-controls'))return;
+      if(!active&&!lines?.childElementCount&&!panel.contains(e.target)&&!launcher.contains(e.target))close();
     },{...options,capture:true});
+    if(event.detail===0)panel.querySelector('[data-gadget]').focus({preventScroll:true});
+  }
+  // Browsing gadgets needs no board overlay or camera observer.
+  function createStage(){
+    stage=document.createElement('div');
+    stage.id='gadgets-stage';
+    stage.innerHTML='<svg class="ttg-ink" aria-hidden="true"><g></g></svg><div class="ttg-effect"></div>';
+    ink=stage.firstChild;lines=ink.firstChild;
+    panel.before(stage);
     stage.oncontextmenu=e=>e.preventDefault();
     const camera=()=>lines.setAttribute('transform',board.style.transform.replaceAll('px',''));
     const observer=new MutationObserver(camera);observer.observe(board,{attributes:true,attributeFilter:['style']});
     session.signal.addEventListener('abort',()=>observer.disconnect());camera();
-    if(event.detail===0)panel.querySelector('[data-gadget]').focus({preventScroll:true});
+  }
+  function requestPremium(){
+    sync();
+    if(!window.ClassConnectPolicy)window.TeacherTilesShop?.requestMembership({title:'Unlock Gadgets',message:'Get TeacherTiles Premium to use Screen Mirroring, the laser pointer, curtain, board annotations, focus mode, screen shade and spotlight.',board:true});
   }
   function choose(id){
+    if(id&&!premium())return requestPremium();
+    if(!stage)createStage();
     mode?.abort();mode=new AbortController();stroke=null;selected=null;
     active=id;
     const effect=stage.lastChild;
@@ -423,6 +458,5 @@
   window.addEventListener('keydown',keydown,true);
   launcher.addEventListener('click',open);
   for(const event of ['teachertiles:accountchange','teachertiles:shopownershipchange','teachertiles:planchoices'])window.addEventListener(event,sync);
-  window.TeacherTilesGadgets={close};
-  sync();
+  window.TeacherTilesGadgets={close,premium};
 })();

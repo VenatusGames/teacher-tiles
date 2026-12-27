@@ -278,6 +278,9 @@ function buildBoardPreview(objects){
 }
 
 function captureTeacherTilesBoard(){
+  // The display tab continues to own autosave while its workspace is projected.
+  const projected=window.TeacherTilesMirror?.snapshot();
+  if(projected)return projected;
   const objects=[...workspace.querySelectorAll('.module')].map(serializeBoardModule).filter(Boolean);
   objects.push(...unrestoredBoardObjects);
   return{

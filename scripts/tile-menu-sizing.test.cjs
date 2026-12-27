@@ -25,8 +25,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  const card=await menu.locator('[data-browse=basic]').boundingBox();
  assert(Math.abs(card.width/card.height-1.25)<.02);
  const lineup='timer clock date draw windowshare calculator sticky textbubble image richtext visualdirections visualschedule writinglines youtube spinner groupmaker starchart presentation'.split(' ');
- const temporary=['christmastimer','fishtank','sleepymonster'];
- lineup.push(...temporary);
+ const basicAdditions='pbisconsole prizeboard collections calendar progressbar noise fishtank'.split(' ');
+ const temporary=['christmastimer','sleepymonster'];
+ lineup.push(...basicAdditions,...temporary);
  const featuredItems=()=>menu.locator('.context-menu__tile-grid [data-module]').evaluateAll(items=>items.map(item=>item.dataset.module));
  await browse('featured');
  assert.deepEqual(await featuredItems(),lineup);
@@ -142,7 +143,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  assert.equal(await search.inputValue(),'');
  await search.fill('Noise Meter');
  const freeSorted=await results();
- assert.deepEqual(freeSorted.slice(0,2).sort(),['fishtank','sleepymonster']);
+ assert.deepEqual(freeSorted.slice(0,3).sort(),['fishtank','noise','sleepymonster']);
  assert.deepEqual(freeSorted.slice().sort(),noiseTiles);
  await filters.click();
  await page.evaluate(()=>{window.TeacherTilesAccount={state:{subscriptionActive:true}};window.dispatchEvent(new Event('teachertiles:accountchange'))});
@@ -194,12 +195,12 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  await page.evaluate(()=>sizeTileMenu(900,700));await controls();await menu.locator('.context-menu__filter-toggle').click();assert(await page.locator('#tile-filter-panel').evaluate(p=>p.matches(':popover-open')));await page.evaluate(()=>sizeTileMenu(760,620));await page.waitForTimeout(150);const trigger=await menu.locator('.context-menu__filter-toggle').boundingBox(),panel=await page.locator('#tile-filter-panel').boundingBox();assert(Math.abs(panel.x+panel.width-trigger.x-trigger.width)<2,'filter panel follows resize');await page.locator('#tile-filter-panel [data-close]').click();
  await page.evaluate(()=>sizeTileMenu(360,300));await controls();await reset.click();rect=await menu.boundingBox();assert.equal(rect.width,620);assert.equal(rect.height,620);assert(await reset.isHidden());assert.equal(await page.evaluate(()=>localStorage.getItem('teacherTiles.menuSize.v1')),null);
  await page.screenshot({path:path.join(process.env.TEMP,'tile-menu-default.png')});
- await verifyTilePlans(page,menu,open,featuredItems,lineup);
+ await verifyTilePlans(page,menu,open,featuredItems,lineup,temporary,basicAdditions);
  await page.setViewportSize({width:375,height:650});await page.waitForTimeout(250);rect=await menu.boundingBox();assert(rect.x>=8&&rect.x+rect.width<=367&&rect.y+rect.height<=642,'mobile stays on screen');await grip.focus();await grip.press('ArrowUp');await controls();
  assert.deepEqual(errors,[]);console.log('PASS: centered categories, favorites, search, usage sorts, filters, random placement, premium and featured overrides, saved tile locks, plan visibility, grouped matching controls across sizes, reset and persistence, filter popover anchoring, mobile bounds');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
 
-async function verifyTilePlans(page,menu,open,featuredItems,lineup){
+async function verifyTilePlans(page,menu,open,featuredItems,lineup,temporary,basicAdditions){
  await page.route('http://tiles.test/board.html',route=>route.fulfill({path:path.join(process.cwd(),'index.html')}));
  await page.evaluate(async()=>{
    window.TeacherTilesAccount.state.subscriptionActive=false;
@@ -233,8 +234,25 @@ async function verifyTilePlans(page,menu,open,featuredItems,lineup){
    assert.equal(checked,String(before));
  };
  const canPlace=type=>page.evaluate(type=>canPlaceBoardTile(type),type);
- assert.equal(await canPlace('noise'),false);
- assert.equal(await page.evaluate(()=>createModule('noise',0,0)===null),true);
+ // Basic access persists across a board reload, independent of featured promotions.
+ const restoredBasic=await page.evaluate(types=>{
+   const original=TeacherTilesBoard.capture();
+   try{
+     for(const type of types){
+       const item=menuTilesByType.get(type);
+       if(item.dataset.premium!=='false'||item.dataset.featured!=='false'||!canPlaceBoardTile(type))throw Error(type+' must be free by default');
+       const tile=createModule(type,320,260,{record:false});
+       if(!tile||tile.querySelector('.halloween-locked'))throw Error(type+' was locked on placement');
+     }
+     TeacherTilesBoard.load(TeacherTilesBoard.capture());
+     return [...document.querySelectorAll('#workspace > .module')]
+       .filter(tile=>types.includes(tile.dataset.type)&&!tile.querySelector('.halloween-locked'))
+       .map(tile=>tile.dataset.type).sort();
+   }finally{TeacherTilesBoard.load(original);}
+ },basicAdditions);
+ assert.deepEqual(restoredBasic,[...basicAdditions].sort());
+ assert.equal(await canPlace('quietcritters'),false);
+ assert.equal(await page.evaluate(()=>createModule('quietcritters',0,0)===null),true);
  await page.locator('.halloween-subscription-dialog [data-back]').click();
  await page.evaluate(()=>createModule('dice',100,100,{boardState:{type:'dice'}})?.dataset.type);
  const lock=page.locator('#workspace [data-type=dice] .halloween-locked');
@@ -244,7 +262,7 @@ async function verifyTilePlans(page,menu,open,featuredItems,lineup){
  assert.equal(await canPlace('dice'),true);
  assert.match(await menu.locator('[data-module=dice] .holiday-subscriber-crown').getAttribute('title'),/Temporarily free/);
  await open();await menu.locator('[data-browse=featured]').click();
- assert.deepEqual(await featuredItems(),[...lineup.slice(0,-2),'dice',...lineup.slice(-2)]);
+ assert.deepEqual(await featuredItems(),[...lineup.slice(0,-1),'dice',lineup.at(-1)]);
  assert.equal(await menu.locator('.context-menu__featured-divider + .context-menu__card-wrap [data-module]').getAttribute('data-module'),'christmastimer');
  await menu.locator('.context-menu__featured-divider').scrollIntoViewIfNeeded();
  await menu.screenshot({path:path.join(process.env.TEMP,'featured-free-tiles.png')});
@@ -254,7 +272,7 @@ async function verifyTilePlans(page,menu,open,featuredItems,lineup){
  await toggle('dice','premium',true);
  assert.equal(await canPlace('dice'),true);
  assert.deepEqual(await featuredItems(),lineup);
- for(const type of ['christmastimer','fishtank','sleepymonster']){
+ for(const type of temporary){
    await toggle(type,'featured',true);
    assert.equal(await canPlace(type),false);
    assert(!(await featuredItems()).includes(type));
@@ -270,12 +288,12 @@ async function verifyTilePlans(page,menu,open,featuredItems,lineup){
  await toggle('adventcalendar','featured',false);
  assert.equal(await canPlace('adventcalendar'),true);
  await page.evaluate(()=>{window.ClassConnectPolicy={controlled:true,canCreate(){return false}};});
- assert.equal(await canPlace('noise'),false);
- assert.equal(await page.evaluate(()=>hasBoardTileAccess('noise')),true);
+ assert.equal(await canPlace('quietcritters'),false);
+ assert.equal(await page.evaluate(()=>hasBoardTileAccess('quietcritters')),true);
  await page.evaluate(()=>{delete window.ClassConnectPolicy;});
  await page.evaluate(()=>{window.TeacherTilesAccount.state.subscriptionActive=true;window.dispatchEvent(new Event('teachertiles:accountchange'));});
  assert.equal(await canPlace('clock'),true);
- assert.equal(await canPlace('noise'),true);
+ assert.equal(await canPlace('quietcritters'),true);
  await page.evaluate(()=>{document.querySelector('#portal-tile-management').remove();});
  await open();
 }
