@@ -1280,11 +1280,44 @@ window.TeacherTilesThanksgiving={types,pies,pieArt,timerArt,setupTurkey,setupFea
 // Never store roster names, lesson content or presentation files here.
 (()=>{
   const limits={classes:1,boards:2,planners:2,presentations:5,documents:5};
-  const titles={classes:'Class',boards:'Boards',planners:'Planners',presentations:'Presentations',documents:'Documents & Forms'};
+  const premiumLimits={classes:15,boards:20,planners:10,presentations:Infinity,documents:Infinity};
+  const titles={classes:'Class',boards:'Boards',planners:'Planners',presentations:'Presentations',documents:'Forms & Documents'};
   const premium=()=>{
     const s=window.TeacherTilesAccount?.state;
     return Boolean(s?.subscriptionActive||s?.subscriptionOverride||s?.districtPremium);
   };
+  function upgrade(kind){
+    const label=kind==='classes'?'Classes':kind==='documents'?'Documents':titles[kind];
+    const message=kind==='documents'
+      ? 'Basic includes five files across documents, spreadsheets, forms and presets. Subscribe for unlimited files.'
+      : 'Premium includes '+(Number.isFinite(premiumLimits[kind])?'up to '+premiumLimits[kind]:'unlimited')+' '+kind+'.';
+    return window.TeacherTilesShop?.requestMembership({title:'Save More '+label,message});
+  }
+  // Keep the library counters and the creation checks on the same allowances.
+  // Only use the count already loaded by the library, including its pagination hint.
+  function renderLimit(host,kind,count,{paid=premium(),more=false}={}){
+    const max=premiumLimits[kind],limit=paid?max:limits[kind];
+    const unit=kind==='documents'?'files':kind==='classes'&&limit!==1?'Classes':titles[kind];
+    const crown='<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg>';
+    const used=document.createElement('strong');
+    used.textContent=count+(more?'+':'')+' / '+(limit===Infinity?'∞':limit)+' '+unit;
+    used.setAttribute('aria-live','polite');
+    const badge=document.createElement('span');
+    badge.className='library-plan';
+    badge.innerHTML=paid?crown+'Premium':'Basic';
+    host.classList.add('library-capacity');
+    host.replaceChildren(used,badge);
+    if(paid)return;
+    const perk=document.createElement('span');
+    perk.className='library-perk';
+    perk.innerHTML=crown+(max===Infinity?'Unlimited':'Up to '+max+' '+kind)+' with Premium';
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='library-upgrade';
+    button.textContent='Upgrade';
+    button.onclick=()=>upgrade(kind);
+    host.append(perk,button);
+  }
   const lock='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 1 1 10 0v3M12 15v2"/></svg>';
   let uid='',sdk,db,ref,unsubscribe,choices={},ready=true,failed=false,resetting=false,dialog;
   const prompted=new Set();
@@ -1368,11 +1401,12 @@ window.TeacherTilesThanksgiving={types,pies,pieArt,timerArt,setupTurkey,setupFea
   }
   function choose(kind,rows,kept,more){
     const count=limits[kind],selected=new Set(kept),user=uid,before=JSON.stringify(choices[kind]||[]);
+    const noun=kind==='documents'?'files':count===1?'class':kind;
     const d=document.createElement('dialog');dialog=d;
     d.className='basic-choices';
     d.setAttribute('aria-labelledby','basic-choice-title');
     d.innerHTML='<header><small>TEACHERTILES BASIC</small><h2 id="basic-choice-title">Choose Your '+titles[kind]+'</h2>'+
-      '<p>Choose '+count+' '+(count===1?'class':kind)+' to keep unlocked. Everything else stays saved and locked until you resubscribe.</p></header>'+
+      '<p>Choose '+count+' '+noun+' to keep unlocked. Everything else stays saved and locked until you resubscribe.</p></header>'+
       '<section></section><p role="status"></p><footer><button type="button">Later</button><button type="button" class="basic-confirm">Keep Unlocked</button></footer>';
     const list=d.querySelector('section'),status=d.querySelector('[role=status]'),save=d.querySelector('.basic-confirm');
     const buttons=new Map();
@@ -1389,7 +1423,7 @@ window.TeacherTilesThanksgiving={types,pies,pieArt,timerArt,setupTurkey,setupFea
       const name=document.createElement('strong'),hint=document.createElement('small');
       name.textContent=row.name||row.title||titles[kind]+' '+(i+1);
       hint.textContent=kind==='classes'?row.students.length+' students':kind==='presentations'?row.slideCount+' slides':
-        kind==='planners'?row.blocks.length+' lessons':row.updatedAt&&Number.isFinite(+row.updatedAt)?new Date(+row.updatedAt).toLocaleDateString():'Board '+(i+1);
+        kind==='planners'?row.blocks.length+' lessons':kind==='documents'&&row.kind==='preset'?'Form Preset':row.updatedAt&&Number.isFinite(+row.updatedAt)?new Date(+row.updatedAt).toLocaleDateString():'Board '+(i+1);
       b.append(name,hint);buttons.set(row.id,b);list.append(b);
       b.onclick=()=>{
         if(selected.has(row.id))selected.delete(row.id);
@@ -1424,5 +1458,5 @@ window.TeacherTilesThanksgiving={types,pies,pieArt,timerArt,setupTurkey,setupFea
     d.oncancel=event=>{if(list.inert)event.preventDefault();};
     paint();document.body.append(d);d.showModal();
   }
-  window.TeacherTilesPlanAccess={setUser,get,premium,limits,lock};
+  window.TeacherTilesPlanAccess={setUser,get,premium,limits,premiumLimits,renderLimit,upgrade,lock};
 })();

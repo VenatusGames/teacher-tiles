@@ -6,19 +6,18 @@
   const $=(selector,host=document)=>host.querySelector(selector);
   const user=()=>window.TeacherTilesAuth?.user?.uid||'';
   const membership=()=>window.TeacherTilesPlanAccess.premium();
-  const labels={document:'Document',form:'Form',sheet:'Spreadsheet'};
+  const labels={document:'Document',form:'Form',sheet:'Spreadsheet',preset:'Form Preset'};
   const paths={
     back:'M15 6l-6 6 6 6',next:'M9 6l6 6-6 6',
     download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
-    walkthrough:'M3 6l2 2 4-5M3 16l2 2 4-5M12 6h9M12 16h9',
-    snapshot:'M4 4h16v16H4zM8 9h8M8 14l2 2 5-5',
     week:'M3 5h18v16H3z M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4',
-    review:'M5 4h14v17H5zM9 2h6v4H9zM8 13l3 3 5-6',
     iep:'M4 4h16v16H4z M9 9h7M9 14h5M9 17h3',
     plan504:'M3 3h18v18H3z M7 9h10M7 13h10M7 17h6',
     folder:'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18',
     document:'M5 3h9l5 5v13H5z M14 3v5h5M8 12h8M8 16h6',
     sheet:'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11M15 9v11',
+    preset:'M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-5-7 5zM9 8h6M9 11h4',
+    edit:'M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4',
     custom:'M5 4h14v16H5z M9 9h6M9 13h6M9 17h3',
     observation:'M2 12Q12-3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
     abc:'M5 6h14M15 2l4 4-4 4M19 18H5M9 14l-4 4 4 4',
@@ -90,7 +89,7 @@
     say(e.message||'Could not save changes. Try again.',true);
   }
   function upgrade(){
-    window.TeacherTilesShop?.requestMembership({title:'Save More Documents',message:'Basic includes five documents, forms and spreadsheets in total. Subscribe for unlimited files.'});
+    TeacherTilesPlanAccess.upgrade('documents');
   }
   function canCreate(){
     if(!ready)return false;
@@ -162,12 +161,12 @@
     bar.append(button(back,'back',action,'profile-tool-back'));
     notice=el('div','docs-notice');
     notice.setAttribute('role','status');notice.hidden=true;
-    sizeWatcher?.disconnect();
+    sizeWatcher?.disconnect();renderShelf=null;
     root.replaceChildren(bar,notice);
     return bar;
   }
   function thumbnail(key){
-    const [,,color]=templates[key];
+    const color=key==='preset'?'violet':templates[key][2];
     const scene=el('div','docs-art docs-art-'+color);
     scene.dataset.art=key;
     const paper=el('span','docs-paper');
@@ -175,14 +174,24 @@
     scene.append(paper);
     return scene;
   }
-  let sizeWatcher,presetStart=0,presetFilter='All';
+  let sizeWatcher,renderShelf,presetStart=0,presetFilter='All';
   const presetGroups={
     All:Object.keys(templates).sort((a,b)=>Number(templates[a][3]==='soon')-Number(templates[b][3]==='soon')),
+    'My Presets':[],
     'Blank Templates':['document','sheet','custom'],
-    Observations:['observation','walkthrough','abc','snapshot','boss'],
-    Services:['fba','intervention','review','week','iep','plan504'],
-    Checklists:['walkthrough','snapshot','week','review']
+    Observations:['observation','abc','boss'],
+    Services:['fba','intervention','week','iep','plan504']
   };
+  function personalCard(item,policy){
+    const card=el('div','docs-personal-preset');
+    const use=button('Use preset '+item.title,'',()=>openItem(item,'blank'),'docs-template',true);
+    const caption=el('b');
+    caption.append(el('span','',item.title));
+    use.append(thumbnail('preset'),caption);
+    card.append(use,button('Edit preset '+item.title,'edit',()=>openItem(item),'docs-edit-preset',true));
+    policy.decorate(card,item);
+    return card;
+  }
   function presetShelf(){
     const nav=el('div','docs-preset-nav docs-between');
     const filters=el('div','docs-tabs');
@@ -221,9 +230,17 @@
       cards.scrollTop=top(Math.min(rows-1,Math.floor(presetStart/columns)));
       reflect();
     }
-    function show(){
+    function show(policy=access()){
       for(const tab of filters.children)tab.setAttribute('aria-pressed',String(tab.textContent===presetFilter));
       cards.replaceChildren();
+      if(presetFilter==='My Presets'){
+        const add=button('New Preset','',createPreset,'docs-template docs-new-preset',true);
+        add.disabled=!ready;
+        const art=el('span','docs-art docs-art-violet');
+        art.innerHTML=symbol('plus');
+        add.append(art,el('b','','New Preset'));
+        cards.append(add);
+      }
       for(const key of presetGroups[presetFilter]){
         const [label,description,,group]=templates[key];
         const card=button(label,'',()=>create(key),'docs-template',true);
@@ -237,6 +254,11 @@
         }
         card.append(art,el('b','',label));
         cards.append(card);
+      }
+      if(presetFilter==='My Presets'||presetFilter==='All'){
+        const personal=items.filter(i=>i.kind==='preset').sort((a,b)=>b.updatedAt-a.updatedAt);
+        for(const item of personal)cards.append(personalCard(item,policy));
+        if(presetFilter==='My Presets'&&cursor)cards.append(button('Load More Files','folder',()=>fetchPage(true),'docs-template'));
       }
       resize();
     }
@@ -252,11 +274,13 @@
     cards.addEventListener('scroll',reflect,{passive:true});
     cards.addEventListener('keydown',e=>{
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-        const sibling=cards.children[[...cards.children].indexOf(e.target)+(e.key==='ArrowDown'?columns:-columns)];
-        if(sibling&&!sibling.disabled){e.preventDefault();sibling.focus();}
+        const current=e.target.closest('.docs-personal-preset')||e.target;
+        const sibling=cards.children[[...cards.children].indexOf(current)+(e.key==='ArrowDown'?columns:-columns)];
+        const target=sibling?.matches('button')?sibling:sibling?.querySelector('button:not([inert])');
+        if(target&&!target.disabled){e.preventDefault();target.focus();}
       }
     });
-    show();
+    renderShelf=show;
     sizeWatcher=new ResizeObserver(resize);
     sizeWatcher.observe(cards);
   }
@@ -280,7 +304,7 @@
     const tabs=el('div','docs-tabs');
     if(!picker){
       for(const [key,label] of Object.entries({all:'All Files',document:'Documents',form:'Forms',sheet:'Spreadsheets'})){
-        const tab=button(label,'',()=>{filter=key;paintLibrary();});
+        const tab=button(label,'',()=>{filter=key;paintLibrary(false);});
         tab.dataset.filter=key;
         tabs.append(tab);
       }
@@ -288,28 +312,18 @@
     const search=el('label','docs-search');
     search.innerHTML=symbol('search')+'<input type="search" aria-label="Search files" placeholder="Search files…">';
     $('input',search).value=query;
-    $('input',search).oninput=e=>{query=e.target.value;paintLibrary();};
+    $('input',search).oninput=e=>{query=e.target.value;paintLibrary(false);};
     shelf.append(tabs,search);
     grid=el('div','docs-grid');
     library.append(shelf,grid);
     paintLibrary();
   }
-  function paintLibrary(){
+  function paintLibrary(refreshShelf=true){
     if(editor||root.hidden||!library)return;
-    const premium=membership(),policy=access();
-    const max=TeacherTilesPlanAccess.limits.documents;
-    const count=el('strong','',items.length+(cursor?'+':'')+' / '+(premium?'∞':max)+' files');
-    const plan=el('span','docs-plan',premium?'Premium':'Basic');
-    const crown='<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg>';
-    limit.replaceChildren(count,plan);
-    if(premium)plan.insertAdjacentHTML('afterbegin',crown);
-    else{
-      const perk=el('span','docs-perk','Unlimited with Premium');
-      perk.insertAdjacentHTML('afterbegin',crown);
-      limit.append(perk,button('Upgrade','',upgrade,'docs-primary'));
-    }
+    const policy=access();
+    TeacherTilesPlanAccess.renderLimit(limit,'documents',items.length,{more:Boolean(cursor)});
     for(const button of library.querySelectorAll('[data-filter]'))button.setAttribute('aria-pressed',String(filter===button.dataset.filter));
-    for(const card of library.querySelectorAll('.docs-template:not(.docs-soon)'))card.disabled=!ready;
+    if(refreshShelf)renderShelf?.(policy);
     grid.replaceChildren();
     if(!owner){grid.textContent='Sign in to create and save files.';return;}
     const kind=picker?.kind||filter;
@@ -322,7 +336,10 @@
       card.append(open);
       if(!picker){
         const tools=el('div','docs-card-tools');
-        if(item.kind==='form')tools.append(button('Use as Template','plus',()=>openItem(item,'blank'),'docs-quiet'));
+        if(item.kind==='preset'||item.kind==='form'){
+          const label=item.kind==='preset'?'Use Preset':'Use as Template';
+          tools.append(button(label,'plus',()=>openItem(item,'blank'),'docs-quiet'));
+        }
         tools.append(button('Duplicate','copy',()=>openItem(item,'copy'),'docs-quiet',true),
           button('Delete','trash',()=>remove(item),'docs-quiet',true));
         card.append(tools);
@@ -370,6 +387,15 @@
     const body=kind==='form'?forms.blank(key):kind==='sheet'?{rows:32,cols:14}:{html:''};
     edit({id:crypto.randomUUID(),revision:0,title:kind==='form'?templates[key][0]:'Untitled '+labels[kind],kind,body},key==='custom');
   }
+  // Definitions belong to the preset. Responses, check marks and timed observations
+  // belong only to the completed form, even if we create a preset after filling it in.
+  function blankCopy({template,fields}){
+    return {template,fields:structuredClone(fields),answers:{}};
+  }
+  function createPreset(){
+    if(working||!canCreate())return;
+    edit({id:crypto.randomUUID(),revision:0,kind:'preset',title:'Untitled Preset',body:forms.blank('custom')});
+  }
   function openItem(item,mode){
     if(mode&&!canCreate())return;
     busy(async token=>{
@@ -386,11 +412,58 @@
       }
       if(mode){
         file.id=crypto.randomUUID();file.revision=0;
-        if(mode==='blank')file.body.answers={};
+        if(mode==='blank'){
+          file.kind='form';
+          file.body=blankCopy(file.body);
+        }
         else file.title=('Copy of '+file.title).slice(0,100);
       }
       edit(file);
       if(mode==='copy')await saveFromEditor();
+    });
+  }
+
+  async function saveAsPreset(state){
+    if(working||dialog?.open||state!==editor)return;
+    state.cleanup?.pause?.();
+    try{await flush();}
+    catch(e){saveFailed(state,e);return;}
+    if(state!==editor||dialog?.open||!canCreate())return;
+    modal('Save as Preset',(d,close)=>{
+      const label=el('label','','Preset name');
+      const name=el('input');
+      name.placeholder='e.g. Reading check-in';name.maxLength=100;name.autofocus=true;
+      label.append(name);
+      const note=el('p','docs-preset-note','Save the layout and fields without answers. Your original form stays unchanged. The preset counts as one file.');
+      const status=el('p');
+      status.setAttribute('role','status');
+      const save=button('Save Preset','preset',async()=>{
+        if(save.disabled||state!==editor)return;
+        const cancel=$('button',d);
+        save.disabled=name.disabled=cancel.disabled=true;
+        d.oncancel=e=>e.preventDefault();
+        status.classList.remove('docs-error');
+        status.textContent='Saving…';
+        const file={id:crypto.randomUUID(),kind:'preset',title:name.value.trim(),revision:0};
+        try{
+          await write(file,blankCopy(state.file.body),state.token);
+          if(state!==editor)return;
+          presetFilter='My Presets';presetStart=0;
+          close();
+          say('Preset saved to My Presets.');
+        }catch(e){
+          if(state!==editor)return;
+          if(e.details?.documentLimit){close();upgrade();return;}
+          d.oncancel=null;
+          name.disabled=save.disabled=cancel.disabled=false;
+          status.classList.add('docs-error');
+          status.textContent=e.message||'Could not save this preset. Try again.';
+        }
+      },'docs-primary');
+      save.disabled=true;
+      name.oninput=()=>{save.disabled=!name.value.trim();};
+      name.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();save.click();}};
+      d.append(label,note,status,save);
     });
   }
 
@@ -418,7 +491,8 @@
     title.onblur=()=>{title.value=file.title.trim()||'Untitled '+labels[file.kind];};
     const save=button('Save','save',saveFromEditor,'docs-primary');
     bar.append(title,fileStatus,button('Print','print',printFile,'docs-icon',true),save);
-    if(file.kind==='form'){
+    const isPreset=file.kind==='preset';
+    if(isPreset||file.kind==='form'){
       const tools=el('div','docs-form-tools docs-between');
       const tabs=el('div','docs-tabs');
       const stage=el('div','docs-scroll');
@@ -426,13 +500,13 @@
       const preview=el('div','docs-preview');
       const fields=el('div','docs-fields');
       const heading=el('h2','',title.value);
-      const key=file.body.template;
+      const key=forms.templateKey(file.body.template);
       const preset=templates[key]||templates.custom;
       const mast=el('div','docs-mast docs-art-'+preset[2]);
       const mark=el('span','docs-mark');
       mark.innerHTML=symbol(templates[key]?key:'custom');
       const labels=el('div');
-      const kind=preset[3]==='quick'?'Quick Checklist':key==='boss'?'Engagement Record':key==='custom'?'Custom Form':'Classroom Record';
+      const kind=isPreset?'Form Preset':key==='boss'?'Engagement Record':key==='custom'?'Custom Form':'Classroom Record';
       labels.append(el('small','',kind),heading);
       mast.append(mark,labels);
       page.append(mast,fields);
@@ -463,6 +537,7 @@
       title.addEventListener('input',()=>{heading.textContent=title.value.trim()||'Untitled Form';});
       title.addEventListener('change',()=>{if(mode==='preview')formOutput.render(formOutput.layout(file),preview);});
       for(const [id,text] of Object.entries({fill:'Fill In',design:'Edit Fields',preview:'Preview'})){
+        if(isPreset&&id==='fill')continue;
         views[id]=button(text,'',()=>show(id));
         tabs.append(views[id]);
       }
@@ -475,12 +550,14 @@
         finally{pdf.disabled=false;}
       },'docs-pdf');
       const actions=el('div','docs-inline');
-      actions.append(button('Privacy & Guidance','privacy',info,'docs-quiet docs-guidance'),pdf);
+      actions.append(button('Privacy & Guidance','privacy',info,'docs-quiet docs-guidance'));
+      if(!isPreset)actions.append(button('Save as Preset','preset',()=>saveAsPreset(state),'docs-save-preset'));
+      actions.append(pdf);
       tools.append(tabs,actions);
       stage.append(page,preview);
       root.append(tools,stage);
-      state.read=()=>file.body;
-      show(designNew?'design':'fill');
+      state.read=()=>isPreset?blankCopy(file.body):file.body;
+      show(isPreset||designNew?'design':'fill');
     }else{
       // Reuse the exact board formatting, image handling and spreadsheet formula
       // engine without registering the editor as a board tile or writing board state.
@@ -509,7 +586,7 @@
       }
     }
     if(!file.revision){title.select();title.focus();}
-    else if(file.kind==='form')bar.firstElementChild.focus({preventScroll:true});
+    else if(file.kind==='form'||isPreset)bar.firstElementChild.focus({preventScroll:true});
   }
   async function flush(){
     const state=editor;
@@ -572,7 +649,7 @@
     const {file}=editor;
     const workspace=$('.docs-workspace',root);
     const output=el('article','docs-print');
-    if(file.kind==='form'){
+    if(file.kind==='form'||file.kind==='preset'){
       editor.cleanup?.pause?.();
       output.classList.add('docs-print-form');
       formOutput.render(formOutput.layout(file),output);
@@ -603,7 +680,7 @@
   }
   function clear(){
     ++epoch;
-    dialog?.close();sizeWatcher?.disconnect();disposeEditor();
+    dialog?.close();sizeWatcher?.disconnect();renderShelf=null;disposeEditor();
     root.hidden=true;root.replaceChildren();root.removeAttribute('aria-busy');
     document.body.classList.remove('documents-open');
     working=ready=false;items=[];owner='';cursor=library=picker=grid=limit=notice=null;

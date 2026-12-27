@@ -240,10 +240,6 @@
 #lesson-planner-library .cs-topbar { flex-wrap:wrap; row-gap:12px }
 #lesson-planner-library .cs-top-actions { margin-left:auto; flex-wrap:wrap; gap:14px }
 #lesson-planner-library .cs-brand { white-space:nowrap }
-#lesson-planner-library .pres-limit { align-items:center; gap:5px 10px }
-#lesson-planner-library .pres-limit>strong { font:inherit; font-size:13px; color:var(--muted) }
-#lesson-planner-library .pres-plan { font:inherit; font-weight:700; font-size:12px; letter-spacing:0 }
-#lesson-planner-library .pres-plan:not(.is-subscriber) { background:var(--surface-soft); border-color:var(--border); color:var(--text) }
 #lesson-planner-library .cs-list-heading { flex-wrap:wrap; gap:14px }
 #lesson-planner-library .cs-list-heading h1 { margin:0; outline:none }
 .planner-library-tools { display:flex; align-items:center; flex-wrap:wrap; gap:10px }
@@ -289,10 +285,12 @@
 }
 #lesson-planner-create svg { width:35px; height:35px }
 #lesson-planner-create:disabled { opacity:.5; cursor:default }
-@media (max-width:840px) {
+#lesson-planner-library .planner-library-entitlement { max-width:none }
+@media (max-width:1020px) {
   #lesson-planner-library .cs-top-actions { display:contents }
-  #lesson-planner-library .planner-library-entitlement { order:1; max-width:none; width:100%; justify-content:flex-start }
-  #lesson-planner-library .pres-upgrade { width:auto }
+  #lesson-planner-library .planner-library-entitlement { order:1; width:100%; justify-content:flex-start }
+}
+@media (max-width:840px) {
   #lesson-planner-library .planner-book-copy strong { font-size:17px }
 }
 @media (max-width:620px) {
@@ -676,6 +674,60 @@ body>.profile-organizations-panel{padding:0;background:var(--surface-solid,#fff)
 .module:has(> .plan-tile-shield) > .module-delete { z-index:10001!important }
 .module:has(> .plan-tile-shield) > :is(.resize-handle,.module-pin,.module-fullscreen,.module-tab-add,.module-drag-handle) { visibility:hidden!important }
 
+
+/* Capacity and upgrade controls shared by the five saved-work libraries. */
+.library-capacity:not([hidden]){
+  display:flex;align-items:center;gap:7px 10px;flex-wrap:wrap;min-width:0;
+  color:var(--muted,#52637b);font:500 13px/1.4 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+.library-capacity>strong{white-space:nowrap;font-weight:700}
+.library-capacity :is(.library-plan,.library-perk){display:inline-flex;align-items:center;gap:6px;font-weight:650}
+.library-capacity .library-plan{white-space:nowrap;font-size:11px;padding:5px 11px;border-radius:20px;background:#e5eaf2;color:#4c6078}
+.library-capacity .library-perk{font-size:12px;line-height:1.25;border-left:1px solid var(--border,#d1d9e4);padding-left:13px}
+.library-capacity :is(.library-plan,.library-perk) svg{width:18px;height:18px;flex:none}
+:is(#documents-tool,#presentations-tool,#profile-classes-panel,#lesson-planner-library,#boards-capacity) button.library-upgrade{
+  display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:31px;padding:6px 14px;
+  color:white;background:#3068ca;border:1px solid #2e61bd;border-radius:20px;box-shadow:0 2px 0 #224fa3;
+  cursor:pointer;font:650 12px/1.25 Inter,system-ui,sans-serif;letter-spacing:normal;transition:background .16s,transform .16s;
+}
+.library-capacity button.library-upgrade:hover{filter:brightness(1.07)}
+.library-capacity button.library-upgrade:focus-visible{outline:3px solid #5792f1;outline-offset:3px}
+.library-capacity button.library-upgrade:active{transform:translateY(1px)}
+:is(#documents-tool,#presentations-tool) .library-capacity{color:#52637b}
+@media(max-width:600px){
+  .library-capacity:not([hidden]){gap:6px 7px;font-size:12px}
+  .library-capacity .library-perk{font-size:11px;padding-left:6px;gap:4px}
+  .library-capacity .library-plan{padding:4px 7px}
+  :is(#documents-tool,#presentations-tool,#profile-classes-panel,#lesson-planner-library,#boards-capacity) button.library-upgrade{padding:4px 9px;font-size:11px}
+}
+
+#boards-capacity{justify-content:flex-end}
+#boards-view .boards-save-status:empty{display:none}
+#presentations-tool .pres-library-heading{flex-wrap:wrap}
+#presentations-tool .pres-library-heading>.library-capacity{max-width:none;text-align:left}
+@media(max-width:810px){
+  #presentations-tool .pres-library-heading>.library-capacity{width:100%;justify-content:flex-start}
+}
+@media(max-width:520px){
+  .library-capacity:not([hidden]):has(.library-upgrade){
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;width:100%;text-align:left;
+  }
+  .library-capacity .library-plan{justify-self:start}
+  .library-capacity .library-perk{grid-area:2/1/3/3;padding:0;border:0}
+  .library-capacity .library-upgrade{grid-area:1/3/3/4}
+}
+#boards-view .boards-back-button{white-space:nowrap}
+@media(max-width:1060px){
+  #boards-view .boards-view__topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
+  #boards-view .boards-view__heading,#boards-view .boards-view__actions{display:contents}
+  #boards-view .boards-view__heading>span{display:none}
+  #boards-view .boards-view__heading h1{grid-area:1/1}
+  #boards-view .boards-back-button{grid-area:1/2}
+  #boards-view .boards-view__menu,#boards-capacity{grid-column:1/-1;justify-self:start}
+  #boards-capacity{justify-content:flex-start}
+  #boards-view .boards-save-status{grid-column:1/-1;text-align:left}
+}
+
 .cs-tool,.cs-modal{box-sizing:border-box;color:var(--text,#243047);font-family:var(--site-font-family,Inter,sans-serif);background:var(--surface-solid,#fff);border:1px solid var(--border,#dce2eb)}
 .cs-tool{inset:0;margin:0;padding:0;width:100vw;max-width:none;height:100dvh;max-height:none;border:0;overflow:hidden}
 .cs-tool[open]{display:flex;flex-direction:column}
@@ -861,15 +913,9 @@ body.classes-tool-open{overflow:hidden}
 #profile-classes-panel .cs-topbar,#profile-classes-panel .cs-top-brand{flex-wrap:wrap;row-gap:10px}
 #profile-classes-panel .cs-brand{white-space:nowrap}
 #profile-classes-panel .cs-top-actions{margin-left:auto}
-#profile-classes-panel .cs-capacity{gap:6px 10px;font-variant-numeric:tabular-nums}
-#profile-classes-panel .cs-capacity strong{font:inherit;font-size:13px;color:var(--muted)}
-#profile-classes-panel .cs-capacity .pres-plan{font:inherit;font-size:12px;font-weight:700;letter-spacing:0}
-#profile-classes-panel .cs-capacity .pres-plan:not(.is-subscriber){background:var(--surface-soft);border-color:var(--border);color:var(--text)}
-#profile-classes-panel .cs-capacity .pres-upgrade{color:var(--muted)}
-@media(max-width:700px){
+@media(max-width:1080px){
   #profile-classes-panel .cs-top-brand{display:contents}
   #profile-classes-panel .cs-capacity{order:1;flex-basis:100%}
-  #profile-classes-panel .cs-capacity .pres-upgrade{width:auto}
 }
 .cs-class-open .cs-limit-label{font-size:11px;padding:4px 9px;border-radius:999px;color:#77550d;background:#fff2cb}
 

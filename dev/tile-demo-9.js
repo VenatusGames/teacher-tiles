@@ -1179,18 +1179,21 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     custom: ['Custom Form','Build your own fields','violet'],
     observation: ['Observation','Classroom evidence and next steps','blue'],
     abc: ['ABC Log','Record events before and after a behavior','amber'],
-    fba: ['FBA Worksheet','Prepare a team review of behavior','rose'],
+    fba: ['FBA','Prepare a team review of behavior','rose'],
     boss: ['BOSS-Style','Track engagement in 15-second intervals','teal'],
     intervention: ['Intervention Log','Monitor a support plan over time','violet'],
+    week: ['Weekly Tracker','Track classroom routines by day','teal'],
     iep: ['IEP Builder','Coming Soon','violet','soon'],
-    plan504: ['504 Builder','Coming Soon','blue','soon'],
-    walkthrough: ['Observation Checklist','Record participation and levels of support','blue','quick'],
-    snapshot: ['ABC Snapshot','Mark the context, behavior and response for one event','amber','quick'],
-    week: ['Weekly Tracker','Check off classroom routines by day','teal','quick'],
-    review: ['FBA Checklist','Organize information for a team review','rose','quick']
+    plan504: ['504 Builder','Coming Soon','blue','soon']
   };
-  const types = {short:'Short answer',notes:'Paragraph',date:'Date',time:'Time',number:'Number',
-    choice:'Dropdown',check:'Checkbox',checks:'Checklist',matrix:'Checkbox grid',table:'Repeating log',section:'Section heading'};
+  // Previously saved variants keep their own title, fields and responses.
+  function templateKey(key){
+    return ({walkthrough:'observation',snapshot:'abc',review:'fba'})[key]||key;
+  }
+  const inputTypes={short:'Text',check:'Checkbox',notes:'Notes',time:'Time',date:'Date',number:'Number',choice:'Dropdown'};
+  const entryTypes={...inputTypes,checks:'Checkboxes'};
+  const types={table:'Entry table',matrix:'Checkbox grid',checks:'Checklist',...inputTypes,short:'Short answer',notes:'Paragraph',section:'Section heading',separator:'Separator'};
+  const column=(label,type='short',options=[])=>({label,type,options});
   const el=(tag,cls='',text='')=>{
     const node=document.createElement(tag);
     node.className=cls;
@@ -1206,88 +1209,124 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
   function field(label,type='short',options=[]){
     return {id:crypto.randomUUID(),label,type,options};
   }
+  const separatorStyles={solid:'Solid',thick:'Thick',dashed:'Dashed',dotted:'Dotted',double:'Double'};
+  // Subdued shades of the preset artwork, stored on each divider so a
+  // teacher's color choices travel with a form and its personal presets.
+  const separatorColors={
+    observation:'#96b6e5',abc:'#deb570',fba:'#df9aa8',boss:'#7ebdcc',
+    intervention:'#b49adf',week:'#76c1b2',custom:'#ab9ddd'
+  };
+  function newSeparator(template){
+    return {...field('Separator','separator'),color:separatorColors[templateKey(template)]||'#bdc9d7',style:'solid'};
+  }
+  function separatorStyle(f){
+    const style=Object.hasOwn(separatorStyles,f.style)?f.style:'solid';
+    const color=/^#[a-f\d]{6}$/i.test(f.color)?f.color:'#bdc9d7';
+    return {style,color};
+  }
+  function showSeparator(f){
+    const line=el('div','docs-separator');
+    line.setAttribute('role','separator');
+    const {style,color}=separatorStyle(f);
+    line.dataset.style=style;
+    line.style.color=color;
+    return line;
+  }
   function blank(template){
     const fields=[];
     const add=(...args)=>fields.push(field(...args));
-    const section=title=>add(title,'section');
     const checks=(label,...items)=>add(label,'checks',items);
-    const matrix=(label,rows,columns,single=false)=>fields.push({...field(label,'matrix',columns),rows,single});
+    const divide=()=>fields.push(newSeparator(template));
     const notes=(...labels)=>labels.forEach(label=>add(label,'notes'));
-    const log=()=>add('Observed Events','table',['Time / setting','Before (antecedent)','Observed behavior','After (consequence)','Duration / count']);
+    const table=(label,...columns)=>fields.push({...field(label,'table'),columns});
+    const matrix=(label,rows,columns,single=false)=>fields.push({...field(label,'matrix'),rows,columns,single});
+    const boxes=names=>names.map(name=>column(name,'check'));
     if(template==='custom'){
-      add('Name');add('Date','date');add('Notes','notes');
+      add('Name');add('Date','date');
+      divide();
+      add('Notes','notes');
     }else{
       add('Student reference');add('Observer');
       add(template==='week'?'Week of':'Date','date');add('Setting / activity');
-      if(template!=='intervention'&&templates[template]?.[3]!=='quick'){
+      if(!['week','intervention'].includes(template)){
         add('Start','time');add('End','time');
       }
     }
-    if(template==='walkthrough'){
-      matrix('Participation & Independence',[
-        'Gets materials ready','Follows directions','Starts the task','Stays with the activity',
-        'Participates in discussion','Asks for help when needed','Works with classmates',
-        'Finishes the task','Moves to the next activity'
-      ],['Independent','With support','Not yet','N/A'],true);
-      checks('Supports Used','Visual cue','Verbal prompt','Modeled example','Break','Peer support','Choice of task');
-    }
     if(template==='week'){
+      divide();
       matrix('Daily Routines',[
         'Unpack and settle in','Check the daily schedule','Begin morning work','Follow group directions',
         'Complete independent work','Return materials','Record assignments','Pack up for dismissal'
-      ],['Mon','Tue','Wed','Thu','Fri']);
+      ],boxes(['Mon','Tue','Wed','Thu','Fri']));
+      divide();
       checks('End of Week','Review with student','Share progress','Adjust supports','Continue next week');
+      notes('Notes');
     }
-    if(template==='snapshot'){
-      add('Event time','time');add('Duration');
-      checks('Before the Event','New task presented','Change of activity','Independent work','Peer interaction','Waiting','Other or unclear');
-      checks('Observed Behavior','Left seat','Called out','Pushed materials away','Put head down','Requested help','Other');
-      checks('After the Event','Adult responded','Peer responded','Task changed','Break taken','Returned to activity','Other or unclear');
-    }
-    if(template==='review'){
-      checks('Prepare for Review','Purpose clarified','Team roles identified','Local procedures reviewed','Consent status verified');
-      checks('Collect Evidence','Observable behavior defined','Baseline recorded','Student perspective gathered','Family perspective gathered',
-        'Staff input gathered','Direct observations collected','Multiple settings considered','Existing supports reviewed');
-      checks('Plan Next Steps','Patterns reviewed','Hypothesis discussed','Replacement skill identified','Supports selected',
-        'Progress measure selected','Review date agreed');
-    }
-    if(templates[template]?.[3]==='quick')notes('Notes');
     if(template==='observation'){
       add('Observation Purpose','choice',['Routine classroom observation','Intervention follow-up','Evaluation team observation','Other']);
       add('Grade / subject');
       checks('Instructional Context','Whole group','Small group','Independent work','Partner activity');
+      divide();
+      matrix('Participation & Independence',[
+        'Gets materials ready','Follows directions','Starts the task','Stays with the activity',
+        'Participates in discussion','Asks for help when needed','Works with classmates',
+        'Finishes the task','Moves to the next activity'
+      ],boxes(['Independent','With support','Not yet','N/A']),true);
+      checks('Supports Used','Visual cue','Verbal prompt','Modeled example','Break','Peer support','Choice of task');
       notes('Specific skill or area of difficulty','Task, instruction and available supports');
-      add('Observation Record','table',['Time','What happened','Student response','Academic performance']);
+      divide();
+      table('Observation Record',column('Time','time'),column('What happened','notes'),column('Student response','notes'),
+        column('On task','check'),column('Academic performance','notes'));
       notes('How behavior related to learning','Strengths and effective supports','Follow-up and team review');
     }
-    if(template==='abc'||template==='fba'){
+    if(template==='abc'){
+      divide();
       checks('Observed Context','Instruction','Independent work','Transition','Unstructured time');
-      notes('Observable description and examples','When and where the behavior occurs or is absent');
-      if(template==='fba'){
-        add('Reason for assessment');add('Team / roles');
-        add('Evaluation and consent review','choice',['Check with the team','Consent documented separately','Team confirmed consent is not required for this use']);
-        add('Review date','date');
-        notes('Student and family perspectives','Staff interviews, records and other evidence','Baseline frequency, duration or intensity');
-      }
-      log();
-      notes('Patterns across settings and times');
-      if(template==='fba'){
-        section('Hypothesis & Support');
-        notes('Possible function and supporting evidence','Alternative explanations and missing data',
-          'Adjustments to prevent difficulties','Replacement skill, teaching and reinforcement',
-          'Response plan and implementation checks','How progress will be measured');
-        add('Responsible team member');add('Next review','date');
-      }
+      table('Observed Events',column('Time','time'),
+        column('Before the event','checks',['New task','Transition','Independent work','Peer interaction','Waiting','Other']),
+        column('Observed behavior','checks',['Left seat','Called out','Pushed materials away','Put head down','Requested help','Other']),
+        column('After the event','checks',['Adult responded','Peer responded','Task changed','Break taken','Returned to activity','Other']),
+        column('Duration'));
+      divide();
+      notes('Observable description and examples','When and where the behavior occurs or is absent','Patterns across settings and times');
+    }
+    if(template==='fba'){
+      add('Reason for assessment');add('Team / roles');
+      add('Evaluation and consent review','choice',['Check with the team','Consent documented separately','Team confirmed consent is not required for this use']);
+      add('Review date','date');
+      const review=[column('Done','check'),column('Notes','notes')];
+      divide();
+      matrix('Preparation & Evidence',[
+        'Purpose and team roles clarified','Local procedures and consent reviewed','Observable behavior defined',
+        'Baseline recorded','Student perspective gathered','Family perspective gathered','Staff input and records reviewed',
+        'Direct observations collected','Multiple settings considered','Existing supports reviewed'
+      ],review);
+      divide();
+      checks('Observed Context','Instruction','Independent work','Transition','Unstructured time');
+      table('Observed Events',column('Time / setting'),column('Before (antecedent)','notes'),column('Observed behavior','notes'),
+        column('After (consequence)','notes'),column('Duration / count'),column('Directly observed','check'));
+      notes('Patterns across settings and times','Possible function and supporting evidence','Alternative explanations and missing data');
+      divide();
+      matrix('Support & Next Steps',[
+        'Hypothesis discussed','Preventive supports selected','Replacement skill and reinforcement planned',
+        'Response plan and implementation checks agreed','Progress measure selected','Review date agreed'
+      ],[column('Done','check'),column('Plan / notes','notes')]);
+      add('Responsible team member');add('Next review','date');
     }
     if(template==='boss'){
       add('Instructional format');add('Comparison group');
+      divide();
       add('Engagement Sampling','intervals');
+      divide();
       notes('Context, limitations and follow-up');
     }
     if(template==='intervention'){
       checks('Supports Provided','Modeling','Guided practice','Visual support','Feedback');
       notes('Goal and baseline','Support strategy and frequency');
-      add('Intervention Sessions','table',['Date','Support provided','Minutes','Response / progress','Fidelity notes']);
+      divide();
+      table('Intervention Sessions',column('Date','date'),column('Support provided'),column('Minutes','number'),
+        column('Response / progress','notes'),column('As planned','check'),column('Fidelity notes','notes'));
+      divide();
       notes('Team decision and next steps');
       add('Responsible staff');add('Review date','date');
     }
@@ -1439,59 +1478,236 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     });
     host.append(box);
   }
-  function checkGrid(host,f,answers,changed){
-    const {wrap,body}=tableFrame(['',...f.options],'docs-matrix');
-    const marks=answers[f.id]??=[];
-    f.rows.forEach((name,i)=>{
-      const row=body.insertRow(),title=el('th','',name);
-      title.scope='row';row.append(title);
-      f.options.forEach((column,j)=>{
-        const cell=row.insertCell();
-        const label=el('label');
-        const box=input('check',marks[i]?.[j],name+' · '+column,on=>{
-          if(f.single&&on){
-            marks[i]=[];
-            for(const other of row.querySelectorAll('input'))other.checked=other===box;
-          }
-          (marks[i]??=[])[j]=on;
-          changed();
-        });
-        label.append(box);cell.append(label);
-      });
+  // Older grids stored a list of headings and arrays of marks or notes.
+  // Read them alongside mixed columns without rewriting the saved form.
+  function entryData(f,answers){
+    const columns=f.columns??f.options.map(label=>column(label,f.type==='matrix'?'check':'notes'));
+    const saved=answers[f.id]||[];
+    const rows=Array.from({length:Math.max(f.rows?.length||1,saved.length)},(_,i)=>{
+      const item=saved[i];
+      return Array.isArray(item)?{cells:item}:item||{cells:[]};
     });
-    host.append(wrap);
+    return {columns,rows};
   }
-  function logGrid(host,f,answers,changed){
-    const rows=answers[f.id]??=[];
-    const {wrap,body}=tableFrame(['#',...f.options,''],'docs-log');
-    function render(){
-      body.replaceChildren();
-      rows.forEach((row,i)=>{
-        const tr=body.insertRow();
-        tr.insertCell().textContent=i+1;
-        f.options.forEach((label,j)=>{
-          const cell=input('notes',row[j],label,v=>{row[j]=v;changed();});
-          cell.rows=1;tr.insertCell().append(cell);
-        });
+  function entryWidths(named,columns){
+    const widths=columns.map(col=>{
+      if(col.type==='notes')return named&&columns.length<=3?290:125;
+      if(col.type==='check')return /\S{8}/.test(col.label)?80:64;
+      return {checks:147,date:135,time:113,number:79}[col.type]||99;
+    });
+    const first=named?Math.max(142,Math.min(286,360-widths.length*28)):35;
+    return [first,...widths];
+  }
+  function hasValue(value){
+    return Array.isArray(value)?value.some(hasValue):Boolean(value);
+  }
+  function hasEntry(row){
+    return Boolean(row.name||hasValue(row.cells)||row.extras?.some(extra=>hasValue(extra.value)));
+  }
+  function selector(options,value,label,change){
+    const select=input('choice',null,label,change);
+    for(const [key,name] of Object.entries(options))select.add(new Option(name,key));
+    select.value=value;
+    return select;
+  }
+  function entryControl(field,value,label,update){
+    if(field.type==='checks'){
+      const box=el('div','docs-cell-checks');
+      const marks=value||[];
+      field.options.forEach((option,i)=>{
+        const item=el('label');
+        item.append(input('check',marks[i],label+' · '+option,on=>{marks[i]=on;update(marks);}),el('span','',option));
+        box.append(item);
+      });
+      return box;
+    }
+    const control=input(field.type,value,label,update);
+    if(field.type==='notes')control.rows=1;
+    if(field.type==='choice'){
+      control.add(new Option('Choose…',''));
+      for(const option of field.options)control.add(new Option(option,option));
+      control.value=value||'';
+    }
+    return control;
+  }
+  const choiceType=type=>type==='checks'||type==='choice';
+  const optionList=text=>text.split(',').map(value=>value.trim()).filter(Boolean);
+  // A column is part of the reusable field definition. An addition to one
+  // entry is part of its response, so it never leaks into a blank preset.
+  function entryComposer(forRow,apply,close){
+    const panel=el('div','docs-entry-composer');
+    const label=input('short','','Field name',()=>{});
+    label.maxLength=80;
+    const choices=input('short','','Choices, separated by commas',()=>{});
+    choices.placeholder='Choices, separated by commas';
+    const type=selector(entryTypes,forRow?'notes':'check','Field type',sync);
+    const scope=selector({row:'This entry',all:'All entries'},forRow?'row':'all','Add field to',()=>{});
+    const save=button('Add',()=>{
+      const def=column(label.value.trim()||entryTypes[type.value],type.value,choiceType(type.value)?optionList(choices.value):[]);
+      apply(def,scope.value==='all');
+    },'docs-primary');
+    function sync(){
+      label.placeholder='Label (optional)';
+      choices.hidden=!choiceType(type.value);
+      save.disabled=!choices.hidden&&!optionList(choices.value).length;
+    }
+    choices.oninput=sync;
+    panel.onkeydown=e=>{
+      if(e.key==='Escape'){e.stopPropagation();e.preventDefault();close();}
+      if(e.key==='Enter'&&!e.isComposing&&e.target.matches('input')){e.preventDefault();save.click();}
+    };
+    panel.append(type,label);
+    if(forRow)panel.append(scope);
+    panel.append(save,button('Cancel',close,'docs-quiet'),choices);
+    sync();
+    return panel;
+  }
+  function entryGrid(host,f,answers,changed){
+    const named=f.type==='matrix';
+    const {columns,rows}=entryData(f,answers);
+    answers[f.id]=rows;
+    const tools=el('div','docs-between docs-entry-tools');
+    let body,wrap,composer;
+    function insertDetail(tr){
+      const line=body.insertRow(tr.sectionRowIndex+1);
+      line.className='docs-entry-detail';
+      const cell=line.insertCell();
+      cell.colSpan=columns.length+2;
+      return cell;
+    }
+    function customize(trigger,row,tr){
+      if(composer){
+        const same=composer.trigger===trigger;
+        composer.close();
+        if(same)return;
+      }
+      const holder=tr?insertDetail(tr).parentElement:el('div');
+      if(!tr)tools.before(holder);
+      function close(){
+        holder.remove();
+        trigger.setAttribute('aria-expanded','false');
+        trigger.focus({preventScroll:true});
+        composer=null;
+      }
+      const panel=entryComposer(!!row,(def,all)=>{
+        if(all){
+          columns.push(def);f.columns=columns;
+        }else (row.extras??=[]).push(def);
+        changed();render();
+        const index=row?rows.indexOf(row):0;
+        const target=body.querySelectorAll('.docs-entry-row')[index];
+        const cell=all?target.cells[columns.length]:target.nextElementSibling.querySelector('.docs-entry-extra:last-child');
+        cell.querySelector('input,textarea,select')?.focus();
+      },close);
+      composer={trigger,close};
+      trigger.setAttribute('aria-expanded','true');
+      (tr?holder.cells[0]:holder).append(panel);
+      panel.querySelector('input').focus();
+    }
+    function drawExtras(tr,row){
+      if(!row.extras?.length)return;
+      const container=el('div','docs-entry-extras');
+      insertDetail(tr).append(container);
+      row.extras.forEach((extra,i)=>{
+        const entry=el('div','docs-entry-extra');
+        const control=entryControl(extra,extra.value,extra.label,v=>{extra.value=v;changed();});
+        const title=el(extra.type==='checks'?'div':'label','docs-extra-label');
+        title.append(el('span','',extra.label),control);
         const remove=button('×',()=>{
-          if(row.some(Boolean)&&!confirm('Remove this entry?'))return;
-          rows.splice(i,1);changed();render();
+          if(hasValue(extra.value)&&!confirm('Remove this field and its answer?'))return;
+          row.extras.splice(i,1);changed();render();
         },'docs-quiet');
-        remove.setAttribute('aria-label','Remove entry '+(i+1));
-        tr.insertCell().append(remove);
+        remove.setAttribute('aria-label','Remove '+extra.label+' from this entry');
+        entry.append(title,remove);container.append(entry);
       });
     }
-    if(!rows.length)rows.push([]);
+    function drawRow(row,i){
+      const tr=body.insertRow();
+      tr.className='docs-entry-row';
+      const title=el('th');
+      title.scope='row';
+      const fixed=i<(f.rows?.length||0);
+      if(!named)title.textContent=i+1;
+      else if(fixed)title.textContent=f.rows[i];
+      else{
+        const name=input('short',row.name,'Entry name '+(i+1),v=>{row.name=v;changed();});
+        name.placeholder='Entry name';title.append(name);
+      }
+      tr.append(title);
+      columns.forEach((col,j)=>{
+        const cell=tr.insertCell();
+        cell.dataset.type=col.type;
+        cell.dataset.label=col.label;
+        const label=fixed?f.rows[i]+' · '+col.label:col.label;
+        const control=entryControl(col,row.cells[j],label,value=>{
+          if(f.single&&col.type==='check'&&value){
+            columns.forEach((other,k)=>{
+              if(other.type==='check'&&j!==k){
+                row.cells[k]=false;
+                tr.cells[k+1].querySelector('input').checked=false;
+              }
+            });
+          }
+          row.cells[j]=value;changed();
+        });
+        if(col.type==='check'){
+          const hit=el('label','docs-check-cell');
+          hit.append(control);cell.append(hit);
+        }else cell.append(control);
+      });
+      const actions=el('div','docs-entry-actions');
+      const add=button('+',()=>customize(add,row,tr),'docs-quiet');
+      add.title='Add a note or field';
+      add.setAttribute('aria-label','Add field to entry '+(i+1));
+      add.setAttribute('aria-expanded','false');
+      actions.append(add);
+      if(!fixed){
+        const remove=button('×',()=>{
+          if(hasEntry(row)&&!confirm('Remove this entry?'))return;
+          rows.splice(i,1);
+          if(!rows.length)rows.push({cells:[]});
+          changed();render();
+        },'docs-quiet');
+        remove.title='Remove entry';
+        remove.setAttribute('aria-label','Remove entry '+(i+1));
+        actions.append(remove);
+      }
+      tr.insertCell().append(actions);
+      drawExtras(tr,row);
+    }
+    function render(){
+      const scroll=wrap?.scrollLeft||0;
+      composer?.close();
+      const frame=tableFrame([named?'Item':'#',...columns.map(col=>col.label),''],named?'docs-matrix':'docs-log');
+      wrap=frame.wrap;body=frame.body;
+      wrap.classList.add('docs-entries');
+      const compact=named&&columns.length<=5&&columns.every(c=>c.type==='check'&&c.label.length<=4);
+      wrap.classList.add(compact?'docs-compact-grid':'docs-stacked');
+      const header=body.parentElement.tHead.rows[0];
+      const weights=entryWidths(named,columns);
+      weights.push(named&&rows.length===f.rows.length?38:62);
+      const space=weights.reduce((a,b)=>a+b,0);
+      body.parentElement.style.minWidth=space+'px';
+      weights.forEach((width,j)=>{header.cells[j].style.width=width/space*100+'%';});
+      columns.forEach((col,j)=>{header.cells[j+1].dataset.type=col.type;});
+      rows.forEach(drawRow);
+      host.replaceChildren(host.firstElementChild,wrap,tools);
+      wrap.scrollLeft=scroll;
+    }
+    const addColumn=button('+ Add Column',()=>customize(addColumn),'docs-quiet');
+    addColumn.setAttribute('aria-expanded','false');
+    tools.append(button('+ Add Entry',()=>{
+      rows.push({cells:[]});changed();render();
+      body.lastElementChild.querySelector('input,textarea,select')?.focus();
+    },'docs-quiet'),addColumn);
     render();
-    host.append(wrap,button('+ Add Entry',()=>{
-      rows.push([]);changed();render();body.lastChild.querySelector('textarea')?.focus();
-    },'docs-quiet'));
   }
   function fill(parent,data,changed){
     const cleanups=[];
     const {answers}=data;
     for(const f of data.fields){
       const {type,id,label}=f;
+      if(type==='separator'){parent.append(showSeparator(f));continue;}
       if(type==='section'){parent.append(el('h3','docs-section',label));continue;}
       const group=el('div','docs-field docs-field-'+type);
       parent.append(group);
@@ -1502,16 +1718,10 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
           group.append(host);
           cleanups.push(tracker(host,answers[id]??=[],changed));
         }else if(type==='checks')checkGroup(group,f,answers,changed);
-        else if(type==='matrix')checkGrid(group,f,answers,changed);
-        else logGrid(group,f,answers,changed);
+        else entryGrid(group,f,answers,changed);
       }else{
         const text=el('label','',label);
-        const field=input(type,answers[id],label,value=>{answers[id]=value;changed();});
-        if(type==='choice'){
-          field.add(new Option('Choose…',''));
-          for(const option of f.options)field.add(new Option(option,option));
-          field.value=answers[id]||'';
-        }
+        const field=entryControl(f,answers[id],label,value=>{answers[id]=value;changed();});
         text.append(field);group.append(text);
       }
     }
@@ -1534,100 +1744,215 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     return cleanup;
   }
 
-  // Edit row and column labels in place. Removing a label also moves any
-  // existing marks with their rows so they cannot shift onto a different item.
+  function editLabels(values,title,remove,add,changed){
+    const side=el('div');
+    function render(){
+      side.replaceChildren(el('b','',title+'s'));
+      values.forEach((text,i)=>{
+        const line=el('div','docs-inline');
+        const label=input('short',text,title+' '+(i+1),v=>{values[i]=v;changed();});
+        label.maxLength=130;
+        const drop=button('×',()=>{
+          if(!remove(i))return;
+          values.splice(i,1);
+          changed();render();
+        },'docs-quiet');
+        drop.setAttribute('aria-label','Remove '+title.toLowerCase()+' '+(i+1));
+        drop.disabled=values.length<=1;
+        line.append(label,drop);side.append(line);
+      });
+      side.append(button('+ Add '+title,()=>{
+        add(values.length);
+        values.push(title+' '+(values.length+1));changed();render();
+        side.querySelectorAll('input')[values.length-1].select();
+      },'docs-quiet'));
+    }
+    render();
+    return side;
+  }
   function editChecks(host,f,answers,changed){
-    const matrix=f.type==='matrix';
     const marks=answers[f.id]??=[];
     const settings=el('div','docs-check-design');
-    function list(key,name){
-      const values=f[key],columns=matrix&&key==='options';
-      const side=el('div');
-      function render(){
-        side.replaceChildren(el('b','',name));
-        values.forEach((text,i)=>{
-          const line=el('div','docs-inline');
-          const label=input('short',text,name+' '+(i+1),v=>{values[i]=v;changed();});
-          label.maxLength=columns?45:130;
-          const remove=button('×',()=>{
-            const used=columns?marks.some(row=>row?.[i]):matrix?marks[i]?.some(Boolean):marks[i];
-            if(used&&!confirm('Remove this label and its check marks?'))return;
-            values.splice(i,1);
-            if(columns)marks.forEach(row=>row?.splice(i,1));
-            else marks.splice(i,1);
-            changed();render();
-          },'docs-quiet');
-          remove.setAttribute('aria-label','Remove '+name.toLowerCase()+' '+(i+1));
-          remove.disabled=values.length<=1;
-          line.append(label,remove);side.append(line);
-        });
-        if(!columns||values.length<7)side.append(button('+ Add '+name,()=>{
-          values.push(name+' '+(values.length+1));changed();render();
-          side.querySelectorAll('input')[values.length-1].select();
-        },'docs-quiet'));
-      }
-      render();settings.append(side);
-    }
-    list(matrix?'rows':'options',matrix?'Row':'Item');
-    if(matrix){
-      list('options','Column');
-      const single=el('label','docs-single');
-      const caption='One check per row';
-      const toggle=input('check',f.single,caption,on=>{
-        if(on&&marks.some(row=>row?.filter(Boolean).length>1)){
-          toggle.checked=false;
-          alert('Clear extra checks in each row before switching to one check per row.');return;
-        }
-        f.single=on;changed();
-      });
-      single.append(toggle,el('span','',caption));settings.append(single);
-    }
+    settings.append(editLabels(f.options,'Item',i=>{
+      if(marks[i]&&!confirm('Remove this item and its check mark?'))return false;
+      marks.splice(i,1);
+      return true;
+    },()=>{},changed));
     host.append(settings);
+  }
+  function editColumns(host,f,answers,changed){
+    const {columns,rows}=entryData(f,answers);
+    f.columns=columns;
+    answers[f.id]=rows;
+    const settings=el('div','docs-check-design docs-columns-design');
+    if(f.rows){
+      // Keep the answers paired with their prompts, including any rows added
+      // while filling in the form after the predefined prompts.
+      settings.append(editLabels(f.rows,'Row',i=>{
+        if(hasEntry(rows[i])&&!confirm('Remove this row and its responses?'))return false;
+        rows.splice(i,1);
+        return true;
+      },i=>rows.splice(i,0,{cells:[]}),changed));
+    }
+    const side=el('div','docs-column-list');
+    function render(){
+      side.replaceChildren(el('b','','Columns'));
+      columns.forEach((col,i)=>{
+        const line=el('div','docs-inline');
+        const label=input('short',col.label,'Column '+(i+1),v=>{col.label=v;changed();});
+        label.maxLength=80;
+        const inUse=()=>rows.some(row=>hasValue(row.cells[i]));
+        const type=selector(entryTypes,col.type,'Column '+(i+1)+' type',next=>{
+          if(inUse()&&!confirm('Changing this column type will clear its responses. Continue?')){
+            type.value=col.type;return;
+          }
+          for(const row of rows)row.cells[i]=null;
+          col.type=next;
+          if(choiceType(next)&&!col.options.length)col.options=['Yes','No'];
+          changed();render();
+        });
+        const remove=button('×',()=>{
+          if(inUse()&&!confirm('Remove this column and its responses?'))return;
+          columns.splice(i,1);
+          for(const row of rows)row.cells.splice(i,1);
+          changed();render();
+        },'docs-quiet');
+        remove.setAttribute('aria-label','Remove column '+(i+1));
+        remove.disabled=columns.length<=1;
+        line.append(label,type,remove);
+        side.append(line);
+        if(choiceType(col.type)){
+          const choices=el('label','docs-choice-list','Choices, separated by commas');
+          const options=input('short',col.options.join(', '),'Column '+(i+1)+' choices',v=>{
+            const list=optionList(v);
+            if(list.length){col.options=list;changed();}
+          });
+          options.onblur=()=>{options.value=col.options.join(', ');};
+          if(inUse()){
+            options.disabled=true;
+            choices.textContent='Clear responses in this column before changing its choices.';
+          }
+          choices.append(options);side.append(choices);
+        }
+      });
+      side.append(button('+ Add Column',()=>{
+        columns.push(column('Column '+(columns.length+1),'check'));
+        changed();render();
+        side.querySelector('.docs-inline:last-of-type input').select();
+      },'docs-quiet'));
+      if(columns.filter(c=>c.type==='check').length>1){
+        const single=el('label','docs-single');
+        const caption='One check per row';
+        const toggle=input('check',f.single,caption,on=>{
+          if(on&&rows.some(row=>columns.filter((col,i)=>col.type==='check'&&row.cells[i]).length>1)){
+            toggle.checked=false;
+            alert('Clear extra checks in each row before switching to one check per row.');return;
+          }
+          f.single=on;changed();
+        });
+        single.append(toggle,el('span','',caption));side.append(single);
+      }
+    }
+    render();settings.append(side);
+    host.append(settings);
+  }
+  function editSeparator(line,f,controls,all,index,moveTo,changed){
+    line.classList.add('docs-separator-design');
+    const settings=el('div','docs-separator-settings');
+    const current=separatorStyle(f);
+    let sample=showSeparator(f);
+    function refresh(){
+      const next=showSeparator(f);
+      sample.replaceWith(next);sample=next;changed();
+    }
+    const style=selector(separatorStyles,current.style,'Separator style',v=>{f.style=v;refresh();});
+    const color=input('color',current.color,'Separator color',v=>{f.color=v;refresh();});
+    color.title='Separator color';
+    const position=selector({0:'Below title'},0,'Separator position',v=>moveTo(Number(v)));
+    position.title='Separator position';
+    function positions(){
+      position.length=1;
+      for(const other of all){
+        if(other===f)continue;
+        const name=other.type==='separator'?'separator':other.label?.trim()||types[other.type]||'field';
+        position.add(new Option('After '+name,position.length));
+      }
+      position.value=String(index);
+    }
+    positions();
+    // Labels may have changed since this row was drawn.
+    position.addEventListener('focus',positions);
+    settings.append(position,style,color);
+    line.append(el('span','','Separator'),settings,controls,sample);
   }
   function design(parent,data,changed){
     const bar=el('div','docs-inline docs-add-fields');
     const fields=el('div','docs-fields');
     parent.append(bar,fields);
+    function focusSeparator(index){
+      const line=fields.children[index];
+      line.scrollIntoView({block:'center'});
+      line.querySelector('select').focus({preventScroll:true});
+    }
     for(const [type,name] of Object.entries(types)){
       bar.append(button('+ '+name,()=>{
-        const defaults={choice:['Yes','No'],table:['Date','Activity','Notes'],checks:['First item','Second item'],matrix:['Yes','Not yet','N/A']};
-        const item=field(name,type,defaults[type]);
-        if(type==='matrix')Object.assign(item,{rows:['First row','Second row'],single:true});
+        const defaults={choice:['Yes','No'],checks:['First item','Second item']};
+        const item=type==='separator'?newSeparator(data.template):field(name,type,defaults[type]);
+        if(type==='table')item.columns=[column('Entry'),column('Done','check'),column('Notes','notes')];
+        if(type==='matrix')Object.assign(item,{rows:['First row','Second row'],single:true,
+          columns:['Yes','Not yet','N/A'].map(label=>column(label,'check'))});
         data.fields.push(item);
         changed();render();
-        fields.lastChild.querySelector('input').select();
-      }));
+        if(type==='separator')focusSeparator(data.fields.length-1);
+        else fields.lastChild.querySelector('input').select();
+      },type==='table'?'docs-add-table':''));
     }
     function render(){
       fields.replaceChildren();
       data.fields.forEach((f,i)=>{
         const line=el('div','docs-field-design');
         const controls=el('div','docs-inline');
-        const move=step=>{
+        const moveTo=index=>{
           data.fields.splice(i,1);
-          data.fields.splice(i+step,0,f);
+          data.fields.splice(index,0,f);
           changed();render();
+          if(f.type==='separator')focusSeparator(index);
         };
-        const up=button('↑',()=>move(-1)),down=button('↓',()=>move(1));
+        const up=button('↑',()=>moveTo(i-1)),down=button('↓',()=>moveTo(i+1));
         up.disabled=i===0;down.disabled=i===data.fields.length-1;
         up.setAttribute('aria-label','Move field up');down.setAttribute('aria-label','Move field down');
         controls.append(up,down,button('Remove',()=>{
           if(data.answers[f.id]&&!confirm('Remove this field and its responses?'))return;
           data.fields.splice(i,1);delete data.answers[f.id];changed();render();
         },'docs-quiet'));
+        if(f.type==='separator'){
+          editSeparator(line,f,controls,data.fields,i,moveTo,changed);
+          fields.append(line);return;
+        }
         const title=input('short',f.label,'Field label',v=>{f.label=v;changed();});
         title.maxLength=130;
-        line.append(el('span','',types[f.type]||'Timed intervals'),title,controls);
-        if(f.type==='checks'||f.type==='matrix')editChecks(line,f,data.answers,changed);
-        if(f.type==='table'||f.type==='choice'){
-          const options=el('label','',f.type==='choice'?'Choices, separated by commas':'Column names, separated by commas');
+        let kind=el('span','',f.type==='matrix'?'Named rows':types[f.type]||'Timed intervals');
+        if(f.type in inputTypes){
+          kind=selector(inputTypes,f.type,'Input type',next=>{
+            if(hasValue(data.answers[f.id])&&!confirm('Changing this input will clear its answer. Continue?')){
+              kind.value=f.type;return;
+            }
+            delete data.answers[f.id];f.type=next;
+            if(next==='choice'&&!f.options.length)f.options=['Yes','No'];
+            changed();render();
+          });
+        }
+        line.append(kind,title,controls);
+        if(f.type==='checks')editChecks(line,f,data.answers,changed);
+        if(f.type==='table'||f.type==='matrix')editColumns(line,f,data.answers,changed);
+        if(f.type==='choice'){
+          const options=el('label','','Choices, separated by commas');
           const config=input('short',f.options.join(', '),'Field options',v=>{
-            const entries=v.split(',').map(x=>x.trim()).filter(Boolean).slice(0,10);
-            f.options=entries.length?entries:(f.type==='table'?['Notes']:['Yes','No']);
-            changed();
+            const entries=optionList(v);
+            if(entries.length){f.options=entries;changed();}
           });
           config.onblur=()=>{config.value=f.options.join(', ');};
-          if(f.type==='table'?data.answers[f.id]?.some(row=>row.some(Boolean)):data.answers[f.id]){
+          if(data.answers[f.id]){
             config.disabled=true;
             options.textContent='To change these options, make a blank copy first.';
           }
@@ -1639,7 +1964,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     }
     render();
   }
-  window.TeacherTilesDocumentForms={templates,blank,design,fill,summarize,sampleLine};
+  window.TeacherTilesDocumentForms={templates,templateKey,blank,design,fill,entryData,entryWidths,separatorStyle,summarize,sampleLine};
 })();
 
 ;
@@ -1676,14 +2001,15 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     return chunks;
   }
   function layout({title,body}){
-    const {template,fields,answers}=body;
+    const {fields,answers}=body;
+    const template=forms.templateKey(body.template);
     const [, ,theme]=forms.templates[template]||forms.templates.custom;
     const accent=accents[theme]||accents.blue;
     const dense=['observation','fba','boss'].includes(template);
     const pages=[];
     let ops,y;
     const rect=(x,y,w,h,fill,stroke)=>ops.push({op:'rect',x,y,w,h,fill,stroke});
-    const rule=(x,y,x2,y2,color=line,weight=.65)=>ops.push({op:'rule',x,y,x2,y2,color,weight});
+    const rule=(x,y,x2,y2,color=line,weight=.65,dash,round=false)=>ops.push({op:'rule',x,y,x2,y2,color,weight,dash,round});
     const text=(value,x,y,size=10,bold=false,color=ink,center=false)=>{
       if(value!==''&&value!=null)ops.push({op:'text',value:String(value),x,y,size,bold,color,center});
     };
@@ -1701,20 +2027,35 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       ops=[];pages.push(ops);
       const first=pages.length===1;
       const label=wrap(title.trim()||'Untitled Form',span,first?21:13,true);
-      rect(left,31,25,3,accent);
-      y=first?60:53;
+      y=first?53:46;
       lines(label,left,y,first?21:13,true,ink,first?24:16);
-      y+=(label.length-1)*(first?24:16)+13;
-      rule(left,y,right,y,accent,1.05);
-      y+=14;
+      y+=(label.length-1)*(first?24:16)+19;
     }
-    function ensure(h){if(y+h>bottom)begin();}
+    // Defer the line until we know whether the next block fits on this page.
+    let pendingSeparator;
+    function ensure(h){
+      if(y+h+(pendingSeparator?18:0)>bottom)begin();
+      if(pendingSeparator){
+        separator(pendingSeparator);
+        pendingSeparator=null;
+      }
+    }
+    function separator(f){
+      const {style,color}=forms.separatorStyle(f);
+      const mid=y+7;
+      if(style==='double'){
+        rule(left,mid-1.5,right,mid-1.5,color,1);
+        rule(left,mid+1.5,right,mid+1.5,color,1);
+      }else if(style==='dotted')rule(left+1,mid,right-1,mid,color,2,[.1,4.5],true);
+      else if(style==='dashed')rule(left,mid,right,mid,color,1.4,[5,4]);
+      else rule(left,mid,right,mid,color,style==='thick'?3:1);
+      y+=18;
+    }
     function section(label,after=33){
-      const titleLines=wrap(label,span-12,12,true);
+      const titleLines=wrap(label,span,12,true);
       const h=titleLines.length*15+(dense?8:12);
       ensure(h+after);
-      rect(left,y+2,2.6,titleLines.length*15,accent);
-      lines(titleLines,left+10,y+13,12,true,accent,15);
+      lines(titleLines,left,y+13,12,true,ink,15);
       y+=h;
     }
     function pair(items){
@@ -1757,11 +2098,19 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
         y+=dense?4:9;
       }
     }
-    function checks(labels,marks){
+    function checks(labels,marks,heading){
       const w=(span-16)/2;
+      const rows=[];
       for(let i=0;i<labels.length;i+=2){
         const group=labels.slice(i,i+2).map(s=>wrap(s,w-19,10));
         const h=Math.max(...group.map(row=>row.length))*13+(dense?6:9);
+        rows.push({group,h,i});
+      }
+      // Keep short groups together. For long lists reserve the first four rows.
+      const reserved=rows.slice(0,4).reduce((sum,row)=>sum+row.h,0);
+      if(heading!==undefined)section(heading,reserved);
+      else ensure(reserved);
+      for(const {group,h,i} of rows){
         ensure(h);
         group.forEach((row,j)=>{
           const x=left+j*(w+16);
@@ -1772,21 +2121,63 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       }
       y+=dense?3:6;
     }
+    function cellValue(field,value){
+      if(field.type==='check')return Boolean(value);
+      if(field.type==='checks')return field.options.map((label,i)=>({label,on:Boolean(value?.[i])}));
+      return value??'';
+    }
+    function cellLines(value,w,size,bold){
+      if(typeof value==='boolean')return value;
+      if(!Array.isArray(value))return wrap(value,w-12,size,bold);
+      return value.flatMap(({label,on})=>wrap(label,w-26,size).map((part,i)=>({part,on:i===0?on:null})));
+    }
+    function listLine(item,x,base,size){
+      if(item.on!==null)box(x,base-8,item.on);
+      text(item.part,x+14,base,size);
+    }
+    function entryDetails(extras,index,name){
+      for(const field of extras||[]){
+        const value=cellLines(cellValue(field,field.value),span-8,10);
+        const isCheck=typeof value==='boolean';
+        const label=wrap((name||'Entry '+(index+1))+'  /  '+field.label,span-(isCheck?32:16),9,true);
+        ensure(label.length*12+(isCheck?12:25));
+        if(isCheck)box(left+8,y+3,value);
+        lines(label,left+(isCheck?24:8),y+12,9,true,muted,12);
+        y+=label.length*12+4;
+        if(!isCheck)for(const part of value){
+          ensure(15);
+          if(typeof part==='string')text(part,left+8,y+10);
+          else listLine(part,left+8,y+10,10);
+          y+=15;
+        }
+        rule(left,y+1,right,y+1);y+=6;
+      }
+    }
     // Rows taller than the remaining space continue on another page with a
     // repeated header. No canvas clipping or hidden editor scrollbars in print.
-    function grid(headers,rows,widths,{matrix=false,compact=false}={}){
+    function grid(headers,rows,widths,{matrix=false,compact=false,flags=[],extras=[],heading}={}){
       const size=compact?8.5:9.5;
       const heads=headers.map((v,i)=>wrap(v,widths[i]-12,9,true));
       const hh=Math.max(...heads.map(h=>h.length))*11+13;
       if(hh>160){
         // A legacy log can contain arbitrarily long column names. Stack it
         // instead of repeatedly breaking pages to fit a header taller than a page.
-        for(const row of rows)headers.forEach((name,i)=>{
-          ensure(55);
-          const labels=wrap(name,span,9,true);
-          for(const label of labels){ensure(14);text(label,left,y+9,9,true,muted);y+=13;}
-          for(const label of wrap(row[i],span,10)){ensure(18);text(label,left,y+11);y+=17;}
-          y+=4;
+        if(heading!==undefined)section(heading,55);
+        rows.forEach((row,index)=>{
+          headers.forEach((name,i)=>{
+            ensure(55);
+            for(const label of wrap(name,span,9,true)){ensure(14);text(label,left,y+9,9,true,muted);y+=13;}
+            const cell=cellLines(row[i],span,10);
+            if(typeof cell==='boolean'){ensure(17);box(left,y+2,cell);y+=17;}
+            else for(const part of cell){
+              ensure(18);
+              if(typeof part==='string')text(part,left,y+11);
+              else listLine(part,left,y+11,10);
+              y+=17;
+            }
+            y+=4;
+          });
+          entryDetails(extras[index],index,matrix&&row[0]);
         });
         return;
       }
@@ -1799,8 +2190,10 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
             if(showMarks)box(x+(w-10)/2,y+(h-10)/2,cell);
           }else{
             const step=header?11:12;
-            const center=matrix&&i>0;
-            lines(cell,x+(center?w/2:6),y+(h-cell.length*step)/2+9,header?9:size,header||matrix,header?muted:ink,step,center);
+            const center=header&&flags[i];
+            const base=y+(h-cell.length*step)/2+9;
+            if(typeof cell[0]==='object')cell.forEach((item,k)=>listLine(item,x+6,base+k*step,size));
+            else lines(cell,x+(center?w/2:6),base,header?9:size,header||(matrix&&i===0),header?muted:ink,step,center);
           }
           x+=w;
         });
@@ -1810,20 +2203,45 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       const padding=compact?5:10;
       let needHeader=true;
       rows.forEach((row,i)=>{
-        const cells=widths.map((w,j)=>typeof row[j]==='boolean'?row[j]:wrap(row[j],w-12,size,matrix));
+        const cells=widths.map((w,j)=>cellLines(row[j],w,size,matrix&&j===0));
         const count=Math.max(1,...cells.map(c=>c.length||0));
         let offset=0;
         while(offset<count){
           const rowHeight=Math.max(minHeight,12*(count-offset)+padding);
-          const desired=rowHeight+hh>bottom-115?minHeight:rowHeight;
+          const desired=rowHeight+hh>bottom-150?minHeight:rowHeight;
+          if(i===0&&offset===0&&heading!==undefined)section(heading,hh+desired);
           if(y+desired+(needHeader?hh:0)>bottom){begin();needHeader=true;}
           if(needHeader){draw(heads,hh,true);needHeader=false;}
           const length=Math.min(count-offset,Math.floor((bottom-y-padding)/12));
           draw(cells.map(c=>typeof c==='boolean'?c:c.slice(offset,offset+length)),Math.max(minHeight,12*length+padding),false,i%2,offset===0);
           offset+=length;
         }
+        if(extras[i]?.length){
+          const page=pages.length;
+          entryDetails(extras[i],i,matrix&&row[0]);
+          if(pages.length!==page)needHeader=true;
+        }
       });
       y+=dense?8:13;
+    }
+    function entries(f){
+      const {columns,rows}=forms.entryData(f,answers);
+      const named=f.type==='matrix';
+      // Keep wide custom tables legible on paper. Repeat row names or numbers
+      // in each group of columns so responses can still be matched.
+      for(let start=0;start<columns.length;start+=7){
+        const part=columns.slice(start,start+7);
+        const weights=forms.entryWidths(named,part);
+        const total=weights.reduce((sum,w)=>sum+w,0);
+        const widths=weights.map((weight,i)=>!i&&!named?25:weight*(named?span:span-25)/(named?total:total-weights[0]));
+        const values=rows.map((row,i)=>[f.rows?.[i]??row.name??String(i+1),
+          ...part.map((col,j)=>cellValue(col,row.cells[start+j]))]);
+        grid([named?'Item':'#',...part.map(col=>col.label)],values,widths,{
+          heading:f.label+(start?' (continued)':''),
+          matrix:named,flags:[false,...part.map(col=>col.type==='check')],
+          extras:start+part.length===columns.length?rows.map(row=>row.extras):[]
+        });
+      }
     }
     function intervals(rows){
       const summary=[false,true].map(peer=>{
@@ -1846,29 +2264,26 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     for(let i=0;i<fields.length;i++){
       const f=fields[i],value=answers[f.id];
       if(short(f)){pair(short(fields[i+1])?[f,fields[++i]]:[f]);continue;}
-      if(f.type==='section')section(f.label,60);
+      if(f.type==='separator'){
+        if(pendingSeparator)ensure(0);
+        pendingSeparator=f;
+      }
+      else if(f.type==='section')section(f.label,60);
       else if(f.type==='notes')notes(f);
       else if(f.type==='check'){
         const items=[f];
         while(fields[i+1]?.type==='check')items.push(fields[++i]);
         checks(items.map(item=>item.label),items.map(item=>answers[item.id]));
       }else if(f.type==='checks'||f.type==='choice'){
-        section(f.label);
-        checks(f.options,f.type==='choice'?f.options.map(s=>s===value):value||[]);
-      }else if(f.type==='matrix'&&f.options.length){
-        const labelWidth=f.options.length>5?164:202;
-        const widths=[labelWidth,...f.options.map(()=>(span-labelWidth)/f.options.length)];
-        section(f.label,68);
-        grid(['',...f.options],f.rows.map((row,r)=>[row,...f.options.map((_,c)=>!!value?.[r]?.[c])]),widths,{matrix:true});
-      }else if(f.type==='table'&&f.options.length){
-        section(f.label,90);
-        const rows=value?.length?value:[[]];
-        grid(f.options,rows,f.options.map(()=>span/f.options.length));
+        checks(f.options,f.type==='choice'?f.options.map(s=>s===value):value||[],f.label);
+      }else if(f.type==='matrix'||f.type==='table'){
+        entries(f);
       }else if(f.type==='intervals'){
         section(f.label,90);
         intervals(value||[]);
       }
     }
+    if(pendingSeparator)ensure(0);
     pages.forEach((page,i)=>{
       ops=page;rule(left,752,right,752);
       text(templatesLabel(template),left,767,8.5,true,muted);
@@ -1892,7 +2307,12 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       for(const item of ops){
         const {x,y,w,h,fill,stroke,op,color,weight,x2,y2,size,bold,center,value}=item;
         if(op==='rect')page.append(svgNode('rect',{x,y,width:w,height:h,fill,stroke:stroke||'none','stroke-width':.65}));
-        if(op==='rule')page.append(svgNode('line',{x1:x,y1:y,x2,y2,stroke:color,'stroke-width':weight}));
+        if(op==='rule'){
+          const line=svgNode('line',{x1:x,y1:y,x2,y2,stroke:color,'stroke-width':weight});
+          if(item.dash)line.setAttribute('stroke-dasharray',item.dash.join(' '));
+          if(item.round)line.setAttribute('stroke-linecap','round');
+          page.append(line);
+        }
         if(op==='text'){
           const label=svgNode('text',{x,y,fill:color,'font-size':size,'font-weight':bold?'bold':'normal','text-anchor':center?'middle':'start','font-family':'Arial, sans-serif'});
           label.textContent=value;
@@ -1946,7 +2366,14 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
           if(stroke){pdf.setLineWidth(.65);pdf.setDrawColor(stroke);}
           pdf.rect(x,y,w,h,stroke?'FD':'F');
         }
-        if(op==='rule'){pdf.setLineWidth(weight);pdf.setDrawColor(color);pdf.line(x,y,x2,y2);}
+        if(op==='rule'){
+          pdf.setLineWidth(weight);pdf.setDrawColor(color);
+          if(item.dash)pdf.setLineDashPattern(item.dash,0);
+          if(item.round)pdf.setLineCap('round');
+          pdf.line(x,y,x2,y2);
+          if(item.round)pdf.setLineCap('butt');
+          if(item.dash)pdf.setLineDashPattern([],0);
+        }
         if(op==='text')drawLabel(pdf,item);
       }
     });
@@ -1965,19 +2392,18 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
   const $=(selector,host=document)=>host.querySelector(selector);
   const user=()=>window.TeacherTilesAuth?.user?.uid||'';
   const membership=()=>window.TeacherTilesPlanAccess.premium();
-  const labels={document:'Document',form:'Form',sheet:'Spreadsheet'};
+  const labels={document:'Document',form:'Form',sheet:'Spreadsheet',preset:'Form Preset'};
   const paths={
     back:'M15 6l-6 6 6 6',next:'M9 6l6 6-6 6',
     download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
-    walkthrough:'M3 6l2 2 4-5M3 16l2 2 4-5M12 6h9M12 16h9',
-    snapshot:'M4 4h16v16H4zM8 9h8M8 14l2 2 5-5',
     week:'M3 5h18v16H3z M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4',
-    review:'M5 4h14v17H5zM9 2h6v4H9zM8 13l3 3 5-6',
     iep:'M4 4h16v16H4z M9 9h7M9 14h5M9 17h3',
     plan504:'M3 3h18v18H3z M7 9h10M7 13h10M7 17h6',
     folder:'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18',
     document:'M5 3h9l5 5v13H5z M14 3v5h5M8 12h8M8 16h6',
     sheet:'M3 4h18v16H3z M3 9h18M3 14h18M9 9v11M15 9v11',
+    preset:'M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-5-7 5zM9 8h6M9 11h4',
+    edit:'M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4',
     custom:'M5 4h14v16H5z M9 9h6M9 13h6M9 17h3',
     observation:'M2 12Q12-3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
     abc:'M5 6h14M15 2l4 4-4 4M19 18H5M9 14l-4 4 4 4',
@@ -2049,7 +2475,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     say(e.message||'Could not save changes. Try again.',true);
   }
   function upgrade(){
-    window.TeacherTilesShop?.requestMembership({title:'Save More Documents',message:'Basic includes five documents, forms and spreadsheets in total. Subscribe for unlimited files.'});
+    TeacherTilesPlanAccess.upgrade('documents');
   }
   function canCreate(){
     if(!ready)return false;
@@ -2121,12 +2547,12 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     bar.append(button(back,'back',action,'profile-tool-back'));
     notice=el('div','docs-notice');
     notice.setAttribute('role','status');notice.hidden=true;
-    sizeWatcher?.disconnect();
+    sizeWatcher?.disconnect();renderShelf=null;
     root.replaceChildren(bar,notice);
     return bar;
   }
   function thumbnail(key){
-    const [,,color]=templates[key];
+    const color=key==='preset'?'violet':templates[key][2];
     const scene=el('div','docs-art docs-art-'+color);
     scene.dataset.art=key;
     const paper=el('span','docs-paper');
@@ -2134,14 +2560,24 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     scene.append(paper);
     return scene;
   }
-  let sizeWatcher,presetStart=0,presetFilter='All';
+  let sizeWatcher,renderShelf,presetStart=0,presetFilter='All';
   const presetGroups={
     All:Object.keys(templates).sort((a,b)=>Number(templates[a][3]==='soon')-Number(templates[b][3]==='soon')),
+    'My Presets':[],
     'Blank Templates':['document','sheet','custom'],
-    Observations:['observation','walkthrough','abc','snapshot','boss'],
-    Services:['fba','intervention','review','week','iep','plan504'],
-    Checklists:['walkthrough','snapshot','week','review']
+    Observations:['observation','abc','boss'],
+    Services:['fba','intervention','week','iep','plan504']
   };
+  function personalCard(item,policy){
+    const card=el('div','docs-personal-preset');
+    const use=button('Use preset '+item.title,'',()=>openItem(item,'blank'),'docs-template',true);
+    const caption=el('b');
+    caption.append(el('span','',item.title));
+    use.append(thumbnail('preset'),caption);
+    card.append(use,button('Edit preset '+item.title,'edit',()=>openItem(item),'docs-edit-preset',true));
+    policy.decorate(card,item);
+    return card;
+  }
   function presetShelf(){
     const nav=el('div','docs-preset-nav docs-between');
     const filters=el('div','docs-tabs');
@@ -2180,9 +2616,17 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       cards.scrollTop=top(Math.min(rows-1,Math.floor(presetStart/columns)));
       reflect();
     }
-    function show(){
+    function show(policy=access()){
       for(const tab of filters.children)tab.setAttribute('aria-pressed',String(tab.textContent===presetFilter));
       cards.replaceChildren();
+      if(presetFilter==='My Presets'){
+        const add=button('New Preset','',createPreset,'docs-template docs-new-preset',true);
+        add.disabled=!ready;
+        const art=el('span','docs-art docs-art-violet');
+        art.innerHTML=symbol('plus');
+        add.append(art,el('b','','New Preset'));
+        cards.append(add);
+      }
       for(const key of presetGroups[presetFilter]){
         const [label,description,,group]=templates[key];
         const card=button(label,'',()=>create(key),'docs-template',true);
@@ -2196,6 +2640,11 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
         }
         card.append(art,el('b','',label));
         cards.append(card);
+      }
+      if(presetFilter==='My Presets'||presetFilter==='All'){
+        const personal=items.filter(i=>i.kind==='preset').sort((a,b)=>b.updatedAt-a.updatedAt);
+        for(const item of personal)cards.append(personalCard(item,policy));
+        if(presetFilter==='My Presets'&&cursor)cards.append(button('Load More Files','folder',()=>fetchPage(true),'docs-template'));
       }
       resize();
     }
@@ -2211,11 +2660,13 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     cards.addEventListener('scroll',reflect,{passive:true});
     cards.addEventListener('keydown',e=>{
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-        const sibling=cards.children[[...cards.children].indexOf(e.target)+(e.key==='ArrowDown'?columns:-columns)];
-        if(sibling&&!sibling.disabled){e.preventDefault();sibling.focus();}
+        const current=e.target.closest('.docs-personal-preset')||e.target;
+        const sibling=cards.children[[...cards.children].indexOf(current)+(e.key==='ArrowDown'?columns:-columns)];
+        const target=sibling?.matches('button')?sibling:sibling?.querySelector('button:not([inert])');
+        if(target&&!target.disabled){e.preventDefault();target.focus();}
       }
     });
-    show();
+    renderShelf=show;
     sizeWatcher=new ResizeObserver(resize);
     sizeWatcher.observe(cards);
   }
@@ -2239,7 +2690,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     const tabs=el('div','docs-tabs');
     if(!picker){
       for(const [key,label] of Object.entries({all:'All Files',document:'Documents',form:'Forms',sheet:'Spreadsheets'})){
-        const tab=button(label,'',()=>{filter=key;paintLibrary();});
+        const tab=button(label,'',()=>{filter=key;paintLibrary(false);});
         tab.dataset.filter=key;
         tabs.append(tab);
       }
@@ -2247,28 +2698,18 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     const search=el('label','docs-search');
     search.innerHTML=symbol('search')+'<input type="search" aria-label="Search files" placeholder="Search files…">';
     $('input',search).value=query;
-    $('input',search).oninput=e=>{query=e.target.value;paintLibrary();};
+    $('input',search).oninput=e=>{query=e.target.value;paintLibrary(false);};
     shelf.append(tabs,search);
     grid=el('div','docs-grid');
     library.append(shelf,grid);
     paintLibrary();
   }
-  function paintLibrary(){
+  function paintLibrary(refreshShelf=true){
     if(editor||root.hidden||!library)return;
-    const premium=membership(),policy=access();
-    const max=TeacherTilesPlanAccess.limits.documents;
-    const count=el('strong','',items.length+(cursor?'+':'')+' / '+(premium?'∞':max)+' files');
-    const plan=el('span','docs-plan',premium?'Premium':'Basic');
-    const crown='<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg>';
-    limit.replaceChildren(count,plan);
-    if(premium)plan.insertAdjacentHTML('afterbegin',crown);
-    else{
-      const perk=el('span','docs-perk','Unlimited with Premium');
-      perk.insertAdjacentHTML('afterbegin',crown);
-      limit.append(perk,button('Upgrade','',upgrade,'docs-primary'));
-    }
+    const policy=access();
+    TeacherTilesPlanAccess.renderLimit(limit,'documents',items.length,{more:Boolean(cursor)});
     for(const button of library.querySelectorAll('[data-filter]'))button.setAttribute('aria-pressed',String(filter===button.dataset.filter));
-    for(const card of library.querySelectorAll('.docs-template:not(.docs-soon)'))card.disabled=!ready;
+    if(refreshShelf)renderShelf?.(policy);
     grid.replaceChildren();
     if(!owner){grid.textContent='Sign in to create and save files.';return;}
     const kind=picker?.kind||filter;
@@ -2281,7 +2722,10 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       card.append(open);
       if(!picker){
         const tools=el('div','docs-card-tools');
-        if(item.kind==='form')tools.append(button('Use as Template','plus',()=>openItem(item,'blank'),'docs-quiet'));
+        if(item.kind==='preset'||item.kind==='form'){
+          const label=item.kind==='preset'?'Use Preset':'Use as Template';
+          tools.append(button(label,'plus',()=>openItem(item,'blank'),'docs-quiet'));
+        }
         tools.append(button('Duplicate','copy',()=>openItem(item,'copy'),'docs-quiet',true),
           button('Delete','trash',()=>remove(item),'docs-quiet',true));
         card.append(tools);
@@ -2329,6 +2773,15 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     const body=kind==='form'?forms.blank(key):kind==='sheet'?{rows:32,cols:14}:{html:''};
     edit({id:crypto.randomUUID(),revision:0,title:kind==='form'?templates[key][0]:'Untitled '+labels[kind],kind,body},key==='custom');
   }
+  // Definitions belong to the preset. Responses, check marks and timed observations
+  // belong only to the completed form, even if we create a preset after filling it in.
+  function blankCopy({template,fields}){
+    return {template,fields:structuredClone(fields),answers:{}};
+  }
+  function createPreset(){
+    if(working||!canCreate())return;
+    edit({id:crypto.randomUUID(),revision:0,kind:'preset',title:'Untitled Preset',body:forms.blank('custom')});
+  }
   function openItem(item,mode){
     if(mode&&!canCreate())return;
     busy(async token=>{
@@ -2345,11 +2798,58 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       }
       if(mode){
         file.id=crypto.randomUUID();file.revision=0;
-        if(mode==='blank')file.body.answers={};
+        if(mode==='blank'){
+          file.kind='form';
+          file.body=blankCopy(file.body);
+        }
         else file.title=('Copy of '+file.title).slice(0,100);
       }
       edit(file);
       if(mode==='copy')await saveFromEditor();
+    });
+  }
+
+  async function saveAsPreset(state){
+    if(working||dialog?.open||state!==editor)return;
+    state.cleanup?.pause?.();
+    try{await flush();}
+    catch(e){saveFailed(state,e);return;}
+    if(state!==editor||dialog?.open||!canCreate())return;
+    modal('Save as Preset',(d,close)=>{
+      const label=el('label','','Preset name');
+      const name=el('input');
+      name.placeholder='e.g. Reading check-in';name.maxLength=100;name.autofocus=true;
+      label.append(name);
+      const note=el('p','docs-preset-note','Save the layout and fields without answers. Your original form stays unchanged. The preset counts as one file.');
+      const status=el('p');
+      status.setAttribute('role','status');
+      const save=button('Save Preset','preset',async()=>{
+        if(save.disabled||state!==editor)return;
+        const cancel=$('button',d);
+        save.disabled=name.disabled=cancel.disabled=true;
+        d.oncancel=e=>e.preventDefault();
+        status.classList.remove('docs-error');
+        status.textContent='Saving…';
+        const file={id:crypto.randomUUID(),kind:'preset',title:name.value.trim(),revision:0};
+        try{
+          await write(file,blankCopy(state.file.body),state.token);
+          if(state!==editor)return;
+          presetFilter='My Presets';presetStart=0;
+          close();
+          say('Preset saved to My Presets.');
+        }catch(e){
+          if(state!==editor)return;
+          if(e.details?.documentLimit){close();upgrade();return;}
+          d.oncancel=null;
+          name.disabled=save.disabled=cancel.disabled=false;
+          status.classList.add('docs-error');
+          status.textContent=e.message||'Could not save this preset. Try again.';
+        }
+      },'docs-primary');
+      save.disabled=true;
+      name.oninput=()=>{save.disabled=!name.value.trim();};
+      name.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();save.click();}};
+      d.append(label,note,status,save);
     });
   }
 
@@ -2377,7 +2877,8 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     title.onblur=()=>{title.value=file.title.trim()||'Untitled '+labels[file.kind];};
     const save=button('Save','save',saveFromEditor,'docs-primary');
     bar.append(title,fileStatus,button('Print','print',printFile,'docs-icon',true),save);
-    if(file.kind==='form'){
+    const isPreset=file.kind==='preset';
+    if(isPreset||file.kind==='form'){
       const tools=el('div','docs-form-tools docs-between');
       const tabs=el('div','docs-tabs');
       const stage=el('div','docs-scroll');
@@ -2385,13 +2886,13 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       const preview=el('div','docs-preview');
       const fields=el('div','docs-fields');
       const heading=el('h2','',title.value);
-      const key=file.body.template;
+      const key=forms.templateKey(file.body.template);
       const preset=templates[key]||templates.custom;
       const mast=el('div','docs-mast docs-art-'+preset[2]);
       const mark=el('span','docs-mark');
       mark.innerHTML=symbol(templates[key]?key:'custom');
       const labels=el('div');
-      const kind=preset[3]==='quick'?'Quick Checklist':key==='boss'?'Engagement Record':key==='custom'?'Custom Form':'Classroom Record';
+      const kind=isPreset?'Form Preset':key==='boss'?'Engagement Record':key==='custom'?'Custom Form':'Classroom Record';
       labels.append(el('small','',kind),heading);
       mast.append(mark,labels);
       page.append(mast,fields);
@@ -2422,6 +2923,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       title.addEventListener('input',()=>{heading.textContent=title.value.trim()||'Untitled Form';});
       title.addEventListener('change',()=>{if(mode==='preview')formOutput.render(formOutput.layout(file),preview);});
       for(const [id,text] of Object.entries({fill:'Fill In',design:'Edit Fields',preview:'Preview'})){
+        if(isPreset&&id==='fill')continue;
         views[id]=button(text,'',()=>show(id));
         tabs.append(views[id]);
       }
@@ -2434,12 +2936,14 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
         finally{pdf.disabled=false;}
       },'docs-pdf');
       const actions=el('div','docs-inline');
-      actions.append(button('Privacy & Guidance','privacy',info,'docs-quiet docs-guidance'),pdf);
+      actions.append(button('Privacy & Guidance','privacy',info,'docs-quiet docs-guidance'));
+      if(!isPreset)actions.append(button('Save as Preset','preset',()=>saveAsPreset(state),'docs-save-preset'));
+      actions.append(pdf);
       tools.append(tabs,actions);
       stage.append(page,preview);
       root.append(tools,stage);
-      state.read=()=>file.body;
-      show(designNew?'design':'fill');
+      state.read=()=>isPreset?blankCopy(file.body):file.body;
+      show(isPreset||designNew?'design':'fill');
     }else{
       // Reuse the exact board formatting, image handling and spreadsheet formula
       // engine without registering the editor as a board tile or writing board state.
@@ -2468,7 +2972,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
       }
     }
     if(!file.revision){title.select();title.focus();}
-    else if(file.kind==='form')bar.firstElementChild.focus({preventScroll:true});
+    else if(file.kind==='form'||isPreset)bar.firstElementChild.focus({preventScroll:true});
   }
   async function flush(){
     const state=editor;
@@ -2531,7 +3035,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
     const {file}=editor;
     const workspace=$('.docs-workspace',root);
     const output=el('article','docs-print');
-    if(file.kind==='form'){
+    if(file.kind==='form'||file.kind==='preset'){
       editor.cleanup?.pause?.();
       output.classList.add('docs-print-form');
       formOutput.render(formOutput.layout(file),output);
@@ -2562,7 +3066,7 @@ window.TeacherTilesFormattingToolbar=Object.freeze({icon,enhance,sync,optionPrev
   }
   function clear(){
     ++epoch;
-    dialog?.close();sizeWatcher?.disconnect();disposeEditor();
+    dialog?.close();sizeWatcher?.disconnect();renderShelf=null;disposeEditor();
     root.hidden=true;root.replaceChildren();root.removeAttribute('aria-busy');
     document.body.classList.remove('documents-open');
     working=ready=false;items=[];owner='';cursor=library=picker=grid=limit=notice=null;

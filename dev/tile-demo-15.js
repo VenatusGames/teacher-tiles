@@ -14863,23 +14863,16 @@ function setupClassesStudents(){
   const topActions=el('div','cs-top-actions'),saveStatus=el('span','cs-save-status','Saved on this device');saveStatus.setAttribute('role','status');
   const profileBack=button('Profile',()=>{panel.addEventListener('close',()=>window.TeacherTilesAuth?.openProfile?.(),{once:true});panel.close();},'profile-tool-back','back');profileBack.setAttribute('aria-label','Back to profile');
   const exit=button('Back to Board',()=>panel.close(),'profile-tool-exit');topActions.append(saveStatus,exit);const topBrand=el('div','cs-top-brand');topBrand.append(profileBack,brand);top.append(topBrand,topActions);
-  const basicLimit=TeacherTilesPlanAccess.limits.classes,premiumLimit=15;
+  const basicLimit=TeacherTilesPlanAccess.limits.classes,premiumLimit=TeacherTilesPlanAccess.premiumLimits.classes;
   function classLimit(){
     return TeacherTilesPlanAccess.premium()?premiumLimit:basicLimit;
   }
-  const capacity=el('div','pres-limit cs-capacity'),used=el('strong'),plan=el('span','pres-plan'),upgrade=el('span','pres-upgrade');
-  const crown='<svg viewBox="0 0 48 48" aria-hidden="true"><use href="assets/ui/subscriber-crown.svg?v=20260926#crown"/></svg>';
-  used.setAttribute('aria-live','polite');
-  upgrade.innerHTML=crown+' Up to '+premiumLimit+' classes with Premium';
-  capacity.append(used,plan,upgrade);topBrand.append(capacity);
+  const capacity=el('div','cs-capacity');
+  topBrand.append(capacity);
   let displayedLimit=classLimit();
   function showCapacity(count){
     displayedLimit=classLimit();
-    const paid=displayedLimit===premiumLimit;
-    used.textContent=`${count} / ${displayedLimit} ${displayedLimit===1?'Class':'Classes'}`;
-    plan.classList.toggle('is-subscriber',paid);
-    plan.innerHTML=paid?crown+' Premium':'Basic';
-    upgrade.hidden=paid;
+    TeacherTilesPlanAccess.renderLimit(capacity,'classes',count);
   }
   function limitMessage(){
     return classLimit()===basicLimit
