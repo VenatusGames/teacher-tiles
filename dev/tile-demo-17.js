@@ -2695,11 +2695,11 @@ const TILE_SKIN_CATALOG=Object.freeze([
 const CURSOR_COLOR_PACK_PRODUCT_ID='cursor-color-pack';
 const CURSOR_CATALOG=Object.freeze([
   Object.freeze({id:'default',productId:'',name:'Default',description:'Use your normal device cursor.',color:'#252a31'}),
-  Object.freeze({id:'blue',productId:CURSOR_COLOR_PACK_PRODUCT_ID,name:'Electric Blue',description:'Bright and crisp.',color:'#3182f6'}),
-  Object.freeze({id:'red',productId:CURSOR_COLOR_PACK_PRODUCT_ID,name:'Cherry Red',description:'Bold classroom red.',color:'#ef4444'}),
-  Object.freeze({id:'green',productId:CURSOR_COLOR_PACK_PRODUCT_ID,name:'Marker Green',description:'Lively marker green.',color:'#22a860'}),
-  Object.freeze({id:'purple',productId:CURSOR_COLOR_PACK_PRODUCT_ID,name:'Violet',description:'Rich violet purple.',color:'#8b5cf6'}),
-  Object.freeze({id:'gold',productId:CURSOR_COLOR_PACK_PRODUCT_ID,name:'Golden Chalk',description:'Warm golden yellow.',color:'#e2a51f'}),
+  Object.freeze({id:'blue',productId:CURSOR_COLOR_PACK_PRODUCT_ID,assetVersion:'illustrated-2',name:'Electric Blue',description:'Bright and crisp.',color:'#3182f6'}),
+  Object.freeze({id:'red',productId:CURSOR_COLOR_PACK_PRODUCT_ID,assetVersion:'illustrated-2',name:'Cherry Red',description:'Bold classroom red.',color:'#ef4444'}),
+  Object.freeze({id:'green',productId:CURSOR_COLOR_PACK_PRODUCT_ID,assetVersion:'illustrated-2',name:'Marker Green',description:'Lively marker green.',color:'#22a860'}),
+  Object.freeze({id:'purple',productId:CURSOR_COLOR_PACK_PRODUCT_ID,assetVersion:'illustrated-2',name:'Violet',description:'Rich violet purple.',color:'#8b5cf6'}),
+  Object.freeze({id:'gold',productId:CURSOR_COLOR_PACK_PRODUCT_ID,assetVersion:'illustrated-2',name:'Golden Chalk',description:'Warm golden yellow.',color:'#e2a51f'}),
   ...window.TeacherTilesCursorPacks.flatMap(pack=>pack.cursors)
 ]);
 const ACTIVE_CURSOR_KEY='teacherTilesActiveCursor';

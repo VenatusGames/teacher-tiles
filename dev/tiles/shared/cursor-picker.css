@@ -1,3 +1,4 @@
+.shop-product__preview--cursor-pack .cursor-arrow-art{flex:0 0 18%;width:18%;height:auto}
 .shop-product:hover .shop-product__preview--cursor-pack img{transform:translateY(-5px) rotate(0deg)!important}.shop-product__preview--cursor-pack img{transition:transform .25s!important}
 @media(prefers-reduced-motion:reduce){.asset-shelf.is-cursors-mode .asset-shelf__shell,.cursor-picker *,.shop-product__preview--cursor-pack img{transition:none!important}}
 .cursor-picker-chevron,.sticker-picker-chevron{display:flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px}

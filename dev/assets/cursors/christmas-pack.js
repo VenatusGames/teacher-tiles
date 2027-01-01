@@ -12,25 +12,25 @@ window.TeacherTilesCursorPacks.push({
       "productId": "cursor-christmas-pack",
       "color": "#dc3041",
       "runtimeDirectory": "runtime/",
-      "assetVersion": "20261127-christmas",
       "hotspots": {
         "normal": [
-          5,
-          3
+          3,
+          2
         ],
         "point": [
-          5,
-          3
+          8,
+          2
         ],
         "open": [
-          3,
-          5
+          9,
+          14
         ],
         "grab": [
-          8,
-          4
+          12,
+          17
         ]
-      }
+      },
+      "assetVersion": "illustrated-2"
     },
     {
       "id": "christmas-santa-glove",
@@ -38,15 +38,14 @@ window.TeacherTilesCursorPacks.push({
       "productId": "cursor-christmas-pack",
       "color": "#ef3c3b",
       "runtimeDirectory": "runtime/",
-      "assetVersion": "20261127-christmas",
       "hotspots": {
         "normal": [
-          7,
+          4,
           4
         ],
         "point": [
-          14,
-          2
+          13,
+          3
         ],
         "open": [
           16,
@@ -54,9 +53,10 @@ window.TeacherTilesCursorPacks.push({
         ],
         "grab": [
           16,
-          18
+          16
         ]
-      }
+      },
+      "assetVersion": "illustrated-2"
     },
     {
       "id": "christmas-christmas-tree",
@@ -64,14 +64,13 @@ window.TeacherTilesCursorPacks.push({
       "productId": "cursor-christmas-pack",
       "color": "#397731",
       "runtimeDirectory": "runtime/",
-      "assetVersion": "20261127-christmas",
       "hotspots": {
         "normal": [
-          4,
+          3,
           2
         ],
         "point": [
-          14,
+          16,
           2
         ],
         "open": [
@@ -80,9 +79,10 @@ window.TeacherTilesCursorPacks.push({
         ],
         "grab": [
           16,
-          18
+          16
         ]
-      }
+      },
+      "assetVersion": "illustrated-2"
     }
   ]
 });

@@ -1001,7 +1001,7 @@ function create({panel,catalog,packs,owned,active,apply,unlock}){
     group.items=catalog.filter(cursor=>cursor.productId===product).map((cursor,index)=>{
       const {id,name:label}=cursor;
       const display=images.find(img=>[id+'-normal-preview.png',id+'-preview.png',id+'-normal.png'].includes(img.src.split('/').pop().split('?')[0]));
-      const src=slug==='color'?'assets/cursors/display/'+id+'-normal.svg?v=20261029':
+      const src=slug==='color'?'assets/cursors/display/'+id+'-normal.svg?v='+cursor.assetVersion:
         display?.getAttribute('src')||'assets/cursors/'+id+'-normal.png?v='+(cursor.assetVersion||'20260927-packs');
       const color=colors?.[index]||'neutral';
       const text=[pack.name,label,id,color,pack.holiday,cursor.description].join(' ').toLowerCase();
