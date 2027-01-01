@@ -23,22 +23,22 @@ body.theme-outdoor-christmas-tree-day .workspace{z-index:1;background:none!impor
 .theme-card--falling-snow-blue .theme-card__copy{background:#789bb7;color:inherit}
 body.theme-falling-snow-blue{--bg:#789bb7;--grid:transparent;background:#789bb7}
 body.theme-falling-snow-blue .workspace{z-index:1;background:none!important}
-.theme-card--falling-snow-blue .theme-card__preview,.theme-pack__sheet--falling-snow-blue,.motion-theme-shop--falling-snow-blue,.board-preview-theme-falling-snow-blue{background:#789bb7 url('../../assets/themes/previews/falling-snow-blue.webp?v=flakes-1') center/cover no-repeat!important}
+.theme-card--falling-snow-blue .theme-card__preview,.theme-pack__sheet--falling-snow-blue,.motion-theme-shop--falling-snow-blue,.board-preview-theme-falling-snow-blue{background:#789bb7 url('../../assets/themes/previews/falling-snow-blue.webp?v=flakes-2') center/cover no-repeat!important}
 .theme-card--falling-snow-midnight{background:#26394f;color:#243344;border-color:color-mix(in srgb,#cad9eb 55%,#26394f)}
 .theme-card--falling-snow-midnight .theme-card__copy{background:#26394f;color:inherit}
 body.theme-falling-snow-midnight{--bg:#26394f;--grid:transparent;background:#26394f}
 body.theme-falling-snow-midnight .workspace{z-index:1;background:none!important}
-.theme-card--falling-snow-midnight .theme-card__preview,.theme-pack__sheet--falling-snow-midnight,.motion-theme-shop--falling-snow-midnight,.board-preview-theme-falling-snow-midnight{background:#26394f url('../../assets/themes/previews/falling-snow-midnight.webp?v=flakes-1') center/cover no-repeat!important}
+.theme-card--falling-snow-midnight .theme-card__preview,.theme-pack__sheet--falling-snow-midnight,.motion-theme-shop--falling-snow-midnight,.board-preview-theme-falling-snow-midnight{background:#26394f url('../../assets/themes/previews/falling-snow-midnight.webp?v=flakes-2') center/cover no-repeat!important}
 .theme-card--falling-snow-lavender{background:#a298bb;color:#243344;border-color:color-mix(in srgb,#efe6fc 55%,#a298bb)}
 .theme-card--falling-snow-lavender .theme-card__copy{background:#a298bb;color:inherit}
 body.theme-falling-snow-lavender{--bg:#a298bb;--grid:transparent;background:#a298bb}
 body.theme-falling-snow-lavender .workspace{z-index:1;background:none!important}
-.theme-card--falling-snow-lavender .theme-card__preview,.theme-pack__sheet--falling-snow-lavender,.motion-theme-shop--falling-snow-lavender,.board-preview-theme-falling-snow-lavender{background:#a298bb url('../../assets/themes/previews/falling-snow-lavender.webp?v=flakes-1') center/cover no-repeat!important}
+.theme-card--falling-snow-lavender .theme-card__preview,.theme-pack__sheet--falling-snow-lavender,.motion-theme-shop--falling-snow-lavender,.board-preview-theme-falling-snow-lavender{background:#a298bb url('../../assets/themes/previews/falling-snow-lavender.webp?v=flakes-2') center/cover no-repeat!important}
 .theme-card--falling-snow-evergreen{background:#517b74;color:#243344;border-color:color-mix(in srgb,#e1f4ed 55%,#517b74)}
 .theme-card--falling-snow-evergreen .theme-card__copy{background:#517b74;color:inherit}
 body.theme-falling-snow-evergreen{--bg:#517b74;--grid:transparent;background:#517b74}
 body.theme-falling-snow-evergreen .workspace{z-index:1;background:none!important}
-.theme-card--falling-snow-evergreen .theme-card__preview,.theme-pack__sheet--falling-snow-evergreen,.motion-theme-shop--falling-snow-evergreen,.board-preview-theme-falling-snow-evergreen{background:#517b74 url('../../assets/themes/previews/falling-snow-evergreen.webp?v=flakes-1') center/cover no-repeat!important}
+.theme-card--falling-snow-evergreen .theme-card__preview,.theme-pack__sheet--falling-snow-evergreen,.motion-theme-shop--falling-snow-evergreen,.board-preview-theme-falling-snow-evergreen{background:#517b74 url('../../assets/themes/previews/falling-snow-evergreen.webp?v=flakes-2') center/cover no-repeat!important}
 .theme-card--frosted-ice{background:#a9c5d5;color:#243344;border-color:color-mix(in srgb,#f2fbff 55%,#a9c5d5)}
 .theme-card--frosted-ice .theme-card__copy{background:#a9c5d5;color:inherit}
 body.theme-frosted-ice{--bg:#a9c5d5;--grid:transparent;background:#a9c5d5}

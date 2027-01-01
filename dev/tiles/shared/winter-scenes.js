@@ -124,7 +124,8 @@ function frost(g,w,h,color='#f4fcff',progress=1,seed=0){
    const y=(f.y*(h+size)+t*f.fall*Math.sqrt(scale))%(h+size)-size/2;
    g.save();g.translate(x,y);g.rotate(f.phase+t*f.spin+.2*Math.sin(phase));
    g.globalAlpha=f.opacity;
-   g.drawImage(flakeSprite(f.shape,f.band),-size/2,-size/2,size,size);
+   const diameter=size*.75;
+   g.drawImage(flakeSprite(f.shape,f.band),-diameter/2,-diameter/2,diameter,diameter);
    g.restore();
   }
  }
