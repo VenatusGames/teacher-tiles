@@ -1,3 +1,26 @@
+// Optional controls for standalone tile files use the board's existing
+// palette, typography, state notification and keyboard interaction helpers.
+
+
+const TILE_AUDIO_SETTING_TYPES=new Set([
+  'hangman','wordypuzzle','minesweeper',
+  'christmastimer','thanksgivingtimer','cookafeast','timer','halloweentimer','interactive','classmeter','racer','punchcards','collections','money','shapemanipulatives','spinner',
+  'flyswat','quietcritters','trickortreat','pumpkinpatch','robothfw','chime','transitionbell','meditation','rainbowbreath','squishy'
+]);
+const TILE_AUDIO_TITLES=Object.freeze({
+  hangman:'Hangman',wordypuzzle:'Wordy Puzzle',minesweeper:'Minesweeper',
+  pumpkinpatch:'Pumpkin Patch',trickortreat:'Trick or Treat',
+  christmastimer:'Christmas Timers',thanksgivingtimer:'Thanksgiving Timers',cookafeast:'Cook-A-Feast',halloweentimer:'Halloween Timer',squishy:'Squishy',timer:'Visual Timer',interactive:'Interactive Timers',classmeter:'Class Meter',meter:'Meter',racer:'Racer',punchcards:'Punchcards',
+  collections:'Collections',money:'Money',shapemanipulatives:'Shape Manipulatives',spinner:'Spinner',flyswat:'Fly Swat',
+  rainbowbreath:'Rainbow Breath',meditation:'Meditation',quietcritters:'Quiet Critters',robothfw:'Robot HFW',chime:'Chime',transitionbell:'Transition Bell'
+});
+const TILE_AUDIO_HOSTS=Object.freeze({
+  pumpkinpatch:'.halloween-toolbar',trickortreat:'.trick-controls',
+  christmastimer:'.timer-customization',thanksgivingtimer:'.timer-customization',cookafeast:'.progress-bar-customization',halloweentimer:'.timer-customization',timer:'.timer-customization',interactive:'.interactive-customization',racer:'.racer-customization',punchcards:'.punchcard-customization',
+  money:'.money-customization',shapemanipulatives:'.shape-manipulatives-customization',spinner:'.spinner-customization',
+  rainbowbreath:'.meditation-controls',meditation:'.meditation-controls',robothfw:'.robothfw-customization',chime:'.chime-controls',transitionbell:'.transition-bell-controls'
+});
+
 function setupClassroomTileControls(m){
   m.querySelectorAll('.widget-scroll,.widget-editor,.tile-settings-panel,.google-content,textarea').forEach(surface=>{
     surface.addEventListener('wheel',event=>{

@@ -72,8 +72,62 @@ function frost(g,w,h,color='#f4fcff',progress=1,seed=0){
  // Fine frozen moisture between the larger facets.
  g.fillStyle=color;for(let i=0;i<450;i++){const n=seed+i*5.13,x=rand(n+9)*w,y=rand(n+49)*h,edge=Math.min(x,w-x,y,h-y)/short,arrival=edge*2.8+rand(n+74)*.4;if(grow<=arrival)continue;g.globalAlpha=opacity*Math.min(.38,(grow-arrival)*.7);circle(g,x,y,.35+rand(n+91)*.65,color)}g.restore();
 }
-const flakePath=new Path2D();for(let j=0;j<6;j++){const a=j*Math.PI/3,c=Math.cos(a),s=Math.sin(a);flakePath.moveTo(0,0);flakePath.lineTo(c,s);for(const q of [.48,.72])for(const side of [-1,1]){const b=a+side*Math.PI/3;flakePath.moveTo(c*q,s*q);flakePath.lineTo(c*q-Math.cos(b)*.22,s*q-Math.sin(b)*.22)}}
-function snowflakes(g,w,h,t){const count=Math.max(125,Math.min(320,Math.round(w*h/4200))),scale=Math.max(.6,Math.min(w/1100,h/700));for(let i=0;i<count;i++){const depth=rand(i+81),r=(3.4+depth*5.7)*scale,x=(rand(i+19)*w+Math.sin(t*.16+i)*22+w)%w,y=(rand(i+72)*(h+35)+t*(10+depth*24))%(h+35)-17;g.save();g.translate(x,y);g.rotate(t*(.07+depth*.08)+i);g.scale(r,r);g.lineWidth=(.65+depth*.35)/r;g.strokeStyle='#fff';g.globalAlpha=.35+depth*.6;g.stroke(flakePath);g.restore()}snow(g,w,h,t,18,.4)}
+
+ // A spoke and its branches repeat every 60 degrees. The last segment of
+ // each inner ring joins the next spoke, leaving the centre open.
+ const crystals=[
+  'M0 0V10 M-3 8L0 5 3 8',
+  'M0 0V8 M-2.8 6.4L0 4 2.8 6.4 M0 10L-1.3 8 0 6 1.3 8Z',
+  'M0 0V10 M-2.1 9L0 7 2.1 9 M-3 7L0 4 3 7',
+  'M0 3V10 M-3 8L0 5 3 8 M0 3L2.598 1.5',
+  'M0 0V10 M-2.2 8.8L0 6.8 2.2 8.8 M-3 6.7L0 4 3 6.7 M0 2L1.732 1',
+  'M0 0V3.5 M0 3.5L-2.2 6.2 0 10 2.2 6.2Z',
+  'M0 3V7.5 M0 10L-1.4 7.6 0 5.5 1.4 7.6Z M-2.9 6L0 3 2.9 6 M0 3L2.598 1.5',
+  'M0 3.2V10 M0 3.2L2.77 1.6 M-2.6 9.1L0 6.5 2.6 9.1 M0 3.2L2.55 4.4 2.77 1.6',
+  'M0 0V10 M-1.5 9.3L0 7.8 1.5 9.3 M-2.7 8L0 5.3 2.7 8 M-3.5 6L0 3 3.5 6',
+  'M0 2V10 M0 2L1.732 1 M-2 8.8L0 7 2 8.8 M-3.6 7.8L0 4.2 3.6 7.8 M-2.3 6.5V8.1 M2.3 6.5V8.1 M0 3.5L3.03 1.75',
+  'M0 0V10 M0 3L-2.2 5.5 0 8 2.2 5.5Z M0 3L2.598 1.5 M-1.5 9.5L0 8 1.5 9.5',
+  'M0 2.5V10 M0 2.5L2.165 1.25 M-1.4 9L0 7.6 1.4 9 M-3.6 8.4L0 5.1 3.6 8.4 M-2.1 8.5V7L-3.6 7 M2.1 8.5V7H3.6 M-2 5.3L0 3.5 2 5.3'
+ ];
+ const flakeSprites=new Map();
+ function flakeSprite(shape,band){
+  const key=band*crystals.length+shape;
+  if(flakeSprites.has(key))return flakeSprites.get(key);
+  // Keep the fine needles on nearby crystals, and bolder strokes on distant ones.
+  const c=document.createElement('canvas'),size=[24,36,64][band];
+  c.width=c.height=size;
+  const g=c.getContext('2d'),arm=new Path2D(crystals[shape]);
+  g.translate(size/2,size/2);g.scale(size/24,size/24);
+  g.strokeStyle='#fff';g.lineWidth=[1.9,1.27,.96][band];
+  g.lineJoin=g.lineCap='round';
+  for(let j=0;j<6;j++){g.stroke(arm);g.rotate(tau/6)}
+  flakeSprites.set(key,c);
+  return c;
+ }
+ let flakes;
+ function snowflakes(g,w,h,t){
+  const scale=Math.max(.36,Math.min(1.65,w/1100,h/700));
+  const count=Math.max(16,Math.min(320,Math.round(w*h/(4200*Math.min(1,scale)))));
+  // Spread the first frame evenly, with jitter so the starting positions never form rows.
+  if(!flakes)flakes=Array.from({length:320},(_,i)=>{
+   const n=i*23+81,depth=rand(n),band=depth<.38?0:depth<.79?1:2;
+   const shape=Math.floor(rand(n+1)*[3,8,crystals.length][band]);
+   return {shape,band,x:(.754877666*i+.04*rand(n+2))%1,y:(.569840291*i+.04*rand(n+3))%1,size:9+depth*depth*25+rand(n+4)*4,
+    fall:10+depth*22+rand(n+5)*8,sway:9+rand(n+6)*24,phase:rand(n+7)*tau,
+    period:.14+rand(n+8)*.22,spin:(.044+rand(n+9)*.18)*(rand(n+10)<.5?-1:1),
+    opacity:.36+depth*.51+rand(n+11)*.11};
+  });
+  for(let i=0;i<count;i++){
+   const f=flakes[i],size=f.size*scale,phase=f.phase+t*f.period;
+   const dx=scale*(f.sway*Math.sin(phase)+13*Math.sin(t*.19+f.y*3));
+   const x=(f.x*(w+size)+dx+w+size)%(w+size)-size/2;
+   const y=(f.y*(h+size)+t*f.fall*Math.sqrt(scale))%(h+size)-size/2;
+   g.save();g.translate(x,y);g.rotate(f.phase+t*f.spin+.2*Math.sin(phase));
+   g.globalAlpha=f.opacity;
+   g.drawImage(flakeSprite(f.shape,f.band),-size/2,-size/2,size,size);
+   g.restore();
+  }
+ }
 function snow(g,w,h,t,count=100,opacity=1){for(let i=0;i<count;i++){const depth=.4+rand(i+11)*.6,y=(rand(i+30)*(h+20)+t*(10+depth*22))%(h+20)-10,x=(rand(i+90)*w+Math.sin(t*.17+i)*25+w)%w;g.globalAlpha=opacity*(.3+depth*.55);circle(g,x,y,(1+rand(i+70)*2.4)*Math.max(.5,Math.min(w/1100,h/700)),'#fff')}g.globalAlpha=1}
 // Each soft glint has a matching bulb in both exposures of the tree.
 const treeLights=[

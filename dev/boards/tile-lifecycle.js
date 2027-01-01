@@ -750,14 +750,19 @@ function setupDrag(m){
         tugArmed=false;m.classList.remove('is-tug-armed');
         bringToFront(m);
       }
-      for(const g of group){
+      // Read fresh sizes together so resizing content and tugged groups still
+      // use their current bounds, without a layout flush for every coordinate.
+      const positions=group.map(g=>{
         const o=origins.get(g);
         let moveX=dx,moveY=dy;
         if(tugArmed&&!tugged&&g===m){moveX=dx*.2;moveY=dy*.2}
         else if(tugged&&g===m){moveX=tugBreakVisualDx+(dx-tugBreakDx);moveY=tugBreakVisualDy+(dy-tugBreakDy)}
-        g.style.left=`${clamp(o.left+moveX,0,BOARD_WIDTH-tileDisplayWidth(g))}px`;
-        g.style.top=`${clamp(o.top+moveY,0,BOARD_HEIGHT-tileDisplayHeight(g))}px`;
-      }
+        return {
+          left:clamp(o.left+moveX,0,BOARD_WIDTH-tileDisplayWidth(g))+'px',
+          top:clamp(o.top+moveY,0,BOARD_HEIGHT-tileDisplayHeight(g))+'px'
+        };
+      });
+      group.forEach((g,i)=>Object.assign(g.style,positions[i]));
       clearPreview();
       overTrash=trashHit(ev);
       setTrash(true,overTrash);

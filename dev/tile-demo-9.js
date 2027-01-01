@@ -437,7 +437,11 @@ m._boardGetState=()=>({color});m._boardSetState=s=>{set(s?.color||'#6f8fb7')};m.
   let frame=0;
   const schedule=()=>{if(strips.size&&!frame)frame=requestAnimationFrame(position)};
   const sizes=new ResizeObserver(schedule);
-  new MutationObserver(records=>{if(records.some(r=>strips.has(r.target)||r.target===document.getElementById('workspace')))schedule()}).observe(document.getElementById('workspace'),{attributes:true,attributeFilter:['style','class'],subtree:true});
+  // Watch only the board transform and active tab hosts. A subtree observer
+  // would also receive every style/class change inside unrelated animated tiles.
+  const geometryAttributes={attributes:true,attributeFilter:['style','class']};
+  new MutationObserver(schedule).observe(document.getElementById('workspace'),geometryAttributes);
+  const hostObservers=new WeakMap();
   // The idle shield can leave :hover active without a pointer boundary event.
   new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class']});
   for(const event of ['pointerover','pointerout','focusin','focusout','fullscreenchange'])document.addEventListener(event,schedule,{passive:true});
@@ -563,9 +567,16 @@ m._boardGetState=()=>({color});m._boardSetState=s=>{set(s?.color||'#6f8fb7')};m.
     button.addEventListener('click',event=>{if(suppressClick){event.preventDefault();event.stopImmediatePropagation();}},true);
     button.addEventListener('keydown',event=>{if(event.altKey&&['ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();event.stopImmediatePropagation();reorder(m,index,Math.max(0,Math.min(m._tileTabs.items.length-1,index+(event.key==='ArrowDown'?1:-1))));}},true);
   }
-  function release(m){const strip=strips.get(m);if(strip)strip.remove();strips.delete(m);sizes.unobserve(m);}
+  function release(m){
+    hostObservers.get(m)?.disconnect();
+    hostObservers.delete(m);
+    strips.get(m)?.remove();
+    strips.delete(m);
+    sizes.unobserve(m);
+  }
   function position(){
     frame=0;
+    const updates=[];
     const board=workspace.getBoundingClientRect();
     for(const [m,strip] of strips){
       if(!m.isConnected){release(m);continue;}
@@ -586,6 +597,10 @@ m._boardGetState=()=>({color});m._boardSetState=s=>{set(s?.color||'#6f8fb7')};m.
       const fullscreenMode=tileFullscreen?'tile':document.fullscreenElement?'board':'none';
       const signature=`${left},${top},${scale},${height},${count},${m.style.zIndex},${fullscreenMode}`;
       if(strip.dataset.position===signature)continue;
+      updates.push({m,strip,signature,height,count,tileFullscreen,left,top,scale});
+    }
+    // Apply all positions before checking scroll offsets in the resized strips.
+    for(const {m,strip,signature,height,count,tileFullscreen,left,top,scale} of updates){
       strip.dataset.position=signature;
       strip.hidden=false;
       // Compress first, then scroll rather than letting bookmarks leave the tile.
@@ -599,6 +614,8 @@ m._boardGetState=()=>({color});m._boardSetState=s=>{set(s?.color||'#6f8fb7')};m.
       }else{
         Object.assign(strip.style,{left:`${left}px`,top:`${top+43*scale}px`,transform:`translateX(-100%) scale(${scale})`,transformOrigin:'right top',zIndex:m.style.zIndex});
       }
+    }
+    for(const {strip} of updates){
       const selected=strip.querySelector('[aria-selected="true"]')?.parentElement;
       if(selected){
         if(selected.offsetTop<strip.scrollTop)strip.scrollTop=selected.offsetTop;
@@ -624,6 +641,9 @@ m._boardGetState=()=>({color});m._boardSetState=s=>{set(s?.color||'#6f8fb7')};m.
     });
     strip.addEventListener('pointerdown',event=>event.stopPropagation());
     strip.addEventListener('wheel',event=>event.stopPropagation(),{passive:true});
+    const observer=new MutationObserver(schedule);
+    observer.observe(m,geometryAttributes);
+    hostObservers.set(m,observer);
     workspace.append(strip);strips.set(m,strip);sizes.observe(m);schedule();
   }
   function restore(m,state){

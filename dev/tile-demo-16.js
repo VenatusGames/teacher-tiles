@@ -960,7 +960,7 @@ function createShopFeaturedLibrary({modal, sources, mount, unmount, sync, canRot
       if(offset===0)showcase.append(card);else fragment.append(card);
     }
     shelves.replaceChildren(fragment);
-    sync();
+    sync(cards);
     counter.textContent=pool.length?`${index+1} / ${pool.length} cosmetics`:'Your collection is complete';
     root.querySelector('.shop-library-empty').hidden=pool.length>0;
     root.querySelectorAll('[data-library-step]').forEach(button=>button.disabled=pool.length<=count());
@@ -1001,12 +1001,18 @@ function createShopFeaturedLibrary({modal, sources, mount, unmount, sync, canRot
     refresh(){
       const owned=new Set(window.TeacherTilesAccount?.state?.ownedProductIds||[]);
       const signature=JSON.stringify(sources.map(s=>[s.dataset.shopProduct,s.dataset.shopPrice,owned.has(s.dataset.shopProduct),s.querySelector('p')?.textContent]));
-      if(signature===catalogSignature){sync();schedule();return;}catalogSignature=signature;
+      if(signature===catalogSignature){schedule();return;}catalogSignature=signature;
       // Interleave categories so smaller collections get seen alongside large catalogs.
-      const groups=categories.slice(1).map(([category])=>{
-        const list=sources.filter(source=>(source.closest('[data-shop-page]').dataset.shopPage===category||category==='presentation-themes'&&source.closest('[data-shop-page]').dataset.shopPage==='presentation-transitions')&&!owned.has(source.dataset.shopProduct));
-        for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list;
-      });
+      const grouped=new Map(categories.slice(1).map(([category])=>[category,[]]));
+      for(const source of sources){
+        if(owned.has(source.dataset.shopProduct))continue;
+        const page=source.closest('[data-shop-page]').dataset.shopPage;
+        grouped.get(page==='presentation-transitions'?'presentation-themes':page)?.push(source);
+      }
+      const groups=[...grouped.values()];
+      for(const list of groups){
+        for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+      }
       catalog=[];for(let row=0;groups.some(list=>row<list.length);row++)for(const list of groups)if(list[row])catalog.push(list[row]);
       select(filter);
     },

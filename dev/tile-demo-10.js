@@ -620,6 +620,7 @@ window.createCollectionPicker=function({
   function preview(item){
     stopPreview?.();
     if(!selected)anchor=document.activeElement;
+    dirty=true;
     selected=item;
     setFilters(false);
     results.hidden=true;fan.hidden=false;
@@ -705,11 +706,15 @@ window.createCollectionPicker=function({
     }
     anchor=null;
   }
+  // Refresh events may arrive while another shelf is visible.
+  let dirty=true,renderedState;
+  const displayState=()=>JSON.stringify([active(),random?.enabled(),search.value,recentKey(),read(recentKey()),cosmeticAccessKey()]);
   function render(reset=false){
     if(selected){updatePreview();return}
+    dirty=false;renderedState=displayState();
     stopPreview?.();
     const focus=document.activeElement;
-    const scroll=results.scrollTop;
+    const scroll=reset||!results.childElementCount?0:results.scrollTop;
     const terms=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const filtered=owned||kind!=='all'||color||sort!=='organized';
     filter.classList.toggle('is-active',!!filtered);
@@ -736,7 +741,7 @@ window.createCollectionPicker=function({
       if(browsing)footer.append(randomLabel);
       else options.append(randomLabel);
     }
-    results.scrollTop=reset?0:scroll;
+    if(scroll||reset)results.scrollTop=scroll;
     if(focus&&!focus.isConnected){
       const key=['packId',choiceKey,'favoriteId','category'].find(key=>focus.dataset[key]);
       const label=focus.getAttribute('aria-label');
@@ -751,7 +756,10 @@ window.createCollectionPicker=function({
     if(section?.id)section=collections.find(c=>c.id===section.id)||null;
     refresh();
   });
-  function refresh(){if(!panel.hidden)render()}
+  function refresh(){
+    dirty=true;
+    if(!panel.hidden&&!panel.closest('[inert]'))render();
+  }
   document.addEventListener('pointerdown',event=>{
     if(!options.hidden&&!options.contains(event.target)&&!filter.contains(event.target))setFilters(false);
   });
@@ -767,7 +775,12 @@ window.createCollectionPicker=function({
   window.addEventListener('teachertiles:collectionpreferences',()=>{favorites=new Set(read(favoriteKey));refresh()});
   for(const event of ['teachertiles:accountchange','teachertiles:shopownershipchange','teachertiles:'+(type==='effect'?'tileeffect':type)+'change'])window.addEventListener(event,refresh);
   window.addEventListener('storage',e=>{if(e.key===favoriteKey||e.key===recentKey()){favorites=new Set(read(favoriteKey));refresh()}});
-  return {refresh,render:refresh,close,open(){close();render();tabs.querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
+  function open(){
+    close();
+    if(dirty||displayState()!==renderedState)render();
+    tabs.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  }
+  return {refresh,render:refresh,close,open};
 };
 
 ;

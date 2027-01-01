@@ -1958,6 +1958,18 @@ function setupClassMeter(m){
 }
 
 ;
+const PRIZE_STAT_OPTIONS=Object.freeze([
+  Object.freeze({id:'studentEggPoints',label:'Egg Hatching Points',icon:'🥚',scope:'student'}),
+  Object.freeze({id:'studentFlowerPoints',label:'Flower Pot Points',icon:'🌷',scope:'student'}),
+  Object.freeze({id:'studentStars',label:'Student Stars',icon:'★',scope:'student'}),
+  Object.freeze({id:'studentPunchcardPoints',label:'Punchcard Points',icon:'●',scope:'student'}),
+  Object.freeze({id:'studentRaceWins',label:'Race Wins',icon:'🏁',scope:'student'}),
+  Object.freeze({id:'classStars',label:'Whole-Class Stars',icon:'★',scope:'class'}),
+  Object.freeze({id:'meterWins',label:'Class Meter Wins',icon:'🏆',scope:'class'}),
+  Object.freeze({id:'jarsFilled',label:'Jars Filled',icon:'🫙',scope:'class'}),
+  Object.freeze({id:'classPunchcardPoints',label:'Whole-Class Punchcard Points',icon:'●',scope:'class'})
+]);
+
 function setupPrizeBoard(m){
   const importView=m.querySelector('.prizeboard-import'),dashboard=m.querySelector('.prizeboard-dashboard'),loaderAnchor=m.querySelector('.prizeboard-loader-anchor');
   const className=m.querySelector('.prizeboard-class-name'),classLogo=m.querySelector('.prizeboard-class-logo'),changeClass=m.querySelector('.prizeboard-change-class');
@@ -2623,6 +2635,15 @@ function setupChoiceRosterDrawer(m){
 }
 
 ;
+const LUNCH_COUNT_ICONS=[
+  {src:'assets/lunch-icons/30.png',label:'Burger'},{src:'assets/lunch-icons/31.png',label:'Chicken sandwich'},
+  {src:'assets/lunch-icons/32.png',label:'Pizza'},{src:'assets/lunch-icons/33.png',label:'Hot dog'},
+  {src:'assets/lunch-icons/34.png',label:'Yogurt'},{src:'assets/lunch-icons/35.png',label:'Sandwich'},
+  {src:'assets/lunch-icons/36.png',label:'Pasta'},{src:'assets/lunch-icons/37.png',label:'Spaghetti'},
+  {src:'assets/lunch-icons/38.png',label:'Rice bowl'},{src:'assets/lunch-icons/39.png',label:'Snack'},
+  {src:'assets/lunch-icons/40.png',label:'Chips'},{src:'assets/lunch-icons/41.png',label:'Taco'}
+];
+
 function setupLunchCount(m){
   const grid=m.querySelector('.lunchcount-grid');
   const pool=m.querySelector('.lunchcount-name-pool');
@@ -5566,6 +5587,15 @@ function setupVoiceMemo(m){
 }
 
 ;
+const PHOTOBOOTH_FILTERS={
+  normal:'none',
+  mono:'grayscale(1) contrast(1.12)',
+  sepia:'sepia(.82) saturate(1.18) contrast(1.04)',
+  pop:'saturate(1.75) contrast(1.18) brightness(1.04)',
+  cool:'saturate(1.12) contrast(1.06) hue-rotate(176deg)',
+  warm:'sepia(.24) saturate(1.32) contrast(1.05) brightness(1.04)'
+};
+
 function setupPhotobooth(m){
   setupBoardPhotoDrop();
   const tileTitle=bindEditableModuleTitle(m,'.photobooth-title','Photobooth');
@@ -6051,6 +6081,17 @@ function setupChoiceWheel(m,{items}){
 }
 
 ;
+const WEATHER_WHEEL_ITEMS=[
+  {name:'Sunny',icon:'☀️',color:'#ffd66b'},
+  {name:'Partly cloudy',icon:'🌤️',color:'#bcdff4'},
+  {name:'Cloudy',icon:'☁️',color:'#b8c3d1'},
+  {name:'Rainy',icon:'🌧️',color:'#77b6df'},
+  {name:'Stormy',icon:'⛈️',color:'#8b82b8'},
+  {name:'Snowy',icon:'🌨️',color:'#d8edf7'},
+  {name:'Windy',icon:'💨',color:'#9bd8d0'},
+  {name:'Foggy',icon:'🌫️',color:'#c8ced3'}
+];
+
 function setupWeatherWheel(m){
   const wheel=setupChoiceWheel(m,{items:WEATHER_WHEEL_ITEMS});
   m._boardGetState=()=>wheel.getState();
@@ -6058,6 +6099,13 @@ function setupWeatherWheel(m){
 }
 
 ;
+const SEASON_WHEEL_ITEMS=[
+  {name:'Spring',icon:'🌷',color:'#a9dfa9'},
+  {name:'Summer',icon:'☀️',color:'#ffd66b'},
+  {name:'Fall',icon:'🍂',color:'#e9a064'},
+  {name:'Winter',icon:'❄️',color:'#a9d8ee'}
+];
+
 function setupSeasonWheel(m){
   const wheel=setupChoiceWheel(m,{items:SEASON_WHEEL_ITEMS});
   m._boardGetState=()=>wheel.getState();
@@ -6137,6 +6185,16 @@ function setupTemperature(m){
 }
 
 ;
+const WORLD_MAP_REGIONS=[
+  {id:'north-america',name:'North America',hemisphere:'Northern and Western Hemispheres',fact:'North America stretches from the Arctic to the tropics and includes 23 independent countries.'},
+  {id:'south-america',name:'South America',hemisphere:'Mostly Southern and Western Hemispheres',fact:'South America is home to the Andes, the world’s longest continental mountain range.'},
+  {id:'europe',name:'Europe',hemisphere:'Northern Hemisphere; Eastern and Western Hemispheres',fact:'Europe and Asia share one large landmass called Eurasia.'},
+  {id:'africa',name:'Africa',hemisphere:'All four hemispheres',fact:'Both the Equator and Prime Meridian cross Africa, placing it in all four hemispheres.'},
+  {id:'asia',name:'Asia',hemisphere:'Mostly Northern and Eastern Hemispheres',fact:'Asia is the largest continent by both land area and population.'},
+  {id:'australia',name:'Australia',hemisphere:'Southern and Eastern Hemispheres',fact:'Australia is the smallest continent and is surrounded by the Indian and Pacific Oceans.'},
+  {id:'antarctica',name:'Antarctica',hemisphere:'Southern Hemisphere',fact:'Antarctica surrounds the South Pole and is the coldest continent on Earth.'}
+];
+
 function setupWorldMap(m){
   const states=m.dataset.type==='usstates';
   const tileTitle=bindEditableModuleTitle(m,'.worldmap-title',states?'50 States':'Explore the World');
@@ -6366,6 +6424,13 @@ function setupWorldMap(m){
 }
 
 ;
+const COMPASS_PARTS={
+  needle:{name:'Direction needle',copy:'The colored end points toward the selected heading. Grab the compass and spin it to practice finding directions.'},
+  cardinal:{name:'Cardinal directions',copy:'North, east, south, and west are the four main—or cardinal—directions.'},
+  intercardinal:{name:'Intercardinal directions',copy:'Northeast, southeast, southwest, and northwest sit halfway between the cardinal directions.'},
+  degrees:{name:'Degree ring',copy:'A full turn is 360°. North is 0°, east is 90°, south is 180°, and west is 270°.'}
+};
+
 function setupCompass(m){
   const tileTitle=bindEditableModuleTitle(m,'.compass-title','Compass Explorer');
   const svg=m.querySelector('.compass-face');
@@ -6447,6 +6512,19 @@ function setupCompass(m){
 }
 
 ;
+const SHAPES_TILE_DATA=[
+  {id:'circle',name:'Circle',path:'M44 100 A76 76 0 0 1 196 100 A76 76 0 0 1 44 100 Z',sides:'0',vertices:'0',family:'Curved shape',fact:'A circle is perfectly round. Every point on its edge is the same distance from its center.'},
+  {id:'square',name:'Square',path:'M48 28 H192 V172 H48 Z',sides:'4',vertices:'4',family:'Quadrilateral',fact:'A square has four equal sides and four right angles. Opposite sides are parallel.'},
+  {id:'star',name:'Star',path:'M120 14 L145 70 L206 75 L159 115 L176 177 L120 143 L64 177 L81 115 L34 75 L95 70 Z',sides:'10',vertices:'10',family:'Concave polygon',fact:'This five-point star has ten straight sides and ten vertices: five outer points and five inner corners.'},
+  {id:'triangle',name:'Triangle',path:'M120 22 L218 174 H22 Z',sides:'3',vertices:'3',family:'Triangle',fact:'Every triangle has three straight sides, three vertices, and interior angles that add to 180°.'},
+  {id:'oval',name:'Oval',path:'M20 100 A100 58 0 0 1 220 100 A100 58 0 0 1 20 100 Z',sides:'0',vertices:'0',family:'Curved shape',fact:'An oval is a closed curved shape that is longer in one direction. It has no straight sides or vertices.'},
+  {id:'diamond',name:'Diamond',path:'M120 16 L222 100 L120 184 L18 100 Z',sides:'4',vertices:'4',family:'Rhombus',fact:'A diamond, or rhombus, has four equal sides. Its opposite sides are parallel and opposite angles are equal.'},
+  {id:'hexagon',name:'Hexagon',path:'M72 18 H168 L216 100 L168 182 H72 L24 100 Z',sides:'6',vertices:'6',family:'Polygon',fact:'A hexagon has six straight sides and six vertices. A regular hexagon has six equal sides and angles.'},
+  {id:'rectangle',name:'Rectangle',path:'M24 52 H216 V148 H24 Z',sides:'4',vertices:'4',family:'Quadrilateral',fact:'A rectangle has four right angles. Its opposite sides are equal in length and parallel.'},
+  {id:'pentagon',name:'Pentagon',path:'M120 14 L210 80 L176 186 H64 L30 80 Z',sides:'5',vertices:'5',family:'Polygon',fact:'A pentagon has five straight sides and five vertices. A regular pentagon has five equal sides.'},
+  {id:'octagon',name:'Octagon',path:'M70 14 H170 L226 70 V130 L170 186 H70 L14 130 V70 Z',sides:'8',vertices:'8',family:'Polygon',fact:'An octagon has eight straight sides and eight vertices. Stop signs are shaped like regular octagons.'}
+];
+
 function setupShapes(m){
   const picker=m.querySelector('.shapes-picker');
   const path=m.querySelector('.shapes-path');
@@ -7633,6 +7711,12 @@ function setupVisualSchedule(m){
 }
 
 ;
+window.TeacherTilesRefreshLessonPlannerTiles=()=>{
+  const tiles=[...document.querySelectorAll('.lesson-plan-tile')];
+  tiles.forEach(tile=>tile._refreshLessonPlans?.());
+  if(tiles.length)notifyBoardChanged('lesson-planner-plans');
+};
+
 function setupLessonPlannerTile(m){
   const body=m.querySelector('.lesson-plan-tile__body');
   const title=m.querySelector('.lesson-plan-tile__title');
@@ -15236,6 +15320,119 @@ function setupClassesStudents(){
 }
 
 ;
+const APP_TRANSLATIONS={
+  en:{
+    'top.menu':'Menu','top.settings':'Settings','top.help':'Help','top.news':'News','top.fullscreen':'Fullscreen','top.profile':'Profile & Tools','top.themes':'Themes','top.stickers':'Stickers','top.shop':'Shop','top.boards':'Boards',
+    'warning.signin':'Sign-in to save your board & more!','hint.addTile':'Right-click anywhere to add a tile',
+    'boards.title':'Boards','boards.back':'Back to Board','boards.loading':'Loading boards…',
+    'context.addTile':'Add Tile','context.all':'TILES','context.search':'Search tiles...','context.none':'No tiles found','context.try':'Try another search.',
+    'context.cat.text':'TEXT','context.cat.media':'MEDIA','context.cat.tools':'TOOLS','context.cat.language':'LANGUAGE','context.cat.geography':'GEOGRAPHY','context.cat.accessibility':'ACCESSIBILITY','context.cat.time':'TIME','context.cat.audio':'AUDIO','context.cat.games':'GAMES','context.cat.noisemeters':'NOISE METERS','context.cat.literacy':'LITERACY','context.cat.math':'MATH','context.cat.science':'SCIENCE','context.cat.planning':'PLANNING','context.cat.pbis':'PBIS','context.cat.sel':'SEL','context.cat.classconnect':'CLASS CONNECT','context.cat.favorites':'FAVORITES','context.cat.basics':'BASICS',
+    'settings.eyebrow':'TEACHERTILES','settings.title':'Settings & Help','settings.tab.settings':'Settings','settings.tab.help':'Help','settings.tab.news':'Community','settings.tab.announcements':'Updates','settings.tab.contact':'Contact Us','settings.tab.terms':'Terms & Conditions',
+    'settings.preferences.kicker':'Preferences','settings.preferences.title':'Make TeacherTiles yours.','settings.preferences.copy':'These preferences are stored with the current board and sync in the same autosave.',
+    'settings.sound.title':'Sound','settings.sound.copy':'Control TeacherTiles audio.','settings.mute.title':'Mute UI Sounds','settings.mute.copy':'Silence button clicks and interface effects.',
+    'settings.masterVolume.title':'Master Volume','settings.masterVolume.copy':'Controls the overall volume of all TeacherTiles audio.','settings.volume.title':'UI Volume','settings.volume.copy':'Adjust the volume of interface sound effects.',
+    'settings.board.title':'Board','settings.board.copy':'Tune how the canvas feels while you work.','settings.scroll.title':'Scroll Speed','settings.scroll.copy':'Changes mouse-wheel zoom and shelf scrolling sensitivity.',
+    'settings.view.title':'Default View Size','settings.view.copy':'Sets your working zoom and the starting size for new boards.',
+    'settings.deleteButtons.title':'Always Show Tile Options','settings.deleteButtons.copy':'Show tabbing, fullscreen, pin, and delete controls whenever you hover over a tile, instead of only near its corners.',
+    'settings.language.title':'Language','settings.language.copy':'Choose the language used by TeacherTiles menus and controls.','settings.language.interface':'Interface Language','settings.language.note':'Your tile content is never translated or changed.',
+    'settings.save.note':'Preference changes join the current board’s normal autosave—no extra Firestore save system.',
+    'help.kicker':'HELP CENTER','help.title':'TeacherTiles Controls at a Glance','help.copy':'Keyboard shortcuts and mouse controls for moving quickly around your board.',
+    'help.search':'Help search — coming soon','help.comingSoon':'COMING SOON','help.keyboard.title':'Keyboard Shortcuts','help.keyboard.copy':'Shortcuts are ignored while you are actively typing when appropriate.',
+    'help.key.selectAll':'Select all tiles and stickers; press again to clear.','help.key.copy':'Copy the current board selection.','help.key.paste':'Paste copied tiles or stickers.','help.key.duplicate':'Duplicate the current selection.',
+    'help.key.undo':'Undo the latest board action.','help.key.redo':'Redo an undone action. Ctrl/⌘ + Shift + Z also works.','help.key.delete':'Delete only the selected tile or sticker—even when it belongs to a snapped group.','help.key.arrows':'Navigate around the board.','help.key.noSnap':'Temporarily disable tile snapping while you drag.','help.key.frames':'Hold F to open Board Frames, capture views, and jump between saved areas.','help.key.escape':'Exit text editing or close the active overlay/menu.',
+    'help.mouse.title':'Mouse & Trackpad','help.mouse.copy':'The board is designed to stay fast without switching tools.',
+    'help.mouse.pan.title':'Pan the Board','help.mouse.pan.copy':'Left-drag empty board space or middle-mouse drag anywhere on the board.',
+    'help.mouse.select.title':'Group Select','help.mouse.select.copy':'Hold Shift and left-drag empty space to draw a selection box.',
+    'help.mouse.menu.title':'Add Tiles','help.mouse.menu.copy':'Right-click empty board space to open the Add Tile menu.',
+    'help.mouse.zoom.title':'Zoom','help.mouse.zoom.copy':'Scroll over the board for fast zoom. Hold Shift while scrolling for precise 1% steps.',
+    'help.mouse.move.title':'Move Tiles','help.mouse.move.copy':'Drag anywhere on a tile that is not an active button, slider, canvas, or other control.',
+    'help.mouse.snap.title':'Snap & Group','help.mouse.snap.copy':'Place one tile against another to snap them into a group. Grouped tiles move together and share one layer.',
+    'help.mouse.tug.title':'Hold, Then Tug','help.mouse.tug.copy':'Press and hold a grouped tile until it shakes, then pull through the resistance to detach and move it independently.',
+    'help.mouse.text.title':'Edit Text','help.mouse.text.copy':'Double-click a text field to type. Click away from it to leave text-edit mode.',
+    'help.mouse.sticker.title':'Transform Stickers','help.mouse.sticker.copy':'Use corner handles to resize and the round handle to rotate. Hold Shift while rotating to snap by 15°.',
+    'help.mouse.trash.title':'Delete by Dragging','help.mouse.trash.copy':'Drag any snapped tile into the trash at the top of the board to delete its entire group.',
+    'help.mouse.clear.title':'Clear Selection','help.mouse.clear.copy':'Click outside the current selection to deselect it.',
+    'help.tutorial.kicker':'GUIDES','help.tutorial.title':'Watch a Board Walkthrough','help.tutorial.copy':'Choose a Mouse & Trackpad card above to watch a short demonstration with step-by-step instructions.',
+    'profile.eyebrow':'TEACHERTILES ACCOUNT','profile.title':'Profile','profile.checking':'Checking your account…','profile.welcome':'WELCOME','profile.signinTitle':'Sign in to TeacherTiles','profile.signinCopy':'Log in to an account to save your TileSets, purchase optional cosmetics, access the full app, and explore all that TeacherTiles has to offer.','profile.google':'Continue with Google','profile.signedIn':'SIGNED IN','profile.coins':'COINS','profile.balance':'Account balance','profile.connectedTitle':'Your profile is connected.','profile.connectedCopy':'This account will be used for your saved TeacherTiles boards and account data.','profile.signout':'Sign out',
+    'shop.title':'Shop','shop.coins':'Coins','shop.kicker':'MAKE IT YOURS','shop.customize':'Collections','shop.browse':'Browse visual packs made for TeacherTiles.','shop.collection':'COLLECTION','shop.themeCopy':'Color & board styles','shop.stickerPacks':'Sticker Packs','shop.stickerCopy':'Decorate your workspace','shop.coming':'COMING SOON','shop.tilePacks':'Tile Skins','shop.tileCopy':'Cosmetic Tile Skins','shop.comingTitle':'Coming Soon','shop.extras':'Extras','shop.extrasCopy':'More ways to customize',
+    'boards.new':'New Board','boards.delete':'Delete board','boards.create':'Create new blank board'
+  },
+  es:{
+    'top.menu':'Menú','top.settings':'Ajustes','top.help':'Ayuda','top.news':'Noticias','top.fullscreen':'Pantalla completa','top.profile':'Perfil y herramientas','top.themes':'Temas','top.stickers':'Pegatinas','top.shop':'Tienda','top.boards':'Tableros',
+    'warning.signin':'¡Inicia sesión para guardar tu tablero y mucho más!','hint.addTile':'Haz clic derecho en cualquier lugar para añadir un tile',
+    'boards.title':'Tableros','boards.back':'Volver al tablero','boards.loading':'Cargando tableros…',
+    'context.addTile':'Añadir tile','context.all':'TILES','context.search':'Buscar tiles...','context.none':'No se encontraron tiles','context.try':'Prueba otra búsqueda.',
+    'context.cat.text':'TEXTO','context.cat.media':'MULTIMEDIA','context.cat.tools':'HERRAMIENTAS','context.cat.language':'IDIOMAS','context.cat.geography':'GEOGRAFÍA','context.cat.accessibility':'ACCESIBILIDAD','context.cat.time':'TIEMPO','context.cat.audio':'AUDIO','context.cat.games':'JUEGOS','context.cat.noisemeters':'MEDIDORES DE RUIDO','context.cat.literacy':'LECTOESCRITURA','context.cat.math':'MATEMÁTICAS','context.cat.science':'CIENCIAS','context.cat.planning':'PLANIFICACIÓN','context.cat.pbis':'PBIS','context.cat.sel':'SEL','context.cat.classconnect':'CLASS CONNECT','context.cat.favorites':'FAVORITES','context.cat.basics':'BASICS',
+    'settings.eyebrow':'TEACHERTILES','settings.title':'Ajustes y ayuda','settings.tab.settings':'Ajustes','settings.tab.help':'Ayuda','settings.tab.news':'Comunidad','settings.tab.announcements':'Actualizaciones','settings.tab.contact':'Contáctanos','settings.tab.terms':'Términos y condiciones',
+    'settings.preferences.kicker':'Preferencias','settings.preferences.title':'Haz TeacherTiles a tu manera.','settings.preferences.copy':'Estas preferencias se guardan con el tablero actual y se sincronizan en el mismo autoguardado.',
+    'settings.sound.title':'Sonido','settings.sound.copy':'Controla el audio de TeacherTiles.','settings.mute.title':'Silenciar sonidos de la interfaz','settings.mute.copy':'Silencia los clics de botones y los efectos de la interfaz.',
+    'settings.masterVolume.title':'Volumen maestro','settings.masterVolume.copy':'Controla el volumen general de todo el audio de TeacherTiles.','settings.volume.title':'Volumen de la interfaz','settings.volume.copy':'Ajusta el volumen de los efectos de sonido de la interfaz.',
+    'settings.board.title':'Tablero','settings.board.copy':'Ajusta cómo se siente el lienzo mientras trabajas.','settings.scroll.title':'Velocidad de desplazamiento','settings.scroll.copy':'Cambia la sensibilidad del zoom con la rueda y del desplazamiento de las estanterías.',
+    'settings.view.title':'Tamaño de vista predeterminado','settings.view.copy':'Define el zoom de trabajo y el tamaño inicial de los tableros nuevos.',
+    'settings.deleteButtons.title':'Mostrar siempre las opciones del tile','settings.deleteButtons.copy':'Mantiene visibles los controles de pantalla completa, fijar y eliminar en cada tile en vez de mostrarlos solo cerca de la esquina superior derecha.',
+    'settings.language.title':'Idioma','settings.language.copy':'Elige el idioma de los menús y controles de TeacherTiles.','settings.language.interface':'Idioma de la interfaz','settings.language.note':'El contenido de tus tiles nunca se traduce ni se modifica.',
+    'settings.save.note':'Los cambios de preferencias se incluyen en el autoguardado normal del tablero; no usan un sistema adicional de Firestore.',
+    'help.kicker':'CENTRO DE AYUDA','help.title':'Controles de TeacherTiles de un vistazo.','help.copy':'Atajos de teclado y controles del ratón para moverte rápidamente por tu tablero.',
+    'help.search':'Búsqueda de ayuda — próximamente','help.comingSoon':'PRÓXIMAMENTE','help.keyboard.title':'Atajos de teclado','help.keyboard.copy':'Los atajos se ignoran cuando estás escribiendo, cuando corresponde.',
+    'help.key.selectAll':'Selecciona todos los tiles y pegatinas; vuelve a pulsar para limpiar la selección.','help.key.copy':'Copia la selección actual del tablero.','help.key.paste':'Pega tiles o pegatinas copiados.','help.key.duplicate':'Duplica la selección actual.',
+    'help.key.undo':'Deshace la última acción del tablero.','help.key.redo':'Rehace una acción deshecha. Ctrl/⌘ + Shift + Z también funciona.','help.key.delete':'Elimina solo el tile o la pegatina seleccionada, incluso si pertenece a un grupo acoplado.','help.key.arrows':'Navega por el tablero.','help.key.noSnap':'Desactiva temporalmente el acoplamiento mientras arrastras un tile.','help.key.frames':'Mantén F para abrir Marcos del tablero, guardar vistas y saltar entre áreas guardadas.','help.key.escape':'Sale de la edición de texto o cierra el menú/superposición activo.',
+    'help.mouse.title':'Ratón y trackpad','help.mouse.copy':'El tablero está diseñado para trabajar rápido sin cambiar de herramienta.',
+    'help.mouse.pan.title':'Mover el tablero','help.mouse.pan.copy':'Arrastra con clic izquierdo un espacio vacío o arrastra con el botón central en cualquier parte del tablero.',
+    'help.mouse.select.title':'Selección de grupo','help.mouse.select.copy':'Mantén Shift y arrastra con clic izquierdo un espacio vacío para dibujar un área de selección.',
+    'help.mouse.menu.title':'Añadir tiles','help.mouse.menu.copy':'Haz clic derecho en un espacio vacío para abrir el menú Añadir tile.',
+    'help.mouse.zoom.title':'Zoom','help.mouse.zoom.copy':'Desplázate sobre el tablero para usar el zoom rápido. Mantén Shift mientras te desplazas para ajustar en pasos precisos del 1 %.',
+    'help.mouse.move.title':'Mover tiles','help.mouse.move.copy':'Arrastra cualquier parte de un tile que no sea un botón, deslizador, lienzo u otro control activo.',
+    'help.mouse.snap.title':'Acoplar y agrupar','help.mouse.snap.copy':'Coloca un tile junto a otro para acoplarlos en un grupo. Los tiles agrupados se mueven juntos y comparten una capa.',
+    'help.mouse.tug.title':'Mantener y tirar','help.mouse.tug.copy':'Mantén pulsado un tile agrupado hasta que tiemble y luego tira venciendo la resistencia para separarlo y moverlo de forma independiente.',
+    'help.mouse.text.title':'Editar texto','help.mouse.text.copy':'Haz doble clic en un campo de texto para escribir. Haz clic fuera para salir del modo de edición.',
+    'help.mouse.sticker.title':'Transformar pegatinas','help.mouse.sticker.copy':'Usa las esquinas para cambiar el tamaño y el control circular para rotar. Mantén Shift para ajustar la rotación en pasos de 15°.',
+    'help.mouse.trash.title':'Eliminar arrastrando','help.mouse.trash.copy':'Arrastra cualquier tile acoplado a la papelera de la esquina para eliminar todo su grupo.',
+    'help.mouse.clear.title':'Limpiar selección','help.mouse.clear.copy':'Haz clic fuera de la selección actual para deseleccionarla.',
+    'help.tutorial.kicker':'GUÍAS','help.tutorial.title':'Próximamente habrá más tutoriales.','help.tutorial.copy':'Esta página tendrá guías paso a paso, recorridos de funciones y ayuda con búsqueda.',
+    'profile.eyebrow':'CUENTA DE TEACHERTILES','profile.title':'Perfil','profile.checking':'Comprobando tu cuenta…','profile.welcome':'BIENVENIDO','profile.signinTitle':'Inicia sesión en TeacherTiles','profile.signinCopy':'Inicia sesión en una cuenta para guardar tus TileSets, comprar cosméticos opcionales, acceder a toda la aplicación y descubrir todo lo que TeacherTiles ofrece.','profile.google':'Continuar con Google','profile.signedIn':'SESIÓN INICIADA','profile.coins':'MONEDAS','profile.balance':'Saldo de la cuenta','profile.connectedTitle':'Tu perfil está conectado.','profile.connectedCopy':'Esta cuenta se usará para tus tableros guardados de TeacherTiles y los datos de tu cuenta.','profile.signout':'Cerrar sesión',
+    'shop.title':'Tienda','shop.coins':'Monedas','shop.kicker':'HAZLO TUYO','shop.customize':'Colecciones','shop.browse':'Explora paquetes visuales creados para TeacherTiles.','shop.collection':'COLECCIÓN','shop.themeCopy':'Colores y estilos de tablero','shop.stickerPacks':'Paquetes de pegatinas','shop.stickerCopy':'Decora tu espacio de trabajo','shop.coming':'PRÓXIMAMENTE','shop.tilePacks':'Aspectos de tiles','shop.tileCopy':'Aspectos cosméticos para tiles','shop.comingTitle':'Próximamente','shop.extras':'Extras','shop.extrasCopy':'Más formas de personalizar',
+    'boards.new':'Nuevo tablero','boards.delete':'Eliminar tablero','boards.create':'Crear un tablero nuevo en blanco'
+  }
+};
+
+const CONTEXT_MODULE_TRANSLATIONS={
+  en:{
+    sticky:['Sticky Note','Write and format notes'],textbubble:['Text Bubble','Simple scalable text display'],todo:['To-Do','Build a customizable checklist'],visualschedule:['Visual Schedule','Build a picture-based daily schedule'],lessonplannertile:['Lesson Planner','Show today’s or this week’s lesson plans'],
+    image:['Image','Display an image on the board'],youtube:['YouTube','Play a YouTube video'],windowshare:['Window Share','Share a tab, window, or screen'],timer:['Visual Timer','Shape-based progress timer'],
+    dice:['Dice','Roll one to four dice'],seatingchart:['Seating Chart','Arrange your class and randomize seats'],fishtank:['Fish Tank','A quiet classroom brings more fish'],quietcritters:['Quiet Critters','Magical forest visitors appear when the room stays quiet'],chime:['Chime','Ring a meditation chime'],meditation:['Meditation','Follow a calming light as you breathe in and out'],transitionbell:['Transition Bell','Ring a classroom transition bell'],popsiclesticks:['Popsicle Sticks','Draw random student names from a cup'],
+    interactive:['Interactive Timers','Hourglass, candle, rocket, and sunflower'],clock:['Clock','Current time display'],date:['Date','Today’s date in your chosen style'],calendar:['Calendar','Events, birthdays, holidays, and months'],
+    stopwatch:['Stopwatch','Count up with lap times'],progressbar:['Progress Bar','Fill toward a set end time'],draw:['Draw','Draw freely across the board'],imagesearch:['Image Search','Find images and drag them onto the board'],dictionary:['Dictionary','Look up complete word entries'],translation:['Translation','Translate typed or spoken language'],attendance:['Attendance','Move student magnets for attendance check-ins'],writinglines:['Writing Lines','Handwriting practice template'],
+    abc:['ABC','Animated alphabet flashcards'],numberflashcards:['Number Flashcards','Animated number cards from 1 to 100'],cvcword:['CVC Word','Random animated CVC flashcards'],highfrequency:['High Frequency Words','Grade-level animated word flashcards'],robothfw:['Robot HFW','Blast flying robots carrying sight words'],customflashcards:['Custom Flashcards','Create reusable text and image card sets'],wordweb:['Word Web','Connect related words around a central idea'],venndiagram:['Venn Diagrams','Compare ideas with editable, draggable sets'],essentialquestion:['Essential Question','Display a quoted essential question with an optional subheading'],shapes:['Shapes','Explore sides, vertices, and shape facts'],numberline:['Number Line','Interactive expandable number line'],
+    hundredschart:['Hundreds Chart','Hide, reveal, and highlight 1–100'],tenframes:['Ten Frames','Build quantities with draggable counters'],ruler:['Ruler','Measure with draggable ruler points'],calculator:['Calculator','Basic classroom calculator'],
+    grapher:['Graphing Tool','Plot points and graph equations'],tablemaker:['Table Maker','Turn your data into animated charts'],tallychart:['Tally Chart','Count and compare results in real time'],periodictable:['Periodic Table','Explore all 118 elements'],money:['Money','Drag money manipulatives and total them'],noise:['Noise Meter','Live microphone sound level'],
+    collections:['Collections','Fill a class reward jar together'],prizeboard:['Prize Board','Create and redeem student or whole-class rewards'],pbisconsole:['PBIS Console','Manage every tracked PBIS stat in one place'],punchcards:['Punchcards','Punch reward cards for students or the whole class'],racer:['Racer','Move student racers toward the finish line'],meter:['Meter','Fill a thermometer or square meter toward your own goal'],stoplight:['Stoplight','Use a stoplight for various visual cues'],starchart:['Star Chart','Award stars to a class or individual students'],classmeter:['Class Meter','Hold to fill a whole-class reward meter'],classvsclass:['Class vs Class','Coming soon: class incentive competitions'],spinner:['Spinner','Spin a wheel to pick a name'],groupmaker:['Group Maker','Shuffle students into balanced groups'],
+    lunchcount:['Lunch Count','Tally lunches or sort student names'],voting:['Polls','Tally votes or sort student names'],ambiencevideo:['Ambience Video','Campfire, fireplace, and aquarium scenes'],hangman:['Hangman','Guess the hidden word'],
+    wordypuzzle:['Wordy Puzzle','Guess the teacher’s secret word'],minesweeper:['Minesweeper','Clear every safe square without hitting a mine'],boombox:['Soundscapes','Loop classroom soundscapes'],
+    livecaption:['Live Captions','Display speech as clear, readable text'],voicememo:['Voice Memos','Record and replay short audio notes'],photobooth:['Photobooth','Take filtered photos with your camera'],backgroundremover:['Background Remover','Remove image backgrounds and save transparent cutouts'],mirror:['Mirror','Use the camera as a classroom mirror'],
+    weather:['Weather','Compare current weather for several places'],weatherwheel:['Weather Wheel','Point to today’s weather'],seasonwheel:['Season Wheel','Explore spring, summer, fall, and winter'],temperature:['Temperature','Display the outdoor temperature your way'],worldmap:['World Map','Explore countries, continents, and hemispheres'],compass:['Compass','Explore directions and compass parts']
+  },
+  es:{
+    sticky:['Nota adhesiva','Escribe y da formato a notas'],textbubble:['Burbuja de texto','Texto simple que se adapta de tamaño'],todo:['Lista de tareas','Crea una lista personalizable'],visualschedule:['Horario visual','Crea un horario diario con imágenes'],lessonplannertile:['Planificador de lecciones','Muestra los planes de hoy o de esta semana'],
+    image:['Imagen','Muestra una imagen en el tablero'],youtube:['YouTube','Reproduce un video de YouTube'],windowshare:['Compartir ventana','Comparte una pestaña, ventana o pantalla'],timer:['Temporizador visual','Temporizador de progreso con formas'],
+    dice:['Dados','Lanza de uno a cuatro dados'],seatingchart:['Plano de asientos','Organiza los asientos de tu clase'],fishtank:['Acuario','El silencio atrae más peces'],quietcritters:['Criaturas silenciosas','Visitantes mágicos aparecen cuando el salón está en silencio'],chime:['Campanilla','Haz sonar una campanilla de meditación'],meditation:['Meditación','Sigue una luz relajante al inhalar y exhalar'],transitionbell:['Campana de transición','Haz sonar una campana de transición del aula'],popsiclesticks:['Palitos de helado','Saca nombres de estudiantes al azar de un vaso'],
+    interactive:['Temporizadores interactivos','Reloj de arena, vela, cohete y girasol'],clock:['Reloj','Muestra la hora actual'],date:['Fecha','La fecha de hoy en el estilo que elijas'],calendar:['Calendario','Eventos, cumpleaños, días festivos y meses'],
+    stopwatch:['Cronómetro','Cuenta el tiempo con vueltas'],progressbar:['Barra de progreso','Avanza hasta una hora final'],draw:['Dibujar','Dibuja libremente por el tablero'],imagesearch:['Buscar imágenes','Busca imágenes y arrástralas al tablero'],dictionary:['Diccionario','Busca entradas completas de palabras'],translation:['Traducción','Traduce texto escrito o hablado'],attendance:['Asistencia','Mueve los imanes de estudiantes de Inicio a Presente'],writinglines:['Líneas de escritura','Plantilla para practicar la escritura'],
+    abc:['ABC','Tarjetas animadas del alfabeto'],numberflashcards:['Tarjetas numéricas','Tarjetas animadas del 1 al 100'],cvcword:['Palabra CVC','Tarjetas animadas de palabras CVC'],highfrequency:['Palabras de alta frecuencia','Tarjetas animadas por nivel'],robothfw:['Robot HFW','Explota robots voladores con palabras de uso frecuente'],customflashcards:['Tarjetas personalizadas','Crea colecciones reutilizables con texto e imágenes'],wordweb:['Red de palabras','Conecta palabras relacionadas alrededor de una idea central'],venndiagram:['Diagramas de Venn','Compara ideas con conjuntos editables y arrastrables'],essentialquestion:['Pregunta esencial','Muestra una pregunta esencial entre comillas con un subtítulo opcional'],shapes:['Figuras','Explora lados, vértices y datos geométricos'],numberline:['Recta numérica','Recta numérica interactiva y ampliable'],
+    hundredschart:['Tabla del 100','Oculta, revela y resalta del 1 al 100'],tenframes:['Marcos de diez','Construye cantidades con fichas arrastrables'],ruler:['Regla','Mide con puntos de regla arrastrables'],calculator:['Calculadora','Calculadora básica para el aula'],
+    grapher:['Herramienta de gráficas','Traza puntos y grafica ecuaciones'],tablemaker:['Creador de tablas','Convierte tus datos en gráficas animadas'],tallychart:['Tabla de conteo','Cuenta y compara resultados en tiempo real'],periodictable:['Tabla periódica','Explora los 118 elementos'],money:['Dinero','Arrastra manipulativos de dinero y calcula el total'],noise:['Detector de ruido','Nivel de sonido en vivo con micrófono'],
+    collections:['Colecciones','Llena en grupo el frasco de recompensas de la clase'],prizeboard:['Tablero de premios','Crea y canjea recompensas individuales o para toda la clase'],pbisconsole:['Consola PBIS','Administra todas las estadísticas PBIS en un solo lugar'],punchcards:['Tarjetas de puntos','Completa tarjetas para estudiantes o toda la clase'],racer:['Carrera','Mueve a los estudiantes hacia la meta'],meter:['Medidor','Llena un termómetro o medidor cuadrado hacia tu propia meta'],stoplight:['Semáforo','Señal visual de SIGUE, ESCUCHA y ALTO'],starchart:['Tabla de estrellas','Otorga estrellas a la clase o a estudiantes'],classmeter:['Medidor de clase','Mantén pulsado para llenar una meta de toda la clase'],classvsclass:['Clase contra clase','Próximamente: competencias de incentivos'],spinner:['Ruleta','Gira una ruleta para elegir un nombre'],groupmaker:['Creador de grupos','Mezcla estudiantes en grupos equilibrados'],
+    lunchcount:['Conteo de almuerzo','Cuenta almuerzos u organiza nombres'],voting:['Votación','Cuenta votos u organiza nombres'],ambiencevideo:['Video ambiente','Escenas de fogata, chimenea y acuario'],hangman:['Ahorcado','Adivina la palabra oculta'],
+    wordypuzzle:['Rompecabezas de palabras','Adivina la palabra secreta del docente'],minesweeper:['Buscaminas','Despeja cada casilla segura sin tocar una mina'],boombox:['Paisajes sonoros','Repite paisajes sonoros del aula'],
+    livecaption:['Subtítulos en vivo','Muestra el habla como texto claro y legible'],voicememo:['Notas de voz','Graba y reproduce notas de audio cortas'],photobooth:['Fotomatón','Toma fotos con filtros usando tu cámara'],backgroundremover:['Quitar fondo','Elimina fondos de imágenes y guarda recortes transparentes'],mirror:['Espejo','Usa la cámara como espejo del aula'],
+    weather:['Clima','Compara el clima actual de varios lugares'],weatherwheel:['Rueda del clima','Señala el clima de hoy'],seasonwheel:['Rueda de estaciones','Explora primavera, verano, otoño e invierno'],temperature:['Temperatura','Muestra la temperatura exterior a tu manera'],worldmap:['Mapa mundial','Explora países, continentes y hemisferios'],compass:['Brújula','Explora direcciones y partes de la brújula']
+  }
+};
+
+const runtimeInterfaceTranslations={};
+const interfaceTranslationRequests=new Map();
+const INTERFACE_TRANSLATION_CACHE_VERSION='v5';
+
+;
 function normalizeAppPreferences(value={}){
   const source=value&&typeof value==='object'?value:{};
   const prefClamp=(number,min,max)=>Math.max(min,Math.min(max,number));
@@ -16088,29 +16285,36 @@ function moduleViewportScale(m){
   return Math.max(.05,boardCamera.scale||1)*tileUniformScale(m);
 }
 
-function syncPinnedTileToCamera(m,rendered=renderedBoardCameraOffset()){
-  if(!m?.isConnected||m._tileFullscreenGeometry||document.fullscreenElement===m)return;
-  if(!isTilePinned(m)){
-    setTileUniformScale(m,tileUniformScale(m));
-    syncTilePinControl(m);
-    return;
-  }
+// Measure the whole pinned set before changing any positions. Reading offsets
+// between left/top writes would force layout twice per tile on every pan.
+function measurePinnedTile(m,rendered){
+  if(!m?.isConnected||m._tileFullscreenGeometry||document.fullscreenElement===m)return null;
   let screenX=Number(m.dataset.pinScreenX),screenY=Number(m.dataset.pinScreenY);
   if(!Number.isFinite(screenX)||!Number.isFinite(screenY)){
     capturePinnedTileScreenAnchor(m);
     screenX=Number(m.dataset.pinScreenX);screenY=Number(m.dataset.pinScreenY);
   }
-  const currentScale=Math.max(.05,boardCamera.scale||1);
-  m.style.left=`${(screenX-rendered.x)/currentScale-m.offsetWidth/2}px`;
-  m.style.top=`${(screenY-rendered.y)/currentScale-m.offsetHeight/2}px`;
-  m.style.scale=String(tileUniformScale(m)/currentScale);
+  const scale=Math.max(.05,boardCamera.scale||1);
+  return {
+    left:((screenX-rendered.x)/scale-m.offsetWidth/2)+'px',
+    top:((screenY-rendered.y)/scale-m.offsetHeight/2)+'px',
+    scale:String(tileUniformScale(m)/scale)
+  };
+}
+
+function syncPinnedTileToCamera(m,rendered=renderedBoardCameraOffset()){
+  if(!m?.isConnected||m._tileFullscreenGeometry||document.fullscreenElement===m)return;
+  if(isTilePinned(m))Object.assign(m.style,measurePinnedTile(m,rendered));
+  else setTileUniformScale(m,tileUniformScale(m));
   syncTilePinControl(m);
 }
 
 function syncPinnedTilesToCamera(rendered=renderedBoardCameraOffset()){
-  const pinned=[...workspace.querySelectorAll('.module[data-tile-pinned="true"]')];
+  const pinned=workspace.querySelectorAll('.module[data-tile-pinned="true"]');
   workspace.classList.toggle('has-pinned-tiles',pinned.length>0);
-  pinned.forEach(m=>syncPinnedTileToCamera(m,rendered));
+  // Pin and lock controls are synchronized on setup, restore and state changes.
+  const positions=Array.from(pinned,m=>measurePinnedTile(m,rendered));
+  pinned.forEach((m,i)=>{if(positions[i])Object.assign(m.style,positions[i])});
 }
 
 function setTilePinned(m,pinned){
@@ -16127,7 +16331,7 @@ function setTilePinned(m,pinned){
     m.dataset.pinScreenY=String(snapScreenCoordinate(screenY));
     delete m.dataset.pinBaseScale;
     bringToFront(m);
-    syncPinnedTileToCamera(m,rendered);
+    syncTilePinControl(m);
   }else{
     delete m.dataset.tilePinned;delete m.dataset.pinScreenX;delete m.dataset.pinScreenY;delete m.dataset.pinBaseScale;
     setTileUniformScale(m,tileUniformScale(m));
@@ -16693,7 +16897,7 @@ function orderMenuTiles(matches,query){
 }
 
 function applyMenuView(){
-  menuDice.disabled=!randomTileChoices().length;
+  menuDice.disabled=!menuItems.some(item=>menuItemAvailable(item)&&menuItemPassesFilters(item));
   menuDice.title=menuDice.disabled?'No available tiles match these filters':'Add a random tile';
   if(window.ClassConnectPolicy?.student){
     const query=menuSearchQuery(menuSearch?.value),grid=document.createElement('div');grid.className='context-menu__tile-grid';
@@ -16720,8 +16924,8 @@ function applyMenuView(){
   menuBack.setAttribute('aria-label',searching?'Clear search':categories||!menuGroup?.children?'Back to categories':'Back to '+menuGroup.label);
   menu.classList.toggle('is-searching',searching);
   menuSearchClear.classList.toggle('is-visible',searching);
-  const hidden=document.createElement('div');
-  hidden.hidden=true;
+  const hidden=list.querySelector(':scope > .context-menu__hidden-items')||document.createElement('div');
+  if(!hidden.parentNode){hidden.className='context-menu__hidden-items';hidden.hidden=true}
   const content=categories?menuCategoryGrid(items):document.createElement('div');
   const visible=new Set();
   if(!categories){
@@ -16757,13 +16961,19 @@ function applyMenuView(){
     if(featured&&matches.length&&!divider.parentNode)content.append(divider);
   }
   // The portal, localization, and metadata tools still read the original buttons.
-  for(const item of menuItems)if(!visible.has(item)){item.hidden=true;hidden.append(item);}
+  let index=0;
+  for(const item of menuItems)if(!visible.has(item)){
+    if(!item.hidden)item.hidden=true;
+    if(hidden.children[index]!==item)hidden.insertBefore(item,hidden.children[index]||null);
+    index++;
+  }
   menuNoResults.hidden=content.childElementCount>0;
   menuNoResults.querySelector('strong').textContent=searching?translateAppText('context.none'):menuHeading.textContent;
   menuNoResults.querySelector('small').textContent=window.TeacherTilesTileFilters?.active?'Try another option or clear the filters.':
     searching?translateAppText('context.try'):activeMenuCategory==='favorites'?'Star a tile to keep it here.':
     'No tiles here yet.';
-  list.replaceChildren(content,hidden,menuNoResults);
+  if(hidden.parentNode===list)list.firstElementChild.replaceWith(content);
+  else list.replaceChildren(content,hidden,menuNoResults);
   list.scrollTop=0;
 }
 
@@ -16808,6 +17018,11 @@ function tileSkinSupportsType(skin,type){return Boolean(skin&&(skin.tileType===t
 function tileSkinById(id){return TILE_SKIN_CATALOG.find(skin=>skin.id===id)||null}
 
 function hasCosmeticSubscription(){const state=window.TeacherTilesAccount?.state;return Boolean(state?.subscriptionActive||state?.subscriptionOverride||state?.districtPremium)}
+
+// Recheck access on reopen, including changes to the guest cache in another tab.
+function cosmeticAccessKey(){
+  return JSON.stringify([hasCosmeticSubscription(),!!window.TeacherTilesAccount?.state?.districtPremium,...getOwnedShopProducts()]);
+}
 
 function cosmeticIsAccessible(product){return !product||getOwnedShopProducts().has(product)||hasCosmeticSubscription()}
 
@@ -16924,6 +17139,29 @@ function applyNewModuleTileSkin(m,type,requestedSkinId=''){
 }
 
 ;
+// Optional controls for standalone tile files use the board's existing
+// palette, typography, state notification and keyboard interaction helpers.
+
+
+const TILE_AUDIO_SETTING_TYPES=new Set([
+  'hangman','wordypuzzle','minesweeper',
+  'christmastimer','thanksgivingtimer','cookafeast','timer','halloweentimer','interactive','classmeter','racer','punchcards','collections','money','shapemanipulatives','spinner',
+  'flyswat','quietcritters','trickortreat','pumpkinpatch','robothfw','chime','transitionbell','meditation','rainbowbreath','squishy'
+]);
+const TILE_AUDIO_TITLES=Object.freeze({
+  hangman:'Hangman',wordypuzzle:'Wordy Puzzle',minesweeper:'Minesweeper',
+  pumpkinpatch:'Pumpkin Patch',trickortreat:'Trick or Treat',
+  christmastimer:'Christmas Timers',thanksgivingtimer:'Thanksgiving Timers',cookafeast:'Cook-A-Feast',halloweentimer:'Halloween Timer',squishy:'Squishy',timer:'Visual Timer',interactive:'Interactive Timers',classmeter:'Class Meter',meter:'Meter',racer:'Racer',punchcards:'Punchcards',
+  collections:'Collections',money:'Money',shapemanipulatives:'Shape Manipulatives',spinner:'Spinner',flyswat:'Fly Swat',
+  rainbowbreath:'Rainbow Breath',meditation:'Meditation',quietcritters:'Quiet Critters',robothfw:'Robot HFW',chime:'Chime',transitionbell:'Transition Bell'
+});
+const TILE_AUDIO_HOSTS=Object.freeze({
+  pumpkinpatch:'.halloween-toolbar',trickortreat:'.trick-controls',
+  christmastimer:'.timer-customization',thanksgivingtimer:'.timer-customization',cookafeast:'.progress-bar-customization',halloweentimer:'.timer-customization',timer:'.timer-customization',interactive:'.interactive-customization',racer:'.racer-customization',punchcards:'.punchcard-customization',
+  money:'.money-customization',shapemanipulatives:'.shape-manipulatives-customization',spinner:'.spinner-customization',
+  rainbowbreath:'.meditation-controls',meditation:'.meditation-controls',robothfw:'.robothfw-customization',chime:'.chime-controls',transitionbell:'.transition-bell-controls'
+});
+
 function setupClassroomTileControls(m){
   m.querySelectorAll('.widget-scroll,.widget-editor,.tile-settings-panel,.google-content,textarea').forEach(surface=>{
     surface.addEventListener('wheel',event=>{
@@ -17076,6 +17314,184 @@ function movePbisClassActionsToFooter(m){
     change.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v3"/></svg>';
     actions.append(change);
   }
+}
+
+;
+// The menu owns availability and metadata. These callbacks only wire up a
+// cloned template. Resolve each implementation at use time, after scripts load.
+// Some widgets build their controls during setup. Others expect them to be
+// bound first, so preserve both initialization phases.
+const setupBeforeClassroomControls=Object.freeze({
+  __proto__:null,
+  backgroundremover: m => { setupBoardPhotoDrop(); window.TeacherTilesBackgroundRemover.setup(m); },
+  butterflygarden: m => window.TeacherTilesButterflyGarden.setup(m),
+  chime: m => window.TeacherTilesChime.setup(m),
+  colorpicker: m => window.TeacherTilesColorpicker.setup(m),
+  dice: m => window.TeacherTilesDice.setup(m),
+  essentialquestion: m => window.TeacherTilesEssentialQuestion.setup(m),
+  fishtank: m => window.TeacherTilesFishTank.setup(m),
+  flyswat: m => window.TeacherTilesFlySwat.setup(m),
+  glitterjar: m => window.TeacherTilesGlitterJar.setup(m),
+  google: m => window.TeacherTilesGoogle.setup(m),
+  link: m => window.TeacherTilesLink.setup(m),
+  meditation: m => window.TeacherTilesMeditation.setup(m),
+  musicscore: m => window.TeacherTilesMusicscore.setup(m),
+  piano: m => window.TeacherTilesPiano.setup(m),
+  popsiclesticks: m => window.TeacherTilesPopsicleSticks.setup(m),
+  presentation: m => window.TeacherTilesPresentationTile.setup(m),
+  quietcritters: m => window.TeacherTilesQuietCritters.setup(m),
+  quoteoftheday: m => window.TeacherTilesQuoteOfTheDay.setup(m),
+  rainbow: m => window.TeacherTilesRainbow.setup(m),
+  rainbowbreath: m => window.TeacherTilesMeditation.setup(m),
+  reminders: m => window.TeacherTilesReminders.setup(m),
+  respond: m => window.TeacherTilesWordCloud.setup(m),
+  richtext: m => window.TeacherTilesRichText.setup(m),
+  seatingchart: m => window.TeacherTilesSeating.setup(m),
+  sentenceexpansion: m => window.TeacherTilesSentenceExpansion.setup(m),
+  sleepymonster: m => window.TeacherTilesSleepyMonster.setup(m),
+  spreadsheet: m => window.TeacherTilesSpreadsheet.setup(m),
+  timestables: m => window.TeacherTilesTimesTables.setup(m),
+  transitionbell: m => window.TeacherTilesTransitionBell.setup(m),
+  venndiagram: m => window.TeacherTilesVennDiagrams.setup(m),
+  visualdirections: m => window.TeacherTilesVisualDirections.setup(m),
+  vocabulary: m => window.TeacherTilesVocabulary.setup(m),
+  wordcloud: m => window.TeacherTilesWordCloud.setup(m),
+  wordoftheday: m => window.TeacherTilesWordOfTheDay.setup(m),
+  wordweb: m => window.TeacherTilesWordWeb.setup(m)
+});
+
+const setupAfterClassroomControls=Object.freeze({
+  __proto__:null,
+  abc: m => setupABC(m),
+  adventcalendar: m => window.TeacherTilesAdvent.setup(m),
+  ambiencevideo: m => setupAmbienceVideo(m),
+  attendance: m => setupAttendance(m),
+  boombox: m => window.TeacherTilesSoundscapes.setup(m),
+  calculator: m => setupCalculator(m),
+  calendar: m => setupCalendar(m),
+  christmascarols: m => window.TeacherTilesChristmasCarols.setup(m),
+  christmastimer: m => setupTimer(m),
+  christmastree: m => window.TeacherTilesChristmasTree.setup(m),
+  classmeter: m => setupClassMeter(m),
+  classroomjobs: m => window.TeacherTilesClassroomJobs.setup(m),
+  clock: m => setupClock(m),
+  coinflip: m => window.TeacherTilesCoinFlip.setup(m),
+  collections: m => setupCollections(m),
+  compass: m => setupCompass(m),
+  cookafeast: m => TeacherTilesThanksgiving.setupFeast(m),
+  countdown: m => window.TeacherTilesCountdown.setup(m),
+  counters: m => setupCounters(m),
+  customflashcards: m => setupCustomFlashcards(m),
+  cvcword: m => setupCVCWord(m),
+  date: m => setupDate(m),
+  dictionary: m => setupDictionary(m),
+  draw: m => setupDraw(m),
+  egghatching: m => window.TeacherTilesGrowthRewards.setup(m),
+  embed: m => window.TeacherTilesUrlTile.setup(m),
+  flowerpots: m => window.TeacherTilesGrowthRewards.setup(m),
+  grapher: m => setupGrapher(m),
+  groupmaker: m => setupGroupMaker(m),
+  halloweentimer: m => setupTimer(m),
+  hangman: m => setupHangman(m),
+  highfrequency: m => setupHighFrequencyWords(m),
+  hundredschart: m => setupHundredsChart(m),
+  image: m => setupImage(m),
+  imagesearch: m => window.TeacherTilesImageSearch.setup(m),
+  interactive: m => setupHourglass(m),
+  lavalamp: m => window.TeacherTilesLavaLamp.setup(m),
+  lessonplannertile: m => setupLessonPlannerTile(m),
+  livecaption: m => setupLiveCaption(m),
+  lunchcount: m => setupLunchCount(m),
+  magnifier: m => setupMagnifier(m),
+  manipulativeclock: m => window.TeacherTilesPracticeClock.setup(m),
+  meter: m => TeacherTilesMeter.setup(m),
+  minesweeper: m => setupMinesweeper(m),
+  mirror: m => setupMirror(m),
+  money: m => setupMoney(m),
+  noise: m => window.TeacherTilesNoiseMeter.setup(m),
+  numberflashcards: m => setupNumberFlashcards(m),
+  numberline: m => setupNumberLine(m),
+  patternmaker: m => setupPatternMaker(m),
+  pbisconsole: m => setupPbisConsole(m),
+  pdf: m => window.TeacherTilesPdf.setup(m),
+  periodictable: m => setupPeriodicTable(m),
+  photobooth: m => setupPhotobooth(m),
+  pieslicer: m => window.TeacherTilesPieSlicer.setup(m),
+  prizeboard: m => setupPrizeBoard(m),
+  progressbar: m => setupProgressBar(m),
+  pumpkincarving: m => window.TeacherTilesPumpkinCarving.setup(m),
+  pumpkinpatch: m => window.TeacherTilesPumpkinPatch.setup(m),
+  punchcards: m => setupPunchcards(m),
+  qrcode: m => window.TeacherTilesUrlTile.setup(m),
+  racer: m => setupRacer(m),
+  robothfw: m => setupRobotHfw(m),
+  ruler: m => setupRuler(m),
+  santaslist: m => window.TeacherTilesSantasList.setup(m),
+  scale: m => window.TeacherTilesScale.setup(m),
+  scoreboard: m => window.TeacherTilesScoreboard.setup(m),
+  seasonwheel: m => setupSeasonWheel(m),
+  shapemanipulatives: m => setupShapeManipulatives(m),
+  shapes: m => setupShapes(m),
+  soundboxes: m => window.TeacherTilesSoundBoxes.setup(m),
+  spinner: m => setupSpinner(m),
+  squishy: m => window.TeacherTilesSquishy.setup(m),
+  starchart: m => setupStarChart(m),
+  sticky: m => setupSticky(m),
+  stoplight: m => setupStoplight(m),
+  stopwatch: m => setupStopwatch(m),
+  tablemaker: m => setupTableMaker(m),
+  tallychart: m => setupTallyChart(m),
+  temperature: m => setupTemperature(m),
+  tenframes: m => setupTenFrames(m),
+  tensblock: m => window.TeacherTilesTensSticks.setupBlock(m),
+  tenssticks: m => window.TeacherTilesTensSticks.setup(m),
+  textbubble: m => setupTextBubble(m),
+  thankfulturkey: m => TeacherTilesThanksgiving.setupTurkey(m),
+  thanksgivingtimer: m => setupTimer(m),
+  timer: m => setupTimer(m),
+  todo: m => setupTodo(m),
+  translation: m => setupTranslation(m),
+  trickortreat: m => window.TeacherTilesTrickOrTreat.setup(m),
+  usstates: m => setupWorldMap(m),
+  visualschedule: m => setupVisualSchedule(m),
+  voicememo: m => setupVoiceMemo(m),
+  voting: m => setupVoting(m),
+  weather: m => setupWeather(m),
+  weatherwheel: m => setupWeatherWheel(m),
+  windowshare: m => setupWindowShare(m),
+  wordypuzzle: m => setupWordyPuzzle(m),
+  worldmap: m => setupWorldMap(m),
+  writinglines: m => setupWritingLines(m),
+  youtube: m => setupYoutube(m)
+});
+
+function setupModuleByType(m,type){
+  setupCommon(m);
+  if(window.TeacherTilesChoice.isChoice(type))TeacherTilesChoice.setup(m);
+  setupBeforeClassroomControls[type]?.(m);
+  if(m.classList.contains('classroom-widget')||['dice','seatingchart','fishtank','sleepymonster','quietcritters','butterflygarden','backgroundremover','boombox'].includes(type))setupClassroomTileControls(m);
+
+  // Families share one implementation across multiple templates.
+  if(m.classList.contains('sound-scene'))window.TeacherTilesSoundScenes.setup(m,type);
+  if(m.classList.contains('math-lab'))window.TeacherTilesMath.setup(m,type);
+  if(m.classList.contains('literacy-lab'))window.TeacherTilesLiteracy.setup(m,type);
+  if(m.classList.contains('science-lab'))window.TeacherTilesScience.setup(m,type);
+  if(m.classList.contains('geography-lab'))window.TeacherTilesGeography.setup(m,type);
+  if(m.classList.contains('classroom-widgets'))window.TeacherTilesClassroom.setup(m,type);
+  if(window.TeacherTilesHanukkah.types.has(type))TeacherTilesHanukkah.setup(m);
+  setupAfterClassroomControls[type]?.(m);
+  setupTilePresentationControls(m,type);
+  window.TeacherTilesMathControls.setup(m);
+}
+
+// Shared native tile appearance and settings initialization for board and slide hosts.
+function setupTilePresentationControls(m,type){
+  window.TeacherTilesFlashcardNavigation?.setup(m);
+  setupTileAudioSettings(m,type);
+  setupEditableTileHeading(m,type);
+  window.TeacherTilesAppearance.setup(m,{fonts:FONT_OPTIONS,onChange:m._presentationChanged||notifyBoardChanged});
+  setupTileHeadingVisibility(m,type);
+  if(!m.dataset.presentationEmbedded)window.TeacherTilesSkins.setup(m,{catalog:TILE_SKIN_CATALOG,owned:tileSkinIsOwned,apply:applyTileSkinToModule});
 }
 
 ;
@@ -17831,14 +18247,19 @@ function setupDrag(m){
         tugArmed=false;m.classList.remove('is-tug-armed');
         bringToFront(m);
       }
-      for(const g of group){
+      // Read fresh sizes together so resizing content and tugged groups still
+      // use their current bounds, without a layout flush for every coordinate.
+      const positions=group.map(g=>{
         const o=origins.get(g);
         let moveX=dx,moveY=dy;
         if(tugArmed&&!tugged&&g===m){moveX=dx*.2;moveY=dy*.2}
         else if(tugged&&g===m){moveX=tugBreakVisualDx+(dx-tugBreakDx);moveY=tugBreakVisualDy+(dy-tugBreakDy)}
-        g.style.left=`${clamp(o.left+moveX,0,BOARD_WIDTH-tileDisplayWidth(g))}px`;
-        g.style.top=`${clamp(o.top+moveY,0,BOARD_HEIGHT-tileDisplayHeight(g))}px`;
-      }
+        return {
+          left:clamp(o.left+moveX,0,BOARD_WIDTH-tileDisplayWidth(g))+'px',
+          top:clamp(o.top+moveY,0,BOARD_HEIGHT-tileDisplayHeight(g))+'px'
+        };
+      });
+      group.forEach((g,i)=>Object.assign(g.style,positions[i]));
       clearPreview();
       overTrash=trashHit(ev);
       setTrash(true,overTrash);
@@ -18062,6 +18483,20 @@ function setupStickerTransformControls(m){
 }
 
 ;
+const shapePaths={
+  circle:'M50 4 A46 46 0 1 1 49.999 4 Z',
+  triangle:'M50 5 L96 92 L4 92 Z',
+  square:'M8 8 H92 V92 H8 Z',
+  diamond:'M50 4 L96 50 L50 96 L4 50 Z',
+  pentagon:'M50 4 L93.8 35.8 L77.1 87.2 H22.9 L6.2 35.8 Z',
+  hexagon:'M25 6 H75 L96 50 L75 94 H25 L4 50 Z',
+  star:'M50 4 L61.4 36.2 L95.5 36.9 L68.4 57.7 L78.2 90.4 L50 71 L21.8 90.4 L31.6 57.7 L4.5 36.9 L38.6 36.2 Z',
+  heart:'M50 91 C42 82 10 63 7 35 C5 16 18 6 33 6 C42 6 48 11 50 18 C52 11 58 6 67 6 C82 6 95 16 93 35 C90 63 58 82 50 91 Z'
+};
+
+
+const timerSyncSoundEnds=new Map();
+
 // Ambiguous 12-hour times choose the next AM or PM occurrence in local time.
 function timerUntilTarget(value,now=new Date()){
   const match=/^(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)?$/i.exec(String(value||'').trim());
@@ -18490,6 +18925,98 @@ function bindEditableModuleTitle(m,selectorOrElement,fallback){
 }
 
 ;
+const EDITABLE_TILE_HEADINGS={
+  livepolls:'.wordcloud-heading',moodcheckin:'.wordcloud-heading',respond:'.wordcloud-heading',wordcloud:'.wordcloud-heading',
+  thankfulturkey:'.thanksgiving-heading',
+  wordoftheday:'.widget-title',
+  quoteoftheday:'.widget-title',
+  colorpicker:'.widget-title',
+  rainbow:'.widget-title',
+  meditation:'.meditation-title',rainbowbreath:'.meditation-title',
+  noise:'.nm-heading',
+  squishy:'.squishy-heading',
+  countdown:'.countdown-heading',
+  mysteryegg:'.board-tool-title',beehive:'.board-tool-title',allaboard:'.board-tool-title',constructionsite:'.board-tool-title',chickencoop:'.board-tool-title',bouncingballs:'.board-tool-title',volcano:'.board-tool-title',balloon:'.board-tool-title',wobblytower:'.board-tool-title',constellations:'.board-tool-title',
+  fractionbars:'.board-tool-title',geoboard:'.board-tool-title',numberbonds:'.board-tool-title',rekenrek:'.board-tool-title',placevalue:'.board-tool-title',arrays:'.board-tool-title',protractor:'.board-tool-title',measuringcups:'.board-tool-title',solids:'.board-tool-title',longdivision:'.board-tool-title',probabilitybag:'.board-tool-title',
+  magneticletters:'.board-tool-title',sentencebuilder:'.board-tool-title',phonicsboard:'.board-tool-title',syllablesplitter:'.board-tool-title',wordfamilies:'.board-tool-title',handwritingmodel:'.board-tool-title',
+  solarsystem:'.board-tool-title',moonphases:'.board-tool-title',circuitbuilder:'.board-tool-title',microscope:'.board-tool-title',humanbody:'.board-tool-title',magnetlab:'.board-tool-title',
+  timeline:'.board-tool-title',globe:'.board-tool-title',communitybuilder:'.board-tool-title',
+  stationrotation:'.board-tool-title',firstthen:'.board-tool-title',materialsneeded:'.board-tool-title',mustdomaydo:'.board-tool-title',documentcamera:'.board-tool-title',
+  choiceboard:'.board-tool-title',communicationboard:'.board-tool-title',popits:'.board-tool-title',texttospeech:'.board-tool-title',
+  manipulativeclock:'.board-tool-title',pieslicer:'.board-tool-title',scale:'.board-tool-title',
+  scoreboard:'.board-tool-title',qrcode:'.board-tool-title',pdf:'.board-tool-title',embed:'.board-tool-title',
+  soundboxes:'.soundboxes-title',tenssticks:'.tens-heading',counters:'.counter-title',
+  lavalamp:'.lava-heading',
+  pumpkincarving:'.halloween-heading',pumpkinpatch:'.halloween-heading',trickortreat:'.halloween-heading',
+  adventcalendar:'.advent-heading',dreidel:'.hanukkah-heading',menorah:'.hanukkah-heading',
+  coinflip:'.coinflip-heading',
+  spreadsheet:'.sheet-heading',
+  sentenceexpansion:'.sentence-heading',
+  reminders:'.reminders-heading',
+  glitterjar:'.glitter-jar-heading',
+  piano:'.widget-title',
+  musicscore:'.widget-title',
+  vocabulary:'.widget-title',
+  visualdirections:'.widget-title',
+  timestables:'.widget-title',
+  google:'.widget-title',
+  link:'.widget-title',
+  dice:'.dice-module h2',
+  fishtank:'.fish-heading h2',
+  sleepymonster:'.sleepymonster-heading h2',
+  quietcritters:'.quietcritters-heading h2',
+  chime:'.widget-title',
+  butterflygarden:'.butterflygarden-heading h2',
+  seatingchart:'.seating-title',
+  imagesearch:'.image-search-header h2',
+
+  collections:'.collection-title',
+  groupmaker:'.groupmaker-heading strong',
+  lunchcount:'.lunchcount-heading strong',
+  voting:'.voting-heading strong',
+  ruler:'.ruler-header>div>span',
+  calculator:'.calculator-header>span',
+  grapher:'.grapher-header strong',
+  tablemaker:'.table-maker-title',
+  tallychart:'.tally-chart-title',
+  periodictable:'.periodic-header strong',
+  money:'.money-header strong:first-of-type',
+  cvcword:'.cvcword-header>div>span:first-child',
+  highfrequency:'.highfrequency-header>div>span:first-child',
+  customflashcards:'.customflashcards-header>div>span:first-child',
+  abc:'.abc-header>div>span:first-child',
+  numberflashcards:'.number-flashcards-header>div>span:first-child',
+  numberline:'.numberline-heading>span:first-child',
+  hundredschart:'.hundreds-header>div>span:first-child',
+  tenframes:'.tenframes-heading>span:first-child',
+  dictionary:'.dictionary-header strong',
+  translation:'.translation-title',
+  attendance:'.attendance-title',
+  livecaption:'.livecaption-title',
+  voicememo:'.voicememo-title',
+  worldmap:'.worldmap-title',usstates:'.worldmap-title',
+  compass:'.compass-title',
+  shapes:'.shapes-header>div>span:first-child',
+  hangman:'.hangman-kicker',
+  wordypuzzle:'.wordy-kicker',
+  photobooth:'.photobooth-title',
+  backgroundremover:'.backgroundremover-title',
+  mirror:'.mirror-title',
+  weather:'.weather-title',
+  temperature:'.temperature-title'
+};
+
+const TILE_HEADING_VISIBILITY_SELECTORS={
+  livepolls:'.wordcloud-heading',moodcheckin:'.wordcloud-heading',respond:'.wordcloud-heading',wordcloud:'.wordcloud-heading',
+  cookafeast:'.progress-bar-title',
+  ...EDITABLE_TILE_HEADINGS,
+  essentialquestion:'.widget-title',
+  popsiclesticks:'.popsicle-sticks-title',
+  ambiencevideo:'.ambience-video-heading',
+  lessonplannertile:'.lesson-plan-tile__header>div',
+  visualschedule:'.visual-schedule-title'
+};
+
 function setupEditableTileHeading(m,type){
   const selector=EDITABLE_TILE_HEADINGS[type];
   if(!selector)return;
@@ -18513,6 +19040,9 @@ function setupTileHeadingVisibility(m,type){
 }
 
 ;
+let boardPhotoDropReady=false;
+const activeCameraStreams=new Map();
+
 function setupBoardPhotoDrop(){
   if(boardPhotoDropReady)return;
   boardPhotoDropReady=true;
@@ -18644,6 +19174,16 @@ function cameraStartMessage(error){
 }
 
 ;
+const WEATHER_CODES={
+  0:['Clear sky','☀'],1:['Mostly clear','🌤'],2:['Partly cloudy','⛅'],3:['Overcast','☁'],
+  45:['Fog','≋'],48:['Icy fog','≋'],51:['Light drizzle','🌦'],53:['Drizzle','🌦'],55:['Heavy drizzle','🌧'],
+  56:['Freezing drizzle','🌧'],57:['Freezing drizzle','🌧'],61:['Light rain','🌦'],63:['Rain','🌧'],65:['Heavy rain','🌧'],
+  66:['Freezing rain','🌧'],67:['Freezing rain','🌧'],71:['Light snow','🌨'],73:['Snow','🌨'],75:['Heavy snow','❄'],77:['Snow grains','❄'],
+  80:['Rain showers','🌦'],81:['Rain showers','🌧'],82:['Heavy showers','🌧'],85:['Snow showers','🌨'],86:['Heavy snow showers','❄'],
+  95:['Thunderstorm','⛈'],96:['Thunderstorm with hail','⛈'],99:['Thunderstorm with hail','⛈']
+};
+let localCoordinatesPromise=null;
+
 function weatherCodeInfo(code){return WEATHER_CODES[Number(code)]||['Current conditions','○']}
 
 function airQualityInfo(value){
@@ -18756,6 +19296,28 @@ function makeWeatherLocation(raw={}){
 }
 
 ;
+const VISUAL_SCHEDULE_ICONS=[
+  {src:'assets/schedule-icons/15.png',label:'Lunch'},
+  {src:'assets/schedule-icons/16.png',label:'Math'},
+  {src:'assets/schedule-icons/17.png',label:'Reading'},
+  {src:'assets/schedule-icons/18.png',label:'Recess'},
+  {src:'assets/schedule-icons/19.png',label:'Science'},
+  {src:'assets/schedule-icons/20.png',label:'Celebration'},
+  {src:'assets/schedule-icons/21.png',label:'Morning'},
+  {src:'assets/schedule-icons/22.png',label:'Arrival'},
+  {src:'assets/schedule-icons/23.png',label:'Spanish'},
+  {src:'assets/schedule-icons/24.png',label:'Writing'},
+  {src:'assets/schedule-icons/25.png',label:'Art'},
+  {src:'assets/schedule-icons/26.png',label:'PE'},
+  {src:'assets/schedule-icons/27.png',label:'Rest'},
+  {src:'assets/schedule-icons/28.png',label:'Computer'},
+  {src:'assets/schedule-icons/29.png',label:'Music'}
+];
+
+
+const CALENDAR_STORAGE_KEY='teachertiles-calendar-events-v1';
+const TABLE_MAKER_COLORS=['#4f8fe8','#ef6f78','#f0b44d','#55ae7b','#8d6bdd','#38aab7','#e47ca8','#7e91a8','#dd7a43','#74a84f','#5965c9','#c35c84'];
+
 function resolveVisualScheduleIcon(src){
   const value=String(src||'').trim();
   if(!value)return null;
@@ -19360,7 +19922,7 @@ function setupCollectionShelf(){
     if(themes)themePicker?.open();
     if(cursors)cursorPicker.open();
     if(type==='effects')effectPicker.open();
-    if(stickers){stickerPicker?.render();stickerSearch?.focus({preventScroll:true})}
+    if(stickers){stickerPicker?.open();stickerSearch?.focus({preventScroll:true})}
     syncShelfButtons();
   };
 
@@ -19539,6 +20101,7 @@ function syncStickerShopPackCounts(){
     if(!preview||!stickerCount)return;
     let badge=preview.querySelector('.shop-sticker-count');
     if(!badge){badge=document.createElement('span');badge.className='shop-sticker-count';preview.appendChild(badge)}
+    if(badge.textContent===String(stickerCount))return;
     badge.textContent=String(stickerCount);
     badge.title=`${stickerCount} sticker${stickerCount===1?'':'s'} in this pack`;
   });

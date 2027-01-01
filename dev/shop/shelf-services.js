@@ -506,7 +506,7 @@ function setupCollectionShelf(){
     if(themes)themePicker?.open();
     if(cursors)cursorPicker.open();
     if(type==='effects')effectPicker.open();
-    if(stickers){stickerPicker?.render();stickerSearch?.focus({preventScroll:true})}
+    if(stickers){stickerPicker?.open();stickerSearch?.focus({preventScroll:true})}
     syncShelfButtons();
   };
 
@@ -685,6 +685,7 @@ function syncStickerShopPackCounts(){
     if(!preview||!stickerCount)return;
     let badge=preview.querySelector('.shop-sticker-count');
     if(!badge){badge=document.createElement('span');badge.className='shop-sticker-count';preview.appendChild(badge)}
+    if(badge.textContent===String(stickerCount))return;
     badge.textContent=String(stickerCount);
     badge.title=`${stickerCount} sticker${stickerCount===1?'':'s'} in this pack`;
   });

@@ -146,7 +146,7 @@ function setupTeacherTilesShop(){
   const featuredLibrary=createShopFeaturedLibrary({modal,sources:catalogProducts,
     mount:card=>{bindProduct(card);products.push(card)},
     unmount:card=>{previewVisibility.unobserve(card);const index=products.indexOf(card);if(index>=0)products.splice(index,1)},
-    sync:()=>syncProducts(),canRotate:()=>!productPopup&&!redeemDialog.open&&(!coinMenu||coinMenu.hidden)
+    sync:syncProducts,canRotate:()=>!productPopup&&!redeemDialog.open&&(!coinMenu||coinMenu.hidden)
   });
   const redeemForm=document.getElementById('shop-redeem-form');
   const redeemInput=document.getElementById('shop-redeem-code');
@@ -294,7 +294,7 @@ function setupTeacherTilesShop(){
         return;
       }
       if(pageName==='home'){resultCount.textContent='';page.classList.remove('is-global-searching');globalResults.hidden=true;globalResults.replaceChildren()}
-      const ordered=[...items].sort((a,b)=>{
+      const ordered=mode==='featured'?items:[...items].sort((a,b)=>{
         if(mode==='name-asc')return nameOf(a).localeCompare(nameOf(b));
         if(mode==='name-desc')return nameOf(b).localeCompare(nameOf(a));
         if(mode==='price-asc')return Number(a.dataset.shopPrice||0)-Number(b.dataset.shopPrice||0)||nameOf(a).localeCompare(nameOf(b));
@@ -303,14 +303,14 @@ function setupTeacherTilesShop(){
         return items.indexOf(a)-items.indexOf(b);
       });
       let visible=0;
-      ordered.forEach(item=>{
+      ordered.forEach((item,index)=>{
         const searchMatch=terms.every(term=>searchText(item).includes(term));
         const typeMatch=tileType==='all'||item.dataset.shopTileType===tileType;
         const match=searchMatch&&typeMatch;
-        item.hidden=!match;
+        if(item.hidden===match)item.hidden=!match;
         item.classList.toggle('shop-filter-hidden',!match);
         if(match)visible++;
-        container.appendChild(item);
+        if(container.children[index]!==item)container.insertBefore(item,container.children[index]||null);
       });
       clearButton.hidden=!search.value;
       empty.hidden=visible>0;
@@ -368,10 +368,10 @@ function setupTeacherTilesShop(){
   const ownsProduct=(card,owned)=>card.dataset.bundleItems
     ? JSON.parse(card.dataset.bundleItems).every(id=>owned.has(id))
     : owned.has(card.dataset.shopProduct);
-  function syncProducts(){
+  function syncProducts(cards=products){
     const state=accountState();
     const owned=stickerOwnership(state.ownedProductIds||[]);
-    products.forEach(card=>{
+    cards.forEach(card=>{
       const isOwned=ownsProduct(card,owned);
       const signature=JSON.stringify([isOwned,Boolean(state.subscriptionActive),Boolean(state.subscriptionOverride),Boolean(state.districtPremium),card.dataset.shopPrice,card.querySelector('h3')?.textContent]);
       if(productDisplayState.get(card)===signature)return;productDisplayState.set(card,signature);
@@ -490,7 +490,7 @@ function setupTeacherTilesShop(){
     try{sessionStorage.removeItem(coinCheckoutStorageKey)}catch{}
   }
   function resetHomeSort(){const sort=shopHome.querySelector('[data-shop-sort]');sort.value='featured';sort.dispatchEvent(new Event('change',{bubbles:true}))}
-  function showPage(name){
+  function showPage(name,opening=false){
     closeCoins(false);
     if(!pages.some(page=>page.dataset.shopPage===name))name='home';
     activePage=name;
@@ -506,10 +506,10 @@ function setupTeacherTilesShop(){
       const active=page.dataset.shopPage===name;
       // The first visible frame must already contain the original artwork.
       if(active&&page.querySelector('[data-pending-effect]'))resetAnimatedPreviews(page);
-      page.hidden=!active;
+      if(page.hidden===active)page.hidden=!active;
       page.classList.toggle('is-active',active);
     });
-    modal.querySelector('.shop-content')?.scrollTo({top:0,behavior:reduceMotion?'auto':'smooth'});
+    if(!opening)content.scrollTo({top:0,behavior:reduceMotion?'auto':'smooth'});
     refreshShopBrowsers.forEach(render=>{if(render.pageName===activePage)render()});
   }
   function showBanner(index,restart=true){
@@ -550,29 +550,35 @@ function setupTeacherTilesShop(){
     if(restoreFocus)coinReturnFocus?.focus({preventScroll:true});
   }
   let managedShop;
-  const managedReady=import('./managed-shop.js?v=20261212-shelf-categories').then(({setupManagedShop})=>{managedShop=setupManagedShop({modal,products,catalogProducts,bindProduct,openProduct,getPage:()=>activePage,sync:()=>{syncShop();refreshShopBrowsers.forEach(render=>{if(render.pageName===activePage)render()})},replaceBanners:slides=>{
+  const managedReady=import('./managed-shop.js?v=menu-open-1').then(({setupManagedShop})=>{managedShop=setupManagedShop({modal,products,catalogProducts,bindProduct,openProduct,getPage:()=>activePage,sync:()=>{syncShop();refreshShopBrowsers.forEach(render=>{if(render.pageName===activePage)render()})},replaceBanners:slides=>{
     stopBannerTimer();const track=modal.querySelector('.shop-banner__track'),dotParent=dots[0]?.parentElement;
     track.replaceChildren(...slides);banners=slides;dots=[];if(dotParent)dotParent.replaceChildren();
     slides.forEach((slide,i)=>{const button=slide.querySelector('[data-shop-banner-target]');if(button)button.onclick=()=>{const target=button.dataset.shopBannerTarget;if(target==='membership')window.TeacherTilesShop.openMembership();else if(target==='halloween'||target==='thanksgiving'||target==='winter-holidays'){activeHoliday=target;homeSearch.value='';showPage('home')}else showPage(target)};if(dotParent){const dot=document.createElement('button');dot.type='button';dot.dataset.shopBannerDot=String(i);dot.setAttribute('aria-label',button?.getAttribute('aria-label')||`Show banner ${i+1}`);dot.onclick=()=>showBanner(i);dotParent.append(dot);dots.push(dot)}});
     if(dotParent)dotParent.hidden=slides.length<2;
     modal.querySelector('.shop-banner').hidden=!slides.length;showBanner(0);startBannerTimer();
   }});if(!modal.hidden)return managedShop.refresh()}).catch(error=>console.warn('Shop management could not initialize',error));
-  function openShop(){
-    const banner=modal.querySelector('.shop-banner');banner.classList.add('is-loading');banner.setAttribute('aria-busy','true');
-    void managedReady.then(()=>managedShop?managedShop.refresh():(banner.hidden=true));
+  function openShop(initialPage='home'){
+    if(managedShop)void managedShop.refresh();
+    else{
+      const banner=modal.querySelector('.shop-banner');
+      banner.classList.add('is-loading');banner.setAttribute('aria-busy','true');
+      void managedReady.then(()=>{if(!managedShop)banner.hidden=true});
+    }
     lastFocus=document.activeElement;
     const shelf=document.getElementById('asset-shelf');
     if(shelf?.classList.contains('is-open'))document.getElementById('asset-shelf-close')?.click();
     setDrawer(!compact.matches);
-    modal.hidden=false;
-    modal.setAttribute('aria-hidden','false');
-    toggle.setAttribute('aria-expanded','true');
-    showPage('home');
-    modal.querySelector('.shop-content').scrollTop=0;
+    // Prepare the target page before revealing the modal so focus and scroll share a layout.
+    showPage(typeof initialPage==='string'?initialPage:'home',true);
     featuredLibrary.refresh();
     syncShop();
     syncStickerShopPackCounts();
     showBanner(0,false);
+    modal.hidden=false;
+    modal.setAttribute('aria-hidden','false');
+    toggle.setAttribute('aria-expanded','true');
+    content.scrollTop=0;
+    featuredLibrary.setActive(activePage==='home');
     requestAnimationFrame(()=>modal.classList.add('is-open'));
     startBannerTimer();
     close.focus({preventScroll:true});
@@ -1024,7 +1030,7 @@ function setupTeacherTilesShop(){
     openMembership:()=>{activeHoliday='';homeSearch.value='';resetHomeSort();openShop();closeProduct();closeCoins(false);requestAnimationFrame(()=>{membershipCard?.scrollIntoView({block:'center',behavior:'smooth'});(subscribePreview&&!subscribePreview.disabled&&!subscribePreview.hidden?subscribePreview:membershipCard)?.focus({preventScroll:true});});},
     openProduct,
     openCoins:()=>{openShop();openCoins()},
-    openPage:name=>{openShop();showPage(name)},
+    openPage:name=>openShop(name),
     previewCoinCelebration:(amount=500)=>{
       const added=Math.max(1,Math.floor(Number(amount)||500));
       const current=Number(accountState().coinBalance)||0;

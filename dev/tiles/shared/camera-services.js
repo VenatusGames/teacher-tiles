@@ -1,3 +1,6 @@
+let boardPhotoDropReady=false;
+const activeCameraStreams=new Map();
+
 function setupBoardPhotoDrop(){
   if(boardPhotoDropReady)return;
   boardPhotoDropReady=true;

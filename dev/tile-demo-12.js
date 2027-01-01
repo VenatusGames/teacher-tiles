@@ -182,8 +182,62 @@ function frost(g,w,h,color='#f4fcff',progress=1,seed=0){
  // Fine frozen moisture between the larger facets.
  g.fillStyle=color;for(let i=0;i<450;i++){const n=seed+i*5.13,x=rand(n+9)*w,y=rand(n+49)*h,edge=Math.min(x,w-x,y,h-y)/short,arrival=edge*2.8+rand(n+74)*.4;if(grow<=arrival)continue;g.globalAlpha=opacity*Math.min(.38,(grow-arrival)*.7);circle(g,x,y,.35+rand(n+91)*.65,color)}g.restore();
 }
-const flakePath=new Path2D();for(let j=0;j<6;j++){const a=j*Math.PI/3,c=Math.cos(a),s=Math.sin(a);flakePath.moveTo(0,0);flakePath.lineTo(c,s);for(const q of [.48,.72])for(const side of [-1,1]){const b=a+side*Math.PI/3;flakePath.moveTo(c*q,s*q);flakePath.lineTo(c*q-Math.cos(b)*.22,s*q-Math.sin(b)*.22)}}
-function snowflakes(g,w,h,t){const count=Math.max(125,Math.min(320,Math.round(w*h/4200))),scale=Math.max(.6,Math.min(w/1100,h/700));for(let i=0;i<count;i++){const depth=rand(i+81),r=(3.4+depth*5.7)*scale,x=(rand(i+19)*w+Math.sin(t*.16+i)*22+w)%w,y=(rand(i+72)*(h+35)+t*(10+depth*24))%(h+35)-17;g.save();g.translate(x,y);g.rotate(t*(.07+depth*.08)+i);g.scale(r,r);g.lineWidth=(.65+depth*.35)/r;g.strokeStyle='#fff';g.globalAlpha=.35+depth*.6;g.stroke(flakePath);g.restore()}snow(g,w,h,t,18,.4)}
+
+ // A spoke and its branches repeat every 60 degrees. The last segment of
+ // each inner ring joins the next spoke, leaving the centre open.
+ const crystals=[
+  'M0 0V10 M-3 8L0 5 3 8',
+  'M0 0V8 M-2.8 6.4L0 4 2.8 6.4 M0 10L-1.3 8 0 6 1.3 8Z',
+  'M0 0V10 M-2.1 9L0 7 2.1 9 M-3 7L0 4 3 7',
+  'M0 3V10 M-3 8L0 5 3 8 M0 3L2.598 1.5',
+  'M0 0V10 M-2.2 8.8L0 6.8 2.2 8.8 M-3 6.7L0 4 3 6.7 M0 2L1.732 1',
+  'M0 0V3.5 M0 3.5L-2.2 6.2 0 10 2.2 6.2Z',
+  'M0 3V7.5 M0 10L-1.4 7.6 0 5.5 1.4 7.6Z M-2.9 6L0 3 2.9 6 M0 3L2.598 1.5',
+  'M0 3.2V10 M0 3.2L2.77 1.6 M-2.6 9.1L0 6.5 2.6 9.1 M0 3.2L2.55 4.4 2.77 1.6',
+  'M0 0V10 M-1.5 9.3L0 7.8 1.5 9.3 M-2.7 8L0 5.3 2.7 8 M-3.5 6L0 3 3.5 6',
+  'M0 2V10 M0 2L1.732 1 M-2 8.8L0 7 2 8.8 M-3.6 7.8L0 4.2 3.6 7.8 M-2.3 6.5V8.1 M2.3 6.5V8.1 M0 3.5L3.03 1.75',
+  'M0 0V10 M0 3L-2.2 5.5 0 8 2.2 5.5Z M0 3L2.598 1.5 M-1.5 9.5L0 8 1.5 9.5',
+  'M0 2.5V10 M0 2.5L2.165 1.25 M-1.4 9L0 7.6 1.4 9 M-3.6 8.4L0 5.1 3.6 8.4 M-2.1 8.5V7L-3.6 7 M2.1 8.5V7H3.6 M-2 5.3L0 3.5 2 5.3'
+ ];
+ const flakeSprites=new Map();
+ function flakeSprite(shape,band){
+  const key=band*crystals.length+shape;
+  if(flakeSprites.has(key))return flakeSprites.get(key);
+  // Keep the fine needles on nearby crystals, and bolder strokes on distant ones.
+  const c=document.createElement('canvas'),size=[24,36,64][band];
+  c.width=c.height=size;
+  const g=c.getContext('2d'),arm=new Path2D(crystals[shape]);
+  g.translate(size/2,size/2);g.scale(size/24,size/24);
+  g.strokeStyle='#fff';g.lineWidth=[1.9,1.27,.96][band];
+  g.lineJoin=g.lineCap='round';
+  for(let j=0;j<6;j++){g.stroke(arm);g.rotate(tau/6)}
+  flakeSprites.set(key,c);
+  return c;
+ }
+ let flakes;
+ function snowflakes(g,w,h,t){
+  const scale=Math.max(.36,Math.min(1.65,w/1100,h/700));
+  const count=Math.max(16,Math.min(320,Math.round(w*h/(4200*Math.min(1,scale)))));
+  // Spread the first frame evenly, with jitter so the starting positions never form rows.
+  if(!flakes)flakes=Array.from({length:320},(_,i)=>{
+   const n=i*23+81,depth=rand(n),band=depth<.38?0:depth<.79?1:2;
+   const shape=Math.floor(rand(n+1)*[3,8,crystals.length][band]);
+   return {shape,band,x:(.754877666*i+.04*rand(n+2))%1,y:(.569840291*i+.04*rand(n+3))%1,size:9+depth*depth*25+rand(n+4)*4,
+    fall:10+depth*22+rand(n+5)*8,sway:9+rand(n+6)*24,phase:rand(n+7)*tau,
+    period:.14+rand(n+8)*.22,spin:(.044+rand(n+9)*.18)*(rand(n+10)<.5?-1:1),
+    opacity:.36+depth*.51+rand(n+11)*.11};
+  });
+  for(let i=0;i<count;i++){
+   const f=flakes[i],size=f.size*scale,phase=f.phase+t*f.period;
+   const dx=scale*(f.sway*Math.sin(phase)+13*Math.sin(t*.19+f.y*3));
+   const x=(f.x*(w+size)+dx+w+size)%(w+size)-size/2;
+   const y=(f.y*(h+size)+t*f.fall*Math.sqrt(scale))%(h+size)-size/2;
+   g.save();g.translate(x,y);g.rotate(f.phase+t*f.spin+.2*Math.sin(phase));
+   g.globalAlpha=f.opacity;
+   g.drawImage(flakeSprite(f.shape,f.band),-size/2,-size/2,size,size);
+   g.restore();
+  }
+ }
 function snow(g,w,h,t,count=100,opacity=1){for(let i=0;i<count;i++){const depth=.4+rand(i+11)*.6,y=(rand(i+30)*(h+20)+t*(10+depth*22))%(h+20)-10,x=(rand(i+90)*w+Math.sin(t*.17+i)*25+w)%w;g.globalAlpha=opacity*(.3+depth*.55);circle(g,x,y,(1+rand(i+70)*2.4)*Math.max(.5,Math.min(w/1100,h/700)),'#fff')}g.globalAlpha=1}
 // Each soft glint has a matching bulb in both exposures of the tree.
 const treeLights=[
@@ -351,7 +405,6 @@ window.TeacherTilesWinterScenes={prepare,paint,draw,frost};})();
   let theme='',width=1,height=1,frame=0,last=0,time=0;
   // Seeded positions keep resizing and theme changes calm rather than randomizing the scene.
   const random=i=>{const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)};
-  const bubbles=Array.from({length:48},(_,i)=>({x:random(i+1),y:random(i+101),r:2+random(i+201)*7,speed:9+random(i+301)*20}));
   const drops=Array.from({length:220},(_,i)=>({x:random(i+401),y:random(i+601),r:1+random(i+801)*4.3,speed:12+random(i+1001)*70}));
   function gradient(context,y,stops){const g=context.createLinearGradient(0,0,0,y);stops.forEach(([at,color])=>g.addColorStop(at,color));return g}
   function paintBackground(){const scale=nature?.themes.includes(theme)?Math.min(devicePixelRatio||1,1.5):1;background.width=width*scale;background.height=height*scale;bg.setTransform(scale,0,0,scale,0,0);if(nature?.themes.includes(theme)){nature.paint(bg,width,height,theme);return}
@@ -359,26 +412,12 @@ window.TeacherTilesWinterScenes={prepare,paint,draw,frost};})();
       bg.fillStyle=gradient(bg,height,[[0,'#080e24'],[.55,'#141d38'],[1,'#17273e']]);bg.fillRect(0,0,width,height);
       const haze=bg.createRadialGradient(width*.7,height*.4,0,width*.7,height*.4,width*.6);haze.addColorStop(0,'#58406b35');haze.addColorStop(1,'#58406b00');bg.fillStyle=haze;bg.fillRect(0,0,width,height);
 
-    }else if(theme==='underwater-ocean'){
-
-      bg.fillStyle=gradient(bg,height,[[0,'#208caa'],[.28,'#126781'],[.7,'#094156'],[1,'#092f42']]);bg.fillRect(0,0,width,height);
-      const glow=bg.createRadialGradient(width*.42,-height*.15,0,width*.42,0,width*.8);glow.addColorStop(0,'#baf1e86b');glow.addColorStop(1,'#2fc8d000');bg.fillStyle=glow;bg.fillRect(0,0,width,height);
-      for(let layer=0;layer<3;layer++){bg.beginPath();bg.moveTo(0,height);for(let x=0;x<=width+30;x+=30)bg.lineTo(x,height*(.91+layer*.035)+Math.sin(x/180+layer)*18);bg.lineTo(width,height);bg.fillStyle=['#185260','#164553','#123745'][layer];bg.fill()}
-      // Branching coral at the seabed, kept around the edges for readable boards.
-      function branch(x,y,length,angle,depth,color){if(depth===0)return;const ex=x+Math.sin(angle)*length,ey=y-Math.cos(angle)*length;bg.strokeStyle=color;bg.lineWidth=depth*1.8;bg.lineCap='round';bg.beginPath();bg.moveTo(x,y);bg.quadraticCurveTo(x,ey,ex,ey);bg.stroke();branch(ex,ey,length*.66,angle-.48,depth-1,color);branch(ex,ey,length*.7,angle+.42,depth-1,color)}
-      for(let i=0;i<8;i++)branch(width*(i<4?.035+i*.043:.83+(i-4)*.044),height*.98,Math.min(height*.1,78)*(0.6+random(i+90)*.5),-.3+random(i)*.6,4,['#a26c83','#557e98','#9d837f','#487e80'][i%4]);
     }else{
       bg.fillStyle=gradient(bg,height,[[0,'#202f40'],[.42,'#536674'],[.68,'#8a9697'],[1,'#263e48']]);bg.fillRect(0,0,width,height);
       bg.filter='blur(14px)';for(let i=0;i<35;i++){const x=random(i+40)*width,h=height*(.08+random(i+9)*.22);bg.fillStyle=i%2?'#2b434ab0':'#384d55a0';bg.fillRect(x,height*.67-h,width*.035+random(i)*45,h+height*.4)}
       for(let i=0;i<24;i++){const x=random(i+110)*width,y=height*(.58+random(i+10)*.3),r=3+random(i+140)*12;bg.fillStyle=i%3?'#c4d9d46b':'#e7c18d99';bg.beginPath();bg.arc(x,y,r,0,Math.PI*2);bg.fill()}bg.filter='none';
       const vignette=bg.createRadialGradient(width*.5,height*.4,0,width*.5,height*.4,Math.max(width,height)*.7);vignette.addColorStop(0,'#152b3500');vignette.addColorStop(1,'#091820a8');bg.fillStyle=vignette;bg.fillRect(0,0,width,height);
     }
-  }
-  function underwater(t){
-    ctx.save();ctx.globalCompositeOperation='screen';for(let i=0;i<7;i++){const x=width*(.05+i*.15)+Math.sin(t*.12+i)*30;ctx.beginPath();ctx.moveTo(x,-10);ctx.lineTo(x+width*.17,height);ctx.lineTo(x+width*.04,height);ctx.lineTo(x+width*.025,-10);ctx.fillStyle=gradient(ctx,height,[[0,'#adefe51c'],[1,'#adefe500']]);ctx.fill()}ctx.restore();
-    for(let i=0;i<24;i++){const base=width*(i<12?i*.019:.79+(i-12)*.019),h=Math.min(height*.32,260)*(.3+random(i+80)*.7),sway=Math.sin(t*.55+i*.9)*h*.13;ctx.strokeStyle=['#216c70','#358789','#398180','#27676f'][i%4];ctx.lineWidth=5+random(i+18)*9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(base,height+8);ctx.bezierCurveTo(base-h*.14,height-h*.33,base+sway+h*.12,height-h*.67,base+sway,height-h);ctx.stroke();for(let j=1;j<4;j++){const y=height-h*j/4,x=base+sway*j/4,dir=j%2?1:-1;ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+dir*33,y-24,x+dir*26+sway*.15,y-42);ctx.quadraticCurveTo(x+dir*3,y-29,x,y);ctx.fill()}}
-    for(const b of bubbles){const y=height+14-((b.y*height+t*b.speed)%(height+30)),x=b.x*width+Math.sin(t*.55+b.x*20)*13;ctx.strokeStyle='#cbf6f04a';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,b.r,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#e0fff48a';ctx.beginPath();ctx.arc(x-1,y-1,b.r*.65,3.5,4.8);ctx.stroke()}
-    for(let i=0;i<42;i++){ctx.fillStyle='#c0e5df22';ctx.beginPath();ctx.arc((random(i+180)*width+t*2) % width,random(i+240)*height,1,0,Math.PI*2);ctx.fill()}
   }
   function rainy(t){
     // Distant rain behind the glass has a different speed and focus than the drops on it.
@@ -402,13 +441,13 @@ window.TeacherTilesWinterScenes={prepare,paint,draw,frost};})();
     const cycle=Math.floor((t+29)/33),phase=(t+29)%33;
     if(phase<1.8){const progress=phase/1.8,x=width*(.2+random(cycle+710)*.45)+progress*width*.24,y=height*(.12+random(cycle+810)*.2)+progress*height*.2,tail=ctx.createLinearGradient(x-145,y-65,x,y);tail.addColorStop(0,'#e9f4ff00');tail.addColorStop(1,'#ffffff');ctx.strokeStyle=tail;ctx.lineWidth=2;ctx.globalAlpha=Math.sin(progress*Math.PI);ctx.beginPath();ctx.moveTo(x-145,y-65);ctx.lineTo(x,y);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
   }
-  function draw(){ctx.clearRect(0,0,width,height);ctx.drawImage(background,0,0,width,height);if(nature?.themes.includes(theme)){nature.draw(ctx,width,height,theme,time);return}if(theme==='underwater-ocean')underwater(time);else if(theme==='outer-space')space(time);else rainy(time)}
+  function draw(){ctx.clearRect(0,0,width,height);ctx.drawImage(background,0,0,width,height);if(nature?.themes.includes(theme)){nature.draw(ctx,width,height,theme,time);return}if(theme==='outer-space')space(time);else rainy(time)}
   function tick(now){frame=0;if(!theme||document.hidden||reduced.matches)return;if(now-last>=32){time+=Math.min((now-last)/1000,.06);last=now;draw()}frame=requestAnimationFrame(tick)}
   function resize(){width=Math.max(1,innerWidth);height=Math.max(1,innerHeight);const dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=width*dpr;canvas.height=height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(theme){paintBackground();draw()}}
   function sync(){cancelAnimationFrame(frame);frame=0;const next=sceneFor(document.body.dataset.theme);if(next!==theme){theme=next;time=0}canvas.hidden=!theme;if(!theme)return;resize();if(nature?.themes.includes(theme)){const requested=theme;nature.prepare(requested).then(()=>{if(theme===requested){paintBackground();draw()}})}last=performance.now();if(!document.hidden&&!reduced.matches)frame=requestAnimationFrame(tick)}
   function sceneFor(id){
     const base=id?.replace(/-light$/,'');
-    return nature.themes.includes(base)||['underwater-ocean','rainy-window','outer-space'].includes(base)?base:'';
+    return nature.themes.includes(base)||['rainy-window','outer-space'].includes(base)?base:'';
   }
   // A preview owns its canvas and cached backdrop; it never changes board state.
   if(preview)return {

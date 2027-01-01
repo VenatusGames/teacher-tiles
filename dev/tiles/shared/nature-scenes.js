@@ -2,11 +2,12 @@
 (()=>{'use strict';
  const W=1600,H=900,TAU=Math.PI*2;
  const random=i=>{const n=Math.sin(i*127.1+91.7)*43758.5453;return n-Math.floor(n)};
- const themes=['fireplace','campfire','fireflies','beach','christmas-tree','frosted-window'];
+ const photoScenes=['beach','frosted-window','underwater-ocean'];
+ const themes=['fireplace','campfire','fireflies','christmas-tree',...photoScenes];
  const artRoot=new URL('../../assets/themes/scenes/',document.currentScript.src);
  const plates=new Map();
  function prepare(theme){
-  if(theme!=='beach'&&theme!=='frosted-window')return living.prepare(theme);
+  if(!photoScenes.includes(theme))return living.prepare(theme);
   if(plates.has(theme))return plates.get(theme).promise;
   const image=new Image(),entry={image,ready:false};
   image.src=new URL(theme+'.webp?v=photographs-3',artRoot).href;
@@ -113,19 +114,118 @@
    g.fillRect(x,388+p*126+Math.sin(t*1.8+i)*p*3,1.1+p*5,.75+p*.55);
   }
  }
+ // Keep the sun and the coral in frame together, including in wide shop cards.
+ // Narrow screens crop the sides of the original 4:3 photo around the sun.
+ function reefFrame(g,w,h){
+  const span=Math.max(w,h*4/3);
+  g.translate((w-span)*.52,0);
+  g.scale(span/W,h/H);
+  return (h/H)/(span/W);
+ }
+ // Soft shafts of light spread from breaks in the surface. Bake the feathered
+ // edges and depth falloff once instead of blurring the board on each frame.
+ function lightShaft(){
+  const c=document.createElement('canvas');c.width=96;c.height=384;
+  const g=c.getContext('2d'),beam=g.createLinearGradient(0,0,96,0);
+  for(const [at,a] of [[0,0],[.25,.16],[.5,1],[.75,.16],[1,0]])beam.addColorStop(at,'rgba(185,245,255,'+a+')');
+  g.fillStyle=beam;
+  for(let row=0;row<c.height;row++){
+   const y=row/c.height,spread=.18+.82*y;
+   g.globalAlpha=(1-y)**1.55;
+   g.setTransform(spread,0,0,1,48*(1-spread),row);
+   g.fillRect(0,0,96,1);
+  }
+  return c;
+ }
+ function airBubble(){
+  const c=document.createElement('canvas');c.width=c.height=48;
+  const g=c.getContext('2d');g.translate(24,24);
+  const lens=g.createRadialGradient(0,0,6,0,0,22);
+  lens.addColorStop(0,'#b4faff00');lens.addColorStop(.54,'#15689214');
+  lens.addColorStop(.82,'#001a3c66');lens.addColorStop(.94,'#afefff88');lens.addColorStop(1,'#e5ffff00');
+  g.fillStyle=lens;g.fillRect(-23,-23,46,46);
+  g.lineCap='round';
+  for(const [a,b,r,width,color] of [[3.9,5.22,18,3,'#c6faffbf'],[4.2,4.6,17,4.6,'#fff'],[.78,2.16,16,2.6,'#a4f5ffff'],[5.55,5.73,18,2.7,'#fff']]){
+   g.beginPath();g.arc(0,0,r,a,b);g.lineWidth=width;g.strokeStyle=color;g.stroke();
+  }
+  // Pre-filter the thin rim so small bubbles stay intact as they move.
+  const small=document.createElement('canvas');small.width=small.height=16;
+  const mini=small.getContext('2d');mini.imageSmoothingQuality='high';mini.drawImage(c,0,0,16,16);
+  return {small,large:c};
+ }
+ const vents=[[114,790],[371,750],[803,795],[1290,711],[1514,661]];
+ let beam,bubble,currents;
+ function underwater(g,w,h,t,image){
+  if(!currents){
+   beam=lightShaft();bubble=airBubble();
+   currents=Array.from({length:64},(_,i)=>{
+    const n=i*17+61,[x,y]=vents[i%vents.length],r=random(n+1);
+    return {x:x+random(n)*78-39,y,phase:random(n+2)*TAU,offset:random(n+3),
+     size:4+15*r**2,speed:21+27*r+random(n+4)*12,drift:12+random(n+5)*22};
+   });
+  }
+  g.save();
+  const stretch=reefFrame(g,w,h);
+  // Only the rippling surface needs a texture pass. All other movement
+  // also runs on machines without WebGL.
+  const surface=window.TeacherTilesForestMotion?.()?.draw(image,t,'underwater-ocean');
+  if(surface)g.drawImage(surface,0,0,W,184,0,0,W,184);
+  for(let i=0;i<14;i++){
+   const n=i*19,origin=520+random(n)*644,slope=(origin-842)/365,phase=t*.53+i*5;
+   g.save();g.translate(origin+6*Math.sin(phase),-16);
+   g.transform(1,0,slope+.055*Math.sin(phase*.77),1,0,0);
+   const width=90+random(n+1)*235;
+   g.globalAlpha=(.05+.092*random(n+2))*(.67+.33*Math.sin(phase));
+   g.drawImage(beam,-width/2,0,width,475+random(n+3)*400);
+   g.restore();
+  }
+  // Fine suspended particles move sideways in the current.
+  g.fillStyle='#dcfbff';
+  for(let i=0;i<94;i++){
+   const x=(random(i+87)*W+t*(1+random(i)*4))%W,y=random(i+24)*H+8*Math.sin(i+t*.23);
+   g.globalAlpha=.11+.15*Math.sin(i+t*.5)**2;
+   const size=.8+random(i+94)*1.55;
+   g.fillRect(x,y,size,size);
+  }
+  // Release bubbles just above gaps in the reef. Let faster ones overtake
+  // the small ones and fade out as they reach the sunlit surface.
+  for(const p of currents){
+   const age=(p.offset+t*p.speed/p.y)%1,phase=p.phase+t*.76;
+   const x=p.x+age*p.drift*Math.sin(phase*.39)+6*Math.cos(phase*1.5);
+   const y=p.y*(1-age),size=p.size*(.78+.36*age);
+   const bw=size*stretch*(1+.055*Math.sin(phase*3)),bh=size*.96;
+   g.globalAlpha=Math.min(1,age*13,(1-age)*10)*(.52+.33*Math.sin(phase)**2);
+   g.drawImage(bh*h/H<17?bubble.small:bubble.large,x-bw*.5,y-bh*.5,bw,bh);
+  }
+  g.restore();
+ }
  const living=window.TeacherTilesLivingScenes;
  window.TeacherTilesNatureScenes={themes,snowfall,
   prepare,
   ready:theme=>plates.get(theme)?.ready||living.ready(theme),
   paint(g,w,h,theme){
-   if(theme!=='beach'&&theme!=='frosted-window')return living.paint(g,w,h,theme);
+   if(!photoScenes.includes(theme))return living.paint(g,w,h,theme);
    const plate=plates.get(theme);
+   if(theme==='underwater-ocean'){
+    if(plate?.ready){
+     g.save();reefFrame(g,w,h);g.drawImage(plate.image,0,0,W,H);g.restore();
+    }else{
+     const water=g.createLinearGradient(0,0,0,h);
+     water.addColorStop(0,'#388fac');water.addColorStop(1,'#033753');
+     g.fillStyle=water;g.fillRect(0,0,w,h);
+    }
+    return;
+   }
    if(plate?.ready)scene(g,w,h,theme,()=>g.drawImage(plate.image,0,0,W,H));
    else{g.fillStyle=theme==='beach'?'#8ad6da':'#c5c6e2';g.fillRect(0,0,w,h)}
   },
   draw(g,w,h,theme,t){
-   if(theme!=='beach'&&theme!=='frosted-window')return living.draw(g,w,h,theme,t);
+   if(!photoScenes.includes(theme))return living.draw(g,w,h,theme,t);
    const plate=plates.get(theme);
+   if(theme==='underwater-ocean'){
+    if(plate?.ready)underwater(g,w,h,t,plate.image);
+    return;
+   }
    if(plate?.ready)scene(g,w,h,theme,()=>{
     if(theme==='frosted-window')return snowfall(g,t);
     waves(g,t,plate.image);

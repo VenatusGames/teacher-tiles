@@ -355,29 +355,36 @@ function moduleViewportScale(m){
   return Math.max(.05,boardCamera.scale||1)*tileUniformScale(m);
 }
 
-function syncPinnedTileToCamera(m,rendered=renderedBoardCameraOffset()){
-  if(!m?.isConnected||m._tileFullscreenGeometry||document.fullscreenElement===m)return;
-  if(!isTilePinned(m)){
-    setTileUniformScale(m,tileUniformScale(m));
-    syncTilePinControl(m);
-    return;
-  }
+// Measure the whole pinned set before changing any positions. Reading offsets
+// between left/top writes would force layout twice per tile on every pan.
+function measurePinnedTile(m,rendered){
+  if(!m?.isConnected||m._tileFullscreenGeometry||document.fullscreenElement===m)return null;
   let screenX=Number(m.dataset.pinScreenX),screenY=Number(m.dataset.pinScreenY);
   if(!Number.isFinite(screenX)||!Number.isFinite(screenY)){
     capturePinnedTileScreenAnchor(m);
     screenX=Number(m.dataset.pinScreenX);screenY=Number(m.dataset.pinScreenY);
   }
-  const currentScale=Math.max(.05,boardCamera.scale||1);
-  m.style.left=`${(screenX-rendered.x)/currentScale-m.offsetWidth/2}px`;
-  m.style.top=`${(screenY-rendered.y)/currentScale-m.offsetHeight/2}px`;
-  m.style.scale=String(tileUniformScale(m)/currentScale);
+  const scale=Math.max(.05,boardCamera.scale||1);
+  return {
+    left:((screenX-rendered.x)/scale-m.offsetWidth/2)+'px',
+    top:((screenY-rendered.y)/scale-m.offsetHeight/2)+'px',
+    scale:String(tileUniformScale(m)/scale)
+  };
+}
+
+function syncPinnedTileToCamera(m,rendered=renderedBoardCameraOffset()){
+  if(!m?.isConnected||m._tileFullscreenGeometry||document.fullscreenElement===m)return;
+  if(isTilePinned(m))Object.assign(m.style,measurePinnedTile(m,rendered));
+  else setTileUniformScale(m,tileUniformScale(m));
   syncTilePinControl(m);
 }
 
 function syncPinnedTilesToCamera(rendered=renderedBoardCameraOffset()){
-  const pinned=[...workspace.querySelectorAll('.module[data-tile-pinned="true"]')];
+  const pinned=workspace.querySelectorAll('.module[data-tile-pinned="true"]');
   workspace.classList.toggle('has-pinned-tiles',pinned.length>0);
-  pinned.forEach(m=>syncPinnedTileToCamera(m,rendered));
+  // Pin and lock controls are synchronized on setup, restore and state changes.
+  const positions=Array.from(pinned,m=>measurePinnedTile(m,rendered));
+  pinned.forEach((m,i)=>{if(positions[i])Object.assign(m.style,positions[i])});
 }
 
 function setTilePinned(m,pinned){
@@ -394,7 +401,7 @@ function setTilePinned(m,pinned){
     m.dataset.pinScreenY=String(snapScreenCoordinate(screenY));
     delete m.dataset.pinBaseScale;
     bringToFront(m);
-    syncPinnedTileToCamera(m,rendered);
+    syncTilePinControl(m);
   }else{
     delete m.dataset.tilePinned;delete m.dataset.pinScreenX;delete m.dataset.pinScreenY;delete m.dataset.pinBaseScale;
     setTileUniformScale(m,tileUniformScale(m));
@@ -960,7 +967,7 @@ function orderMenuTiles(matches,query){
 }
 
 function applyMenuView(){
-  menuDice.disabled=!randomTileChoices().length;
+  menuDice.disabled=!menuItems.some(item=>menuItemAvailable(item)&&menuItemPassesFilters(item));
   menuDice.title=menuDice.disabled?'No available tiles match these filters':'Add a random tile';
   if(window.ClassConnectPolicy?.student){
     const query=menuSearchQuery(menuSearch?.value),grid=document.createElement('div');grid.className='context-menu__tile-grid';
@@ -987,8 +994,8 @@ function applyMenuView(){
   menuBack.setAttribute('aria-label',searching?'Clear search':categories||!menuGroup?.children?'Back to categories':'Back to '+menuGroup.label);
   menu.classList.toggle('is-searching',searching);
   menuSearchClear.classList.toggle('is-visible',searching);
-  const hidden=document.createElement('div');
-  hidden.hidden=true;
+  const hidden=list.querySelector(':scope > .context-menu__hidden-items')||document.createElement('div');
+  if(!hidden.parentNode){hidden.className='context-menu__hidden-items';hidden.hidden=true}
   const content=categories?menuCategoryGrid(items):document.createElement('div');
   const visible=new Set();
   if(!categories){
@@ -1024,13 +1031,19 @@ function applyMenuView(){
     if(featured&&matches.length&&!divider.parentNode)content.append(divider);
   }
   // The portal, localization, and metadata tools still read the original buttons.
-  for(const item of menuItems)if(!visible.has(item)){item.hidden=true;hidden.append(item);}
+  let index=0;
+  for(const item of menuItems)if(!visible.has(item)){
+    if(!item.hidden)item.hidden=true;
+    if(hidden.children[index]!==item)hidden.insertBefore(item,hidden.children[index]||null);
+    index++;
+  }
   menuNoResults.hidden=content.childElementCount>0;
   menuNoResults.querySelector('strong').textContent=searching?translateAppText('context.none'):menuHeading.textContent;
   menuNoResults.querySelector('small').textContent=window.TeacherTilesTileFilters?.active?'Try another option or clear the filters.':
     searching?translateAppText('context.try'):activeMenuCategory==='favorites'?'Star a tile to keep it here.':
     'No tiles here yet.';
-  list.replaceChildren(content,hidden,menuNoResults);
+  if(hidden.parentNode===list)list.firstElementChild.replaceWith(content);
+  else list.replaceChildren(content,hidden,menuNoResults);
   list.scrollTop=0;
 }
 

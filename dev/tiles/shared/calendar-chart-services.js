@@ -1,3 +1,25 @@
+const VISUAL_SCHEDULE_ICONS=[
+  {src:'assets/schedule-icons/15.png',label:'Lunch'},
+  {src:'assets/schedule-icons/16.png',label:'Math'},
+  {src:'assets/schedule-icons/17.png',label:'Reading'},
+  {src:'assets/schedule-icons/18.png',label:'Recess'},
+  {src:'assets/schedule-icons/19.png',label:'Science'},
+  {src:'assets/schedule-icons/20.png',label:'Celebration'},
+  {src:'assets/schedule-icons/21.png',label:'Morning'},
+  {src:'assets/schedule-icons/22.png',label:'Arrival'},
+  {src:'assets/schedule-icons/23.png',label:'Spanish'},
+  {src:'assets/schedule-icons/24.png',label:'Writing'},
+  {src:'assets/schedule-icons/25.png',label:'Art'},
+  {src:'assets/schedule-icons/26.png',label:'PE'},
+  {src:'assets/schedule-icons/27.png',label:'Rest'},
+  {src:'assets/schedule-icons/28.png',label:'Computer'},
+  {src:'assets/schedule-icons/29.png',label:'Music'}
+];
+
+
+const CALENDAR_STORAGE_KEY='teachertiles-calendar-events-v1';
+const TABLE_MAKER_COLORS=['#4f8fe8','#ef6f78','#f0b44d','#55ae7b','#8d6bdd','#38aab7','#e47ca8','#7e91a8','#dd7a43','#74a84f','#5965c9','#c35c84'];
+
 function resolveVisualScheduleIcon(src){
   const value=String(src||'').trim();
   if(!value)return null;
