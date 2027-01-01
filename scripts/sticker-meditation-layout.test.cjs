@@ -20,16 +20,18 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 
 
     await page.evaluate(()=>{document.getElementById('profile-modal').hidden=true;boardCamera.x=0;boardCamera.y=0;boardCamera.scale=1;applyBoardCamera();const m=createStickerModule({emoji:'⭐'},500,350,{record:false,animate:false});m.id='sticker';});
+    // A clockwise quarter turn starts at the bottom-center handle and ends on the left.
     const sticker=page.locator('#sticker');await sticker.hover();
     assert.equal(await sticker.locator('.module-delete').count(),1);
     const del=await sticker.locator('.module-delete').boundingBox(),handle=await sticker.locator('[data-sticker-resize=tr]').boundingBox();assert(del.y+del.height<handle.y,'delete and resize are separated');
     const box=await sticker.boundingBox(),rotate=await sticker.locator('.sticker-rotate-handle').boundingBox();
-    await page.mouse.move(rotate.x+rotate.width/2,rotate.y+rotate.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width+60,box.y+box.height/2,{steps:12});await page.mouse.up();
+    await page.mouse.move(rotate.x+rotate.width/2,rotate.y+rotate.height/2);await page.mouse.down();await page.mouse.move(box.x-60,box.y+box.height/2,{steps:12});await page.mouse.up();
     const rotation=await sticker.evaluate(m=>({angle:Number(m.dataset.stickerRotation),outer:getComputedStyle(m).rotate,inner:getComputedStyle(m.querySelector('.sticker-visual')).transform}));assert(Math.abs(rotation.angle-90)<2);assert.notEqual(rotation.outer,'none');assert.equal(rotation.inner,'none');
     const opposite=await sticker.locator('[data-sticker-resize=tl]').boundingBox(),br=await sticker.locator('[data-sticker-resize=br]').boundingBox();
     await page.mouse.move(br.x+br.width/2,br.y+br.height/2);await page.mouse.down();await page.mouse.move(br.x+br.width/2-40,br.y+br.height/2+40,{steps:8});await page.mouse.up();
     const fixed=await sticker.locator('[data-sticker-resize=tl]').boundingBox();assert(Math.abs(opposite.x-fixed.x)<2&&Math.abs(opposite.y-fixed.y)<2,'rotated resizing anchors the opposite corner');
     await page.evaluate(()=>{const saved=TeacherTilesBoard.capture();TeacherTilesBoard.load(saved);});assert.notEqual(await page.locator('.sticker-module').evaluate(m=>getComputedStyle(m).rotate),'none');
+    await require('./fixtures/subscriber.cjs')(page);
     await page.evaluate(()=>{TeacherTilesBoard.clear();const m=createModule('meditation',600,250,{record:false});m.style.top='150px';});
     const tile=page.locator('.meditation-module');await tile.hover();await page.clock.runFor(100);
     const hovered=await page.locator('.meditation-bloom').evaluate(el=>el.offsetWidth);

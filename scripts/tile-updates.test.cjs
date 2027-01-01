@@ -14,10 +14,11 @@ await page.goto('http://tiles.test/',{waitUntil:'domcontentloaded'});await page.
 
 await page.evaluate(()=>{document.getElementById('profile-modal').hidden=true;window.TeacherTilesAccount={state:{subscriptionActive:true}};const p=screenToBoard(730,130);window.us=createModule('usstates',p.x,p.y);});
 await page.waitForFunction(()=>document.querySelectorAll('.usstates-module [data-country-id]').length===50);
+await page.locator('.usstates-module').hover();
 await page.locator('.usstates-module .worldmap-legend select').selectOption({label:'California'});
 assert.equal(await page.locator('.usstates-module .worldmap-name').innerText(),'California');
 assert.equal(await page.evaluate(()=>us._boardGetState().selectedCountry),'06');
-await page.screenshot({path:'C:/Users/Jack/.codex/visualizations/2026/09/21/01a0c154-6a92-74e3-80e0-b301d930cec6/us-states.png'});
+await page.screenshot({path:path.join(process.env.TEMP,'us-states.png')});
 await page.evaluate(()=>{us._cleanup();us.remove();const p=screenToBoard(450,140);window.book=createModule('visualschedule',p.x,p.y,{tileSkin:'visualschedule-planner'});const q=screenToBoard(1050,140);window.rainbow=createModule('meditation',q.x,q.y,{tileSkin:'meditation-rainbow'});});
 await page.waitForTimeout(350);
 assert(await page.evaluate(()=>rainbow.offsetWidth>=600));
@@ -25,14 +26,14 @@ for(const [w,h] of [[640,440],[380,320],[850,480]]){await page.evaluate(([w,h])=
 await page.evaluate(()=>{rainbow.style.width='380px';rainbow.style.height='320px'});await page.locator('.rainbowbreath-module').hover();await page.waitForTimeout(250);
 assert(await page.locator('.rainbow-breath-art').evaluate(el=>el.getBoundingClientRect().height>20));
 await page.evaluate(()=>{rainbow.style.width='640px';rainbow.style.height='440px'});
-await page.screenshot({path:'C:/Users/Jack/.codex/visualizations/2026/09/21/01a0c154-6a92-74e3-80e0-b301d930cec6/book-rainbow.png'});
+await page.screenshot({path:path.join(process.env.TEMP,'book-rainbow.png')});
 await page.evaluate(()=>{book._cleanup?.();book.remove();rainbow._cleanup?.();rainbow.remove();const p=screenToBoard(650,170);window.cube=createModule('squishy',p.x,p.y,{tileSkin:'squishy-gel-cube'});});
 await page.waitForTimeout(300);await page.evaluate(()=>{cube.querySelector('.squishy-color-toggle').click();cube.querySelector('[data-color="rose"]').click()});
 assert.equal(await page.evaluate(()=>cube._boardGetState().color),'rose');
 await page.locator('.squishy-canvas').focus();await page.keyboard.press('ArrowRight');await page.evaluate(()=>cube.querySelector('.squishy-reset').click());assert.equal(await page.evaluate(()=>cube._boardGetState().yaw),.65);
 await page.evaluate(()=>{cube=applyTileSkinToModule(cube,'');});assert.equal(await page.evaluate(()=>cube._boardGetState().color),'rose');
 assert.equal(await page.locator('.squishy-color-toggle').count(),1);
-assert(await page.locator('.shop-product[data-shop-product^="cursor-"]').evaluateAll(cards=>cards.every(card=>Number(card.dataset.shopPrice)===(/pickaxe|gauntlet/.test(card.dataset.shopProduct)?350:250))));
+assert(await page.locator('.shop-product[data-shop-product^="cursor-"]').evaluateAll(cards=>cards.every(card=>Number(card.dataset.shopPrice)===(/^cursor-(pickaxe|gauntlet|leaf|candy-corn|veggie|christmas)-pack$/.test(card.dataset.shopProduct)?350:250))));
 assert.equal(await page.locator('[data-shop-product="tile-skin-visualschedule-planner"]').count(),1);
 assert.equal(await page.locator('#classmeter-template').evaluate(t=>t.content.querySelectorAll('.classmeter-remove-progress').length),0);
 await page.evaluate(()=>{const p=screenToBoard(1100,180);window.mag=createModule('magnifier',p.x,p.y);});await page.locator('.magnifier-module').hover();await page.waitForTimeout(200);

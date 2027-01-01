@@ -4,11 +4,17 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
  const page=await browser.newPage({viewport:{width:1400,height:1100}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(process.cwd(),decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));return u.hostname==='tiles.test'&&fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.abort()});
  await page.goto('http://tiles.test/',{waitUntil:'domcontentloaded'});await page.waitForTimeout(1400);
+ await require('./fixtures/subscriber.cjs')(page);
  await page.evaluate(()=>{document.getElementById('profile-modal').hidden=true;boardCamera.x=boardCamera.y=0;boardCamera.scale=1;applyBoardCamera();createModule('ruler',200,150)});
  const tile=page.locator('#workspace .ruler-module');const skins=await page.evaluate(()=>TILE_SKIN_CATALOG.filter(s=>s.tileType==='ruler'));assert.equal(skins.length,3);
+ // Test individual purchases independently of the subscription that placed the tile.
+ await page.evaluate(()=>{window.TeacherTilesAccount.state.subscriptionActive=false});
  await tile.evaluate(m=>applyTileSkinToModule(m,'ruler-metal'));assert.equal(await tile.getAttribute('data-tile-skin'),null);
  await tile.hover();await tile.locator('.tile-skins-toggle').click();assert.equal(await page.locator('.tile-skins-choice.is-locked').count(),3);await page.keyboard.press('Escape');
  await page.evaluate(ids=>localStorage.setItem(SHOP_OWNED_PRODUCTS_KEY,JSON.stringify(ids)),skins.map(s=>s.productId));
+ assert(await page.evaluate(()=>TILE_SKIN_CATALOG.filter(s=>s.tileType==='ruler').every(tileSkinIsOwned)),'individual purchases unlock all three skins');
+ // Changing skins recreates the premium ruler, so restore the tile entitlement first.
+ await require('./fixtures/subscriber.cjs')(page);
  for(const skin of [...skins,{id:''}]){
   await tile.evaluate((m,id)=>applyTileSkinToModule(m,id),skin.id);assert.equal(await tile.getAttribute('data-tile-skin'),skin.id||null);
   for(const [w,h]of [[500,265],[820,315],[1100,450]]){

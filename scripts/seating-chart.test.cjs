@@ -6,6 +6,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const page=await browser.newPage({viewport:{width:1400,height:1000}});
   await page.route('**/*',route=>{const url=new URL(route.request().url()),file=path.join(process.cwd(),decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));if(url.hostname!=='tiles.test'||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();return route.fulfill(file.endsWith('index.html')?{contentType:'text/html',body:fs.readFileSync(file,'utf8').replace(/<script[^>]+src="(?:firebase-auth|sandbox\/board-gate)[^"]*"[^>]*><\/script>/g,'')}:{path:file})});
   await page.goto('http://tiles.test/');await page.waitForTimeout(4500);
+  await require('./fixtures/subscriber.cjs')(page);
   const initialize=()=>{
    document.getElementById('profile-modal').hidden=true;
    window.testChart=createModule('seatingchart',420,340,{record:false});
@@ -32,7 +33,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   assert.deepEqual(await page.evaluate(()=>savedClasses.at(-1).find(c=>c.id==='seating-a').seatingChart),custom,'layout included in encrypted class payload');
   await page.evaluate(()=>{window.savedBoardChart=serializeBoardModule(testChart);testChart._cleanup();testChart.remove();testChart=restoreTeacherTilesBoardObject(savedBoardChart)});
   assert.deepEqual(clean(await state()),custom,'board restore retains layout');
-  await page.reload();await page.waitForTimeout(4500);await page.evaluate(initialize);await page.evaluate(()=>loadSeatingClass('seating-a'));
+  await page.reload();await page.waitForTimeout(4500);await require('./fixtures/subscriber.cjs')(page);await page.evaluate(initialize);await page.evaluate(()=>loadSeatingClass('seating-a'));
   assert.deepEqual(clean(await state()),custom,'reopening a fresh tile after reload restores class layout');
   await page.evaluate(()=>{testChart.querySelector('.seating-reset').click()});assert.deepEqual(clean(await state()),defaults,'reset restores rows and default student desks');
   await page.evaluate(()=>{testChart.querySelector('.seating-change-class').click();loadSeatingClass('seating-b')});assert.equal((await state()).desks.length,0,'an intentionally empty layout remains empty');

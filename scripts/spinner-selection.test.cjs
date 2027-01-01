@@ -8,6 +8,8 @@ const root=path.resolve(__dirname,'..');
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>{if(route.request().url().includes('sandbox/board-gate.js'))return route.abort();const u=new URL(route.request().url()),file=path.join(root,decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));return u.hostname==='tiles.test'&&fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort()});
   await page.goto('http://tiles.test/');
+  await page.locator('#teachertiles-intro').waitFor({state:'detached'});
+  await require('./fixtures/subscriber.cjs')(page);
   await page.evaluate(()=>{document.documentElement.classList.remove('sandbox-access-locked');document.querySelector('#profile-modal').hidden=true;document.querySelector('#boards-view').hidden=true;clearTeacherTilesBoard();boardCamera.x=0;boardCamera.y=0;boardCamera.scale=1;applyBoardCamera()});
   for(const type of ['writinglines','hangman','wordypuzzle','spinner']){
    await page.evaluate(async type=>{clearTeacherTilesBoard();const m=createModule(type,350,150,{record:false});if(type==='writinglines')m.dataset.writingMode='type';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));document.activeElement.blur();selectModules([m])},type);

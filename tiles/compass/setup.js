@@ -1,3 +1,10 @@
+const COMPASS_PARTS={
+  needle:{name:'Direction needle',copy:'The colored end points toward the selected heading. Grab the compass and spin it to practice finding directions.'},
+  cardinal:{name:'Cardinal directions',copy:'North, east, south, and west are the four main—or cardinal—directions.'},
+  intercardinal:{name:'Intercardinal directions',copy:'Northeast, southeast, southwest, and northwest sit halfway between the cardinal directions.'},
+  degrees:{name:'Degree ring',copy:'A full turn is 360°. North is 0°, east is 90°, south is 180°, and west is 270°.'}
+};
+
 function setupCompass(m){
   const tileTitle=bindEditableModuleTitle(m,'.compass-title','Compass Explorer');
   const svg=m.querySelector('.compass-face');

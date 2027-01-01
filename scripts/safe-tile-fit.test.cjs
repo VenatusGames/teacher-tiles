@@ -15,6 +15,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     });
     await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(process.cwd(),decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));return u.hostname==='tiles.test'&&fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.abort()});
     await page.goto('http://tiles.test/',{waitUntil:'domcontentloaded'});await page.waitForTimeout(1800);
+    await require('./fixtures/subscriber.cjs')(page);
     await page.clock.install();
     await page.addStyleTag({content:"*,*::before,*::after{transition:none!important}"});
 
@@ -27,6 +28,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
       const result=await tile.evaluate(m=>{const r=m.getBoundingClientRect();const bad=[...m.querySelectorAll('button,input,select')].filter(el=>{const s=getComputedStyle(el),b=el.getBoundingClientRect();if(el.closest('[hidden],.tile-settings-floating,.meditation-palette-drawer')||!b.width||!b.height||s.visibility==='hidden'||Number(s.opacity)===0)return false;for(let p=el.parentElement;p&&p!==m;p=p.parentElement){const s=getComputedStyle(p);if(s.visibility==='hidden'||Number(s.opacity)===0)return false;}return b.left<r.left-1||b.right>r.right+1||b.top<r.top-1||b.bottom>r.bottom+1;}).map(el=>({name:el.className,text:el.textContent,rect:el.getBoundingClientRect().toJSON(),tile:r.toJSON()}));return{type:m.dataset.type,width:r.width,height:r.height,safe:m._resizeMinimum,scale:tileUniformScale(m),bad};});
       console.log(JSON.stringify(result));assert.equal(result.scale,.85);assert.deepEqual(result.bad,[],type+' controls must fit');
       if(type==='timer'){
+        await tile.evaluate(m=>m._boardTimerSetState({total:60,left:60,running:false}));
         await tile.locator('.timer-start').click();assert(await tile.evaluate(m=>m.classList.contains('is-running')));
         await tile.locator('.timer-reset').click();
         if(process.env.TILE_SCREENSHOT)await page.screenshot({path:process.env.TILE_SCREENSHOT});

@@ -1,10 +1,25 @@
-const assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),vm=require('vm');
+const assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 (async()=>{const browser=await chromium.launch({channel:'msedge',headless:true,args:['--unsafely-treat-insecure-origin-as-secure=http://tiles.test']});try{
-const baseline=process.env.PERF_BASELINE==='1',old=baseline?Object.fromEntries(['app.js','tiles/shared/tabs.js'].map(file=>[file,require('child_process').execFileSync('git',['show','HEAD:'+file],{encoding:'utf8'})])):{};
+const baseline=process.env.PERF_BASELINE==='1';
+const old=new Map();
+if(baseline){
+  // The bootstrap may have been split across several scripts. Compare a
+  // consistent checkout, including its script order and any renamed sources.
+  const git=(...args)=>require('node:child_process').execFileSync('git',args,{encoding:'utf8',maxBuffer:16*1024*1024});
+  const changed=git('diff','--name-only','--no-renames','--diff-filter=MD','-z','HEAD','--','index.html','*.js','*.css');
+  for(const file of changed.split('\0').filter(Boolean))old.set(file,git('show','HEAD:'+file));
+}
 const page=await browser.newPage({viewport:{width:1500,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.addInitScript(()=>{localStorage.setItem('teacherTilesSandboxCoinsEnabled','true');window.Audio=class extends EventTarget{constructor(src){super();Object.assign(this,{src,paused:true,volume:1,currentTime:0,duration:20})}play(){this.paused=false;return Promise.resolve()}pause(){this.paused=true}load(){}removeAttribute(){}cloneNode(){return new Audio(this.src)}};window.notices=[];window.Notification=class{static permission='granted';constructor(title,options){notices.push({title,...options})}}});
-await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(process.cwd(),decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));if(old[u.pathname.slice(1)])return r.fulfill({body:old[u.pathname.slice(1)],contentType:'application/javascript'});return u.hostname==='tiles.test'&&fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.abort()});
+await page.route('**/*',r=>{
+  const u=new URL(r.request().url());
+  if(u.hostname!=='tiles.test')return r.abort();
+  const file=decodeURIComponent(u.pathname==='/'?'index.html':u.pathname.slice(1));
+  if(old.has(file))return r.fulfill({body:old.get(file),contentType:file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'application/javascript'});
+  const f=path.resolve(file);
+  return f.startsWith(process.cwd()+path.sep)&&fs.statSync(f,{throwIfNoEntry:false})?.isFile()?r.fulfill({path:f}):r.abort();
+});
 await page.goto('http://tiles.test/',{waitUntil:'domcontentloaded'});await page.waitForTimeout(1800);
 
 

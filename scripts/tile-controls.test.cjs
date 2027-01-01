@@ -15,6 +15,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     });
     await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.join(process.cwd(),decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));return u.hostname==='tiles.test'&&fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.abort()});
     await page.goto('http://tiles.test/',{waitUntil:'domcontentloaded'});await page.waitForTimeout(1800);
+    await require('./fixtures/subscriber.cjs')(page);
     await page.clock.install();
     await page.addStyleTag({content:"*,*::before,*::after{transition:none!important}"});
 
@@ -58,31 +59,42 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     const clock=page.locator('.clock-module');
     await clock.evaluate(m=>bringToFront(m));await clock.hover();
     assert.equal(await clock.locator('.clock-toggle-mode>button').count(),2,'clock has separate Digital and Analog mode buttons');
-    assert.equal(await clock.locator('[data-clock-choice=digital]').isVisible(),false,'digital mode hides the redundant Digital button');
-    assert.equal(await clock.locator('[data-clock-choice=analog]').isVisible(),true,'digital mode keeps the Analog switch visible');
-    await clock.locator('[data-clock-choice=analog]').click();
-    assert.equal(await clock.getAttribute('data-clock-mode'),'analog');
-    assert.equal(await clock.locator('[data-clock-choice=analog]').isVisible(),false,'analog mode hides the redundant Analog button');
-    assert.equal(await clock.locator('[data-clock-choice=digital]').isVisible(),true,'analog mode keeps the Digital switch visible');
-    await clock.locator('[data-clock-choice=digital]').click();
-    assert.equal(await clock.getAttribute('data-clock-mode'),'digital');
+    const display=clock.locator('.tile-display-toggle');
+    const menu=clock.locator('.tile-display-menu');
+    assert.equal(await menu.isVisible(),false);
+    await display.click();
+    const checkMode=async mode=>{
+      assert.equal(await clock.getAttribute('data-clock-mode'),mode);
+      for(const option of ['digital','analog']){
+        const choice=menu.locator('[data-clock-choice='+option+']');
+        assert(await choice.isVisible());
+        assert.equal(await choice.getAttribute('aria-pressed'),String(option===mode));
+      }
+    };
+    await checkMode('digital');
+    await menu.locator('[data-clock-choice=analog]').click();
+    await checkMode('analog');
+    await menu.locator('[data-clock-choice=digital]').click();
+    await checkMode('digital');
+    await menu.locator('.tile-display-menu-close').click();
+    assert.equal(await menu.isVisible(),false);
     const clockControlPlacement=await clock.evaluate(m=>{
-      const bar=m.querySelector('.clock-customization').getBoundingClientRect();
+      const bar=m.querySelector('.tile-display-toggle').getBoundingClientRect();
       const shared=[...m.querySelectorAll(':scope>.tile-appearance-toggle,:scope>.tile-settings-beside-brush,:scope>.tile-skins-toggle')];
       const right=Math.max(...shared.map(el=>el.getBoundingClientRect().right));
-      return{clear:bar.left>=right+6,bottom:Math.round(m.getBoundingClientRect().bottom-bar.bottom),lift:getComputedStyle(m).getPropertyValue('--clock-control-lift').trim()};
+      return{clear:bar.left>=right+6,bottom:Math.round(m.getBoundingClientRect().bottom-m.clientTop-bar.bottom),lift:getComputedStyle(m).getPropertyValue('--clock-control-lift').trim()};
     });
     assert.equal(clockControlPlacement.clear,true,'clock controls sit to the right of shared bottom-left controls');
     assert.equal(clockControlPlacement.bottom,9,'clock controls stay at a stable bottom inset');
     assert.equal(clockControlPlacement.lift,'','clock controls no longer use collision lift state');
     await clock.evaluate(m=>{m.style.width='270px'});await page.clock.runFor(100);
     const compactClockControls=await clock.evaluate(m=>{
-      const tile=m.getBoundingClientRect(),bar=m.querySelector('.clock-customization').getBoundingClientRect();
+      const tile=m.getBoundingClientRect(),bar=m.querySelector('.tile-display-toggle').getBoundingClientRect();
       return{inside:bar.right<=tile.right+1,left:Math.round(bar.left-tile.left),right:Math.round(tile.right-bar.right)};
     });
     assert.equal(compactClockControls.inside,true,'narrow clock keeps controls inside the tile');
     await page.mouse.move(1400,900);await page.clock.runFor(250);
-    assert.equal(await clock.locator('.clock-customization').evaluate(el=>getComputedStyle(el).opacity),'0','clock controls hide after pointer leaves');
+    assert.equal(await clock.locator('.tile-display-toggle').evaluate(el=>getComputedStyle(el).opacity),'0','clock controls hide after pointer leaves');
     await page.evaluate(()=>{TeacherTilesBoard.clear();createModule('timer',500,250,{record:false});});
     assert.equal(await page.locator('.timer-shape-select option[value="pentagon"]').count(),1,'visual timer includes pentagon shape option');
     await page.evaluate(()=>{TeacherTilesBoard.clear();for(const type of ['clock','youtube','progressbar','draw'])createModule(type,500,250,{record:false});});
@@ -90,7 +102,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
     assert.equal(await page.locator('.workspace .module>.tile-reset-scale').count(),0,'no standalone reset buttons');
     while(await page.locator('.workspace .module').count()){
       const module=page.locator('.workspace .module').first();
-      await module.evaluate(m=>bringToFront(m));await module.hover();
+      await module.evaluate(m=>bringToFront(m));
+      if(await module.getAttribute('data-type')==='draw')await module.locator('.draw-pen-rack').hover();
+      else await module.hover();
       await module.locator('.tile-settings-beside-brush button').first().click();
       assert(await module.locator('.tile-settings-floating .tile-reset-scale').isVisible());
       await page.keyboard.press('Escape');assert.equal(await module.locator('.tile-settings-floating .tile-reset-scale').isVisible(),false);await module.evaluate(m=>{m._cleanup?.();m.remove();});

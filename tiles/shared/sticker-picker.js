@@ -345,7 +345,15 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     }
   }
 
+  // The shelf stays mounted. Keep the current virtualized grid until its inputs change.
+  let dirty=true,renderedState;
+  const displayState=()=>JSON.stringify([search.value,sort.value,owned.checked,recentKey(),cosmeticAccessKey()]);
+  function open(){
+    if(dirty||renderedState!==displayState())render();
+  }
   function render(){
+    if(frame){cancelAnimationFrame(frame);frame=0}
+    dirty=false;renderedState=displayState();
     observer.disconnect();
     cachedCells.clear();
 
@@ -460,8 +468,9 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     buttons[Math.max(0,Math.min(buttons.length-1,buttons.indexOf(e.target)+offset))]?.focus();e.preventDefault();
   });
   function schedule(){
+    dirty=true;
     if(frame)return;
-    frame=requestAnimationFrame(()=>{frame=0;if(!panel.hidden)render()});
+    frame=requestAnimationFrame(()=>{frame=0;if(!panel.hidden&&!panel.closest('[inert]'))render()});
   }
   window.addEventListener('teachertiles:shelfcategories',event=>{
     if(event.detail!=='sticker')return;
@@ -485,5 +494,5 @@ window.createStickerPicker=function({panel,packs,search,clear,status,shell,bindD
     if((!search.value&&['browse','recent','most'].includes(view))||['most','recent'].includes(sort.value))schedule();
   });
   for(const event of ['teachertiles:shopownershipchange','teachertiles:accountchange'])window.addEventListener(event,schedule);
-  render();return {render,schedule};
+  render();return {open,render,schedule};
 };

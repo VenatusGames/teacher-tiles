@@ -26,13 +26,13 @@ assert.equal(link.safeUrl('example.com/class'),'https://example.com/class');
 for(const bad of ['javascript:alert(1)','data:text/html,test','file:///secret','https://user:pass@example.com','https://',''])assert.equal(link.safeUrl(bad),'');
 assert.equal(link.safeImage('data:image/svg+xml;base64,PHN2Zz4='),'');assert.equal(link.safeImage('https://example.com/a.png'),'');
 const png='data:image/png;base64,iVBORw0KGgo=';assert.equal(link.safeImage(png),png);
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),app=fs.readFileSync(path.join(root,'app.js'),'utf8');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),headings=fs.readFileSync(path.join(__dirname,'heading-services.js'),'utf8'),setup=fs.readFileSync(path.join(__dirname,'setup.js'),'utf8');
 for(const [type,category,folder] of [['wordoftheday','literacy','word-of-the-day'],['quoteoftheday','literacy','quote-of-the-day'],['vocabulary','literacy','vocabulary'],['timestables','math','times-tables'],['google','tools','google'],['link','tools','link']]){
- assert(html.includes(`data-module="${type}" data-category="${category}"`));assert(html.includes(`id="${type}-template"`));assert(app.includes(`${type}:'.widget-title'`));
+ assert(html.includes(`data-module="${type}" data-category="${category}"`));assert(html.includes(`id="${type}-template"`));assert(headings.includes(`${type}:'.widget-title'`));
  assert(html.includes(`src="tiles/${folder}/index.js`));assert(html.includes(`href="tiles/${folder}/styles.css`));
 }
-assert(html.includes('data-module="wordweb" data-category="literacy"'));assert(html.includes('id="wordweb-template"'));assert(app.includes("if(type==='wordweb')window.TeacherTilesWordWeb.setup(m);"));assert(html.includes('src="tiles/word-web/index.js'));assert(html.includes('href="tiles/word-web/styles.css'));
-assert(html.includes('data-module="venndiagram" data-category="literacy"'));assert(html.includes('id="venndiagram-template"'));assert(app.includes("if(type==='venndiagram')window.TeacherTilesVennDiagrams.setup(m);"));assert(html.includes('src="tiles/venn-diagrams/index.js'));assert(html.includes('href="tiles/venn-diagrams/styles.css'));
+assert(html.includes('data-module="wordweb" data-category="literacy"'));assert(html.includes('id="wordweb-template"'));assert(setup.includes("wordweb: m => window.TeacherTilesWordWeb.setup(m)"));assert(html.includes('src="tiles/word-web/index.js'));assert(html.includes('href="tiles/word-web/styles.css'));
+assert(html.includes('data-module="venndiagram" data-category="literacy"'));assert(html.includes('id="venndiagram-template"'));assert(setup.includes("venndiagram: m => window.TeacherTilesVennDiagrams.setup(m)"));assert(html.includes('src="tiles/venn-diagrams/index.js'));assert(html.includes('href="tiles/venn-diagrams/styles.css'));
 for(const match of html.matchAll(/(?:href|src)="([^"?:]+\.(?:js|css))(?:\?[^" ]*)?"/g))assert(fs.existsSync(path.join(root,match[1])),`Missing asset ${match[1]}`);
 const literacy=[...html.matchAll(/data-module="([^"]+)" data-category="literacy"/g)].map(m=>m[1]);assert.deepEqual(literacy.slice(-4),['wordoftheday','quoteoftheday','wordweb','venndiagram']);
 console.log('Classroom tiles: daily rotation, Word Web and Venn Diagram state, bounded content, safe links, categories, and local assets passed.');

@@ -12,7 +12,7 @@ const gif='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAE
  const push=async()=>{for(const p of pages)await p.evaluate(s=>{window.__currentRoom=s;window.__pushRoom?.(s);},status).catch(()=>{});};
  const api=async(name,data)=>{calls.push({name,...data});
   if(name==='classConnectView')return {boardRoom:room,view:{name:'Owls',students:[{id:'alice',name:'Alice',initials:'A',hue:140,rewards:{}}]}};
-  if(name==='presentations'){if(data.action==='load')return {title:deck.title,document:deck,revision:2};if(data.action==='asset')return {image:gif};throw Error('Unexpected presentation action '+data.action);}
+  if(name==='presentations'){if(data.action==='list')return {items:[{id:'lesson',title:deck.title}],cursor:null};if(data.action==='load')return {title:deck.title,document:deck,revision:2};if(data.action==='asset')return {image:gif};throw Error('Unexpected presentation action '+data.action);}
   assert.equal(name,'classConnectBoard');
   if(data.action==='start'){assert.equal(data.mode,'presentation');assert.equal(data.presentation.id,'lesson');status={active:true,mode:'presentation',sessionId:'live-one',revision:1,slideCount:3,slideIndex:data.slideIndex,lastInput:Date.now(),until:Date.now()+600000};await push();return {room,status};}
   if(data.action==='slide'){assert.equal(data.expectedRevision,status.revision);await new Promise(r=>setTimeout(r,90));status={...status,revision:status.revision+1,slideIndex:data.slideIndex};await push();return {status};}

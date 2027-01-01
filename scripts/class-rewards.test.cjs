@@ -10,7 +10,7 @@ await page.goto('https://tiles.test/dev/board.html');await page.waitForFunction(
 await page.evaluate(()=>{localStorage.setItem(classRostersStorageKey(),JSON.stringify([{id:'old-class',name:'Homeroom',logo:'🦉',students:['Alice','Ben'],starChart:{wholeClassStars:8,studentStars:{'student:alice':12}},punchcards:{studentPoints:{'student:alice':3},studentProgress:{'student:alice':4}},racer:{studentWins:{'student:alice':2},positions:{'student:alice':56}},eggHatching:{studentPoints:{'student:alice':7}},flowerPots:{studentPoints:{'student:alice':5}}}]));document.querySelector('#profile-classes-button').click();});
 
 const edit=page.getByRole('button',{name:'Edit Homeroom',exact:true});
-await page.mouse.move(1400,900);await page.locator('.cs-search input').focus();await page.waitForTimeout(200);
+await page.mouse.move(1400,900);await page.getByRole('searchbox',{name:'Search classes',exact:true}).focus();await page.waitForTimeout(200);
 assert.equal(await edit.evaluate(e=>getComputedStyle(e).opacity),'0');
 await page.getByRole('button',{name:'Open Homeroom',exact:true}).hover();await page.waitForTimeout(200);
 assert.equal(await edit.evaluate(e=>getComputedStyle(e).opacity),'1');

@@ -23,6 +23,11 @@ function tileSkinById(id){return TILE_SKIN_CATALOG.find(skin=>skin.id===id)||nul
 
 function hasCosmeticSubscription(){const state=window.TeacherTilesAccount?.state;return Boolean(state?.subscriptionActive||state?.subscriptionOverride||state?.districtPremium)}
 
+// Recheck access on reopen, including changes to the guest cache in another tab.
+function cosmeticAccessKey(){
+  return JSON.stringify([hasCosmeticSubscription(),!!window.TeacherTilesAccount?.state?.districtPremium,...getOwnedShopProducts()]);
+}
+
 function cosmeticIsAccessible(product){return !product||getOwnedShopProducts().has(product)||hasCosmeticSubscription()}
 
 function markSubscriptionAccess(element,product){

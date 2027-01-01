@@ -4792,6 +4792,19 @@ body.dark .upcoming-control__tooltip{
 }
 
 
+/* Only the workspace uses these values. Inheriting a new zoom on every
+   descendant would invalidate the entire tile tree on each wheel event. */
+@property --board-zoom {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@property --board-edge-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 2.5px;
+}
+
 /* Expanded navigable workspace */
 .workspace{
   position:absolute;

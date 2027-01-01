@@ -1,3 +1,12 @@
+const PHOTOBOOTH_FILTERS={
+  normal:'none',
+  mono:'grayscale(1) contrast(1.12)',
+  sepia:'sepia(.82) saturate(1.18) contrast(1.04)',
+  pop:'saturate(1.75) contrast(1.18) brightness(1.04)',
+  cool:'saturate(1.12) contrast(1.06) hue-rotate(176deg)',
+  warm:'sepia(.24) saturate(1.32) contrast(1.05) brightness(1.04)'
+};
+
 function setupPhotobooth(m){
   setupBoardPhotoDrop();
   const tileTitle=bindEditableModuleTitle(m,'.photobooth-title','Photobooth');

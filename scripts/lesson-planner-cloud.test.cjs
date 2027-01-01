@@ -52,7 +52,7 @@ function functionSource(source, name) {
   throw new Error(`Unclosed ${name}`);
 }
 
-const plannerSource = fs.readFileSync('tiles/lesson-planner.js', 'utf8');
+const plannerSource = fs.readFileSync('tiles/lesson-planner/index.js', 'utf8');
 const plannerNames = [
   'minutes','timeValue','cleanPlannerName','plannerId','scheduleId','normalizeScheduleItem',
   'templateId','normalizeTemplate','savedScheduleId','normalizeSavedSchedule','normalizeBlock',

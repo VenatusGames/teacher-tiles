@@ -30,6 +30,7 @@ for(const skin of skins){
 await tile.evaluate(async m=>{const {createBoardPreview}=await import('/boards/preview.js');const host=document.createElement('div');host.id='date-test-preview';host.style.cssText='position:fixed;right:0;top:0;width:400px;height:250px';host.append(createBoardPreview({theme:'light',inlineObjects:[serializeBoardModule(m)]}));document.body.append(host)});await page.waitForTimeout(200);
 assert.equal(await page.locator('#date-test-preview .date-main').textContent(),await tile.locator('.date-main').textContent());await page.locator('#date-test-preview').evaluate(e=>e.remove());
 await page.evaluate(()=>{for(const m of workspace.querySelectorAll('.module')){m._cleanup?.();m.remove()}});
+await require('./fixtures/subscriber.cjs')(page);
 for(const type of ['abc','numberflashcards','cvcword','highfrequency','customflashcards']){
  await page.evaluate(type=>{const m=createModule(type,350,150);m.style.width='400px';m.style.height='400px';if(type==='customflashcards')m._boardSetState({activeSetId:'first',sets:[{id:'first',name:'First set with a very long descriptive name to test wrapping',cards:[{id:'a',text:'One'}]},{id:'second',name:'Second set',cards:[{id:'b',text:'Two'}]}]})},type);
  const m=page.locator('#workspace .flashcard-module'),trigger=m.locator('.flashcard-select-trigger'),menu=m.locator('.flashcard-select-menu');

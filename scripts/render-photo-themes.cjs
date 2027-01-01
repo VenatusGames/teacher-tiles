@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..');
 const write=process.argv.includes('--write-previews');
 const sharp=write?require('sharp'):null;
 const ids=[
-  'outdoor-christmas-tree','outdoor-christmas-tree-day',
+  'underwater-ocean','outdoor-christmas-tree','outdoor-christmas-tree-day',
   'frosted-ice','frosted-rose','frosted-lilac','autumn-forest','feast',
   'haunted-house','campfire','fireflies','beach','christmas-tree','frosted-window'
 ];
@@ -58,10 +58,15 @@ async function check(page,id){
   },{id,still,write});
   assert(colors>100,id+' needs a decoded backdrop');
   assert(still?changed===0:changed>350,id+' has unexpected motion');
-  const output=path.join(root,'assets/themes/previews',id+'.webp');
+  const reef=id==='underwater-ocean';
+  const output=path.join(root,'assets/themes/previews',id+(reef?'.png':'.webp'));
   if(write){
     const frame=Buffer.from(encoded,'base64');
-    await sharp(frame).resize(960,540).webp({quality:89,effort:5,smartSubsample:true}).toFile(output);
+    if(reef){
+      await sharp(frame).resize(800,450).png({palette:true,colours:256,dither:.42,effort:8}).toFile(output);
+    }else{
+      await sharp(frame).resize(960,540).webp({quality:89,effort:5,smartSubsample:true}).toFile(output);
+    }
     if(id==='outdoor-christmas-tree'){
       await sharp(frame).webp({quality:92,effort:4,smartSubsample:true})
         .toFile(path.join(root,'assets/themes/winter/outdoor-christmas-tree.webp'));
@@ -97,6 +102,35 @@ async function checkCabinLayers(page){
     return [...leaks];
   });
   assert.deepEqual(leaks,[],'snow and fire must stay behind foreground objects');
+}
+
+async function checkReef(page){
+  // Fractional scaling used to sample a row outside the animated surface.
+  const stats=await page.evaluate(async()=>{
+    const canvas=document.createElement('canvas'),s=TeacherTilesThemePreview.create(canvas);
+    await s.prepare('underwater-ocean');
+    const g=canvas.getContext('2d'),render=window.TeacherTilesForestMotion;
+    const sample=t=>{
+      s.render('underwater-ocean',1440,810,t);
+      return g.getImageData(0,0,1440,810).data;
+    };
+    const pixels=sample(2);
+    const brightness=row=>{
+      let sum=0;
+      for(let x=0;x<1440;x++)sum+=pixels[(row*1440+x)*4+1];
+      return sum/1440;
+    };
+    const seam=Math.abs(brightness(165)-(brightness(164)+brightness(166))/2);
+    let changed=0;
+    try{
+      window.TeacherTilesForestMotion=()=>null;
+      const a=sample(.5),b=sample(3.7);
+      for(let i=0;i<a.length;i+=4)if(Math.abs(a[i+1]-b[i+1])>5)changed++;
+    }finally{window.TeacherTilesForestMotion=render}
+    return {seam,changed};
+  });
+  assert(stats.seam<5,'surface should blend into the water without a visible seam');
+  assert(stats.changed>800,'underwater motion should work without WebGL');
 }
 
 async function checkShore(page){
@@ -153,6 +187,7 @@ async function checkShore(page){
     for(const file of scripts)await page.addScriptTag({url:'/tiles/shared/'+file+'.js'});
     for(const id of ids)await check(page,id);
     await checkCabinLayers(page);
+    await checkReef(page);
     await checkShore(page);
     assert.deepEqual(errors,[]);
     console.log('PASS: '+ids.length+' scenes and previews, with animated and static frames verified.');

@@ -1,4 +1,4 @@
-/* Photo motion for the coast and forest. Share one GPU surface and keep a 2D fallback. */
+/* Photo motion for water and forest. Share one GPU surface and keep a 2D fallback. */
 (()=>{'use strict';
  let renderer;
  window.TeacherTilesForestMotion=()=>{
@@ -17,7 +17,7 @@
    varying vec2 uv;
    uniform sampler2D plate;
    uniform float time;
-   uniform bool coast;
+   uniform int scene;
 
    // Shallow waves speed up over the sand. The image supplies both the foam
    // texture and the tint so static and animated frames share one coastline.
@@ -48,9 +48,22 @@
     float light=.084*curl+.096*ripple;
     return surface*(1.+wet*light)+vec3(.98,.99,1.)*glint*.38*depth*wet;
    }
+   // Refract the photographed highlights in two crossing surface ripples.
+   // The distortion fades into the open water well above the reef.
+   vec3 reefSurface(){
+    vec2 p=vec2(uv.x,1.-uv.y);
+    float depth=1.-smoothstep(.025,.20,p.y);
+    float swell=foam(p*vec2(13.,36.)+vec2(time*.45,-time*.28))-.5;
+    float chop=foam(p*vec2(29.,67.)+vec2(-time*.73,time*.42)+swell*.6)-.5;
+    vec2 offset=vec2(.009*chop+.006*swell,.014*swell+.008*chop);
+    vec3 surface=texture2D(plate,uv+offset*depth).rgb;
+    return surface*(1.+depth*(.15*swell+.08*chop));
+   }
    void main(){
     vec3 color=texture2D(plate,uv).rgb;
-    if(coast){
+    if(scene==2){
+     color=reefSurface();
+    }else if(scene==1){
      color=coastLight(color);
     }else{
      // Moving light through the canopy. Tree trunks and the distant moon stay still.
@@ -66,7 +79,7 @@
   if(shaders.some(s=>!gl.getShaderParameter(s,gl.COMPILE_STATUS)))return null;
   const program=gl.createProgram();shaders.forEach(s=>gl.attachShader(program,s));gl.linkProgram(program);shaders.forEach(s=>gl.deleteShader(s));if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
   gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const a=gl.getAttribLocation(program,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
-  const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);const clock=gl.getUniformLocation(program,'time'),mode=gl.getUniformLocation(program,'coast');let image=null,lost=false;
+  const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);const clock=gl.getUniformLocation(program,'time'),mode=gl.getUniformLocation(program,'scene');let image=null,lost=false;
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});
   return {draw(next,t,theme){
     if(lost)return null;
@@ -75,9 +88,16 @@
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,next);
     }
     gl.uniform1f(clock,t);
-    gl.uniform1i(mode,theme==='beach'?1:0);
+    const reef=theme==='underwater-ocean';
+    gl.uniform1i(mode,reef?2:theme==='beach'?1:0);
     gl.viewport(0,0,1600,900);
+    if(reef){
+      gl.enable(gl.SCISSOR_TEST);
+      // Leave a sampling margin below the 184px crop at fractional board sizes.
+      gl.scissor(0,900-192,1600,192);
+    }
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    if(reef)gl.disable(gl.SCISSOR_TEST);
     return canvas;
   }};
  }

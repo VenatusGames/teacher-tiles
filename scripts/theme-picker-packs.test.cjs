@@ -23,7 +23,7 @@ assert(picker.includes('()=>preview(item)'), 'locked variations remain browsable
 assert(html.includes('theme-picker.css'), 'theme picker CSS must be included');
 assert(html.includes('animated-themes.css'), 'animated theme CSS must be included');
 assert(html.includes('theme-picker.js'), 'theme picker JS must be included');
-assert(html.includes('lesson-planner.js'), 'lesson planner JS must be included');
+assert(html.includes('tiles/lesson-planner/index.js'), 'lesson planner JS must be included');
 assert(html.includes('firebase-auth.js'), 'Firebase auth JS must be included');
 
 console.log('Theme packs: raster+SVG preview fallback, pack-level locking, purchase routing, and asset inclusion passed');

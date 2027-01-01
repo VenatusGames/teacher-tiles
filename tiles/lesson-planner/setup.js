@@ -1,3 +1,9 @@
+window.TeacherTilesRefreshLessonPlannerTiles=()=>{
+  const tiles=[...document.querySelectorAll('.lesson-plan-tile')];
+  tiles.forEach(tile=>tile._refreshLessonPlans?.());
+  if(tiles.length)notifyBoardChanged('lesson-planner-plans');
+};
+
 function setupLessonPlannerTile(m){
   const body=m.querySelector('.lesson-plan-tile__body');
   const title=m.querySelector('.lesson-plan-tile__title');
