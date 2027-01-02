@@ -1320,12 +1320,20 @@ if(document.readyState==='loading'){
   // The homepage mounts several hidden boards. None should play the startup pop.
   if (window.TeacherTilesDemo) { intro.remove(); return; }
 
-  await window.TeacherTilesSplashReady;
+  try {
+    await window.TeacherTilesSplashReady;
+  } catch {
+    intro.remove();
+    return;
+  }
+  if (!intro.isConnected) return;
   intro.classList.remove('is-pending');
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const holdTime = reduced ? 220 : 1260;
 
-  if (!reduced) window.setTimeout(() => playUiSfx('intro'), 830);
+  if (!reduced) window.setTimeout(() => {
+    if (intro.isConnected) playUiSfx('intro');
+  }, 420);
 
   window.setTimeout(() => {
     intro.classList.add('is-leaving');

@@ -1,7 +1,10 @@
 (() => {
  const script=document.currentScript.src;
  window.TeacherTilesSplashReady=(async()=>{
-  const {normalizeSplash}=await import(new URL('catalog.js?v=20261020-season-motion',script));
+  const [{normalizeSplash},{splashScene}]=await Promise.all([
+   import(new URL('catalog.js?v=20261020-season-motion',script)),
+   import(new URL('scene.js?v=tile-snap-1',script))
+  ]);
   const defaultOnly=()=>{try{return JSON.parse(localStorage.getItem('teachertiles-app-preferences-v1')||'{}')?.defaultSplashOnly===true}catch{return false}};
   let choice='default';
   try{choice=normalizeSplash(localStorage.getItem('teacherTilesSplash'))}catch{}
@@ -12,7 +15,10 @@
   }catch{}
   if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
   if(defaultOnly())choice='default';
-  const intro=document.getElementById('teachertiles-intro');if(intro)intro.dataset.splash=choice;
+  const intro=document.getElementById('teachertiles-intro');
+  if(!intro)return;
+  intro.dataset.splash=choice;
+  intro.innerHTML=splashScene();
   const titleFont={halloween:'400 48px "TT Halloween"',fall:'600 48px "TT Autumn"',winter:'600 48px "TT Winter"',summer:'400 48px "TT Summer"',valentine:'700 48px "TT Valentine"'}[choice];
   if(titleFont&&document.fonts)await Promise.race([document.fonts.load(titleFont),new Promise(resolve=>setTimeout(resolve,300))]).catch(()=>{});
  })();
