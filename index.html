@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Pacifico&family=Caveat:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Nunito:wght@400;500;600;700;800&family=Oswald:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=board-motion-1" />
+  <link rel="stylesheet" href="styles.css?v=tile-snap-1" />
   <link rel="stylesheet" href="assets/themes/baked.css?v=20260928-hd" />
   <link rel="stylesheet" href="styles-materials.css?v=20261212-categories" />
   <link rel="stylesheet" href="tiles/shared/controls.css?v=20260923-heading-toggle-2" />
@@ -148,10 +148,12 @@
 <link rel="stylesheet" href="tiles/shared/tile-menu-metadata.css?v=20261012-badges">
 <link rel="stylesheet" href="shop/managed-shop.css?v=20261020-product-polish">
 <link rel="stylesheet" href="changelog/navigation.css?v=20261015">
-<link rel="stylesheet" href="app/splash/styles.css?v=20261020-season-motion">
+<link rel="stylesheet" href="app/splash/styles.css?v=tile-snap-1">
 <script src="shop/sticker-catalog.js?v=individual-artwork"></script>
 <script src="shop/shelf-categories.js?v=20261212-categories"></script>
-<script src="app/splash/index.js?v=20261212-categories"></script>
+<link rel="preload" as="image" href="assets/title-tile-light.png">
+<link rel="preload" as="image" href="assets/title-tile-dark.png">
+<script src="app/splash/index.js?v=tile-snap-1"></script>
 <link rel="stylesheet" href="tiles/halloween/styles.css?v=plan-access">
 <link rel="stylesheet" href="shop/tile-effects.css?v=20261212-shelves">
 <link rel="stylesheet" href="tiles/shared/math-controls.css?v=math-trays-2">
@@ -185,16 +187,7 @@
   <link rel="stylesheet" href="support/desk.css?v=20261212-contact">
 </head>
 <body>
-  <div id="teachertiles-intro" class="teachertiles-intro is-pending" aria-hidden="true">
-    <div class="teachertiles-intro__content">
-      <div class="teachertiles-intro__tiles" aria-hidden="true">
-        <img class="teachertiles-intro__tile teachertiles-intro__tile--left" src="assets/title-tile-light.png" alt="">
-        <img class="teachertiles-intro__tile teachertiles-intro__tile--right" src="assets/title-tile-dark.png" alt="">
-      </div>
-      <div class="teachertiles-intro__title"><span class="teachertiles-intro__teacher">Teacher</span><span class="teachertiles-intro__tiles-word">Tiles</span></div>
-      <div class="teachertiles-intro__subtitle">an interactive teacher toolkit</div>
-    </div>
-  </div>
+  <div id="teachertiles-intro" class="teachertiles-intro is-pending" aria-hidden="true"></div>
 
   <main id="workspace" class="workspace" aria-label="Module workspace"><div class="snap-guide snap-guide-x" aria-hidden="true"></div><div class="snap-guide snap-guide-y" aria-hidden="true"></div></main>
   <div id="snap-disabled-indicator" class="snap-disabled-indicator" role="status" aria-live="polite" hidden>Snapping Disabled</div>
@@ -6095,7 +6088,7 @@
 <script src="boards/mirror-display.js?v=mirror-guides-1"></script>
 <script src="boards/screen-mirror.js?v=mirror-2"></script>
 <script src="boards/gadgets.js?v=mirror-guides-1"></script>
-<script src="app.js?v=illustrated-2"></script>
+<script src="app.js?v=tile-snap-1"></script>
 <script type="module" src="tiles/shared/tile-menu-filters.js?v=tile-order-2"></script>
 <script type="module" src="tiles/shared/tile-menu-metadata.js?v=science-grades"></script>
 <script src="tiles/shared/cursor-effects.js?v=20260928-unified"></script>
