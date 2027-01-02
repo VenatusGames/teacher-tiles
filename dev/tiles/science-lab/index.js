@@ -591,19 +591,58 @@
       ['Muscular','I',0,550,302,263,'Muscles pull on bones to move the body.']
     ];
     let info=false;
-    // Modesty overlays use the printed figure's own coordinates so they never
-    // drift at different tile sizes, zoom levels or during comparison.
-    const shorts=(x,y,w)=>`<g transform="translate(${x} ${y}) scale(${w/96} 1)">
-      <path d="M-45 0Q0 6 45 0L47 52Q24 56 2 53L0 47 -2 53Q-24 56-47 52Z" fill="#385781"/>
-      <path d="M-46 2Q0 9 46 2" stroke="#6993b9" stroke-width="6" fill="none"/></g>`;
-    function cover(n){
-      if(s.showNudity)return '';
-      if(n===1)return shorts(187,248,99);
-      if(n===2)return shorts(184,229,97)+
-        '<path d="M135 123Q184 129 232 123L226 173H142Z" fill="#466a94"/>'+
-        '<svg x="132" y="94" width="96" height="76" viewBox="132 94 96 76" overflow="hidden"><image href="'+plateBase+'Organ_Systems_II.jpg" x="-522" y="0" width="975" height="1618" clip-path="url(#'+id+'lungs)"/></svg>';
-      if(n===3)return shorts(193,282,96);
-      return '';
+    // Coordinates are relative to each printed figure. The hips, waist and
+    // inseam differ between plates, even for figures of similar height.
+    function cover(n,clip){
+      if(s.showNudity||n<1||n>3)return '';
+      let shorts,band,hem,foreground,top='';
+      if(n===1){
+        shorts='M143.5 249Q188 257 234.5 249C236 266 236 293 232 316Q212 320 191 316L190 303L189 316Q168 320 146 316C143 300 142 267 143.5 249Z';
+        band='M143.5 252Q188 260 234.5 252';
+        hem='M146 313Q168 317 189 313M191 313Q212 317 232 313';
+        // Keep the vascular trunks, branches and both "Blood vessels" leaders.
+        foreground=`<path fill="white" d="M140 240H181L175 268L182 300L188 320H144Z
+          M199 240H236L234 320H192L198 300L205 268Z"/>`;
+      }else if(n===2){
+        shorts='M139 229Q184 237 229 229C238 254 237.5 270 235 291Q212 296 185.5 291L183.5 276L181.5 291Q157 296 132 291C129 268 130 250 139 229Z';
+        band='M138 232Q184 240 230 232';
+        hem='M132 288Q157 293 181.5 288M185.5 288Q212 293 235 288';
+        top=`<path d="M144 134Q151 116 151 94L160 91Q167 119 185 119Q202 119 209 91L218 94Q218 116 225 134Q227 149 222 175Q185 181 147 175Q142 148 144 134Z"/>
+          <path d="M147 172Q185 178 222 172" fill="none" stroke="#a1c1dd" stroke-width="4"/>`;
+        // Trace the lung contours so the top sits behind the lungs, trachea
+        // and leader lines without uncovering a rectangle of the original.
+        foreground=`<path fill="white" d="M171 96Q181 92 179 118L180 130Q176 134 177 143Q178 151 169 153Q157 156 154 165Q151 169 150 162Q146 135 152 121Q158 107 171 96Z
+          M178 89H191V121L193 127L185 122L178 127Z
+          M190 103Q191 91 202 99Q222.5 120 222.5 139L222 162Q222 165 216 163L201 158Q194 157 198 150Q201 146 195 140Q195 136 191 134Q186 131 190 103Z"/>
+          <path stroke="white" stroke-width="3.5" d="M134 105.8L183.5 91.5M134 149L162 133M134 161.5L210 133"/>`;
+      }else{
+        shorts='M149 246Q195 254 241 246C247 266 250 282 248 301Q225 306 199 301L196.5 284L194 301Q168 306 143 301C141 282 143 266 149 246Z';
+        band='M148.5 249Q195 257 242 249';
+        hem='M143 298Q168 303 194 298M199 298Q225 303 248 298';
+        foreground=`<path fill="white" d="M160 240H228Q216 258 201 258.5Q199 271 194 270Q188 270 187 260Q171 260 168 247Q162 247 160 240Z"/>
+          <path stroke="white" stroke-width="3.5" d="M140.5 312.5L202.5 237"/>`;
+      }
+      // On the vascular plate the small branches interlace. Within the side
+      // panels, use the green channel to separate red and blue ink from skin.
+      const vessels=n===1?`<filter id="${clip}-ink" filterUnits="userSpaceOnUse" x="135" y="237" width="105" height="90" color-interpolation-filters="sRGB">
+        <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 -4 0 2.68 0"/>
+      </filter>`:'';
+      // Labels are printed into the JPEG. Reuse the same image and transform
+      // to place just the masked organs and label lines above the clothing.
+      return `<defs>
+        ${vessels}
+        <linearGradient id="${clip}-fabric">
+          <stop stop-color="#52769d"/><stop offset=".5" stop-color="#7b9fc3"/><stop offset="1" stop-color="#52769d"/>
+        </linearGradient>
+        <mask id="${clip}-details" maskUnits="userSpaceOnUse" x="125" y="84" width="130" height="244">${foreground}</mask>
+      </defs>
+      <g fill="url(#${clip}-fabric)" stroke="#304b6c" stroke-width=".85" stroke-linejoin="round">
+        ${top}
+        <path d="${shorts}"/>
+        <path fill="none" d="${band}" stroke="#a1c1dd" stroke-width="4.5"/>
+        <path fill="none" d="${hem}" stroke="#a7c3df" stroke-width="1"/>
+      </g>
+      <use href="#${clip}-plate" mask="url(#${clip}-details)" ${vessels?`filter="url(#${clip}-ink)"`:''}/>`;
     }
     function diagram(n,x,w){
       const [name,file,left,top,width,cut]=systems[n];
@@ -612,8 +651,8 @@
       const h=s.compare?260:292;
       return `<svg x="${x}" y="3" width="${w}" height="${h}" viewBox="${view.join(' ')}" overflow="hidden">
         <clipPath id="${clip}"><path d="M${n===4?22:0} 0H${cut}V185H${width}V527H0V112H${n===4?22:0}Z"/></clipPath>
-        <image href="${plateBase}Organ_Systems_${file}.jpg" x="${-left}" y="${-top}" width="${file==='I'?978:975}" height="${file==='I'?1616:1618}" clip-path="url(#${clip})"/>
-        ${cover(n)}
+        <image id="${clip}-plate" href="${plateBase}Organ_Systems_${file}.jpg" x="${-left}" y="${-top}" width="${file==='I'?978:975}" height="${file==='I'?1616:1618}" clip-path="url(#${clip})"/>
+        ${cover(n,clip)}
       </svg>`+(s.compare?text(x+w/2,286,name,17,'#263749',760):'');
     }
     return {
@@ -622,7 +661,7 @@
         if(info)return `<div class="sci-credit"><b>Diagram Credits</b><span>OpenStax College · Connexions<br>Anatomy &amp; Physiology</span>
           <span>${['I','II'].map(k=>`<a href="https://commons.wikimedia.org/wiki/File:Organ_Systems_${k}.jpg" target="_blank" rel="noopener">Organ Systems ${k}</a>`).join(' · ')}</span>
           <span>Individual figures shown from the original plates under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>.</span></div>`;
-        const pane=rect(0,0,480,300,15,'white')+'<defs><clipPath id="'+id+'lungs"><path d="M145 150Q145 100 173 94L190 94Q220 100 225 151L222 167H146Z"/></clipPath></defs>';
+        const pane=rect(0,0,480,300,15,'white');
         if(s.compare)return art(pane+diagram(s.selected,2,236)+diagram(s.second,242,236)+rect(239,12,2,276,1,'#edf1f8'));
         const details=systems[s.selected][6];
         const split=details.lastIndexOf(' ',27);
